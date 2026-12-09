@@ -92,6 +92,14 @@ enum StateUpgrade {
     static let unknownTagMod: Millis = 1
     /// 2001 到 2286 年的毫秒時刻都是 13 位。卡位數才不會把 t9 這種舊編號當成 9 毫秒改的
     private static let millisDigits = 13
+    /// 12-09 以前新安裝的第一個標籤叫「專注」，舊檔（v1、v2）都是那時寫的：沒動過的它也算沒動過，
+    /// 不然換了預設名字，它會變成「改過」，別台在 v1 刪掉的 t1 會被它救回來。是比對舊資料用的字，不上畫面
+    private static let oldFirstPreset = TagType(
+        id: "t1",
+        name: "專注",
+        len: Params.presetLengths[0],
+        color: Params.presetColors[0]
+    )
 
     /// 檔裡有就照檔裡的（負的當沒有）。沒有的（v1、v2）：跟預設一模一樣＝沒動過；
     /// 自己加的標籤編號就是加的時刻；其他只知道改過。type 是還沒填 mod 的那個。
@@ -99,7 +107,7 @@ enum StateUpgrade {
         if let stored, stored >= 0 {
             return stored
         }
-        if Store.presetTypes.contains(type) {
+        if Store.presetTypes.contains(type) || type == oldFirstPreset {
             return 0
         }
         return addedAt(type.id) ?? unknownTagMod

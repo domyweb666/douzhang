@@ -48,6 +48,12 @@ final class FormatV3Tests: XCTestCase {
         XCTAssertEqual(try types(tag("t1", "一般")), [Store.defaultType])
     }
 
+    /// 12-09 預設改名「一般」；舊檔是「專注」那時寫的，沒動過的照樣算沒動過
+    func test舊檔沒動過的專注也補零() throws {
+        XCTAssertEqual(try types(tag("t1", "專注")).map(\.mod), [0])
+        XCTAssertEqual(try types(tag("t1", "專注")).map(\.name), ["專注"])
+    }
+
     func test改過的預設補一不會把編號當成時刻() throws {
         let purple = #"{"id":"t2","name":"工作","len":40,"color":"purple"}"#
         let read = try types([tag("t1", "寫稿"), purple].joined(separator: ","))
