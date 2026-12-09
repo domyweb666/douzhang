@@ -97,7 +97,7 @@ final class StatsTests: XCTestCase {
         let result = week()
         XCTAssertEqual(result.minutes, 25 + 50 + 40 + 30)
         XCTAssertEqual(result.beans, 4)
-        XCTAssertEqual(result.tags.map(\.type.name), ["專注", "工作", "閱讀"])
+        XCTAssertEqual(result.tags.map(\.type.name), ["一般", "工作", "閱讀"])
         XCTAssertEqual(result.tags.map(\.minutes), [65, 50, 30])
         XCTAssertEqual(result.tags.map(\.beans), [2, 1, 1])
         XCTAssertEqual(result.tags.reduce(0) { $0 + $1.share }, 1, accuracy: 1e-9)

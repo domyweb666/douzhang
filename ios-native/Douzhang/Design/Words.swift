@@ -11,7 +11,10 @@ enum Words {
     static let keepThis = "收下這顆"
     static let keepAndRest = "收下，休息一下"
     static let rest = "休息"
+    /// 休息結束的通知內文：那時是叫人回來開始，字照舊
     static let backFromRest = "回來了，開始下一顆"
+    /// 休息中待機那顆大按鈕：按了只回待機、不會開始，所以不寫「開始下一顆」（12-09 定）
+    static let backFromRestButton = "回來了"
     static let ripeTitle = "熟了，又收下一顆"
     static let today = "今天"
     /// 以前叫「寫一句給自己」；可以寫很多字之後改名（多米 2026-11-27）
@@ -53,13 +56,15 @@ enum Words {
     static let zenEnter = "聚焦模式"
     /// 計時中下面那顆圓鈕：位子窄，讀屏念的是 zenEnter
     static let zenShort = "聚焦"
-    static let zenLeave = "回主畫面"
+    static let zenLeave = "離開聚焦"
 
     // MARK: 標籤
 
     static let taskType = "標籤"
     static let thisToDo = "這顆要做"
-    static let presetTags = ["專注", "工作", "閱讀", "學習", "運動"]
+    /// 只給新安裝用：第一個原本叫「專注」，跟設定的「專注」區、專注筆記撞名，12-09 改「一般」。
+    /// 已經在用的人檔裡存著自己的名字，不會被改；iCloud 兩邊都沒動過時照字比，舊的「專注」贏
+    static let presetTags = ["一般", "工作", "閱讀", "學習", "運動"]
     static let newTag = "＋ 新標籤"
     static let addType = "加一個標籤"
     static let deleteThisType = "刪除這個標籤"
@@ -89,7 +94,7 @@ enum Words {
     // MARK: 分頁
 
     static let rack = "番茄架"
-    static let home = "主畫面"
+    static let home = "種番茄"
     static let settings = "設定"
 
     // MARK: 設定：節奏、提醒、手感
@@ -169,7 +174,9 @@ enum Words {
     static let leafA11y = "一片葉子"
     static let leafDay = "這天掛的是一片葉子。"
     static let noNoteMark = "沒留話"
-    static let doublePea = "雙番茄"
+    /// 改這顆的字改過又下滑時的問句：兩顆鈕，沒有說明句、不用紅字（12-09 定 P01 方向甲）
+    static let discardEdits = "放棄修改"
+    static let keepEditing = "繼續改"
     /// 番茄堆一週一堆（週一清空）的讀屏名字
     static let weekBeans = "這週的番茄"
 

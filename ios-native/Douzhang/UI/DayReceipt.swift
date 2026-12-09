@@ -92,13 +92,11 @@ struct DaySheet: View {
         }
     }
 
-    /// 在做什麼（沒寫、也沒筆記就是「沒留話」），後面帶雙番茄、延長、記過幾筆的標記。
+    /// 在做什麼（沒寫、也沒筆記就是「沒留話」），後面帶延長、記過幾筆的標記。
+    /// 50 分那顆不再寫「雙番茄」：一顆就是一顆（11-02 V4、12-09 定），番茄串上它照舊長一點。
     /// 筆記不放這一行：筆記可以很長，接在後面的標記會被「…」切掉。都沒有回空字串。
     private func beanLine(_ row: ReceiptRow) -> String {
         var marks: [String] = []
-        if row.isDouble {
-            marks.append(Words.doublePea)
-        }
         if row.flow > 0 {
             marks.append(Words.flowMark(row.flow))
         }
@@ -138,7 +136,9 @@ struct DaySheet: View {
 }
 
 /// 改收下的那一顆：在做什麼（一行）、專注筆記（點了開整頁的筆記本，跟鈴響頁同一本）。
-/// 按「好」才存；下滑關掉就是不改。筆記本只寫回這裡的草稿，存不存照舊由「好」決定。
+/// 按「好」才存。沒改過一滑就關；改過下滑不關，問「放棄修改／繼續改」（12-09 定 P01 方向甲）。
+/// 筆記本只寫回這裡的草稿，存不存照舊由這張決定。
+/// 不是人選的關（休息完自動開始、整疊半頁被收掉）一律先存：人沒說要放棄，字不准不見。
 struct BeanWordsSheet: View {
     var row: ReceiptRow
 
@@ -147,6 +147,18 @@ struct BeanWordsSheet: View {
     @State private var doing: String
     @State private var clue: String
     @State private var notebookOpen = false
+    @State private var asking = false
+    /// 按了「好」或「放棄修改」：關掉時不用再存
+    @State private var settled = false
+
+    private var edited: Bool {
+        Self.isEdited(row, doing: doing, clue: clue)
+    }
+
+    /// 跟打開時不一樣才算改過：打了又刪回原樣算沒改
+    static func isEdited(_ row: ReceiptRow, doing: String, clue: String) -> Bool {
+        doing != row.doing || clue != row.clue
+    }
 
     /// 字在一開始就放好，不在 onAppear 才填：填的那一下會觸發超過上限就切掉，
     /// 兩台合過、超過上限的那句沒動也會被切短。
@@ -168,12 +180,26 @@ struct BeanWordsSheet: View {
             NoteLines(draft: clue) { notebookOpen = true }
                 .padding(.top, Tokens.Layout.section)
             BigButton(label: Words.confirm) {
+                settled = true
                 model.editWords(id: row.id, doing: doing, clue: clue)
                 dismiss()
             }
             .padding(.top, Tokens.Layout.group)
         }
         .sheet(isPresented: $notebookOpen) { NotebookSheet(text: $clue) }
+        .dismissGuard(active: edited) { asking = true }
+        .confirmationDialog(Words.editWordsTitle, isPresented: $asking, titleVisibility: .hidden) {
+            Button(Words.discardEdits) {
+                settled = true
+                dismiss()
+            }
+            Button(Words.keepEditing, role: .cancel) {}
+        }
+        .onDisappear {
+            if !settled, edited {
+                model.editWords(id: row.id, doing: doing, clue: clue)
+            }
+        }
     }
 
     private func label(_ text: String) -> some View {

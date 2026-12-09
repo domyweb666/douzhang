@@ -6,7 +6,7 @@ final class StoreTests: XCTestCase {
     func test全新安裝有五個預設標籤選中第一個() {
         let state = Store.blank()
         let expected = [
-            TagType(id: "t1", name: "專注", len: 25, color: .red),
+            TagType(id: "t1", name: "一般", len: 25, color: .red),
             TagType(id: "t2", name: "工作", len: 50, color: .purple),
             TagType(id: "t3", name: "閱讀", len: 30, color: .orange),
             TagType(id: "t4", name: "學習", len: 45, color: .yellow),

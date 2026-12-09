@@ -88,13 +88,11 @@ final class ReceiptTests: XCTestCase {
         XCTAssertEqual(items.map(\.units), [1, 2, 1, 1])
     }
 
-    func test一天的收據依時間排延長與雙番茄有標記() {
+    func test一天的收據依時間排延長有標記() {
         let rows = Receipt.rows(monday())
         XCTAssertEqual(rows.map(\.kind), [.bean, .bean, .bean, .voided])
         XCTAssertEqual(rows[0].flow, 15)
         XCTAssertEqual(rows[0].clue, "")
-        XCTAssertTrue(rows[1].isDouble)
-        XCTAssertFalse(rows[2].isDouble)
         XCTAssertEqual(rows[3].minute, 7)
         XCTAssertEqual(rows[3].reason, "訊息")
     }
@@ -121,5 +119,13 @@ final class ReceiptTests: XCTestCase {
         XCTAssertEqual(Receipt.daySum(monday()), DaySum(beans: 3, minutes: 115))
         XCTAssertNil(Receipt.daySum(DayRecord()))
         XCTAssertNil(Receipt.daySum(nil))
+    }
+
+    /// 改這顆的字：跟打開時不一樣才擋下滑；打了又刪回原樣算沒改（12-09 定 P01 方向甲）
+    func test改這顆的字跟打開時不一樣才算改過() {
+        let row = ReceiptRow(kind: .bean, time: 0, doing: "寫稿", clue: "開頭")
+        XCTAssertFalse(BeanWordsSheet.isEdited(row, doing: "寫稿", clue: "開頭"))
+        XCTAssertTrue(BeanWordsSheet.isEdited(row, doing: "寫稿。", clue: "開頭"))
+        XCTAssertTrue(BeanWordsSheet.isEdited(row, doing: "寫稿", clue: ""))
     }
 }

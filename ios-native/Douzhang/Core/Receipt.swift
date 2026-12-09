@@ -27,7 +27,6 @@ struct ReceiptRow: Equatable, Identifiable {
     var id = ""
     var doing = ""
     var clue = ""
-    var isDouble = false
     var flow = 0.0
     var notes = 0
     var pings = 0
@@ -80,7 +79,6 @@ enum Receipt {
                 id: bean.id,
                 doing: bean.doing,
                 clue: bean.clue,
-                isDouble: Store.units(bean.len) > 1,
                 flow: bean.flow,
                 notes: bean.notes.count,
                 pings: bean.pings.count

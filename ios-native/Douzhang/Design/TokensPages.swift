@@ -93,3 +93,14 @@ extension Tokens {
         static let shrink: CGFloat = 0.5
     }
 }
+
+/// 番茄架有字的方塊（天、3 天、週的時間軸，月檢視那天的列）的底色。
+/// 紅比番茄本身深一階：番茄紅上的白字只有 4.01，這支 4.59（12-09 定）。其他四色照番茄本身。
+extension Tokens.Tomato {
+    static func block(_ color: TomatoColor) -> RGB {
+        switch color {
+        case .red: RGB(hex: 0xD63E27)
+        case .orange, .yellow, .purple, .pink: body(color)
+        }
+    }
+}

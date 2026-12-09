@@ -119,7 +119,7 @@ struct MonthBeanRow: View {
             .padding(.vertical, Tokens.Layout.rowPadV)
             .padding(.horizontal, Tokens.Layout.cardPad)
             .frame(maxWidth: .infinity, minHeight: Tokens.Shape.tapMin, alignment: .leading)
-            .background(Tokens.Tomato.body(type.color).color, in: shape)
+            .background(Tokens.Tomato.block(type.color).color, in: shape)
             .contentShape(shape)
         }
         .buttonStyle(PressStyle())

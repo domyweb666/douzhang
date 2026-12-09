@@ -55,7 +55,7 @@ struct HomeScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, Tokens.Space.m)
                 RestRing(run: run)
-                BigButton(label: Words.backFromRest) { model.backFromRest() }
+                BigButton(label: Words.backFromRestButton) { model.backFromRest() }
                 bottomRoom
             }
         } else {

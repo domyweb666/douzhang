@@ -45,7 +45,7 @@ final class FormatV3Tests: XCTestCase {
     // MARK: 舊檔沒有幾時改過
 
     func test跟預設一模一樣的補零() throws {
-        XCTAssertEqual(try types(tag("t1", "專注")), [Store.defaultType])
+        XCTAssertEqual(try types(tag("t1", "一般")), [Store.defaultType])
     }
 
     func test改過的預設補一不會把編號當成時刻() throws {
@@ -67,7 +67,7 @@ final class FormatV3Tests: XCTestCase {
     }
 
     func test刪掉的標籤照同一套補() throws {
-        let removed = [tag("t1", "專注"), tag("t3"), tag("t1795262400000")].joined(separator: ",")
+        let removed = [tag("t1", "一般"), tag("t3"), tag("t1795262400000")].joined(separator: ",")
         let settings = #"{"types":[\#(tag("t8"))],"removedTypes":[\#(removed)]}"#
         let text = #"{"v":2,"settings":\#(settings),"days":{}}"#
         let read = try StateDecoding.parse(text).settings.removedTypes
@@ -154,7 +154,7 @@ final class FormatV3Tests: XCTestCase {
 
     func test值沒變不算改過() {
         let blank = Store.blank()
-        let same = SettingsLogic.renameType(blank, id: "t1", name: "  專注 ", now: base)
+        let same = SettingsLogic.renameType(blank, id: "t1", name: "  一般 ", now: base)
         XCTAssertEqual(same, blank)
         XCTAssertEqual(SettingsLogic.setTypeLen(blank, id: "t1", len: 25, now: base), blank)
         XCTAssertEqual(SettingsLogic.setTypeColor(blank, id: "t1", color: .red, now: base), blank)

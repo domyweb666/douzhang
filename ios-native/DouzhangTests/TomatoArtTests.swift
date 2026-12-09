@@ -66,4 +66,13 @@ final class TomatoArtTests: XCTestCase {
             XCTAssertEqual(TomatoArt.bodyColor(color), original, color.rawValue)
         }
     }
+
+    /// 12-09 定：番茄架有字的方塊只有紅換深一階，番茄本身與其他四色不動。
+    func test方塊紅只換紅色番茄本身照舊() {
+        XCTAssertEqual(Tokens.Tomato.block(.red), RGB(hex: 0xD63E27))
+        XCTAssertEqual(Tokens.Tomato.body(.red), RGB(hex: 0xE4472F))
+        for color in TomatoColor.allCases where color != .red {
+            XCTAssertEqual(Tokens.Tomato.block(color), Tokens.Tomato.body(color), color.rawValue)
+        }
+    }
 }

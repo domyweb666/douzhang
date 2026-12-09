@@ -139,4 +139,12 @@ final class SyncTagsTests: XCTestCase {
         let away = SyncFiles.Remote(device: SyncSample.other)
         XCTAssertEqual(SyncMerge.merged(local, [away]), local)
     }
+
+    /// 12-09 新安裝的第一個標籤改叫「一般」；舊手機沒動過的「專注」也是 0，兩台合完都要留「專注」。
+    func test舊版沒動過的專注遇到新安裝的一般兩台都留專注() {
+        var old = Store.blank()
+        old.settings.types[0].name = "專注"
+        XCTAssertEqual(name(merged(old, Store.blank()), "t1"), "專注")
+        XCTAssertEqual(name(merged(Store.blank(), old), "t1"), "專注")
+    }
 }
