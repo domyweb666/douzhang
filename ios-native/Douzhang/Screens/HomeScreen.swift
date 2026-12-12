@@ -103,9 +103,11 @@ struct HomeScreen: View {
                 sheet = .doing
             }
             Spacer(minLength: .zero)
-            SoftPill(label: Words.endShort, a11yLabel: Words.endThis) { openEnd() }
-                // 先給它位子：那句再長也只截斷自己
-                .layoutPriority(1)
+            SoftPill(label: Words.endShort, a11yLabel: Words.endThis, danger: true) {
+                openEnd()
+            }
+            // 先給它位子：那句再長也只截斷自己
+            .layoutPriority(1)
         }
         // 字再放大，兩顆膠囊一排就放不下了
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)

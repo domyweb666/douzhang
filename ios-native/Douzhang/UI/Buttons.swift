@@ -122,21 +122,25 @@ struct CompactButton: View {
     }
 }
 
-/// 淡底膠囊鈕，高度夠手指按（計時中右上的「結束」）。
+/// 淡底膠囊鈕，高度夠手指按（計時中右上的「結束」）。danger＝淡紅底紅字，結束一顆用。
 struct SoftPill: View {
     var label: String
     var a11yLabel: String
+    var danger = false
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(label)
                 .font(Tokens.Fonts.chip)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .foregroundStyle(danger ? Tokens.Colors.danger : Tokens.Colors.textPrimary)
                 .lineLimit(1)
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.horizontal, Tokens.Layout.cardPad)
-                .background(Tokens.Colors.fillButton, in: Capsule())
+                .background(
+                    danger ? Tokens.Colors.dangerSoft : Tokens.Colors.fillButton,
+                    in: Capsule()
+                )
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(a11yLabel)

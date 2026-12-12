@@ -106,6 +106,12 @@ extension Tokens {
     }
 }
 
+/// 聚焦模式的「結束」：暗紅底、亮紅字，跟直向的「結束」一樣是紅的（多米 12-10：「結束要是紅色」）。
+extension Tokens.Zen {
+    static let endFill = Color(domyLight: 0x3A1714, domyDark: 0x3A1714)
+    static let endText = Color(domyLight: 0xFF6B5E, domyDark: 0xFF6B5E)
+}
+
 /// 番茄架有字的方塊（天、3 天、週的時間軸，月檢視那天的列）的底色。
 /// 紅比番茄本身深一階：番茄紅上的白字只有 4.01，這支 4.59（12-09 定）。其他四色照番茄本身。
 extension Tokens.Tomato {
