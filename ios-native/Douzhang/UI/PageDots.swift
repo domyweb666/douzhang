@@ -17,7 +17,8 @@ extension Page {
 
 /// 底部三個小圓點（12-13 多米選比較稿 B 版）：現在那頁深色，其他淡。
 /// 每顆點得到的範圍是手指那麼大，點了換到那頁（輕震由 PagerView 跟著換頁發，跟滑過去一樣）。
-/// 番茄架、設定會捲到圓點底下，那兩頁圓點後面墊一塊畫布色；主畫面底下是番茄堆，不墊。
+/// 三頁都在圓點後面墊一塊畫布色：番茄架、設定會捲到底下，主畫面底下是番茄堆
+/// （比較稿主畫面沒墊，但 CI 截圖上圓點壓在番茄上幾乎看不見，12-13 改成都墊）。
 /// 讀屏整排是一個元素：念「第 2 頁，共 3 頁，種番茄」，上下滑換頁（跟系統的頁面圓點一樣）。
 /// 只在這裡讀 model.page：換頁時只重算這一排，三頁不跟著重算。
 struct PageDotsBar: View {
@@ -34,7 +35,6 @@ struct PageDotsBar: View {
         .background {
             Capsule()
                 .fill(Tokens.Colors.background.opacity(Tokens.PageDots.backdrop))
-                .opacity(current == .home ? .zero : 1)
         }
         .animation(Tokens.Motion.change, value: current)
         .accessibilityElement(children: .ignore)
