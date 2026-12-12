@@ -90,6 +90,8 @@ final class AppModel {
     @ObservationIgnored let poseWatch = PoseWatch()
     /// 成就本：存在這支手機，不進備份檔（AppModel+Achievements）
     @ObservationIgnored let achievements: VeggieAchievementBook
+    /// 所有成就頁開著：設定頁成就卡最下面那列、一次拿到好幾張時點上面那一條，都打開它
+    var allAchievementsOpen = false
     @ObservationIgnored private var notifWasOff = false
     /// 背景正在讀檔：畫面重掛時 run 會再叫一次，同一份不讀兩次
     @ObservationIgnored private var loading = false

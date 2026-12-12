@@ -106,28 +106,6 @@ extension Tokens {
     }
 }
 
-/// 成就：徽章、成就頁的格子、解鎖時從上面滑下來的提示。
-extension Tokens {
-    enum Achieve {
-        static let badge: CGFloat = 56
-        static let bannerBadge: CGFloat = 36
-        /// 圖示佔徽章幾成；沒解鎖的小鎖佔幾成
-        static let icon: CGFloat = 0.42
-        static let lock: CGFloat = 0.22
-        static let ringOn: CGFloat = 2
-        static let ringOff: CGFloat = 1
-        /// 解鎖的淡底、沒解鎖的淡底與框
-        static let fillOn = 0.16
-        static let fillOff = 0.12
-        static let ringDim = 0.4
-        /// 成就頁一格最窄多寬（放得下三欄）
-        static let cell: CGFloat = 96
-        static let bar: CGFloat = 8
-        /// 提示停幾秒自己收
-        static let bannerSeconds = 3.0
-    }
-}
-
 /// 主題頁：每一列左邊那塊底色方塊與中間的主色圓、右邊四個小色塊；上面的預覽。
 extension Tokens {
     enum ThemePage {

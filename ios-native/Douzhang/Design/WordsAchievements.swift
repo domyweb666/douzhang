@@ -1,32 +1,104 @@
 import Foundation
 
-/// 成就的字（多米 12-10：番茄鐘「加入成就」）。樣子與原則跟蔬菜家族一樣：只數做了的，不數連續。
+/// 成就的字（多米 12-10：番茄鐘「加入成就」；12-13 改成跟豆鍵一樣的貼紙）。
+/// 只數做了的，不數連續。畫面上的字照豆鍵 AchievementText，名稱與條件是番茄帳自己的。
 extension Words {
     static let achievements = "成就"
-    static let achievementsUnlocked = "已解鎖"
-    static let achievementsNote = "只數做了的，不數連續。斷了也不會拿走。"
+    static let achievementsSeeAll = "所有成就"
     static let achievementSecretTitle = "？？？"
     static let achievementSecretDetail = "做著做著就知道了"
-    static let achievementUnlockedCap = "解鎖成就"
-    static let achievementBannerHint = "點兩下收起來"
+    /// 驚喜型還沒拿到時，剪影中間那個問號
+    static let achievementSecretMark = "?"
+    static let achievementNew = "新"
+    static let achievementNotYet = "還沒拿到"
+    static let achievementHintGot = "拖著轉轉看，光會跟著走"
+    static let achievementHintLocked = "還沒拿到，也可以拿起來轉"
+    static let achievementBannerOneHint = "點一下拿起來看"
+    static let achievementBannerManyHint = "點一下去看"
 
-    static func achievementsCount(_ count: Int, of total: Int) -> String {
-        "\(count) / \(total)"
+    /// 「3／17 張」
+    static func achievementsScore(_ got: Int, of total: Int) -> String {
+        "\(got)／\(total) 張"
     }
 
-    static func achievementsA11y(_ count: Int, of total: Int) -> String {
-        "已解鎖 \(count) 個，共 \(total) 個"
+    /// 成就頁大數字後面那段：「／17 張」
+    static func achievementsScoreTail(_ total: Int) -> String {
+        "／\(total) 張"
     }
 
-    static func achievementA11y(_ item: VeggieAchievement, isOn: Bool) -> String {
-        if isOn {
-            return "已解鎖：\(item.title)，\(item.detail)"
+    /// 一組的「2／6」
+    static func achievementsGroupCount(_ got: Int, of total: Int) -> String {
+        "\(got)／\(total)"
+    }
+
+    /// 進度環中間：「30%」
+    static func achievementPercent(_ percent: Int) -> String {
+        "\(percent)%"
+    }
+
+    /// 還沒拿到的累積型：「6／10」「320／1,000」
+    static func achievementCount(_ value: Int, of goal: Int) -> String {
+        "\(min(value, goal).formatted())／\(goal.formatted())"
+    }
+
+    /// 詳情的日期膠囊：「2026/12/13 拿到」
+    static func achievementGotOn(_ date: Date) -> String {
+        "\(achievementDay(date)) 拿到"
+    }
+
+    /// 設定頁那一排小卡：「12/13 拿到」
+    static func achievementGotOnShort(_ date: Date) -> String {
+        "\(achievementDay(date).dropFirst(5)) 拿到"
+    }
+
+    private static func achievementDay(_ date: Date) -> String {
+        let parts = Calendar(identifier: .gregorian).dateComponents(
+            [.year, .month, .day], from: date
+        )
+        return String(format: "%04d/%02d/%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    /// 拿到那一條的大字：一個寫名字，好幾個寫幾張
+    static func achievementBannerTitle(_ items: [VeggieAchievement]) -> String {
+        if items.count == 1, let one = items.first {
+            return "拿到新貼紙：\(one.title)"
         }
-        return item.hidden ? "還沒解鎖的驚喜成就" : "還沒解鎖：\(item.title)，\(item.detail)"
+        return "拿到 \(items.count) 張新貼紙"
     }
 
-    static func achievementBannerA11y(_ item: VeggieAchievement) -> String {
-        "解鎖成就：\(item.title)"
+    /// 驚喜型還沒拿到時不說名字、不說條件
+    static func achievementShownTitle(_ item: VeggieAchievement, got: Bool) -> String {
+        item.hidden && !got ? achievementSecretTitle : item.title
+    }
+
+    static func achievementShownDetail(_ item: VeggieAchievement, got: Bool) -> String {
+        item.hidden && !got ? achievementSecretDetail : item.detail
+    }
+
+    /// 讀屏：「一小籃，已拿到，2026年12月13日」
+    /// 「一小籃，還沒拿到，收下 10 顆番茄，進度百分之 30」「驚喜貼紙，還沒拿到」
+    static func achievementSpoken(_ item: VeggieAchievement, date: Date?, percent: Int?) -> String {
+        if let date {
+            return "\(item.title)，已拿到，\(date.formatted(date: .long, time: .omitted))"
+        }
+        if item.hidden {
+            return "驚喜貼紙，還沒拿到"
+        }
+        var text = "\(item.title)，還沒拿到，\(item.detail)"
+        if let percent {
+            text += "，進度百分之 \(percent)"
+        }
+        return text
+    }
+
+    /// 成就頁每一組標題旁邊那行小字
+    static func achievementGroupNote(_ group: String) -> String {
+        switch group {
+        case groupBeans: "顆數和天數"
+        case groupFocus: "一天、一顆、總時間"
+        case groupJots: "筆記、念頭、標籤"
+        default: ""
+        }
     }
 
     private static let groupBeans = "收番茄"

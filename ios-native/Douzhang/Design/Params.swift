@@ -155,5 +155,9 @@ enum Params {
         static let thousandMinutes = 1000.0
         static let hundredHours = 6000.0
         static let tags = 3
+        /// 一百小時那個的進度用小時數
+        static let minutesPerHour = 60.0
+        /// 設定頁成就卡那一排：最近拿到的、快拿到的各放幾個
+        static let stripEach = 3
     }
 }
