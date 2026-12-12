@@ -254,8 +254,9 @@ extension Tokens {
         /// 最後一張卡到頁尾的總距離
         static let footerTop = DomyTokens.Space.s12
         /// 三頁最底下留的空：最後一筆、番茄堆上面的開始鈕不貼著安全區下緣。
-        /// 原本要讓出懸浮分頁列（64＋上下 28），12-13 分頁列拿掉後收成一個區塊間距
-        static let bottomClear = Space.section
+        /// 原本要讓出懸浮分頁列（64＋上下 28），12-13 分頁列拿掉後收成一個區塊間距；
+        /// 同一天底部改放三個小圓點（RootView 的 PageDotsBar），再讓出那排的高＋一小段
+        static let bottomClear = PageDots.bar + Space.s
     }
 }
 

@@ -1,63 +1,99 @@
 import SwiftUI
-import VeggieKit
 
-/// 設定頁的「番茄工作法」那一區（12-13 前叫「節奏」）：休息怎麼結束、短休息、長休息、休息完自動開始。
-/// 「我自己決定」的休息沒有長度，短休息、長休息、自動開始三列收起來；
-/// 智能計時（原本叫看今天做多少、智能調節）自己算長短，收起短休息、長休息。三選一下面一行白話講選了會怎樣。
+/// 設定頁的「番茄工作法」那一區（12-13 前叫「節奏」；同一天照比較稿 B 版改成 iPhone 設定清單）：
+/// 三種休息各一列（名字＋一句白話），選中的右邊打勾；下面「休息怎麼算」長出跟它有關的列：
+/// 照我設的＝短休息、長休息、自動開始；智能計時自己算長短，只剩自動開始；不計時沒有長度，整塊收起來。
+/// 最下面一行照現在的設定講休息怎麼算。存的值、三種的行為都跟以前一樣，只換樣子。
 struct SettingsRhythm: View {
     @Environment(AppModel.self) private var model
     var onOpen: (SettingsSheet) -> Void
 
-    private let modes = [
-        SegmentOption(value: RestMode.auto, label: Words.restModeAuto),
-        SegmentOption(value: RestMode.smart, label: Words.restModeSmart),
-        SegmentOption(value: RestMode.own, label: Words.restModeSelf),
-    ]
+    private let modes: [RestMode] = [.auto, .smart, .own]
 
     var body: some View {
         let settings = model.state.settings
-        SettingsSection(title: Words.rhythm) {
-            VStack(alignment: .leading, spacing: .zero) {
-                VeggieRow(icon: "cup.and.saucer", title: Words.restRow)
-                Segmented(options: modes, value: settings.restMode) { mode in
-                    model.update { $0.restMode = mode }
-                }
-                Text(Words.restModeNote(settings.restMode))
-                    .font(Tokens.Fonts.caption)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Tokens.Layout.item)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, Tokens.Layout.rowPadV)
-            if settings.restMode == .auto {
-                SettingsDivider()
-                SettingsRow(
-                    icon: "timer",
-                    label: Words.restShortRow,
-                    value: RestWords.short(settings.restShort)
-                ) {
-                    onOpen(.restShort)
-                }
-                SettingsDivider()
-                SettingsRow(
-                    icon: "bed.double",
-                    label: Words.restLongRow,
-                    value: RestWords.long(settings)
-                ) {
-                    onOpen(.restLong)
+        let footer = Words.restFooter(settings)
+        VStack(alignment: .leading, spacing: Tokens.Layout.item) {
+            SettingsSection(title: Words.rhythm, footer: settings.restMode == .own ? footer : nil) {
+                ForEach(modes, id: \.self) { mode in
+                    if mode != modes.first {
+                        SettingsDivider()
+                    }
+                    modeRow(mode, isOn: mode == settings.restMode)
                 }
             }
             if settings.restMode != .own {
-                SettingsDivider()
-                SettingsToggle(
-                    icon: "forward.end",
-                    label: Words.autoNextRow,
-                    isOn: settings.autoNext
-                ) { isOn in
-                    model.update { $0.autoNext = isOn }
+                Text(Words.restRow)
+                    .font(Tokens.Fonts.caption)
+                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .padding(.horizontal, Tokens.Layout.cardPad)
+                    .padding(.top, Tokens.Layout.group)
+                    .accessibilityAddTraits(.isHeader)
+                SettingsSection(footer: footer) { restRows(settings) }
+            }
+        }
+        .haptic(.selection, trigger: settings.restMode)
+    }
+
+    /// 一種休息：上面名字（選中的加粗）、下面一句白話，選中的右邊打勾。讀屏念「已選取」。
+    private func modeRow(_ mode: RestMode, isOn: Bool) -> some View {
+        Button {
+            guard !isOn else { return }
+            Feel.change { model.update { $0.restMode = mode } }
+        } label: {
+            HStack(spacing: Tokens.Layout.group) {
+                VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
+                    Text(Words.restModeTitle(mode))
+                        .font(isOn ? Tokens.Fonts.bodyStrong : Tokens.Fonts.body)
+                        .foregroundStyle(Tokens.Colors.textPrimary)
+                    Text(Words.restModeLine(mode))
+                        .font(Tokens.Fonts.caption)
+                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if isOn {
+                    Image(systemName: "checkmark")
+                        .font(Tokens.Fonts.bodyStrong)
+                        .foregroundStyle(Tokens.Colors.accentText)
+                        .accessibilityHidden(true)
                 }
             }
+            .padding(.vertical, Tokens.Layout.rowPadV)
+            .frame(minHeight: Tokens.Shape.row)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FadeStyle())
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    /// 「休息怎麼算」那張卡：照我設的有短休息、長休息；不計時以外都有自動開始。
+    @ViewBuilder
+    private func restRows(_ settings: AppSettings) -> some View {
+        if settings.restMode == .auto {
+            SettingsRow(
+                icon: "timer",
+                label: Words.restShortRow,
+                value: RestWords.short(settings.restShort)
+            ) {
+                onOpen(.restShort)
+            }
+            SettingsDivider()
+            SettingsRow(
+                icon: "bed.double",
+                label: Words.restLongRow,
+                value: RestWords.long(settings)
+            ) {
+                onOpen(.restLong)
+            }
+            SettingsDivider()
+        }
+        SettingsToggle(
+            icon: "forward.end",
+            label: Words.autoNextRow,
+            isOn: settings.autoNext
+        ) { isOn in
+            model.update { $0.autoNext = isOn }
         }
     }
 }

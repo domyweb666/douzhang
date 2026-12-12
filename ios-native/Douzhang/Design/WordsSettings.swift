@@ -18,16 +18,7 @@ extension Words {
         return "\(head)；現在還沒有番茄。"
     }
 
-    // MARK: 節奏
-
-    /// 休息三選一下面那行：選了會怎樣，一句白話。
-    static func restModeNote(_ mode: RestMode) -> String {
-        switch mode {
-        case .auto: "每顆之後休固定長度，幾顆換一次長休息；到點提醒你回來。"
-        case .smart: "這顆做越久休越久；今天做得多，自動換成長休息。"
-        case .own: "休息不倒數，想回來的時候再按開始。"
-        }
-    }
+    // 番茄工作法三種休息的字 12-13 改版搬到 WordsRhythm.swift（restModeLine、restFooter）
 
     // MARK: 音量軸
 

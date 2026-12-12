@@ -87,8 +87,9 @@ enum SystemSettings {
     }
 }
 
-/// 左右滑三頁（番茄架在左、主畫面在中、設定在右）。原本下面的懸浮分頁列 12-13 拿掉，只剩滑動。
-/// 計時中鎖在主畫面：不能滑，讀屏的換頁動作也不動。
+/// 左右滑三頁（番茄架在左、主畫面在中、設定在右）。原本下面的懸浮分頁列 12-13 拿掉，
+/// 底下改放三個小圓點（PageDotsBar，多米選比較稿 B 版）。
+/// 計時中鎖在主畫面：不能滑，讀屏的換頁動作也不動，圓點藏起來。
 struct PagerView: View {
     @Environment(AppModel.self) private var model
     @State private var pager = PagerMotion()
@@ -112,6 +113,12 @@ struct PagerView: View {
         // 一開始停在中間那頁（主畫面）
         .defaultScrollAnchor(.center)
         .scrollIndicators(.hidden)
+        // 頁面提示：底部三個小圓點。掛在讀屏換頁動作裡面，三指滑、動作轉輪照舊
+        .overlay(alignment: .bottom) {
+            if !focusing {
+                PageDotsBar()
+            }
+        }
         .scrollDisabled(focusing)
         .modifier(PagerVoiceOver(locked: focusing))
         // 換頁輕震一下（原本掛在分頁列上，滑過去也震）
@@ -124,7 +131,6 @@ struct PagerView: View {
                 model.page = target
             }
         }
-        // 頁面提示（現在在哪一頁）放這裡：等多米從比較稿選（.uiux/2026-12-13-改版比較/），這次先不畫
     }
 
     private func page(_ content: some View, _ page: Page) -> some View {
@@ -157,10 +163,7 @@ struct PagerVoiceOver: ViewModifier {
     }
 
     private func turn(_ step: Int) {
-        let pages = Page.allCases
-        let now = pages.firstIndex(of: model.page ?? .home) ?? pages.startIndex
-        let next = min(max(now + step, 0), pages.count - 1)
-        go(pages[next])
+        go(Page.neighbor(of: model.page, step: step))
     }
 
     private func go(_ page: Page) {
