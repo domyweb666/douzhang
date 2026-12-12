@@ -29,7 +29,7 @@ struct JotItem: Equatable {
     var voided: VoidEntry?
 }
 
-/// 最近兩週計時中記了幾筆、作廢各是什麼原因（M3）。
+/// 最近四週計時中記了幾筆、作廢各是什麼原因（M3）。
 struct JotTally: Equatable {
     var notes = 0
     var pings = 0
@@ -65,9 +65,9 @@ enum Insights {
 
     // MARK: M2 這個長度的結果
 
-    /// 這個標籤、現在這個長度，最近 lengthDays 天的紀錄各怎麼結束。順序：作廢 → 延長 → 提早做完 → 響了就收。
+    /// 這個標籤、現在這個長度，最近 recentDays 天的紀錄各怎麼結束。順序：作廢 → 延長 → 提早做完 → 響了就收。
     static func lengthOutcome(_ state: AppState, type: TagType, now: Millis) -> LengthOutcome {
-        let since = now - Params.Insight.lengthDays * msPerDay
+        let since = now - Params.Insight.recentDays * msPerDay
         var outcome = LengthOutcome()
         for day in state.days.values {
             for bean in day.beans where counts(bean, type: type, since: since) {
@@ -101,10 +101,10 @@ enum Insights {
 
     // MARK: M3 記了幾筆、作廢的原因
 
-    /// 最近 jotDays 天：每顆（收下與作廢都算）記的念頭與有人找各幾筆，作廢的原因各幾顆。
+    /// 最近 recentDays 天：每顆（收下與作廢都算）記的念頭與有人找各幾筆，作廢的原因各幾顆。
     /// 沒寫字的也算一筆；以前存的「訊息」當成「有人找」。
     static func jotTally(_ state: AppState, now: Millis) -> JotTally {
-        let since = now - Params.Insight.jotDays * msPerDay
+        let since = now - Params.Insight.recentDays * msPerDay
         // 只翻最近那幾格，不把一整年做成清單（效能審查乙2）。一筆放在它開始那天、照當時的時區，
         // 所以格子的日期最多比「現在這區的 since 那天」早 zoneSlackDays 天。鍵是 YYYY-MM-DD，字串比大小就是日期先後。
         // 照原本的字典順序翻：時刻一樣的幾筆，先後才跟整份翻的時候一樣

@@ -110,12 +110,12 @@ enum Params {
 
     /// 分析頁的視窗與門檻（.analytics/05-指標字典.md）。都是起點數字，用真資料量過再調
     enum Insight {
-        /// 「這個長度的結果」看最近幾天、至少幾筆才列；作廢不超過幾筆就把分鐘一個個列出來
-        static let lengthDays = 28.0
+        /// 分析下半段（時段、作廢停在哪、這個長度的結果）都看最近幾天（多米 12-13：一起看四週）
+        static let recentDays = 28.0
+        /// 「這個長度的結果」至少幾筆才列；作廢不超過幾筆就把分鐘一個個列出來
         static let lengthMin = 5
         static let lengthListMax = 3
-        /// 「記了什麼、作廢的原因」看最近幾天；至少幾筆才分種類、分原因講
-        static let jotDays = 14.0
+        /// 記一筆、作廢的原因至少幾筆才分種類、分原因講
         static let splitMin = 5
         /// 一筆的時區跟手機現在的時區最多差 26 小時（UTC+14 對 UTC−12），日期最多差兩天：往前多翻這幾格
         static let zoneSlackDays = 2
