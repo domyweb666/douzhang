@@ -1,7 +1,7 @@
 import SwiftUI
 import VeggieKit
 
-/// 設定頁的「一般」那一區：外觀、到點通知、觸覺回饋、聲音。
+/// 設定頁的「一般」那一區：外觀、到點通知、觸覺回饋、聲音（音量軸）。
 /// 外觀與觸覺回饋是這支手機的偏好，存在 UserDefaults，不進備份檔。
 struct SettingsGeneral: View {
     @Environment(AppModel.self) private var model
@@ -23,13 +23,25 @@ struct SettingsGeneral: View {
                 isOn: $hapticsOn
             )
             SettingsDivider()
-            SettingsToggle(
-                icon: "speaker.wave.2",
+            soundRow
+        }
+    }
+
+    /// 聲音：番茄掉進堆裡的啵、碰撞的嗒、到點通知的聲音。以前是開關，現在是音量軸，拉到最左＝關。
+    /// 放手時啵一聲給人聽聽看多大。到點通知是系統的聲音，大小跟手機音量走，這裡只管響不響。
+    private var soundRow: some View {
+        let volume = model.state.settings.soundVolume
+        return VStack(spacing: 0) {
+            SettingsRow(
+                icon: volume > 0 ? "speaker.wave.2" : "speaker.slash",
                 label: Words.soundRow,
-                isOn: model.state.settings.sound
-            ) { isOn in
-                model.update { $0.sound = isOn }
+                value: Words.volumeValue(volume)
+            )
+            VolumeSlider(value: volume, a11yLabel: Words.soundVolumeA11y) { next in
+                model.update { $0.soundVolume = next }
+                JarSounds.shared.sample(volume: next)
             }
+            .padding(.bottom, Tokens.Space.s)
         }
     }
 

@@ -87,7 +87,7 @@ struct HomeScreen: View {
         }
         return JarView(
             beans: beans,
-            sound: state.settings.sound,
+            volume: state.settings.soundVolume,
             tilt: state.settings.tilt,
             seen: $model.jarSeen,
             startButton: start

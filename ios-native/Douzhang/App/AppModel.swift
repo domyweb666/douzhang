@@ -69,6 +69,8 @@ final class AppModel {
     var homeSheetRequest: HomeSheet?
     /// 待機時開著背景音半頁：邊選邊聽
     var previewing = false
+    /// 背景音音量軸正在拉：放手才存，拉的途中先用這個音量播，邊拉邊聽
+    @ObservationIgnored var ambienceDraft: Double?
     var shieldCount = 0
     /// 完整版買了沒。由 RootView 照 Purchases 傳進來，不存檔
     var fullStatus = FullStatus.unknown

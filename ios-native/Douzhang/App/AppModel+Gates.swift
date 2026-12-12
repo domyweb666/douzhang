@@ -11,7 +11,7 @@ extension AppModel {
         // 待機時開著背景音半頁：邊選邊聽。計時中本來就在播
         let isPreview = previewing && state.current == nil
         let kind = isPreview ? settings.ambience : Gates.ambience(state, now: time)
-        soundscape.apply(kind, level: settings.ambienceVolume)
+        soundscape.apply(kind, volume: ambienceDraft ?? settings.ambienceVolume)
         // 響的那一刻 app 在背景的話時鐘不走，擋板要等回到番茄帳才解開（第一版的取捨）；
         // 白噪音在背景播的時候 app 還醒著，到點那一刻聲音會自己停，擋板也跟著解開
         shield.apply(Gates.shield(state, now: time, status: fullStatus))
@@ -40,6 +40,12 @@ extension AppModel {
 
     func previewAmbience(_ isOn: Bool) {
         previewing = isOn
+        syncGates()
+    }
+
+    /// 背景音音量軸拉動中：只換正在播的音量，不存檔；放手由 update 存，這裡清掉。
+    func slideAmbience(_ volume: Double?) {
+        ambienceDraft = volume
         syncGates()
     }
 

@@ -31,7 +31,9 @@ enum StateEncoding {
             "types": settings.types.map(writeTagType),
             "typeId": settings.typeId,
             "restMode": settings.restMode.rawValue,
+            // 舊版只認得開關與三段：照樣寫一份給它們看，新版讀後面那兩個數字
             "sound": settings.sound,
+            "soundVolume": settings.soundVolume,
             "demo": settings.demo,
             "tilt": settings.tilt,
             "restShort": writeRestShort(settings.restShort),
@@ -39,7 +41,8 @@ enum StateEncoding {
             "restLongMinutes": settings.restLongMinutes,
             "shield": settings.shield,
             "ambience": settings.ambience.rawValue,
-            "ambienceVolume": settings.ambienceVolume.rawValue,
+            "ambienceVolume": Params.ambienceLevel(nearest: settings.ambienceVolume).rawValue,
+            "ambienceLevel": settings.ambienceVolume,
             "autoNext": settings.autoNext,
             "removedTypes": settings.removedTypes.map(writeRemoved),
         ]

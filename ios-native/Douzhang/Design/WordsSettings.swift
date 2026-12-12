@@ -17,4 +17,14 @@ extension Words {
         }
         return "\(head)；現在還沒有番茄。"
     }
+
+    // MARK: 音量軸
+
+    static let soundVolumeA11y = "聲音音量"
+    static let ambienceVolumeA11y = "背景音音量"
+
+    /// 音量軸旁邊寫的大小：拉到最左寫「關」，其他寫百分比。
+    static func volumeValue(_ volume: Double) -> String {
+        volume <= 0 ? restLongOff : "\(Int((volume * 100).rounded()))%"
+    }
 }

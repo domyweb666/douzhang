@@ -36,7 +36,7 @@ enum Store {
             types: presetTypes,
             typeId: defaultType.id,
             restMode: .auto,
-            sound: true,
+            soundVolume: Params.soundVolumeDefault,
             demo: false,
             tilt: true,
             restShort: .auto,
@@ -44,7 +44,7 @@ enum Store {
             restLongMinutes: defaultRestLongMinutes,
             shield: false,
             ambience: .off,
-            ambienceVolume: .mid,
+            ambienceVolume: Params.ambienceVolume(.mid),
             autoNext: false
         )
     }

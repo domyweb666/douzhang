@@ -26,7 +26,7 @@ extension JarScene {
         body.angle = world.randomLean()
         add(body, color: bean.color)
         world.liftOut()
-        sounds.land(sound: soundOn)
+        sounds.land(volume: soundVolume)
     }
 
     /// 藤斷了：果子掉進物理世界。上一步還掛著的位置也帶過去，畫面才接得起來。

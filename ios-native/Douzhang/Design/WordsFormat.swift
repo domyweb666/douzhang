@@ -103,14 +103,6 @@ extension Words {
         kind == .off ? ambienceTitle : ambienceKind(kind)
     }
 
-    static func ambienceLevel(_ level: AmbienceLevel) -> String {
-        switch level {
-        case .low: "小"
-        case .mid: "中"
-        case .high: "大"
-        }
-    }
-
     static func moreBeans(_ count: Int) -> String {
         "+\(count)"
     }

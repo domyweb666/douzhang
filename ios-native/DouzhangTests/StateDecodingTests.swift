@@ -25,7 +25,7 @@ final class StateDecodingTests: XCTestCase {
         XCTAssertFalse(state.settings.autoNext)
         XCTAssertEqual(state.settings.restMode, .auto)
         XCTAssertEqual(state.settings.ambience, .off)
-        XCTAssertEqual(state.settings.ambienceVolume, .mid)
+        XCTAssertEqual(state.settings.ambienceVolume, Params.ambienceVolume(.mid))
         XCTAssertEqual(state.days["2026-10-30"]?.beans.count, 1)
         XCTAssertEqual(state.lastLine, -1)
         XCTAssertNil(state.current)
@@ -103,10 +103,23 @@ final class StateDecodingTests: XCTestCase {
     func test白噪音兩欄值亂掉時補成不播與音量中() throws {
         let read = try settings(#""ambience":"storm","ambienceVolume":3"#)
         XCTAssertEqual(read.ambience, .off)
-        XCTAssertEqual(read.ambienceVolume, .mid)
+        XCTAssertEqual(read.ambienceVolume, Params.ambienceVolume(.mid))
         let good = try settings(#""ambience":"rain","ambienceVolume":"high""#)
         XCTAssertEqual(good.ambience, .rain)
-        XCTAssertEqual(good.ambienceVolume, .high)
+        XCTAssertEqual(good.ambienceVolume, Params.ambienceVolume(.high))
+    }
+
+    func test音量軸讀新的數字沒有就照舊欄位換算() throws {
+        let fresh = try settings(#""sound":true,"soundVolume":0.3,"ambienceLevel":0.7"#)
+        XCTAssertEqual(fresh.soundVolume, 0.3)
+        XCTAssertEqual(fresh.ambienceVolume, 0.7)
+        let old = try settings(#""sound":false,"ambienceVolume":"low""#)
+        XCTAssertEqual(old.soundVolume, 0)
+        XCTAssertFalse(old.sound)
+        XCTAssertEqual(old.ambienceVolume, Params.ambienceVolume(.low))
+        let wild = try settings(#""soundVolume":4,"ambienceLevel":"loud""#)
+        XCTAssertEqual(wild.soundVolume, Params.soundVolumeDefault)
+        XCTAssertEqual(wild.ambienceVolume, Params.ambienceVolume(.mid))
     }
 
     func test擋其他軟體的開關不是布林的值當關() throws {

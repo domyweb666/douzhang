@@ -16,8 +16,9 @@ final class Soundscape: @unchecked Sendable {
     /// 播這一種（循環）、換音量，或停掉。叫了就回，不等它做完；同一條佇列，所以順序不會亂。
     /// 預覽時快速點過好幾種，前面那幾種排到時已經不要了就略過，不然要一種一種讀完才輪到最後那種。
     /// 停不略過：到點一定停得下來。
-    func apply(_ kind: AmbienceKind, level: AmbienceLevel) {
-        let volume = Float(Params.ambienceVolume(level))
+    /// volume 是背景音那條音量軸（0–1）。
+    func apply(_ kind: AmbienceKind, volume level: Double) {
+        let volume = Float(min(1, max(0, level)))
         let turn = lock.withLock { () -> Int in
             latest += 1
             return latest
