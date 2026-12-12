@@ -48,9 +48,8 @@ struct RackSideMenu: View {
             .onEnded { value in
                 let across = value.translation.width
                 let isSideways = abs(across) > abs(value.translation.height)
-                if isSideways, min(across, value.predictedEndTranslation.width)
-                    < -Tokens.RackMenu.swipeClose
-                {
+                let reach = min(across, value.predictedEndTranslation.width)
+                if isSideways, reach < -Tokens.RackMenu.swipeClose {
                     isOpen = false
                 }
             }
@@ -106,10 +105,10 @@ struct RackSideMenu: View {
     }
 
     /// 一列：圖示在左、名稱在右。目前那一種整列淡底，左邊貼齊螢幕、右邊是圓的。
-    private func row<Icon: View>(
+    private func row(
         _ title: String,
         isCurrent: Bool,
-        @ViewBuilder icon: () -> Icon,
+        @ViewBuilder icon: () -> some View,
         action: @escaping () -> Void
     ) -> some View {
         let half = Tokens.RackMenu.row / 2

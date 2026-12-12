@@ -125,9 +125,12 @@ struct RackWeekBlock: View {
             )
             .padding(.horizontal, Tokens.RackGrid.margin)
             if let openKey, let day = week.days.first(where: { $0.key == openKey }) {
-                RackDayPanel(day: day, state: state, onClose: { onToggle(openKey) }) {
-                    onOpenDay(day.key)
-                }
+                RackDayPanel(
+                    day: day,
+                    state: state,
+                    onClose: { onToggle(openKey) },
+                    onOpen: { onOpenDay(day.key) }
+                )
                 .padding(.horizontal, Tokens.RackGrid.margin)
                 .id(Self.panelID(week.id))
             }
