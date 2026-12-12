@@ -6,23 +6,17 @@ final class RackCrowdTests: XCTestCase {
     private let key = "2026-11-17"
     private let minHours = 0.25
 
-    /// 畫出來：一塊接一塊不重疊、不在時間軸上面，最底下那塊也在撐高後的範圍裡。
+    /// 畫出來：一塊接一塊不重疊、不在時間軸上面，最矮的也有最小高度（時間軸每個鐘頭一樣高，照蒜日子）。
     private func assertStacked(_ blocks: [DayBlock], line: UInt = #line) throws {
         let axis = try XCTUnwrap(RackCalendar.axisHours([blocks]), line: line)
         XCTAssertLessThan(axis.from, axis.upTo, line: line)
-        let scale = RackCalendar.timeScale([blocks], axis: axis, hour: 100, flat: 20)
         XCTAssertEqual(Set(blocks.map(\.lanes)), [1], line: line)
         XCTAssertGreaterThanOrEqual(blocks.first?.top ?? -1, Double(axis.from), line: line)
         for (above, below) in zip(blocks, blocks.dropFirst()) {
-            XCTAssertLessThanOrEqual(
-                scale.offset(above.bottom),
-                scale.offset(below.top) + 1e-9,
-                line: line
-            )
+            XCTAssertLessThanOrEqual(above.bottom, below.top + 1e-9, line: line)
         }
         for block in blocks {
-            let height = scale.offset(block.bottom) - scale.offset(block.top)
-            XCTAssertGreaterThanOrEqual(height, minHours * 100 - 1e-9, line: line)
+            XCTAssertGreaterThanOrEqual(block.height, minHours - 1e-9, line: line)
         }
     }
 
@@ -68,16 +62,18 @@ final class RackCrowdTests: XCTestCase {
     }
 }
 
-/// 天檢視（多米 2026-11-27）：最矮放得下標籤名與長度，寫了字的下面有空才長。
+/// 天檢視（多米 2026-11-27）：寫了字的下面有空才長。12-13 照抄蒜日子後一小時 56 點，最矮放一行字。
 final class RackDayTests: XCTestCase {
     private let key = "2026-11-17"
 
-    func test天檢視最矮放得下標籤名與長度兩行() {
-        let twoLines = Tokens.Layout.tight + Tokens.Rack.timelineLineDay * 2
+    func test最矮放得下一行字一顆二十五分不用推() {
+        let oneLine = Tokens.Layout.tight + Tokens.Rack.timelineLineDay
         XCTAssertGreaterThanOrEqual(
-            Tokens.Rack.timelineBlockMin,
-            twoLines + Tokens.Rack.timelineLaneGap
+            Tokens.RackTime.blockMin,
+            oneLine + Tokens.Rack.timelineLaneGap
         )
+        // 25 分加 5 分休息畫得下：最矮比 30 分鐘矮
+        XCTAssertLessThan(Tokens.RackTime.blockMin, Tokens.RackTime.hour / 2)
     }
 
     func test寫了在做什麼或筆記的下面有空才長到放得下沒寫的不長() {

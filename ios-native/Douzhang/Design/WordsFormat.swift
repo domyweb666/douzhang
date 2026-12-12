@@ -4,8 +4,6 @@ import Foundation
 extension Words {
     private static let minutesPerHour = 60
     private static let secondsPerMinute = 60.0
-    private static let noon = 12
-    private static let evening = 18
 
     /// 升級前就刪掉的標籤，名字沒留下來：番茄架與分析都這樣叫。
     static let removedTag = "已刪除的標籤"
@@ -108,10 +106,6 @@ extension Words {
         kind == .off ? ambienceTitle : ambienceKind(kind)
     }
 
-    static func moreBeans(_ count: Int) -> String {
-        "+\(count)"
-    }
-
     static func beansCount(_ count: Int) -> String {
         "\(count) 顆"
     }
@@ -156,20 +150,6 @@ extension Words {
         "\(TimeText.hhmm(from))–\(TimeText.hhmm(upTo))"
     }
 
-    /// 時間軸左邊的整點：半夜 12、上午 9、中午 12、下午 3、晚上 8。
-    static func hourLabel(_ hour: Int) -> String {
-        if hour == 0 {
-            return "半夜 12"
-        }
-        if hour < noon {
-            return "上午 \(hour)"
-        }
-        if hour == noon {
-            return "中午 12"
-        }
-        return hour < evening ? "下午 \(hour - noon)" : "晚上 \(hour - noon)"
-    }
-
     /// 日期鍵 → 「11月17日」。讀不懂的鍵原樣寫。
     static func monthDay(_ key: String) -> String {
         guard let date = DayKeys.dateOf(key) else { return key }
@@ -189,24 +169,12 @@ extension Words {
         return "\(parts.year ?? 0)年\(parts.month ?? 0)月"
     }
 
-    static func daysRange(_ from: String, _ upTo: String) -> String {
-        "\(monthDay(from))–\(monthDay(upTo))"
-    }
-
     static func weekOf(_ key: String) -> String {
         "\(monthDay(key)) 那週"
     }
 
     static func dayTitle(_ key: String) -> String {
         "\(monthDay(key)) \(weekday(key))"
-    }
-
-    static func dayA11y(_ key: String, hasRecord: Bool) -> String {
-        dayTitle(key) + (hasRecord ? "，有紀錄" : "")
-    }
-
-    static func monthDayA11y(_ key: String, beans: Int, leaf: Bool) -> String {
-        dayTitle(key) + (beans > 0 ? "，\(beans) 顆" : "") + (leaf ? "，\(leafA11y)" : "")
     }
 
     static func dayReceiptTitle(_ key: String) -> String {
@@ -233,16 +201,5 @@ extension Words {
         let why = reason.isEmpty ? "" : "・\(voidReason(reason))"
         let note = text.isEmpty ? "" : "：\(text)"
         return head + "作廢，第 \(minute) 分鐘" + why + note
-    }
-
-    /// 月檢視下面那塊的標題：「11月26日 週四」。
-    static func dayHead(_ key: String) -> String {
-        "\(monthDay(key)) 週" + weekdayShort[DayKeys.weekdayIndex(key)]
-    }
-
-    /// 月檢視下面那塊的一列讀屏念的那一句：「05:24，專注，25 分，寫稿，寫完開頭」。
-    /// name 是標籤名，後面接跟時間軸方塊同一句。
-    static func monthBeanA11y(_ item: TimelineItem, name: String) -> String {
-        TimeText.hhmm(item.start) + "，" + blockA11y(item, name: name)
     }
 }

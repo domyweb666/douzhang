@@ -34,12 +34,18 @@ enum LaunchOptions {
         value("DOUZHANG_RACK") == "stats" ? .stats : .calendar
     }
 
+    /// 番茄架一打開看哪一種。沒指定（正式 build 一律）是月：12-13 照抄蒜日子，月是主版
     static var rackView: RackView {
         switch value("DOUZHANG_RACK") {
+        case "day": .day
         case "three": .three
         case "week": .week
-        case "month": .month
-        default: .day
+        default: .month
         }
+    }
+
+    /// 一打開番茄架就拉開左上的選單（截圖走查用）
+    static var rackMenu: Bool {
+        value("DOUZHANG_RACK") == "menu"
     }
 }

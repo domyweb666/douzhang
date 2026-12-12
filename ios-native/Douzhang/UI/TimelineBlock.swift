@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 時間軸上的一顆番茄或一次作廢。第一行一律是標籤名，再來長度、在做什麼、筆記，放得下多少寫多少
 /// （多米 2026-11-27，照 FocusPomo）。天全寫；3 天每樣一行、放得下才加；週只露名字一行。
+/// 12-13 照抄蒜日子後一小時只有 56 點：天檢視第一行前面加開始時刻，只放得下一行時接在做什麼（照比較稿）。
 struct TimelineBlock: View {
     var block: DayBlock
     var view: RackView
@@ -26,7 +27,7 @@ struct TimelineBlock: View {
         switch view {
         case .week: Tokens.Rack.timelineRadiusWeek
         case .three: Tokens.Rack.timelineRadius
-        case .day, .month: Tokens.Shape.radiusButton
+        case .day, .month: Tokens.Rack.timelineRadius
         }
     }
 
@@ -93,8 +94,8 @@ struct TimelineBlock: View {
         max(1, Int((height - Double(Tokens.Layout.tight)) / Double(dayLine)))
     }
 
-    /// 天：標籤名、長度、在做什麼、筆記，照這個順序有幾行寫幾行，筆記放不下結尾「…」。
-    /// 時間真的重疊的並排，欄窄，只寫標籤名。
+    /// 天：「09:15　標籤名」、長度、在做什麼、筆記，照這個順序有幾行寫幾行，筆記放不下結尾「…」。
+    /// 只放得下一行時寫「09:15　標籤名・在做什麼」。時間真的重疊的並排，欄窄，只寫標籤名。
     private var dayText: some View {
         let item = block.item
         let fit = dayFit
@@ -108,7 +109,9 @@ struct TimelineBlock: View {
             } else if isVoid {
                 Text(voidLine).foregroundStyle(Tokens.Colors.textSecondary).lineLimit(1)
             } else {
-                Text(name).fontWeight(.semibold).lineLimit(1)
+                Text(Words.rackBlockHead(item.start, name: name, doing: fit > 1 ? "" : item.doing))
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
                 if fit > 1 {
                     Text(length).lineLimit(1)
                 }

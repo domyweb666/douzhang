@@ -100,8 +100,6 @@ enum Tokens {
         static let podDot: CGFloat = 12
         /// 收據半頁可捲區最高
         static let sheetScrollMax: CGFloat = 420
-        static let weekDayWidth: CGFloat = 40
-        static let dayDot: CGFloat = 6
         static let blockIcon: CGFloat = 16
         static let colorSwatch: CGFloat = 36
         static let selectRing: CGFloat = 2
@@ -115,34 +113,16 @@ enum Tokens {
         static let ringRoom: CGFloat = 0.72
     }
 
-    /// 番茄架：時間軸、月檢視、分析的尺寸。
+    /// 番茄架：時間軸方塊裡的字與圓角、分析。時間軸與月檢視的尺寸 12-13 照抄蒜日子，在 TokensRack.swift。
     enum Rack {
-        /// 一小時多高（跟著字級放大）。天照 FocusPomo（55 分約 165 點）取八成；3 天、週空的鐘頭收成一條
-        static let timelineHour: CGFloat = 144
-        static let timelineHourTall: CGFloat = 108
-        static let timelineHourFlat: CGFloat = 28
-        static let timelineGutter: CGFloat = 52
-        /// 一顆再短也至少這麼高，跟一小時一起放大。天放得下標籤名與長度兩行（留白＋兩行＋縫，多 2 點餘裕）
-        static let timelineBlockMin: CGFloat = 44
-        static let timelineBlockMinThree: CGFloat = 26
-        static let timelineBlockMinWeek: CGFloat = 24
-        /// 下面有空就長到這麼高：3 天、週放得下兩行字；天只有寫了在做什麼或筆記的才長，放得下五行
-        static let timelineRoomThree: CGFloat = 46
-        static let timelineRoomWeek: CGFloat = 42
-        static let timelineRoomDay: CGFloat = 100
         /// 週、天檢視一行字多高（跟著字級放大）；3 天、週方塊的圓角
         static let timelineLineWeek: CGFloat = 17
         static let timelineLineDay: CGFloat = 18
         static let timelineRadius = DomyTokens.Radius.sm
         static let timelineRadiusWeek = Space.xs
         static let timelineLaneGap: CGFloat = 2
-        static let monthDot: CGFloat = 10
-        static let monthWeek: CGFloat = 60
-        static let monthWeekFlat: CGFloat = 30
         static let statsShare: CGFloat = 6
         static let statsName: CGFloat = 64
-        /// 月檢視的葉子斜放的角度
-        static let leafTilt = -30.0
         /// 作廢的虛線框
         static let voidStroke = StrokeStyle(lineWidth: DomyTokens.Size.hairline, dash: [4, 3])
     }
@@ -212,10 +192,9 @@ enum Tokens {
         static let leaf = RGB(hex: 0x6FAE52)
         static let ink = RGB(hex: 0x2B2329)
         static let shine = RGB(hex: 0xFFFFFF)
-        /// 番茄串的小圓點、作廢空心圈的框、月檢視的葉子
+        /// 番茄串的小圓點、作廢空心圈的框
         static let pod = Color(domyLight: 0xE5553C, domyDark: 0xD94C34)
         static let podShade = Color(domyLight: 0xB83A26, domyDark: 0xF07A62)
-        static let leafSoft = Color(domyLight: 0xBFE0A3, domyDark: 0x7FA86A)
 
         static func body(_ color: TomatoColor) -> RGB {
             switch color {

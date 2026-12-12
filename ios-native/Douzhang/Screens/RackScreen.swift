@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 番茄架上面那一半看什麼：行事曆或分析。
+/// 番茄架看什麼：行事曆（月、週、3 天、天）或分析。
 enum RackMode: Hashable {
     case calendar, stats
 }
@@ -10,10 +10,10 @@ struct OpenDay: Identifiable {
     var id: String
 }
 
-/// 番茄架（左右滑三頁的左邊那頁）：時間帳本。
-/// 標題右邊切「行事曆｜分析」。行事曆有天／3 天／週／月四種檢視；分析看這週或這個月（某一天做了什麼看行事曆）。
-/// 兩邊共用同一個選中的日子與同一列 ‹ 這一段 ›；分析的那一列放在第一張卡片下面。
-/// 換一段用 ‹ › 不用左右滑：這頁本身在左右滑的分頁裡，再滑一層會搶手勢。
+/// 番茄架（左右滑三頁的左邊那頁）：時間帳本，12-13 照抄蒜日子的版面（比較稿主版＋X 左上選單）。
+/// 最上面一列：左上選單圓鈕、大字月份、「今天」膠囊；選單裡換月／週／3 天／天，分隔線下面是分析。
+/// 月檢視一週一週上下捲，點一天在那週下面展開當天面板；週、3 天、天是時間軸，換一段按標題列的 ‹ ›。
+/// 這頁本身在左右滑的分頁裡：頁面裡不收左右滑，選單也只能按圓鈕打開。
 /// 沒番茄的日子不寫 0、沒有連續數字。
 struct RackScreen: View {
     @Environment(AppModel.self) private var model
@@ -22,26 +22,13 @@ struct RackScreen: View {
     @State private var mode = LaunchOptions.rackMode
     @State private var view = LaunchOptions.rackView
     @State private var range = StatsRange.week
-    /// 選中的日子；空的＝還沒選過，就是今天
+    /// 時間軸與分析排的那段裡的一天；空的＝還沒選過，就是今天
     @State private var picked = ""
+    /// 月檢視展開面板的那天
+    @State private var panelKey: String?
     @State private var openDay: OpenDay?
-
-    private let modes = [
-        SegmentOption(value: RackMode.calendar, label: Words.rackModeCalendar),
-        SegmentOption(value: RackMode.stats, label: Words.rackModeStats),
-    ]
-
-    private let views = [
-        SegmentOption(value: RackView.day, label: Words.viewDay),
-        SegmentOption(value: RackView.three, label: Words.viewThree),
-        SegmentOption(value: RackView.week, label: Words.viewWeek),
-        SegmentOption(value: RackView.month, label: Words.viewMonth),
-    ]
-
-    private let ranges = [
-        SegmentOption(value: StatsRange.week, label: Words.viewWeek),
-        SegmentOption(value: StatsRange.month, label: Words.viewMonth),
-    ]
+    @State private var menuOpen = LaunchOptions.rackMenu
+    @State private var scroll = RackScroll(todayKey: Store.dayKey(TimeText.nowMillis()))
 
     private var selected: String {
         picked.isEmpty ? seen.todayKey : picked
@@ -54,29 +41,45 @@ struct RackScreen: View {
         return pager.rest == nil || pager.rest == .rack
     }
 
-    /// 週、月跟行事曆的週、月是同一組，換一段的算法共用
-    private var period: RackView {
-        mode == .calendar ? view : range.view
-    }
-
     var body: some View {
         let shown = seen.refreshed(from: model, inView: inView)
         let isEmpty = !Receipt.hasAnyRecord(shown.state)
         VStack(alignment: .leading, spacing: .zero) {
-            HStack(alignment: .bottom) {
-                PageTitle(text: Words.rack)
-                if !isEmpty {
-                    Segmented(options: modes, value: mode) { mode = $0 }.fixedSize()
-                }
-            }
+            RackHeader(
+                mode: mode,
+                view: view,
+                selected: selected,
+                todayKey: seen.todayKey,
+                scroll: scroll,
+                onMenu: { menuOpen = true },
+                onToday: goToday,
+                onShift: shift
+            )
             if isEmpty {
                 empty.padding(.bottom, Tokens.Layout.bottomClear)
+            } else if mode == .stats {
+                stats
             } else {
-                filled
+                calendar
+                    // 照蒜日子：字再放大，七欄一格只剩一個字，到這一級為止
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
         }
         // 整塊貼齊最上面：標題不能掉到畫面中間（空狀態自己會在剩下的空間置中）
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // 選單打開時，後面的不給讀屏念
+        .accessibilityHidden(menuOpen)
+        .overlay {
+            RackSideMenu(isOpen: $menuOpen, mode: mode, view: view, onPick: pick)
+                // 頁面本身留了左右邊距，選單要貼齊螢幕邊
+                .padding(.horizontal, -Tokens.Space.screen)
+        }
+        // 滑到別頁就收起來，回來時不會還開著
+        .onChange(of: pager.rest) { _, rest in
+            if let rest, rest != .rack {
+                menuOpen = false
+            }
+        }
         .sheet(item: $openDay) { day in
             DaySheet(dayKey: day.id, day: model.state.days[day.id])
         }
@@ -98,188 +101,93 @@ struct RackScreen: View {
         }
     }
 
-    private var filled: some View {
-        VStack(spacing: .zero) {
-            if mode == .calendar {
-                Segmented(options: views, value: view) { view = $0 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, Tokens.Layout.section)
-                periodNav
-            }
-            ScrollView {
-                // 換檢視是整塊淡出淡入（id 換了就當成另一塊），方塊不會滿場飛
-                Group {
-                    if mode == .calendar {
-                        calendar.id(view)
-                    } else {
-                        stats.id(range)
-                    }
-                }
-            }
-            // 最後一筆下面留一段，不貼著安全區下緣
-            .contentMargins(.bottom, Tokens.Layout.bottomClear, for: .scrollContent)
-            .scrollIndicators(.hidden)
-        }
-    }
-
-    /// 分析那一半。換這週、這個月的分段鈕與 ‹ 這一段 › 放在第一張卡片下面：先看到答案，要換一段再往下找。
-    private var stats: some View {
-        StatsPanel(state: seen.state, range: range, selected: selected, period: statsPeriod) {
-            VStack(spacing: .zero) {
-                Segmented(options: ranges, value: range) { range = $0 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                periodNav
-            }
-        }
-    }
-
-    /// 分析卡片標題與那行事實開頭的那一段：這週、這個月，翻到以前就是那一段的名字。
-    private var statsPeriod: String {
-        let month = DayKeys.shiftMonth(selected, months: 0)
-        let isThisMonth = month == DayKeys.shiftMonth(seen.todayKey, months: 0)
-        return range == .month && isThisMonth ? Words.thisMonth : periodTitle
-    }
-
-    /// 這一段叫什麼：天＝11月17日 星期二；3 天＝起訖；週＝這週或某月某日那週；月＝2026年11月。
-    private var periodTitle: String {
-        switch period {
-        case .month:
-            return Words.monthTitle(selected)
-        case .week:
-            let weekStart = DayKeys.weekStart(selected)
-            let isThisWeek = weekStart == DayKeys.weekStart(seen.todayKey)
-            return isThisWeek ? Words.thisWeek : Words.weekOf(weekStart)
-        case .three:
-            let days = RackCalendar.viewDays(.three, selected: selected)
-            return Words.daysRange(days.first ?? selected, days.last ?? selected)
-        case .day:
-            return Words.dayTitle(selected)
-        }
-    }
-
-    /// ‹ 這一段 ›。畫面上已經有今天就沒有 ›（不往還沒到的日子翻）。
-    private var periodNav: some View {
-        let today = seen.todayKey
-        let atToday = RackCalendar.reachesToday(period, selected: selected, todayKey: today)
-        return HStack {
-            TextButton(label: Words.prevPeriod, a11yLabel: Words.prevPeriodA11y) { shift(-1) }
-            Text(periodTitle)
-                .font(Tokens.Fonts.bodyStrong)
-                .foregroundStyle(Tokens.Colors.textPrimary)
-                .frame(maxWidth: .infinity)
-            TextButton(label: Words.nextPeriod, a11yLabel: Words.nextPeriodA11y) { shift(1) }
-                .opacity(atToday ? 0 : 1)
-                .disabled(atToday)
-        }
-        .padding(.top, Tokens.Layout.group)
-    }
-
-    /// 換一段。換月之後選哪一天另外算：一律 1 號的話，月檢視下面那塊會是空的。
-    private func shift(_ step: Int) {
-        let next = RackCalendar.shiftPeriod(period, selected: selected, step: step)
-        picked = period == .month
-            ? MonthBoard.landing(seen.state, month: next, todayKey: seen.todayKey)
-            : next
-    }
-
-    /// 天檢視點上面那排是換一天；3 天、週點日期頭是切到那天的天檢視。
-    /// 月檢視不走這裡：點格子停在月檢視。
-    private func pickDay(_ key: String) {
-        picked = key
-        view = .day
-    }
-
-    /// 行事曆那一半：月是格子加選中那一天做了什麼，其他三種是時間軸。
+    /// 行事曆那一半。換檢視是整塊淡出淡入（id 換了就當成另一塊），方塊不會滿場飛。
     @ViewBuilder private var calendar: some View {
         let state = seen.state
-        if view == .month {
-            RackMonth(
-                state: state,
+        Group {
+            if view == .month {
+                RackMonthView(
+                    state: state,
+                    todayKey: seen.todayKey,
+                    openKey: panelKey,
+                    scroll: scroll,
+                    onToggle: toggle,
+                    onOpenDay: { openDay = OpenDay(id: $0) }
+                )
+            } else {
+                RackTimeGrid(
+                    state: state,
+                    view: view,
+                    keys: RackCalendar.viewDays(view, selected: selected),
+                    todayKey: seen.todayKey,
+                    onPickDay: pickDay,
+                    onOpen: { openDay = OpenDay(id: $0) }
+                )
+            }
+        }
+        .id(view)
+        .transition(.opacity)
+    }
+
+    /// 分析那一半：先照舊顯示原本的分析（另一個分支在重做內容）。
+    /// 換這週、這個月與 ‹ 這一段 › 放在第一張卡片下面。
+    private var stats: some View {
+        ScrollView {
+            RackStatsPart(
+                state: seen.state,
+                range: $range,
                 selected: selected,
                 todayKey: seen.todayKey,
-                onPickDay: { picked = $0 },
-                onOpen: { openDay = OpenDay(id: $0) }
+                onShift: shift
             )
+        }
+        .contentMargins(.bottom, Tokens.Layout.bottomClear, for: .scrollContent)
+        .scrollIndicators(.hidden)
+    }
+
+    /// 選單選了一種：換過去、收起選單。
+    private func pick(_ next: RackMode, _ nextView: RackView) {
+        withAnimation(Tokens.Motion.transition) {
+            mode = next
+            view = nextView
+            menuOpen = false
+        }
+    }
+
+    /// 回到今天：月檢視捲到今天那週，時間軸排回今天那一段，分析回到這週或這個月。
+    private func goToday() {
+        if mode == .calendar, view == .month {
+            scroll.jump(to: DayKeys.weekStart(seen.todayKey))
         } else {
-            RackDayHeads(
-                state: state,
-                view: view,
-                selected: selected,
-                todayKey: seen.todayKey,
-                onPick: pickDay
-            )
-            if view == .day, let sum = Receipt.daySum(state.days[selected]) {
-                // 天檢視右上那行小計：幾顆、幾分鐘。沒番茄就不寫
-                let line = Words.daySumLine(sum.beans, sum.minutes)
-                Text(line)
-                    .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
-                    .modifier(NumberChange(value: line))
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.top, Tokens.Layout.item)
-            }
-            RackTimeline(
-                state: state,
-                keys: RackCalendar.viewDays(view, selected: selected),
-                view: view
-            ) { key in
-                openDay = OpenDay(id: key)
+            withAnimation(Tokens.Motion.change) { picked = "" }
+        }
+    }
+
+    /// 換一段（時間軸用標題列的 ‹ ›，分析用卡片下面那排）。
+    private func shift(_ step: Int) {
+        let period = mode == .stats ? range.view : view
+        withAnimation(Tokens.Motion.change) {
+            picked = RackCalendar.shiftPeriod(period, selected: selected, step: step)
+        }
+    }
+
+    /// 月檢視點一天：展開那天的面板，再點一次收起來；時間軸之後也排到這天。
+    private func toggle(_ key: String) {
+        withAnimation(Tokens.Motion.change) {
+            if panelKey == key {
+                panelKey = nil
+            } else {
+                panelKey = key
+                picked = key
             }
         }
     }
-}
 
-/// 時間軸上面那排日子。天檢視：這週七天，點了換到那一天。
-/// 3 天、週檢視：一欄一個、對齊下面的欄（左邊空出時刻那欄的寬），今天有淡底，點了切到那天的天檢視。
-struct RackDayHeads: View {
-    var state: AppState
-    var view: RackView
-    var selected: String
-    var todayKey: String
-    var onPick: (String) -> Void
-
-    var body: some View {
-        let isSingle = view == .day
-        let weekKeys = DayKeys.weekDays(DayKeys.weekStart(selected))
-        let keys = isSingle ? weekKeys : RackCalendar.viewDays(view, selected: selected)
-        HStack(spacing: .zero) {
-            ForEach(keys, id: \.self) { key in
-                cell(key, lit: isSingle ? key == selected : key == todayKey)
-                    .frame(maxWidth: .infinity)
-            }
+    /// 3 天、週點上面的日期：切到那天的天檢視。
+    private func pickDay(_ key: String) {
+        withAnimation(Tokens.Motion.transition) {
+            picked = key
+            view = .day
         }
-        .padding(.leading, isSingle ? .zero : Tokens.Rack.timelineGutter)
-        .padding(.top, Tokens.Layout.group)
-    }
-
-    /// 一天的小方格：星期、日期、有紀錄的話下面一顆番茄紅的點。lit 的有產品色淡底。
-    private func cell(_ key: String, lit: Bool) -> some View {
-        let hasRecord = Receipt.hasRecord(state.days[key])
-        let ink = lit ? Tokens.Colors.accentText : Tokens.Colors.textPrimary
-        return Button {
-            onPick(key)
-        } label: {
-            VStack(spacing: .zero) {
-                Text(Words.weekdayShort[DayKeys.weekdayIndex(key)])
-                    .font(Tokens.Fonts.caption)
-                    .foregroundStyle(lit ? ink : Tokens.Colors.textSecondary)
-                Text(String(Int(key.suffix(2)) ?? 0))
-                    .font(Tokens.Fonts.bodyStrong)
-                    .foregroundStyle(ink)
-                Circle()
-                    .fill(hasRecord ? Tokens.Tomato.pod : .clear)
-                    .frame(width: Tokens.Shape.dayDot, height: Tokens.Shape.dayDot)
-                    .padding(.top, Tokens.Layout.tight)
-            }
-            .padding(.vertical, Tokens.Layout.tight)
-            .frame(minWidth: Tokens.Shape.weekDayWidth)
-            .background(
-                lit ? Tokens.Colors.soft : .clear,
-                in: RoundedRectangle(cornerRadius: Tokens.Shape.radiusButton)
-            )
-        }
-        .buttonStyle(FadeStyle())
-        .accessibilityLabel(Words.dayA11y(key, hasRecord: hasRecord))
-        .accessibilityAddTraits(lit ? .isSelected : [])
     }
 }
