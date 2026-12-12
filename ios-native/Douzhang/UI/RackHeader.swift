@@ -14,6 +14,7 @@ final class RackScroll {
     private(set) var target = ""
     /// 現在看得到的週。只用來算 bottomWeek，畫面不直接看
     @ObservationIgnored private var shown: Set<String> = []
+    @ObservationIgnored private var settled = false
     /// 週一往後幾天是週日
     private static let toSunday = 6
 
@@ -32,6 +33,16 @@ final class RackScroll {
         if bottom != bottomWeek {
             bottomWeek = bottom
         }
+    }
+
+    /// 月曆出現時要對齊哪一週：第一次是今天那週（不看 topWeek，第一次排版時它已經被量錯的那週蓋掉），
+    /// 之後換檢視再回來是上次捲到的那週。
+    func settleTarget(todayKey: String) -> String? {
+        guard settled else {
+            settled = true
+            return DayKeys.weekStart(todayKey)
+        }
+        return topWeek
     }
 
     func jump(to week: String) {

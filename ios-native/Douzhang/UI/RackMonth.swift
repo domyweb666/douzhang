@@ -84,15 +84,15 @@ struct RackMonthView: View {
     }
 
     /// 剛進月曆時上面那些收成一行的週高度還沒量好，捲到今天那週會差半列（照蒜日子 settleFirstScroll）。
-    /// 等排好再指定一次；位置要「有變」才會捲，所以先清掉再放回去。這段時間自己捲了就不拉回去。
+    /// 等排好再捲兩次。第一次排版時 scrollPosition 已經把 topWeek 換成量錯的那週，
+    /// 所以照一開始要去的那週捲，不看現在的 topWeek（走查截圖 12-13：停在上一週的中間）。
     private func settle(_ proxy: ScrollViewProxy) async {
-        let week = scroll.topWeek
-        try? await Task.sleep(for: .milliseconds(Params.rackSettleMs))
-        guard !Task.isCancelled, scroll.topWeek == week, let week else { return }
-        proxy.scrollTo(week, anchor: .top)
-        try? await Task.sleep(for: .milliseconds(Params.rackSettleGapMs))
-        guard !Task.isCancelled, scroll.topWeek == week else { return }
-        proxy.scrollTo(week, anchor: .top)
+        guard let week = scroll.settleTarget(todayKey: todayKey) else { return }
+        for wait in [Params.rackSettleMs, Params.rackSettleGapMs] {
+            try? await Task.sleep(for: .milliseconds(wait))
+            guard !Task.isCancelled else { return }
+            proxy.scrollTo(week, anchor: .top)
+        }
     }
 }
 
