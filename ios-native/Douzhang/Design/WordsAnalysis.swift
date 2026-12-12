@@ -38,11 +38,16 @@ extension Words {
             : "\(Int(key.suffix(2)) ?? 0) 日"
     }
 
+    /// 「到週四」「到 12 日」：數字前面空一格。
+    private static func untilWord(_ unit: CompareUnit, _ key: String) -> String {
+        unit == .week ? "到" + reachWord(unit, key) : "到 " + reachWord(unit, key)
+    }
+
     /// 「到週四專注 8 小時 35 分」；過完的那段是「11月30日 那週專注 9 小時」。
     private static func lead(_ result: CompareResult, period: String) -> String {
         let amount = duration(result.current.minutes)
         return result.isOpen
-            ? "到\(reachWord(result.unit, result.lastKey))專注 \(amount)"
+            ? "\(untilWord(result.unit, result.lastKey))專注 \(amount)"
             : "\(period)專注 \(amount)"
     }
 
@@ -86,12 +91,13 @@ extension Words {
     static func compareNowLabel(_ result: CompareResult, period: String) -> String {
         guard result.isOpen else { return period }
         let reach = reachWord(result.unit, result.lastKey)
+        let until = untilWord(result.unit, result.lastKey)
         let start = Analysis.periodStart(result.unit, of: result.lastKey)
         if case let .first(since) = result.kind, since > start {
             let from = reachWord(result.unit, since)
-            return since == result.lastKey ? "\(period)・\(reach)" : "\(period)・\(from)到\(reach)"
+            return since == result.lastKey ? "\(period)・\(reach)" : "\(period)・\(from)\(until)"
         }
-        return "\(period)・到\(reach)"
+        return "\(period)・\(until)"
     }
 
     /// 空心那條的名字：「上週同一段」；斷了回來是「11月2日 那週同一段」。沒有空心那條是 nil。
@@ -114,14 +120,10 @@ extension Words {
     /// E-4：收下那格下面的小字。
     static func factKeptNote(_ result: CompareResult) -> String? {
         switch result.kind {
-        case let .compared(sum):
-            return "\(previousName(result))\(segmentWord(result)) \(sum.beans) 顆"
-        case .noPrevious:
-            return "\(previousName(result))\(segmentWord(result))沒有番茄"
-        case let .first(since):
-            return "\(reachWord(result.unit, since))開始用"
-        default:
-            return nil
+        case let .compared(sum): "\(previousName(result))\(segmentWord(result)) \(sum.beans) 顆"
+        case .noPrevious: "\(previousName(result))\(segmentWord(result))沒有番茄"
+        case let .first(since): "\(reachWord(result.unit, since))開始用"
+        default: nil
         }
     }
 
@@ -155,7 +157,7 @@ extension Words {
     private static func usualSpan(_ usual: ClosedRange<Double>) -> String {
         let low = duration(usual.lowerBound)
         let high = duration(usual.upperBound)
-        return low == high ? low : "\(low)到\(high)"
+        return low == high ? low : "\(low)到 \(high)"
     }
 
     // MARK: 第 2 張：時間花在哪

@@ -38,8 +38,8 @@ struct SlotCard: View {
             .frame(width: Tokens.Analysis.slotName, alignment: .leading)
             SplitBar(
                 pieces: [
-                    BarPiece(mark: .solid, count: slot.beans),
-                    BarPiece(mark: .hollow, count: slot.voids),
+                    BarPiece(mark: .solid, amount: slot.beans),
+                    BarPiece(mark: .hollow, amount: slot.voids),
                 ],
                 scale: scale
             )
@@ -141,10 +141,10 @@ struct LengthCard: View {
             if row.enough {
                 SplitBar(
                     pieces: [
-                        BarPiece(mark: .solid, count: outcome.onBell),
-                        BarPiece(mark: .hatch, count: outcome.flowed),
-                        BarPiece(mark: .grey, count: outcome.doneEarly),
-                        BarPiece(mark: .hollow, count: outcome.voidMinutes.count),
+                        BarPiece(mark: .solid, amount: outcome.onBell),
+                        BarPiece(mark: .hatch, amount: outcome.flowed),
+                        BarPiece(mark: .grey, amount: outcome.doneEarly),
+                        BarPiece(mark: .hollow, amount: outcome.voidMinutes.count),
                     ],
                     scale: outcome.total
                 )

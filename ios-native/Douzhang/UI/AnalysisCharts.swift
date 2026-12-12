@@ -84,7 +84,7 @@ struct ChartLegend: View {
 /// 一條裡的一段：畫法與幾顆。
 struct BarPiece: Hashable {
     var mark: ChartMark
-    var count: Int
+    var amount: Int
 }
 
 /// 一條分段橫條：每一段的長度是 count ÷ scale，從左邊開始，段與段之間留縫。0 的段不畫。
@@ -94,12 +94,12 @@ struct SplitBar: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let shown = pieces.filter { $0.count > 0 }
+            let shown = pieces.filter { $0.amount > 0 }
             let seams = Tokens.Analysis.seam * CGFloat(max(0, shown.count - 1))
             let room = max(0, proxy.size.width - seams)
             HStack(spacing: Tokens.Analysis.seam) {
                 ForEach(Array(shown.enumerated()), id: \.offset) { entry in
-                    let share = CGFloat(entry.element.count) / CGFloat(max(1, scale))
+                    let share = CGFloat(entry.element.amount) / CGFloat(max(1, scale))
                     MarkPiece(mark: entry.element.mark)
                         .frame(width: max(Tokens.Analysis.seam, room * share))
                 }

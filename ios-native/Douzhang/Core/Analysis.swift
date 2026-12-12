@@ -111,17 +111,16 @@ enum Analysis {
         return sum
     }
 
-    /// 往前 back 段的同一段：從第一天算到第 offset 天，最後一天照 clock（那天 0 點起過了多久）截住。
+    /// start 那一段的同一段：從第一天算到第 offset 天，最後一天照 clock（那天 0 點起過了多久）截住。
     /// 那一段沒有那麼多天（上個月比較短）就算到月底、不截。offset 是 Int.max 時就是整段。
     static func sameSegment(
         _ state: AppState,
         unit: CompareUnit,
         start: String,
-        back: Int,
         reach offset: Int,
         clock: Millis?
     ) -> PeriodSum {
-        let days = periodDays(unit, start: shiftPeriod(unit, start: start, by: -back))
+        let days = periodDays(unit, start: start)
         guard !days.isEmpty else { return PeriodSum() }
         let reach = min(offset, days.count - 1)
         let keys = Array(days[0 ... reach])
@@ -149,7 +148,11 @@ enum Analysis {
         let clock = index == nil ? nil : now - DayKeys.start(todayKey)
         let segment = { (back: Int) in
             sameSegment(
-                state, unit: unit, start: start, back: back, reach: index ?? Int.max, clock: clock
+                state,
+                unit: unit,
+                start: shiftPeriod(unit, start: start, by: -back),
+                reach: index ?? Int.max,
+                clock: clock
             )
         }
         let lastKey = index == nil ? (days.last ?? start) : todayKey
@@ -162,12 +165,8 @@ enum Analysis {
             return result
         }
         let past = (1 ... Params.Analysis.usualPeriods).map(segment).filter { $0.beans > 0 }
-        let minutes = past.map(\.minutes)
-        let enough = minutes.count >= Params.Analysis.usualMin
-        result.usualCount = minutes.count
-        if enough, let low = minutes.min(), let high = minutes.max() {
-            result.usual = low ... high
-        }
+        result.usualCount = past.count
+        result.usual = usualSpan(past.map(\.minutes))
         let previous = segment(1)
         if previous.beans > 0 {
             result.kind = .compared(previous)
@@ -178,6 +177,13 @@ enum Analysis {
             result.kind = .noPrevious
         }
         return result
+    }
+
+    /// 平常的範圍：過去幾段有番茄的同一段，最少到最多；段數不夠是 nil。
+    private static func usualSpan(_ minutes: [Double]) -> ClosedRange<Double>? {
+        guard minutes.count >= Params.Analysis.usualMin, let low = minutes.min(),
+              let high = minutes.max() else { return nil }
+        return low ... high
     }
 
     /// 斷了一陣子回來的那一段（照這一段第一個有紀錄的日子判斷，Insights.cameBack）：
