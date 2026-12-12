@@ -91,12 +91,9 @@ enum Tokens {
         static let row = DomyTokens.Size.row
         static let field = DomyTokens.Size.field
         static let hairline = DomyTokens.Size.hairline
-        static let tabBar = DomyTokens.Size.tabBar
-        static let tabBarWidth = DomyTokens.Size.tabBarWidth
-        static let tabBarBottom = DomyTokens.Size.tabBarBottom
+        /// 線條小圖示的畫布（原本分頁列的圖示，現在是主畫面與筆記本的圖示）
         static let tabIcon: CGFloat = 24
-        /// 有懸浮分頁列的畫面，內容底部要留這麼多空間，最後一筆才不會被蓋住
-        static let tabClearance = tabBarBottom + tabBar + DomyTokens.Space.s4
+        /// 浮起來的提示（成就）的影子
         static let tabShadow = DomyTokens.Elevation.level2
         static let tabIconLine: CGFloat = 2
         /// 番茄串上的小圓點
@@ -256,8 +253,9 @@ extension Tokens {
         static let rowPadV = Space.m
         /// 最後一張卡到頁尾的總距離
         static let footerTop = DomyTokens.Space.s12
-        /// 捲動內容底部讓出懸浮分頁列；安全區下緣另算
-        static let bottomClear = Shape.tabClearance
+        /// 三頁最底下留的空：最後一筆、番茄堆上面的開始鈕不貼著安全區下緣。
+        /// 原本要讓出懸浮分頁列（64＋上下 28），12-13 分頁列拿掉後收成一個區塊間距
+        static let bottomClear = Space.section
     }
 }
 

@@ -8,7 +8,8 @@ import SwiftUI
 @Observable
 final class PagerMotion {
     private(set) var rest: Page? = .home
-    /// 分頁列在螢幕上的框：番茄堆拿來擋番茄。分頁列不在任何一頁裡，三頁與它只有這裡接得上
+    /// 分頁列在螢幕上的框：番茄堆拿來擋番茄。12-13 分頁列拿掉後沒人送框（一直是 nil，等於不擋）；
+    /// 頁面提示還沒定，若選了浮在底下的那種再接回來
     var tabBar: CGRect?
 
     @ObservationIgnored private var scrolling = false

@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// 最外層：畫布色鋪滿，上面是狀態那幾行，下面依現在哪一態換畫面。
-/// 鈴響是另一整頁；聚焦模式是橫放的整頁時鐘；其他時候是左右滑的三頁加懸浮分頁列。
+/// 鈴響是另一整頁；聚焦模式是橫放的整頁時鐘；其他時候是左右滑的三頁。
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(Purchases.self) private var shop
@@ -87,8 +87,8 @@ enum SystemSettings {
     }
 }
 
-/// 左右滑三頁（番茄架在左、主畫面在中、設定在右），下面是懸浮分頁列，點了也會換頁。
-/// 計時中鎖在主畫面：分頁列不畫、不能滑。
+/// 左右滑三頁（番茄架在左、主畫面在中、設定在右）。原本下面的懸浮分頁列 12-13 拿掉，只剩滑動。
+/// 計時中鎖在主畫面：不能滑，讀屏的換頁動作也不動。
 struct PagerView: View {
     @Environment(AppModel.self) private var model
     @State private var pager = PagerMotion()
@@ -113,19 +113,18 @@ struct PagerView: View {
         .defaultScrollAnchor(.center)
         .scrollIndicators(.hidden)
         .scrollDisabled(focusing)
+        .modifier(PagerVoiceOver(locked: focusing))
+        // 換頁輕震一下（原本掛在分頁列上，滑過去也震）
+        .haptic(.selection, trigger: model.page)
         .task {
-            // 開發版截圖走查指定了別頁：第一次排版一律停在中間，排好之後再換過去（跟點分頁列同一條路）
+            // 開發版截圖走查指定了別頁：第一次排版一律停在中間，排好之後再換過去
             let target = LaunchOptions.page
             if target != .home {
                 try? await Task.sleep(for: .milliseconds(Params.tickMs))
                 model.page = target
             }
         }
-        .overlay(alignment: .bottom) {
-            if !focusing {
-                TabBar(page: $model.page) { pager.tabBar = $0 }
-            }
-        }
+        // 頁面提示（現在在哪一頁）放這裡：等多米從比較稿選（.uiux/2026-12-13-改版比較/），這次先不畫
     }
 
     private func page(_ content: some View, _ page: Page) -> some View {
@@ -133,5 +132,39 @@ struct PagerView: View {
             .padding(.horizontal, Tokens.Space.screen)
             .containerRelativeFrame(.horizontal)
             .id(page)
+    }
+}
+
+/// 讀屏的人原本靠分頁列換頁：拿掉之後，三指左右滑換到隔壁那頁，
+/// 或在動作轉輪選「番茄架」「種番茄」「設定」直接跳過去。
+struct PagerVoiceOver: ViewModifier {
+    @Environment(AppModel.self) private var model
+    var locked: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityScrollAction { edge in
+                switch edge {
+                // 三指往左滑＝看右邊那頁（跟系統的分頁捲動一樣）
+                case .leading: turn(1)
+                case .trailing: turn(-1)
+                case .top, .bottom: break
+                }
+            }
+            .accessibilityAction(named: Words.rack) { go(.rack) }
+            .accessibilityAction(named: Words.home) { go(.home) }
+            .accessibilityAction(named: Words.settings) { go(.settings) }
+    }
+
+    private func turn(_ step: Int) {
+        let pages = Page.allCases
+        let now = pages.firstIndex(of: model.page ?? .home) ?? pages.startIndex
+        let next = min(max(now + step, 0), pages.count - 1)
+        go(pages[next])
+    }
+
+    private func go(_ page: Page) {
+        guard !locked, page != model.page else { return }
+        withAnimation(Tokens.Motion.transition) { model.page = page }
     }
 }

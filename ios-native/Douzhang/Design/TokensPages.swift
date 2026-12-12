@@ -26,7 +26,7 @@ extension Tokens {
         static let roundColumn: CGFloat = 80
         /// 那句旁邊的筆、大時間旁邊的箭頭
         static let sideIcon: CGFloat = 20
-        /// 開始鈕下緣到讓出分頁列那條線之間，留給番茄堆
+        /// 開始鈕下面留給番茄堆的高（再加 Layout.bottomClear；番茄堆自己一直鋪到螢幕底）
         static let pileRoom: CGFloat = 84
         /// 大時間、開始鈕的字放不下時最多縮到幾成
         static let shrink: CGFloat = 0.5

@@ -116,7 +116,7 @@ struct RackScreen: View {
                     }
                 }
             }
-            // 內容捲到懸浮分頁列底下，最後一筆停在它上面
+            // 最後一筆下面留一段，不貼著安全區下緣
             .contentMargins(.bottom, Tokens.Layout.bottomClear, for: .scrollContent)
             .scrollIndicators(.hidden)
         }

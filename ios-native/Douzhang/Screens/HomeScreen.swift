@@ -76,9 +76,9 @@ struct HomeScreen: View {
     }
 
     /// 番茄在整個畫面後面掉、滾、堆在最下面，沉到螢幕最底部：
-    /// 頁面的內距與安全區都往外撐掉，上到狀態列後面、下到螢幕底，分頁列蓋在番茄上面。
+    /// 頁面的內距與安全區都往外撐掉，上到狀態列後面、下到螢幕底。
     /// 只在待機掛上：剛收的那顆休息完回到待機才從上面掉進去。空白處的點擊會穿過前景落到這裡。
-    /// 開始鈕與分頁列擋番茄：可以停在上面，從旁邊滾下去。
+    /// 開始鈕擋番茄：可以停在上面，從旁邊滾下去。
     private func jar(start: Anchor<CGRect>?) -> some View {
         @Bindable var model = model
         let state = model.state
@@ -115,7 +115,7 @@ struct HomeScreen: View {
     }
 
     private var bottomRoom: some View {
-        Spacer().frame(height: Tokens.Shape.tabClearance + Tokens.Space.m)
+        Spacer().frame(height: Tokens.Layout.bottomClear + Tokens.Space.m)
     }
 
     /// 計時中拇指下那一排：背景音、記一筆、聚焦（買了完整版才有，沒有就剩兩顆置中）。
