@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// 鈴響頁那張收據：番茄壓在上緣、一半在外面。由上到下：標題、這顆做了什麼與今天那排小番茄、
-/// 寫給自己的那句、計時中記的念頭與有人找；下緣是撕下來的鋸齒。
+/// 鈴響頁那張收據：番茄壓在上緣、一半在外面，紙邊描一圈框。由上到下分三段，段與段之間一條虛線：
+/// 這顆（做了什麼、多長；下面一行小字是標籤與起訖）、今天那排小番茄、寫給自己的那句與計時中記的；
+/// 下緣是撕下來的鋸齒（多米 12-10：「收據文字的排版區隔不太對勁」）。
 struct BellReceipt: View {
     var state: AppState
     var run: FocusRun
@@ -25,6 +26,9 @@ struct BellReceipt: View {
             .padding(.top, Tokens.Bell.tomato / 2 + Tokens.Layout.section)
             .padding(.bottom, Tokens.Layout.section + Tokens.Bell.tooth)
             .background(Tokens.Colors.card, in: ReceiptPaper())
+            .overlay {
+                ReceiptPaper().stroke(Tokens.Colors.fieldBorder, lineWidth: Tokens.Bell.edge)
+            }
             .padding(.top, Tokens.Bell.tomato / 2)
             RipeTomato(color: type.color)
         }
@@ -45,18 +49,24 @@ struct BellReceipt: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// 有寫在做什麼：第一列是那句與長度，第二列是標籤與起訖。沒寫：標籤升到第一列，起訖靠右排在長度下面。
+    /// 這顆一段、今天一段，中間虛線隔開。這顆：粗的一列是做了什麼與長度，下面淡的小字是標籤與起訖。
+    /// 沒寫在做什麼：標籤升到粗的那列，起訖靠右排在長度下面。
     private var lines: some View {
         let hasDoing = !run.doing.isEmpty
-        return VStack(spacing: Tokens.Layout.group) {
-            ReceiptLine(
-                label: hasDoing ? run.doing : type.name,
-                value: Words.lenWithFlow(run.len, flow: run.flowMin)
-            )
-            ReceiptLine(
-                label: hasDoing ? type.name : "",
-                value: Words.clockRange(run.startedAt, run.endAt)
-            )
+        return VStack(spacing: Tokens.Layout.section) {
+            VStack(spacing: Tokens.Layout.tight) {
+                ReceiptLine(
+                    label: hasDoing ? run.doing : type.name,
+                    value: Words.lenWithFlow(run.len, flow: run.flowMin),
+                    strong: true
+                )
+                ReceiptLine(
+                    label: hasDoing ? type.name : "",
+                    value: Words.clockRange(run.startedAt, run.endAt),
+                    strong: false
+                )
+            }
+            dash
             TodayRow(state: state, run: run, type: type)
         }
         .padding(.vertical, Tokens.Layout.rowPadV)
@@ -89,9 +99,11 @@ struct RipeTomato: View {
 }
 
 /// 收據的一列：左邊名字（可以沒有）、右邊值。字放到很大時一排放不下，改成上下兩行。
+/// strong＝那一段的主角（粗、深）；不是的話是底下那行補充（小、淡）。
 struct ReceiptLine: View {
     var label: String
     var value: String
+    var strong = true
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -115,13 +127,14 @@ struct ReceiptLine: View {
                 .frame(maxWidth: label.isEmpty ? .infinity : nil, alignment: .trailing)
                 .layoutPriority(1)
         }
-        .font(Tokens.Fonts.body)
-        .foregroundStyle(Tokens.Colors.textPrimary)
+        .font(strong ? Tokens.Fonts.bodyStrong : Tokens.Fonts.sub)
+        .foregroundStyle(strong ? Tokens.Colors.textPrimary : Tokens.Colors.textSecondary)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// 收據的「今天」那列：開始那天已經收下的，加上這一顆排在最後，每顆一樣大。看得到累積，不跟昨天比。
+/// 收據的「今天」那列：開始那天已經收下的，加上這一顆排在最後。看得到累積，不跟昨天比。
+/// 大小跟番茄堆一樣照分鐘：50 分那顆比 25 分的大，同一個標籤也一樣（多米 12-10）。
 /// 番茄排到第二行起，「今天」下面寫出總數；太多顆時只畫最後幾顆。讀屏念的數字照實。
 /// 有開始番茄的日子夠多之後，下面多一行「你平常 4 到 6 顆」；斷了一陣子回來的第一天不放。
 struct TodayRow: View {
@@ -163,10 +176,10 @@ struct TodayRow: View {
             ForEach(Array(shown.enumerated()), id: \.offset) { item in
                 TomatoView(
                     color: Machine.typeOf(state, item.element.typeId).color,
-                    size: Tokens.Shape.celebrateDot
+                    size: Tokens.Bell.dot(minutes: item.element.len)
                 )
             }
-            TomatoView(color: type.color, size: Tokens.Shape.celebrateDot)
+            TomatoView(color: type.color, size: Tokens.Bell.dot(minutes: run.len))
         }
     }
 }

@@ -82,6 +82,18 @@ extension Tokens {
         static let buttonWidth: CGFloat = 264
         /// 字放不下時最多縮到幾成
         static let shrink: CGFloat = 0.5
+        /// 收據的外框：紙邊描一圈，跟背景分得開（多米 12-10：「收據應該要描邊框」）
+        static let edge: CGFloat = 1.5
+        /// 「今天」那排小番茄最小、最大是 25 分鐘那顆的幾倍。比番茄堆窄：一排要排得下、看起來不亂
+        static let dotMin = 0.7
+        static let dotMax = 1.4
+
+        /// 「今天」那排一顆小番茄多大：跟番茄堆同一個算法，面積跟分鐘走，所以半徑跟√分鐘走。
+        /// 同一個標籤做了不同長度，大小就不同（多米 12-10：「相同類型但是不同時間，大小應該也要不同」）。
+        static func dot(minutes: Double) -> CGFloat {
+            let ratio = (max(0, minutes) / JarTuning.standard.sizeRefMinutes).squareRoot()
+            return Tokens.Shape.celebrateDot * CGFloat(min(dotMax, max(dotMin, ratio)))
+        }
     }
 
     /// 分析第一張的圓餅（甜甜圈）：多寬、環多粗、塊與塊之間的縫（同色的兩塊靠它分開）。
