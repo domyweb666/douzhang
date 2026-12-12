@@ -63,11 +63,48 @@ final class AchievementTests: XCTestCase {
         let book = TomatoAchievements.book(defaults: nil)
         book.sync(earned: ["beans1"])
         XCTAssertTrue(book.isUnlocked("beans1"))
-        XCTAssertNil(book.banner)
+        XCTAssertTrue(book.banner.isEmpty)
+        XCTAssertFalse(book.isFresh("beans1"))
         book.sync(earned: ["beans1", "day4"])
-        XCTAssertEqual(book.banner?.id, "day4")
+        XCTAssertEqual(book.banner.map(\.id), ["day4"])
+        XCTAssertTrue(book.isFresh("day4"))
         book.dismissBanner()
-        XCTAssertNil(book.banner)
+        XCTAssertTrue(book.banner.isEmpty)
+    }
+
+    func test一次拿到好幾個合成一條還開著又拿到就接在後面() {
+        let book = TomatoAchievements.book(defaults: nil)
+        book.sync(earned: [])
+        book.sync(earned: ["beans1", "day4"])
+        XCTAssertEqual(book.banner.map(\.id), ["beans1", "day4"])
+        book.sync(earned: ["beans1", "day4", "clue"])
+        XCTAssertEqual(book.banner.map(\.id), ["beans1", "day4", "clue"])
+    }
+
+    func test打開看過就不算新清除也一起清() {
+        let book = TomatoAchievements.book(defaults: nil)
+        book.sync(earned: [])
+        book.sync(earned: ["beans1", "flow"])
+        book.markSeen("beans1")
+        XCTAssertFalse(book.isFresh("beans1"))
+        XCTAssertTrue(book.isFresh("flow"))
+        book.reset()
+        XCTAssertTrue(book.fresh.isEmpty)
+        XCTAssertTrue(book.banner.isEmpty)
+    }
+
+    func test新的存在手機上重開還在() throws {
+        let name = "AchievementTests.fresh"
+        let store = try XCTUnwrap(UserDefaults(suiteName: name))
+        store.removePersistentDomain(forName: name)
+        defer { store.removePersistentDomain(forName: name) }
+        let book = TomatoAchievements.book(defaults: store)
+        book.sync(earned: [])
+        book.sync(earned: ["beans1", "ping"])
+        book.markSeen("ping")
+        let again = TomatoAchievements.book(defaults: store)
+        XCTAssertEqual(again.fresh, ["beans1"])
+        XCTAssertTrue(again.banner.isEmpty)
     }
 
     func test拿到的不會拿走匯入時只記不跳() {
@@ -79,7 +116,8 @@ final class AchievementTests: XCTestCase {
         book.dismissBanner()
         book.sync(earned: ["beans10"], quiet: true)
         XCTAssertTrue(book.isUnlocked("beans10"))
-        XCTAssertNil(book.banner)
+        XCTAssertTrue(book.banner.isEmpty)
+        XCTAssertFalse(book.isFresh("beans10"))
         book.reset()
         XCTAssertEqual(book.count, 0)
     }
