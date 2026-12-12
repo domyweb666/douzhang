@@ -153,7 +153,6 @@ enum Words {
 
     // MARK: 番茄架
 
-    static let rackModeCalendar = "行事曆"
     static let rackModeStats = "分析"
     static let viewDay = "天"
     static let viewThree = "3 天"
@@ -163,7 +162,7 @@ enum Words {
     static let nextPeriod = "›"
     static let prevPeriodA11y = "上一段"
     static let nextPeriodA11y = "下一段"
-    /// 月檢視與長條圖下面那排，週一開頭
+    /// 月檢視的星期列與長條圖下面那排，週一開頭
     static let weekdayShort = ["一", "二", "三", "四", "五", "六", "日"]
     static let statsEmpty = "這段時間還沒有番茄。"
     /// 分析第一張右上的切換
@@ -175,7 +174,6 @@ enum Words {
     static let check = "✓"
     static let confirm = "好"
     static let voidA11y = "作廢"
-    static let leafA11y = "一片葉子"
     static let leafDay = "這天掛的是一片葉子。"
     static let noNoteMark = "沒留話"
     /// 改這顆的字改過又下滑時的問句：兩顆鈕，沒有說明句、不用紅字（12-09 定 P01 方向甲）

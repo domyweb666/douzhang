@@ -52,6 +52,8 @@ shots=(
   # 付費頁：模擬器沒有測試商店，拍到的是正在讀價格或讀不到價格，截圖裡不會有金額
   "22-full            idle   full      day    light"
   "23-full-dark       idle   full      day    dark"
+  # 番茄架左上選單打開（12-13 照抄蒜日子）
+  "24-rack-menu       idle   rack      menu   light"
 )
 
 for shot in "${shots[@]}"; do

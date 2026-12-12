@@ -1,6 +1,6 @@
 import Foundation
 
-/// 番茄架的檢視：天／3 天／週共用一條時間軸，月是一格一天。
+/// 番茄架的檢視：天／3 天／週共用一條時間軸，月是一週一列往下捲（Core/RackWeeks.swift）。
 enum RackView: CaseIterable {
     case day, three, week, month
 }
@@ -22,43 +22,10 @@ struct DayBlock: Equatable {
     }
 }
 
-/// 時間軸從幾點畫到幾點。
+/// 有番茄的那幾個鐘頭：最早那顆的前一小時到最晚那顆的後一小時。時間軸一打開捲到 from。
 struct AxisHours: Equatable {
     var from: Int
     var upTo: Int
-}
-
-/// 時間軸每個鐘頭多高（點）、幾點畫在哪。有番茄的鐘頭一樣高，空的收窄。
-struct TimeScale: Equatable {
-    var from: Int
-    /// 有番茄的鐘頭多高
-    var hour: Double
-    /// 從 from 起每個鐘頭多高
-    var heights: [Double]
-
-    /// 幾點（小時，可以帶小數）離時間軸最上面多遠。超過最後一個鐘頭的照 hour 往下接。
-    func offset(_ time: Double) -> Double {
-        let passed = max(0, time - Double(from))
-        let whole = min(heights.count, Int(passed))
-        let before = heights.prefix(whole).reduce(0, +)
-        let inside = (passed - Double(whole)) * hour
-        return before + (whole < heights.count ? min(inside, heights[whole]) : inside)
-    }
-}
-
-/// 月檢視的一格。不屬於這個月的格子不帶番茄。
-struct MonthDay: Equatable {
-    var key: String
-    var inMonth: Bool
-    var beans: [Bean]
-    var leaf: Bool
-}
-
-/// 月檢視的一列。busy＝這週在這個月裡有沒有番茄，沒有的週畫面壓扁成一行。
-struct MonthWeek: Equatable {
-    var weekStart: String
-    var days: [MonthDay]
-    var busy: Bool
 }
 
 /// 番茄帳 番茄架的行事曆。純函式，只讀不寫。翻自 Expo 版 core/calendar.js。
@@ -193,53 +160,5 @@ enum RackCalendar {
             from: max(0, Int(first.rounded(.down)) - 1),
             upTo: min(Int(hoursPerDay), Int(last.rounded(.up)) + 1)
         )
-    }
-
-    /// 時間軸的每個鐘頭多高：真的有番茄的鐘頭是 hour，空的收成 flat，不用捲很久。
-    /// 短方塊畫到最小高度、伸進空鐘頭的那一截照 hour 的比例放，方塊才不會被壓扁。
-    static func timeScale(
-        _ columns: [[DayBlock]],
-        axis: AxisHours,
-        hour: Double,
-        flat: Double
-    ) -> TimeScale {
-        let blocks = columns.flatMap { $0 }
-        let heights = (axis.from ..< axis.upTo).map { index -> Double in
-            let start = Double(index)
-            let isBusy = blocks.contains { block in
-                Int(block.from) == index || (block.from < start && block.upTo > start)
-            }
-            if isBusy {
-                return hour
-            }
-            let reach = blocks.filter { $0.top < start + 1 }.map { $0.bottom - start }.max() ?? 0
-            return max(flat, min(1, reach) * hour)
-        }
-        return TimeScale(from: axis.from, hour: hour, heights: heights)
-    }
-
-    /// 這個月的格子：一週一列（週一開頭）。
-    /// 葉子只掛在這個月裡的日子，哪天掛看 MonthBoard.hasLeaf。
-    static func monthWeeks(_ state: AppState, key: String, todayKey: String) -> [MonthWeek] {
-        guard DayKeys.dateOf(key) != nil else { return [] }
-        let firstOfMonth = DayKeys.shiftMonth(key, months: 0)
-        let lastKey = DayKeys.shift(DayKeys.shiftMonth(key, months: 1), days: -1)
-        let monthPrefix = String(firstOfMonth.dropLast(2))
-        let since = MonthBoard.firstKept(state)
-        var weeks: [MonthWeek] = []
-        var weekStart = DayKeys.weekStart(firstOfMonth)
-        while weekStart <= lastKey {
-            let days = DayKeys.weekDays(weekStart).map { dayKey in
-                let inMonth = dayKey.hasPrefix(monthPrefix)
-                let beans = inMonth ? state.days[dayKey]?.beans ?? [] : []
-                let leaf = inMonth
-                    && MonthBoard.hasLeaf(state, key: dayKey, todayKey: todayKey, since: since)
-                return MonthDay(key: dayKey, inMonth: inMonth, beans: beans, leaf: leaf)
-            }
-            let busy = days.contains { !$0.beans.isEmpty }
-            weeks.append(MonthWeek(weekStart: weekStart, days: days, busy: busy))
-            weekStart = DayKeys.shiftWeek(weekStart, weeks: 1)
-        }
-        return weeks
     }
 }

@@ -84,7 +84,7 @@ final class RackCalendarTests: XCTestCase {
     }
 
     func test天檢視兩顆很短又很近的也往下推不並排() {
-        let dayMin = Double(Tokens.Rack.timelineBlockMin / Tokens.Rack.timelineHour)
+        let dayMin = Double(Tokens.RackTime.blockMin / Tokens.RackTime.hour)
         let day = November.day(
             November.bean(17, 5, 0, len: 5),
             November.bean(17, 5, 8, len: 5),
@@ -108,17 +108,16 @@ final class RackCalendarTests: XCTestCase {
         XCTAssertEqual(blocks[2].top, 10 + 5.0 / 60, accuracy: 1e-9)
     }
 
+    /// 12-13 照抄蒜日子後一小時 56 點：一顆 25 分、隔 5 分休息的一天，每顆都畫在自己的時刻，不會越推越晚。
     func test滿的一天八顆各在自己的時刻() {
-        let tall = Tokens.Rack.timelineHourTall
+        let least = Double(Tokens.RackTime.blockMin / Tokens.RackTime.hour)
         var day = DayRecord()
         day.beans = (0 ..< 8).map { index in
             November.bean(17, 9 + index / 2, index % 2 * 30, len: 25)
         }
-        for least in [Tokens.Rack.timelineBlockMinThree, Tokens.Rack.timelineBlockMinWeek] {
-            let blocks = RackCalendar.dayBlocks(day, key: key, minHours: Double(least / tall))
-            XCTAssertEqual(blocks.map(\.top), blocks.map(\.from))
-            XCTAssertEqual(Set(blocks.map(\.lanes)), [1])
-        }
+        let blocks = RackCalendar.dayBlocks(day, key: key, minHours: least)
+        XCTAssertEqual(blocks.map(\.top), blocks.map(\.from))
+        XCTAssertEqual(Set(blocks.map(\.lanes)), [1])
     }
 
     func test下面有空就長高一點有東西就不長() {
@@ -182,36 +181,6 @@ final class RackCalendarTests: XCTestCase {
             minHours: minHours
         )
         XCTAssertEqual(RackCalendar.axisHours([first, second]), AxisHours(from: 8, upTo: 16))
-    }
-
-    func test空的鐘頭收窄有番茄的一樣高() {
-        let day = November.day(
-            November.bean(17, 9, 30, len: 25),
-            November.bean(17, 12, 40, len: 50)
-        )
-        let blocks = RackCalendar.dayBlocks(day, key: key, minHours: 0.25)
-        let axis = AxisHours(from: 8, upTo: 15)
-        let scale = RackCalendar.timeScale([blocks], axis: axis, hour: 100, flat: 20)
-        XCTAssertEqual(scale.heights, [20, 100, 20, 20, 100, 100, 20])
-        XCTAssertEqual(scale.offset(8), 0)
-        XCTAssertEqual(scale.offset(9.5), 70)
-        XCTAssertEqual(scale.offset(13), 260)
-        // 超過時間軸的照一小時往下接
-        XCTAssertEqual(scale.offset(15), 380)
-        XCTAssertEqual(scale.offset(15.5), 430)
-        // flat 跟 hour 一樣高（天檢視）就是每個鐘頭都一樣
-        let even = RackCalendar.timeScale([blocks], axis: axis, hour: 64, flat: 64)
-        XCTAssertEqual(even.heights, Array(repeating: 64, count: 7))
-    }
-
-    func test短方塊伸進空鐘頭的那一截不會被壓扁() {
-        let day = November.day(November.bean(17, 0, 45, len: 1))
-        let blocks = RackCalendar.dayBlocks(day, key: key, minHours: 0.75)
-        let axis = AxisHours(from: 0, upTo: 3)
-        let scale = RackCalendar.timeScale([blocks], axis: axis, hour: 100, flat: 20)
-        XCTAssertEqual(scale.heights, [100, 50, 20])
-        let drawn = scale.offset(blocks[0].bottom) - scale.offset(blocks[0].top)
-        XCTAssertEqual(drawn, 75, accuracy: 1e-9)
     }
 
     func test時間軸不會畫出零點以前二十四點以後都沒東西是空的() {
