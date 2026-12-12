@@ -47,18 +47,28 @@ def add(start, length, type_id, **more):
     )
 
 
-# 今天：往回推，三顆加一次作廢，都在現在以前
-add(now - 4 * HOUR, 25, "t1", clue="把第二節寫完", doing="寫第三章")
+# 今天：往回推，三顆加一次作廢，都在現在以前。排到午夜以前的就不放（跟 make_users.py 一樣），
+# 不然雲端在 UTC 清晨跑時，「今天」那幾筆會掉到昨天，今天的紀錄是空的
+midnight = int(time.mktime(time.localtime(now / 1000)[:3] + (0, 0, 0, 0, 0, -1)) * 1000)
+
+
+def add_today(start, length, type_id, **more):
+    if start >= midnight:
+        add(start, length, type_id, **more)
+
+
+add_today(now - 4 * HOUR, 25, "t1", clue="把第二節寫完", doing="寫第三章")
 # 記一筆：一筆有寫字的念頭，兩筆沒寫字的有人找（分析第二張會合成「有人找 2 次」）
-add(
+add_today(
     now - 3 * HOUR, 50, "t2", flow=15, notes=["要回信給出版社"], pings=["", ""],
     doing="整理讀書筆記",
     clue="讀完這一章，整理了三個想試的做法。下次從標記的段落開始，用自己的話重寫一遍，再挑一個今天就做。",
 )
-add(now - 100 * MIN, 30, "t3")
-days[day_key(now)]["voids"].append(
-    {"t": now - 60 * MIN, "typeId": "t1", "minute": 7, "reason": "訊息", "text": "去看留言"}
-)
+add_today(now - 100 * MIN, 30, "t3")
+if now - 60 * MIN >= midnight:
+    days.setdefault(day_key(now), {"beans": [], "voids": []})["voids"].append(
+        {"t": now - 60 * MIN, "typeId": "t1", "minute": 7, "reason": "訊息", "text": "去看留言"}
+    )
 # 前幾天：有多有少，中間空一天（月檢視那天會掛葉子）
 for back, plan in [(1, [(25, "t1"), (25, "t1")]), (3, [(25, "t1"), (50, "t2"), (45, "t4"), (10, "t5")])]:
     base = now - back * DAY - 5 * HOUR
