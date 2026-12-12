@@ -34,6 +34,8 @@ struct RootView: View {
             model.setFull(status)
         }
         .modifier(CloudAsk())
+        // 新拿到的成就從最上面滑下來（聚焦模式也照跳：幾秒就收，不擋時鐘）
+        .achievementBanner(model.achievements)
     }
 }
 

@@ -31,7 +31,7 @@ struct SettingsGeneral: View {
     /// 放手時啵一聲給人聽聽看多大。到點通知是系統的聲音，大小跟手機音量走，這裡只管響不響。
     private var soundRow: some View {
         let volume = model.state.settings.soundVolume
-        return VStack(spacing: 0) {
+        return VStack(spacing: .zero) {
             SettingsRow(
                 icon: volume > 0 ? "speaker.wave.2" : "speaker.slash",
                 label: Words.soundRow,

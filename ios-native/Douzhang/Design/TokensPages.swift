@@ -106,6 +106,28 @@ extension Tokens {
     }
 }
 
+/// 成就：徽章、成就頁的格子、解鎖時從上面滑下來的提示。
+extension Tokens {
+    enum Achieve {
+        static let badge: CGFloat = 56
+        static let bannerBadge: CGFloat = 36
+        /// 圖示佔徽章幾成；沒解鎖的小鎖佔幾成
+        static let icon: CGFloat = 0.42
+        static let lock: CGFloat = 0.22
+        static let ringOn: CGFloat = 2
+        static let ringOff: CGFloat = 1
+        /// 解鎖的淡底、沒解鎖的淡底與框
+        static let fillOn = 0.16
+        static let fillOff = 0.12
+        static let ringDim = 0.4
+        /// 成就頁一格最窄多寬（放得下三欄）
+        static let cell: CGFloat = 96
+        static let bar: CGFloat = 8
+        /// 提示停幾秒自己收
+        static let bannerSeconds = 3.0
+    }
+}
+
 /// 聚焦模式的「結束」：暗紅底、亮紅字，跟直向的「結束」一樣是紅的（多米 12-10：「結束要是紅色」）。
 extension Tokens.Zen {
     static let endFill = Color(domyLight: 0x3A1714, domyDark: 0x3A1714)

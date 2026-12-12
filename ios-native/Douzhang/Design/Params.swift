@@ -139,4 +139,21 @@ enum Params {
         /// 加速度計多久看一次
         static let sampleMs = 200.0
     }
+
+    /// 成就的門檻（TomatoAchievements）。只數做了的：總數、有番茄的天數、單日最多，都不要求連續。
+    enum Achieve {
+        static let basket = 10
+        static let box = 50
+        static let hundred = 100
+        static let field = 300
+        /// 有收過番茄的日子，不用連續
+        static let days = 10
+        /// 同一天收下幾顆：4 顆是一輪番茄鐘
+        static let round = 4
+        static let fullDay = 8
+        static let longMinutes = 50.0
+        static let thousandMinutes = 1000.0
+        static let hundredHours = 6000.0
+        static let tags = 3
+    }
 }
