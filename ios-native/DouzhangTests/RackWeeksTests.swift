@@ -17,13 +17,13 @@ final class RackWeeksTests: XCTestCase {
         return DayRecord(beans: [], voids: [entry])
     }
 
-    func test從第一筆紀錄那週排到今天那週之後八週() {
+    func test從第一筆紀錄那週排到今天那週之後二十週() {
         var october = November.bean(1, 9, 0, len: 25)
         october.start = Moment.local(2026, 10, 20, 9)
         let weeks = RackWeeks.weeks(state(["2026-10-20": November.day(october)]), todayKey: key)
         XCTAssertEqual(weeks.first?.id, "2026-10-19")
-        XCTAssertEqual(weeks.last?.id, "2027-01-11")
-        XCTAssertEqual(weeks.count, 13)
+        XCTAssertEqual(weeks.last?.id, "2027-04-05")
+        XCTAssertEqual(weeks.count, 25)
         XCTAssertEqual(Set(weeks.map(\.days.count)), [7])
         XCTAssertEqual(weeks.first?.days.first?.key, "2026-10-19")
     }
