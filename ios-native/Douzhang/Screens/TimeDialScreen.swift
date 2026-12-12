@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// 待機點大時間開的整頁：滑刻度尺改這個標籤一顆多長。按「完成」才寫，按「取消」什麼都不變。
+/// 待機點大時間開的整頁：滑刻度尺改下一顆多長。只算下一顆，標籤原本的長度不動（要改在標籤那裡改）；
+/// 多米 12-10：「換時間不該改掉原有的預設時間，因為一個可能是例外」。按「完成」才算，按「取消」什麼都不變。
 struct TimeDialScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -8,9 +9,9 @@ struct TimeDialScreen: View {
 
     @State private var minutes: Int
 
-    init(type: TagType) {
+    init(type: TagType, len: Double) {
         self.type = type
-        _minutes = State(initialValue: Int(SettingsLogic.nearestLen(type.len)))
+        _minutes = State(initialValue: Int(SettingsLogic.nearestLen(len)))
     }
 
     var body: some View {
@@ -59,7 +60,7 @@ struct TimeDialScreen: View {
     }
 
     private func done() {
-        model.setTypeLen(type.id, len: Double(minutes))
+        model.setOnceLen(type, len: Double(minutes))
         dismiss()
     }
 }

@@ -24,7 +24,7 @@ struct HomeScreen: View {
         content
             .sheet(item: $sheet) { which in sheetBody(which) }
             .fullScreenCover(isPresented: $dialing) {
-                TimeDialScreen(type: idleType)
+                TimeDialScreen(type: idleType, len: model.idleLen(idleType))
             }
             // 換態（響了、作廢、休息到點）時，開著的半頁與刻度尺跟著收掉
             .onChange(of: model.phase) { _, _ in

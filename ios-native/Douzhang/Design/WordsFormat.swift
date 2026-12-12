@@ -20,6 +20,11 @@ extension Words {
         value == value.rounded() ? String(Int(value)) : String(value)
     }
 
+    /// 待機大時間改過長度時，下面那行：只這一顆，標籤平常多長。
+    static func onceLenNote(_ usual: Double) -> String {
+        "只這一顆，平常 \(typeLen(usual))"
+    }
+
     /// 一顆多長：不到一分鐘的只有開發期的測試顆，寫秒。
     static func typeLen(_ len: Double) -> String {
         len < 1 ? "\(Int((len * secondsPerMinute).rounded())) 秒" : "\(number(len)) 分"

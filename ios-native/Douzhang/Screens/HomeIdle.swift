@@ -65,6 +65,7 @@ struct HomeIdle: View {
             VStack(spacing: Tokens.Layout.group) {
                 doingButton
                 timeButton
+                onceLine
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .bottom) { voidLine }
@@ -104,15 +105,16 @@ struct HomeIdle: View {
 
     /// 右邊的上下箭頭同樣在左邊補一樣寬的空。
     private var timeButton: some View {
-        Button(action: onTime) {
+        let len = model.idleLen(type)
+        return Button(action: onTime) {
             HStack(spacing: Tokens.Layout.tight) {
-                Text(TimeText.mmss(type.len * Params.msPerMinute))
+                Text(TimeText.mmss(len * Params.msPerMinute))
                     .font(Tokens.Fonts.clockFocus)
                     .foregroundStyle(Tokens.Colors.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(Tokens.Home.shrink)
                     // 換標籤時長度的數字滾過去
-                    .modifier(NumberChange(value: type.len))
+                    .modifier(NumberChange(value: len))
                 LineIconView(kind: .updown, size: Tokens.Home.sideIcon)
                     .foregroundStyle(Tokens.Colors.textSecondary)
             }
@@ -121,8 +123,15 @@ struct HomeIdle: View {
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(Words.lengthA11y)
-        .accessibilityValue(Words.typeLen(type.len))
+        .accessibilityValue(Words.typeLen(len))
         .accessibilityHint(Words.dialHint)
+    }
+
+    /// 大時間改過的話，下面一行小字講明只這一顆，標籤平常多長。沒改就不畫。
+    @ViewBuilder private var onceLine: some View {
+        if model.idleLen(type) != type.len {
+            HomeCaption(text: Words.onceLenNote(type.len))
+        }
     }
 
     /// 疊在開始鈕上方的空白處，不佔版面：出現、消失時大時間不會跳。

@@ -119,6 +119,12 @@ enum Current: Equatable {
 
 /// 收下的一顆。start 是開始時刻；很舊的資料沒有這欄，畫時間軸時用收下時刻倒推。
 /// id、zone、done、doneAt 是格式 v2 加的；舊資料沒有時區就留空，不猜。
+/// 只算下一顆的長度：哪個標籤、幾分鐘。
+struct OnceLen: Equatable {
+    var typeId: String
+    var len: Double
+}
+
 struct Bean: Equatable {
     var keptAt: Millis
     var typeId: String
