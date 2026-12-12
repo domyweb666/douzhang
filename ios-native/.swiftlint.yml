@@ -87,7 +87,8 @@ custom_rules:
   no_hardcoded_color:
     name: "畫面不准寫死顏色"
     regex: '#[0-9A-Fa-f]{3,8}\b|Color\(red:|Color\(hex:|UIColor\(red:|Color\(\.sRGB|Color\(white:'
-    excluded: "Design/Tokens\\.swift$"
+    # 主題的色碼（Themes.swift）與跟著主題換的顏色（TokensColors.swift）也是代號檔
+    excluded: "Design/(Tokens|TokensColors|Themes)\\.swift$"
     message: "顏色只准用 Tokens"
     severity: error
   no_hardcoded_font_size:

@@ -128,6 +128,22 @@ extension Tokens {
     }
 }
 
+/// 主題頁：每一列左邊那塊底色方塊與中間的主色圓、右邊四個小色塊；上面的預覽。
+extension Tokens {
+    enum ThemePage {
+        static let swatch = Shape.tapMin
+        static let swatchRadius = Shape.radiusButton
+        static let dot: CGFloat = 22
+        static let chip: CGFloat = 10
+        static let chipRadius: CGFloat = 3
+        static let chipGap: CGFloat = 3
+        /// 右邊狀態那一格（勾、鎖）固定寬，字長的「試看中」自己撐開
+        static let status: CGFloat = 20
+        static let rowGap: CGFloat = 2
+        static let previewTomato: CGFloat = 40
+    }
+}
+
 /// 聚焦模式的「結束」：暗紅底、亮紅字，跟直向的「結束」一樣是紅的（多米 12-10：「結束要是紅色」）。
 extension Tokens.Zen {
     static let endFill = Color(domyLight: 0x3A1714, domyDark: 0x3A1714)

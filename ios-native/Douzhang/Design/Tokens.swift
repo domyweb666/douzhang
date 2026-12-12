@@ -3,33 +3,10 @@ import UIKit
 
 /// 番茄帳 設計代號。畫面程式只准用這裡的代號，不准寫色碼、字級、間距、動畫數字。
 /// 中性色、字級、間距、圓角來自 Domy Design System（DomyTokens.swift）；
-/// 這個檔只留番茄帳自己才有的：茄紫產品色、番茄與葉子的角色色、大時間、各畫面的尺寸、動態。
+/// 這個檔只留番茄帳自己才有的：番茄與葉子的角色色、大時間、各畫面的尺寸、動態（產品色跟著主題，在 Themes.swift）。
 /// 翻自 Expo 版 design/Tokens.js 與 design/theme.js，數值一個都沒動。
 enum Tokens {
-    enum Colors {
-        static let background = DomyTokens.Canvas.warm
-        static let card = DomyTokens.Neutral.surface
-        static let textPrimary = DomyTokens.Neutral.textPrimary
-        static let textSecondary = DomyTokens.Neutral.textSecondary
-        static let textTertiary = DomyTokens.Neutral.textTertiary
-        static let separator = DomyTokens.Neutral.separator
-        static let fieldBorder = DomyTokens.Neutral.fieldBorder
-        /// 第二顆按鈕、膠囊
-        static let fillButton = DomyTokens.Neutral.surfaceMuted
-        /// 主要按鈕底：每個畫面只出現一次。icon 背景的茄紫
-        static let accent = Color(domyLight: 0x3B2547, domyDark: 0xD9C2E8)
-        static let onAccent = Color(domyLight: 0xFFFFFF, domyDark: 0x2A1A33)
-        /// 可點的強調文字、選中的字
-        static let accentText = Color(domyLight: 0x4A2F5A, domyDark: 0xE3D0F0)
-        /// 選中的分頁、選項膠囊、選中的那天
-        static let soft = Color(domyLight: 0xECE3F1, domyDark: 0x3A2B45)
-        static let danger = DomyTokens.Neutral.destructive
-        /// 計時中「結束」鈕的淡紅底，上面是 danger 的字（多米 12-10：「結束要是紅色」）。兩種外觀字底對比都過 4.5
-        static let dangerSoft = Color(domyLight: 0xFBE3E0, domyDark: 0x4A1F1B)
-        static let disabledText = DomyTokens.Neutral.textDisabled
-        /// 半頁後面的遮罩、懸浮分頁列的影子
-        static let shadow = DomyTokens.Neutral.shadow
-    }
+    // 顏色在 TokensColors.swift：跟著主題換（Themes.swift）。
 
     /// 聚焦模式：橫放的整頁時鐘，淺色深色都是同一組黑底。
     enum Zen {

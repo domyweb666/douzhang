@@ -1,12 +1,13 @@
 import SwiftUI
 import VeggieKit
 
-/// 設定頁的「一般」那一區：外觀、到點通知、觸覺回饋、聲音（音量軸）。
-/// 外觀與觸覺回饋是這支手機的偏好，存在 UserDefaults，不進備份檔。
+/// 設定頁的「一般」那一區：外觀、主題、到點通知、觸覺回饋、聲音（音量軸）。
+/// 外觀、主題與觸覺回饋是這支手機的偏好，存在 UserDefaults，不進備份檔。
 struct SettingsGeneral: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Appearance.storageKey) private var appearanceCode = Appearance.system.rawValue
     @AppStorage(VeggieHaptics.storageKey) private var hapticsOn = true
+    @State private var themeOpen = false
 
     private var appearance: Appearance {
         Appearance(rawValue: appearanceCode) ?? .system
@@ -16,6 +17,14 @@ struct SettingsGeneral: View {
         SettingsSection(title: VeggieText.general) {
             appearanceRow
             SettingsDivider()
+            SettingsRow(
+                icon: "paintpalette",
+                label: Words.theme,
+                value: ThemeState.shared.palette.name
+            ) {
+                themeOpen = true
+            }
+            SettingsDivider()
             notificationRow
             VeggieToggleRow(
                 icon: "iphone.radiowaves.left.and.right",
@@ -24,6 +33,9 @@ struct SettingsGeneral: View {
             )
             SettingsDivider()
             soundRow
+        }
+        .sheet(isPresented: $themeOpen) {
+            ThemeScreen()
         }
     }
 

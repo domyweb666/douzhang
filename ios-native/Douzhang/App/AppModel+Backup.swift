@@ -89,7 +89,7 @@ extension AppModel {
     }
 
     /// 清除所有資料：清乾淨，含自動備份；擋板解開，選過要擋的 app 也忘掉；
-    /// 外觀立刻回跟隨系統，觸覺回饋回到預設的開。不動購買。
+    /// 外觀立刻回跟隨系統、主題回茄紫，觸覺回饋回到預設的開。不動購買。
     /// 開著、或雲端可能有一份的，先關同步再清：不然下一次拉，資料又全部回來（準則 5-26）。
     /// erasingCloud 是當場問到的答案；雲端沒有這台的就不碰 iCloud。
     func wipeAll(erasingCloud: Bool = false) {
@@ -106,6 +106,7 @@ extension AppModel {
         pulses.removed += 1
         UserDefaults.standard.removeObject(forKey: Appearance.storageKey)
         Appearance.system.apply()
+        ThemeState.shared.reset()
         // 這次震不震（拿掉、換回主畫面、出錯）照清除前的開關：晚一拍才讓開關回到預設的開
         Task {
             try? await Task.sleep(for: .milliseconds(Params.tickMs))

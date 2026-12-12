@@ -17,19 +17,21 @@ extension VeggieConfig {
 }
 
 extension VeggieStyle {
-    /// 共用元件照番茄帳的代號畫
-    static let douzhang = VeggieStyle(
-        textPrimary: Tokens.Colors.textPrimary,
-        textSecondary: Tokens.Colors.textSecondary,
-        textTertiary: Tokens.Colors.textTertiary,
-        accent: Tokens.Colors.accent,
-        destructive: Tokens.Colors.danger,
-        canvas: Tokens.Colors.background,
-        surface: Tokens.Colors.card,
-        body: Tokens.Fonts.body,
-        headline: Tokens.Fonts.bodyStrong,
-        subheadline: Tokens.Fonts.sub,
-        footnote: Tokens.Fonts.caption,
-        rowHeight: Tokens.Shape.row
-    )
+    /// 共用元件照番茄帳的代號畫。每次讀都重新拿顏色：換主題後設定頁的列跟著換
+    static var douzhang: VeggieStyle {
+        VeggieStyle(
+            textPrimary: Tokens.Colors.textPrimary,
+            textSecondary: Tokens.Colors.textSecondary,
+            textTertiary: Tokens.Colors.textTertiary,
+            accent: Tokens.Colors.accent,
+            destructive: Tokens.Colors.danger,
+            canvas: Tokens.Colors.background,
+            surface: Tokens.Colors.card,
+            body: Tokens.Fonts.body,
+            headline: Tokens.Fonts.bodyStrong,
+            subheadline: Tokens.Fonts.sub,
+            footnote: Tokens.Fonts.caption,
+            rowHeight: Tokens.Shape.row
+        )
+    }
 }
