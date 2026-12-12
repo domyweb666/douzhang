@@ -1,9 +1,9 @@
 import SwiftUI
 import VeggieKit
 
-/// 設定頁的「節奏」那一區：休息怎麼結束、短休息、長休息、休息完自動開始。
+/// 設定頁的「番茄工作法」那一區（12-13 前叫「節奏」）：休息怎麼結束、短休息、長休息、休息完自動開始。
 /// 「我自己決定」的休息沒有長度，短休息、長休息、自動開始三列收起來；
-/// 看今天做多少（智能調節）自己算長短，收起短休息、長休息。三選一下面一行白話講選了會怎樣。
+/// 智能計時（原本叫看今天做多少、智能調節）自己算長短，收起短休息、長休息。三選一下面一行白話講選了會怎樣。
 struct SettingsRhythm: View {
     @Environment(AppModel.self) private var model
     var onOpen: (SettingsSheet) -> Void
