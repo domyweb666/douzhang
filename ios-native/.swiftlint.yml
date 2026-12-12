@@ -83,35 +83,36 @@ custom_rules:
     regex: '^\s*import Combine'
     message: "用 async/await，不用 Combine"
     severity: error
-  # 以下四條：畫面寫死數值檢查（Expo 版 token-check 的同一條規矩）。Design/Tokens.swift 是唯一例外。
+  # 以下四條：畫面寫死數值檢查（Expo 版 token-check 的同一條規矩）。Design/Tokens.swift 是例外；
+  # 成就的深綠配色、彈簧、貼紙比例放 Design/TokensAchievements.swift（12-13），也是例外。
   no_hardcoded_color:
     name: "畫面不准寫死顏色"
     regex: '#[0-9A-Fa-f]{3,8}\b|Color\(red:|Color\(hex:|UIColor\(red:|Color\(\.sRGB|Color\(white:'
-    excluded: "Design/Tokens\\.swift$"
+    excluded: "Design/Tokens(Achievements)?\\.swift$"
     message: "顏色只准用 Tokens"
     severity: error
   no_hardcoded_font_size:
     name: "畫面不准寫死字級"
     regex: '\.font\(\.system\(size:|Font\.system\(size:'
-    excluded: "Design/Tokens\\.swift$"
+    excluded: "Design/Tokens(Achievements)?\\.swift$"
     message: "字級只准用 Tokens，跟著系統字級走"
     severity: error
   no_hardcoded_spacing:
     name: "畫面不准寫死間距與圓角"
     regex: '\.padding\((\.[a-zA-Z]+, *)?[0-9]|cornerRadius: *[0-9]|spacing: *[0-9]'
-    excluded: "Design/Tokens\\.swift$"
+    excluded: "Design/Tokens(Achievements)?\\.swift$"
     message: "間距與圓角只准用 Tokens"
     severity: error
   no_hardcoded_duration:
     name: "畫面不准寫死動畫秒數"
     regex: 'duration: *[0-9]'
-    excluded: "Design/Tokens\\.swift$"
+    excluded: "Design/Tokens(Achievements)?\\.swift$"
     message: "動畫只准用 Tokens"
     severity: error
   # 動作代號表：曲線只准從 Tokens.Motion 拿（按壓、變化、轉場、慶祝），畫面不准自己挑，也不准用沒指定曲線的 withAnimation
   no_hardcoded_curve:
     name: "畫面不准自己挑動畫曲線"
     regex: '(Animation|[(:=,?]\s*)\.(easeIn|easeOut|easeInOut|linear|spring|interactiveSpring|interpolatingSpring|snappy|smooth|bouncy|timingCurve)\b|withAnimation *\{'
-    excluded: "Design/Tokens\\.swift$"
+    excluded: "Design/Tokens(Achievements)?\\.swift$"
     message: "動畫只准用 Tokens.Motion 的代號"
     severity: error
