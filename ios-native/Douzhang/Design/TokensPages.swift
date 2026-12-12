@@ -82,6 +82,18 @@ extension Tokens {
         static let buttonWidth: CGFloat = 264
         /// 字放不下時最多縮到幾成
         static let shrink: CGFloat = 0.5
+        /// 收據的外框：紙邊描一圈，跟背景分得開（多米 12-10：「收據應該要描邊框」）
+        static let edge: CGFloat = 1.5
+        /// 「今天」那排小番茄最小、最大是 25 分鐘那顆的幾倍。比番茄堆窄：一排要排得下、看起來不亂
+        static let dotMin = 0.7
+        static let dotMax = 1.4
+
+        /// 「今天」那排一顆小番茄多大：跟番茄堆同一個算法，面積跟分鐘走，所以半徑跟√分鐘走。
+        /// 同一個標籤做了不同長度，大小就不同（多米 12-10：「相同類型但是不同時間，大小應該也要不同」）。
+        static func dot(minutes: Double) -> CGFloat {
+            let ratio = (max(0, minutes) / JarTuning.standard.sizeRefMinutes).squareRoot()
+            return Tokens.Shape.celebrateDot * CGFloat(min(dotMax, max(dotMin, ratio)))
+        }
     }
 
     /// 分析第一張的圓餅（甜甜圈）：多寬、環多粗、塊與塊之間的縫（同色的兩塊靠它分開）。
@@ -92,6 +104,34 @@ extension Tokens {
         /// 中間那句放不下時最多縮到幾成
         static let shrink: CGFloat = 0.5
     }
+}
+
+/// 成就：徽章、成就頁的格子、解鎖時從上面滑下來的提示。
+extension Tokens {
+    enum Achieve {
+        static let badge: CGFloat = 56
+        static let bannerBadge: CGFloat = 36
+        /// 圖示佔徽章幾成；沒解鎖的小鎖佔幾成
+        static let icon: CGFloat = 0.42
+        static let lock: CGFloat = 0.22
+        static let ringOn: CGFloat = 2
+        static let ringOff: CGFloat = 1
+        /// 解鎖的淡底、沒解鎖的淡底與框
+        static let fillOn = 0.16
+        static let fillOff = 0.12
+        static let ringDim = 0.4
+        /// 成就頁一格最窄多寬（放得下三欄）
+        static let cell: CGFloat = 96
+        static let bar: CGFloat = 8
+        /// 提示停幾秒自己收
+        static let bannerSeconds = 3.0
+    }
+}
+
+/// 聚焦模式的「結束」：暗紅底、亮紅字，跟直向的「結束」一樣是紅的（多米 12-10：「結束要是紅色」）。
+extension Tokens.Zen {
+    static let endFill = Color(domyLight: 0x3A1714, domyDark: 0x3A1714)
+    static let endText = Color(domyLight: 0xFF6B5E, domyDark: 0xFF6B5E)
 }
 
 /// 番茄架有字的方塊（天、3 天、週的時間軸，月檢視那天的列）的底色。

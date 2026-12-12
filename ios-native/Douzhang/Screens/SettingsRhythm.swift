@@ -3,7 +3,7 @@ import VeggieKit
 
 /// 設定頁的「節奏」那一區：休息怎麼結束、短休息、長休息、休息完自動開始。
 /// 「我自己決定」的休息沒有長度，短休息、長休息、自動開始三列收起來；
-/// 智能調節自己算長短，收起短休息、長休息。
+/// 看今天做多少（智能調節）自己算長短，收起短休息、長休息。三選一下面一行白話講選了會怎樣。
 struct SettingsRhythm: View {
     @Environment(AppModel.self) private var model
     var onOpen: (SettingsSheet) -> Void
@@ -22,6 +22,11 @@ struct SettingsRhythm: View {
                 Segmented(options: modes, value: settings.restMode) { mode in
                     model.update { $0.restMode = mode }
                 }
+                Text(Words.restModeNote(settings.restMode))
+                    .font(Tokens.Fonts.caption)
+                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Tokens.Layout.item)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, Tokens.Layout.rowPadV)

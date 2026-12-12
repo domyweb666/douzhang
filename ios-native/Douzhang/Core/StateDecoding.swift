@@ -49,14 +49,17 @@ enum StateDecoding {
         let every = onScale(Params.restLongEveryOptions, raw["restLongEvery"])
         let longMinutes = onScale(Params.restLongMinuteOptions, raw["restLongMinutes"])
         let ambience = JSONRead.string(raw["ambience"]).flatMap(AmbienceKind.init(rawValue:))
-        let volume = JSONRead.string(raw["ambienceVolume"]).flatMap(AmbienceLevel.init(rawValue:))
+        let level = JSONRead.string(raw["ambienceVolume"]).flatMap(AmbienceLevel.init(rawValue:))
         let restMode = JSONRead.string(raw["restMode"]).flatMap(RestMode.init(rawValue:))
         let live = types.isEmpty ? base.types : types
         var settings = AppSettings(
             types: live,
             typeId: JSONRead.string(raw["typeId"]) ?? base.typeId,
             restMode: restMode ?? base.restMode,
-            sound: JSONRead.bool(raw["sound"], or: base.sound),
+            soundVolume: readVolume(
+                raw["soundVolume"],
+                old: JSONRead.bool(raw["sound"], or: true) ? base.soundVolume : 0
+            ),
             demo: readDemo(raw["demo"]),
             tilt: JSONRead.bool(raw["tilt"], or: base.tilt),
             restShort: readRestShort(raw["restShort"]),
@@ -64,7 +67,10 @@ enum StateDecoding {
             restLongMinutes: longMinutes ?? base.restLongMinutes,
             shield: JSONRead.bool(raw["shield"], or: base.shield),
             ambience: ambience ?? base.ambience,
-            ambienceVolume: volume ?? base.ambienceVolume,
+            ambienceVolume: readVolume(
+                raw["ambienceLevel"],
+                old: level.map(Params.ambienceVolume) ?? base.ambienceVolume
+            ),
             autoNext: JSONRead.bool(raw["autoNext"], or: base.autoNext),
             removedTypes: StateUpgrade.readRemoved(raw["removedTypes"], live: live)
         )
@@ -72,6 +78,13 @@ enum StateDecoding {
             settings.typeId = settings.types[0].id
         }
         return settings
+    }
+
+    /// 音量（0–1）：新版寫的數字在範圍內才收，沒有或不對就用舊欄位換算出來的。
+    static func readVolume(_ value: Any?, old: Double) -> Double {
+        guard let number = JSONRead.number(value), number.isFinite,
+              (0 ... 1).contains(number) else { return old }
+        return number
     }
 
     /// 標籤：要有字串的 id 與名字才算；長度不是數字用 25；沒有顏色的依序分配，一開始就不同色。

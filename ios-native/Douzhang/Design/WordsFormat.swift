@@ -20,6 +20,11 @@ extension Words {
         value == value.rounded() ? String(Int(value)) : String(value)
     }
 
+    /// 待機大時間改過長度時，下面那行：只這一顆，標籤平常多長。
+    static func onceLenNote(_ usual: Double) -> String {
+        "只這一顆，平常 \(typeLen(usual))"
+    }
+
     /// 一顆多長：不到一分鐘的只有開發期的測試顆，寫秒。
     static func typeLen(_ len: Double) -> String {
         len < 1 ? "\(Int((len * secondsPerMinute).rounded())) 秒" : "\(number(len)) 分"
@@ -101,14 +106,6 @@ extension Words {
     /// 背景音鈕上的字：現在播的那個，關著寫「背景音」。
     static func ambienceChip(_ kind: AmbienceKind) -> String {
         kind == .off ? ambienceTitle : ambienceKind(kind)
-    }
-
-    static func ambienceLevel(_ level: AmbienceLevel) -> String {
-        switch level {
-        case .low: "小"
-        case .mid: "中"
-        case .high: "大"
-        }
     }
 
     static func moreBeans(_ count: Int) -> String {

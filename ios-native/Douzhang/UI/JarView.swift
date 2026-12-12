@@ -7,7 +7,8 @@ import SwiftUI
 struct JarView: View {
     /// 這週的番茄（依時間排）：分鐘決定大小，標籤決定顏色
     var beans: [JarBean]
-    var sound: Bool
+    /// 設定裡「聲音」那條音量軸（0–1），0＝不出聲
+    var volume: Double
     var tilt: Bool
     /// 殼保管的「番茄堆上次看到幾顆」：鈴響時番茄堆不在畫面上，回來要知道哪顆是新的
     @Binding var seen: Int?
@@ -72,7 +73,7 @@ struct JarView: View {
                 scene?.follow(beans, drops: false)
             }
         }
-        .onChange(of: sound) { _, next in scene?.soundOn = next }
+        .onChange(of: volume) { _, next in scene?.soundVolume = next }
         .onChange(of: tilt) { _, next in scene?.setTilt(next) }
         .onChange(of: frozen) { _, next in scene?.setFrozen(next) }
         .onChange(of: reduceMotion) { _, next in
@@ -89,7 +90,7 @@ struct JarView: View {
     private func start() {
         let current = model.jarScene ?? JarScene()
         model.jarScene = current
-        current.soundOn = sound
+        current.soundVolume = volume
         current.reduceMotion = reduceMotion
         current.active = !frozen
         current.setFrozen(frozen)

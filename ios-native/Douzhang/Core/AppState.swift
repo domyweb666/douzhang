@@ -25,6 +25,8 @@ enum AmbienceKind: String, CaseIterable {
     case off, rain, fire
 }
 
+/// 白噪音舊的三段音量。現在是一條滑桿（AppSettings.ambienceVolume，0–1）；
+/// 這三段只留來讀舊檔、寫給舊版看（舊版只認得這三個字）。
 enum AmbienceLevel: String, CaseIterable {
     case low, mid, high
 }
@@ -49,7 +51,8 @@ struct AppSettings: Equatable {
     var types: [TagType]
     var typeId: String
     var restMode: RestMode
-    var sound: Bool
+    /// 番茄堆的聲音大小（0–1），0 就是關。以前是開關（sound），多米 2026-12-10 要音量軸
+    var soundVolume: Double
     /// 開發期的測試模式；正式 build 一律關
     var demo: Bool
     var tilt: Bool
@@ -58,10 +61,25 @@ struct AppSettings: Equatable {
     var restLongMinutes: Int
     var shield: Bool
     var ambience: AmbienceKind
-    var ambienceVolume: AmbienceLevel
+    /// 白噪音音量（0–1）。以前是小中大三段，多米 2026-12-10 要音量軸
+    var ambienceVolume: Double
     var autoNext: Bool
     /// 刪掉的標籤（格式 v2 起）
     var removedTypes: [RemovedTag] = []
+}
+
+extension AppSettings {
+    /// 聲音開著嗎（到點通知帶不帶聲音、番茄堆響不響）。設成開時音量是 0 就回到預設那格
+    var sound: Bool {
+        get { soundVolume > 0 }
+        set {
+            if !newValue {
+                soundVolume = 0
+            } else if soundVolume <= 0 {
+                soundVolume = Params.soundVolumeDefault
+            }
+        }
+    }
 }
 
 /// 正在跑的那一顆。只存幾點結束，不存剩幾秒：背景、鎖屏、殺掉再開都靠時間差重算。
@@ -101,6 +119,12 @@ enum Current: Equatable {
 
 /// 收下的一顆。start 是開始時刻；很舊的資料沒有這欄，畫時間軸時用收下時刻倒推。
 /// id、zone、done、doneAt 是格式 v2 加的；舊資料沒有時區就留空，不猜。
+/// 只算下一顆的長度：哪個標籤、幾分鐘。
+struct OnceLen: Equatable {
+    var typeId: String
+    var len: Double
+}
+
 struct Bean: Equatable {
     var keptAt: Millis
     var typeId: String

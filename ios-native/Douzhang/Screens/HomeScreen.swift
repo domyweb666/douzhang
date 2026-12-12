@@ -24,7 +24,7 @@ struct HomeScreen: View {
         content
             .sheet(item: $sheet) { which in sheetBody(which) }
             .fullScreenCover(isPresented: $dialing) {
-                TimeDialScreen(type: idleType)
+                TimeDialScreen(type: idleType, len: model.idleLen(idleType))
             }
             // 換態（響了、作廢、休息到點）時，開著的半頁與刻度尺跟著收掉
             .onChange(of: model.phase) { _, _ in
@@ -87,7 +87,7 @@ struct HomeScreen: View {
         }
         return JarView(
             beans: beans,
-            sound: state.settings.sound,
+            volume: state.settings.soundVolume,
             tilt: state.settings.tilt,
             seen: $model.jarSeen,
             startButton: start
@@ -103,9 +103,11 @@ struct HomeScreen: View {
                 sheet = .doing
             }
             Spacer(minLength: .zero)
-            SoftPill(label: Words.endShort, a11yLabel: Words.endThis) { openEnd() }
-                // 先給它位子：那句再長也只截斷自己
-                .layoutPriority(1)
+            SoftPill(label: Words.endShort, a11yLabel: Words.endThis, danger: true) {
+                openEnd()
+            }
+            // 先給它位子：那句再長也只截斷自己
+            .layoutPriority(1)
         }
         // 字再放大，兩顆膠囊一排就放不下了
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)

@@ -101,6 +101,7 @@ extension AppModel {
         lastBackup = backups.lastAutoBackupAt()
         backupProblem = removed ? nil : .backupsLeft
         wiped = true
+        achievements.reset()
         jarSeen = nil
         pulses.removed += 1
         UserDefaults.standard.removeObject(forKey: Appearance.storageKey)

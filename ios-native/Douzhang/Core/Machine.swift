@@ -65,14 +65,17 @@ enum Machine {
         _ state: AppState,
         now: Millis,
         typeId: String? = nil,
-        zone: String? = nil
+        zone: String? = nil,
+        len once: Double? = nil
     ) -> AppState {
         let type = liveType(state, typeId ?? state.settings.typeId)
+        // once：待機改過大時間，只這一顆用；標籤的長度不動
+        let len = once ?? type.len
         let run = FocusRun(
             typeId: type.id,
-            len: type.len,
+            len: len,
             startedAt: now,
-            endAt: now + type.len * Params.msPerMinute,
+            endAt: now + len * Params.msPerMinute,
             id: Store.recordId(now),
             zone: zone,
             doing: state.doing

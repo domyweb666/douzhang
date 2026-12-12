@@ -100,12 +100,14 @@ enum Words {
     // MARK: 設定：節奏、提醒、手感
 
     static let rhythm = "節奏"
-    static let restRow = "休息"
-    static let restModeAuto = "到點提醒我"
-    static let restModeSmart = "智能調節"
-    static let restModeSelf = "我自己決定"
+    /// 節奏的字 2026-12-12 重寫（多米 12-10：「節奏文案設計一下」）：選項直接講休息怎麼定，
+    /// 下面一行白話講選了會怎樣；不寫算式（QC-0008 筆 49 拿掉過「專注 ÷ 5，每滿 100 分 +10」）
+    static let restRow = "休息怎麼算"
+    static let restModeAuto = "照我設的"
+    static let restModeSmart = "看今天做多少"
+    static let restModeSelf = "不計時"
     static let restShortRow = "短休息"
-    static let restShortAuto = "跟著長度"
+    static let restShortAuto = "番茄的五分之一"
     static let restLongRow = "長休息"
     static let restLongOff = "關"
     static let autoNextRow = "休息完自動開始下一顆"

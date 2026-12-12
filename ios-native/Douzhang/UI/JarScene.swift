@@ -35,7 +35,8 @@ final class JarScene {
 
     /// 靜止版（減少動態、或連續掉幀）：不傾斜、不彈，新的一顆直接出現在底，啵與觸覺照樣。
     @ObservationIgnored var reduceMotion = false
-    @ObservationIgnored var soundOn = true
+    /// 設定裡「聲音」那條音量軸（0–1）
+    @ObservationIgnored var soundVolume = Params.soundVolumeDefault
     /// 停在這一頁嗎：停在別頁就關感測器
     @ObservationIgnored var active = true
     /// 三頁正在滑、或停在別頁：感測器的讀數不理，不醒來
@@ -179,9 +180,9 @@ final class JarScene {
         lastSteps = stepWorld(min(Tokens.Motion.frameMax, elapsed))
         if !world.landed.isEmpty {
             beat.landed(now: now)
-            sounds.land(sound: soundOn)
+            sounds.land(volume: soundVolume)
         } else if beat.hits(impact: world.impact, now: now) {
-            sounds.hit(sound: soundOn, impact: world.impact)
+            sounds.hit(volume: soundVolume, impact: world.impact)
         }
         slow.count(now: now)
     }

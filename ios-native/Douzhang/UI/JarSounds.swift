@@ -54,8 +54,8 @@ private final class SoundBank: @unchecked Sendable {
         return player
     }
 
-    func playPop() {
-        play(pop, volume: 1)
+    func playPop(volume: Float) {
+        play(pop, volume: volume)
     }
 
     func playHit(volume: Float) {
@@ -70,7 +70,7 @@ private final class SoundBank: @unchecked Sendable {
     }
 }
 
-/// 番茄堆的入堆音、碰撞音與觸覺。聲音開關關著時只剩觸覺；觸覺回饋關著就不震。
+/// 番茄堆的入堆音、碰撞音與觸覺。聲音音量軸拉到最左時只剩觸覺；觸覺回饋關著就不震。
 /// 整個 app 只有一組：每次回待機重讀五個檔、重建觸覺產生器，那一下主執行緒都在等。
 @MainActor
 final class JarSounds {
@@ -112,18 +112,21 @@ final class JarSounds {
     }
 
     /// 落地那一刻的視聽觸：同一事件同一幀。
-    func land(sound: Bool) {
-        if sound, loaded {
-            AudioMode.queue.async { [bank] in bank.playPop() }
+    /// volume 是設定裡「聲音」那條音量軸（0–1），0 就不出聲。
+    func land(volume: Double) {
+        if volume > 0, loaded {
+            let level = Float(volume)
+            AudioMode.queue.async { [bank] in bank.playPop(volume: level) }
         }
         tap(landTap)
     }
 
     /// 碰撞：一次「嗒」＋輕觸覺；音量與震動都隨衝擊。
     /// 佇列前面在切模式的話輪到時可能晚了，晚太多就不嗒；落地的「啵」只有一次，晚了也播。
-    func hit(sound: Bool, impact: Double) {
-        if sound, loaded {
-            let volume = Float(min(Tokens.Sound.hitVolMax, impact / Tokens.Sound.hitVolDiv))
+    func hit(volume dial: Double, impact: Double) {
+        if dial > 0, loaded {
+            let bump = min(Tokens.Sound.hitVolMax, impact / Tokens.Sound.hitVolDiv)
+            let volume = Float(bump * dial)
             let asked = ProcessInfo.processInfo.systemUptime
             AudioMode.queue.async { [bank] in
                 if !JarBeat.isLate(asked: asked, now: ProcessInfo.processInfo.systemUptime) {
@@ -132,6 +135,14 @@ final class JarSounds {
             }
         }
         tap(hitTap, strength: JarBeat.strength(impact))
+    }
+
+    /// 設定裡拉聲音音量軸放手時：啵一聲給人聽聽看多大聲。不震，只是試聽。
+    func sample(volume: Double) {
+        if volume > 0, loaded {
+            let level = Float(volume)
+            AudioMode.queue.async { [bank] in bank.playPop(volume: level) }
+        }
     }
 
     /// 震的那一刻才看開關：改了立刻生效。

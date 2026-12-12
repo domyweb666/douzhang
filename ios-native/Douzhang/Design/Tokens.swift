@@ -24,6 +24,8 @@ enum Tokens {
         /// 選中的分頁、選項膠囊、選中的那天
         static let soft = Color(domyLight: 0xECE3F1, domyDark: 0x3A2B45)
         static let danger = DomyTokens.Neutral.destructive
+        /// 計時中「結束」鈕的淡紅底，上面是 danger 的字（多米 12-10：「結束要是紅色」）。兩種外觀字底對比都過 4.5
+        static let dangerSoft = Color(domyLight: 0xFBE3E0, domyDark: 0x4A1F1B)
         static let disabledText = DomyTokens.Neutral.textDisabled
         /// 半頁後面的遮罩、懸浮分頁列的影子
         static let shadow = DomyTokens.Neutral.shadow
@@ -35,8 +37,6 @@ enum Tokens {
         static let digit = Color(domyLight: 0xF2F2F4, domyDark: 0xF2F2F4)
         static let dim = Color(domyLight: 0x8E8E93, domyDark: 0x8E8E93)
         static let pill = Color(domyLight: 0x2C2C2E, domyDark: 0x2C2C2E)
-        /// 「結束」那顆比其他鈕暗一階
-        static let pillDim = Color(domyLight: 0x1C1C1E, domyDark: 0x1C1C1E)
     }
 
     /// 文字：Domy 的字級（iOS 系統文字樣式），跟著系統字級縮放。

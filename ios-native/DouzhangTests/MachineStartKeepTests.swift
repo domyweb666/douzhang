@@ -27,6 +27,15 @@ final class MachineStartKeepTests: XCTestCase {
         XCTAssertEqual(Machine.phaseOf(state, now: base + 25 * minute), .rest)
     }
 
+    func test只這一顆的長度不改標籤原本的長度() throws {
+        let blank = Store.blank()
+        let state = Machine.start(blank, now: base, len: 40)
+        let run = try XCTUnwrap(state.focusRun)
+        XCTAssertEqual(run.len, 40)
+        XCTAssertEqual(run.endAt, base + 40 * minute)
+        XCTAssertEqual(state.settings.types, blank.settings.types)
+    }
+
     func test開始後結束時刻等於現在加標籤長度() throws {
         let run = try XCTUnwrap(started().focusRun)
         XCTAssertEqual(run.typeId, "t1")

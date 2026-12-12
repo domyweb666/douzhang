@@ -87,7 +87,7 @@ enum Params {
         static let maxMinutes = 30
     }
 
-    /// 白噪音音量三段各自的大小（0–1）
+    /// 白噪音舊的三段各自的大小（0–1）：讀舊檔換算用
     static func ambienceVolume(_ level: AmbienceLevel) -> Double {
         switch level {
         case .low: 0.25
@@ -95,6 +95,18 @@ enum Params {
         case .high: 0.85
         }
     }
+
+    /// 滑桿的音量最接近舊的哪一段：寫給舊版看。0 也算小（關掉白噪音是另一個選項）
+    static func ambienceLevel(nearest volume: Double) -> AmbienceLevel {
+        AmbienceLevel.allCases.min {
+            abs(ambienceVolume($0) - volume) < abs(ambienceVolume($1) - volume)
+        } ?? .mid
+    }
+
+    /// 番茄堆聲音的預設大小（0–1）：就是改成音量軸以前開著的那個大小
+    static let soundVolumeDefault = 1.0
+    /// 音量滑桿一格多少（0–1）
+    static let volumeStep = 0.05
 
     /// 分析頁的視窗與門檻（.analytics/05-指標字典.md）。都是起點數字，用真資料量過再調
     enum Insight {
@@ -126,5 +138,22 @@ enum Params {
         static let dwellMs = 800.0
         /// 加速度計多久看一次
         static let sampleMs = 200.0
+    }
+
+    /// 成就的門檻（TomatoAchievements）。只數做了的：總數、有番茄的天數、單日最多，都不要求連續。
+    enum Achieve {
+        static let basket = 10
+        static let box = 50
+        static let hundred = 100
+        static let field = 300
+        /// 有收過番茄的日子，不用連續
+        static let days = 10
+        /// 同一天收下幾顆：4 顆是一輪番茄鐘
+        static let round = 4
+        static let fullDay = 8
+        static let longMinutes = 50.0
+        static let thousandMinutes = 1000.0
+        static let hundredHours = 6000.0
+        static let tags = 3
     }
 }

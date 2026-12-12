@@ -19,7 +19,7 @@ struct Pulses: Equatable {
 /// 殼：開機讀檔、每一拍看時鐘、到點換畫面、每次改動就存、狀態變了就重排通知。
 /// 狀態機在 Core/Machine.swift，畫面在 Screens/。每個動作先算新狀態（純函式），再 commit。
 /// 動作在 AppModel+Actions，備份在 AppModel+Backup，白噪音、擋 app、聚焦模式在 AppModel+Gates，
-/// iCloud 同步的接頭在 AppModel+Cloud。
+/// iCloud 同步的接頭在 AppModel+Cloud，成就在 AppModel+Achievements。
 @MainActor
 @Observable
 final class AppModel {
@@ -42,6 +42,9 @@ final class AppModel {
     var wiped = false
     /// 作廢答完回待機，開始鈕上面那一行（這週同一個原因第幾顆）。按開始或滑到別頁就收掉，不存檔
     var idleLine: String?
+    /// 待機點大時間改的長度：只算下一顆，不改標籤原本的長度（多米 12-10：「換時間不該改掉原有的預設時間，
+    /// 因為一個可能是例外」）。開始那一顆就用掉、清掉；不存檔，關掉 app 就回標籤的長度
+    var onceLen: OnceLen?
     /// 番茄堆上次看到幾顆：鈴響時番茄堆不在畫面上，回來時要知道哪顆是新的
     var jarSeen: Int?
     /// 這台最近收下的那顆的編號：番茄堆把它排最後，從上面掉下來的才是它
@@ -69,6 +72,8 @@ final class AppModel {
     var homeSheetRequest: HomeSheet?
     /// 待機時開著背景音半頁：邊選邊聽
     var previewing = false
+    /// 背景音音量軸正在拉：放手才存，拉的途中先用這個音量播，邊拉邊聽
+    @ObservationIgnored var ambienceDraft: Double?
     var shieldCount = 0
     /// 完整版買了沒。由 RootView 照 Purchases 傳進來，不存檔
     var fullStatus = FullStatus.unknown
@@ -83,6 +88,8 @@ final class AppModel {
     @ObservationIgnored let soundscape = Soundscape()
     @ObservationIgnored let shield = AppShield()
     @ObservationIgnored let poseWatch = PoseWatch()
+    /// 成就本：存在這支手機，不進備份檔（AppModel+Achievements）
+    @ObservationIgnored let achievements: VeggieAchievementBook
     @ObservationIgnored private var notifWasOff = false
     /// 背景正在讀檔：畫面重掛時 run 會再叫一次，同一份不讀兩次
     @ObservationIgnored private var loading = false
@@ -90,9 +97,11 @@ final class AppModel {
     init(
         file: StateFile = .standard,
         backups: BackupFiles = .standard,
-        cloud: CloudLink? = nil
+        cloud: CloudLink? = nil,
+        achievements: VeggieAchievementBook? = nil
     ) {
         self.file = file
+        self.achievements = achievements ?? TomatoAchievements.book()
         writer = StateWriter(file: file)
         self.backups = backups
         // 預設參數不准用主執行緒的靜態值（Swift 5 模式），所以在這裡補
@@ -123,6 +132,7 @@ final class AppModel {
         unreadable = found.unreadable
         state = Machine.settle(found.state, now: TimeText.nowMillis(), zone: Store.zoneNow())
         loaded = true
+        syncAchievements()
         lastBackup = backups.lastAutoBackupAt()
         shieldCount = shield.count()
         // 開機對齊：系統裡排的通知、擋板、白噪音都要跟現在的狀態一致
@@ -192,6 +202,7 @@ final class AppModel {
     /// 換上新狀態並存檔（在背景寫）。本機檔讀不懂時不存（壞檔不蓋）。
     /// 同步在寫成之後才叫（written）；不寫檔時當下叫。
     func commit(_ next: AppState) {
+        let daysChanged = next.days != state.days
         state = next
         if unreadable {
             cloud.saved()
@@ -199,6 +210,9 @@ final class AppModel {
             save(next)
         }
         follow()
+        if daysChanged {
+            syncAchievements()
+        }
     }
 
     /// 匯入、清空：整份換掉。這是唯一准蓋掉「讀不懂的本機檔」的路。
@@ -208,6 +222,7 @@ final class AppModel {
         state = next
         save(next)
         follow(force: true)
+        syncAchievements(quiet: true)
         flushSaves()
     }
 

@@ -16,7 +16,22 @@ extension AppModel {
         notif = granted ? .granted : .denied
         let zone = Store.zoneNow()
         idleLine = nil
-        commit(Machine.start(settled(), now: TimeText.nowMillis(), typeId: typeId, zone: zone))
+        let chosen = typeId ?? state.settings.typeId
+        let once = onceLen?.typeId == chosen ? onceLen?.len : nil
+        onceLen = nil
+        let now = TimeText.nowMillis()
+        commit(Machine.start(settled(), now: now, typeId: typeId, zone: zone, len: once))
+    }
+
+    /// 待機時這個標籤下一顆多長：改過大時間就是那個，不然照標籤。
+    func idleLen(_ type: TagType) -> Double {
+        guard let once = onceLen, once.typeId == type.id else { return type.len }
+        return once.len
+    }
+
+    /// 大時間改的長度只記給下一顆；改回跟標籤一樣就當沒改。
+    func setOnceLen(_ type: TagType, len: Double) {
+        onceLen = len == type.len ? nil : OnceLen(typeId: type.id, len: len)
     }
 
     func keep(text: String) {

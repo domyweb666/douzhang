@@ -77,7 +77,7 @@ struct FocusScreen: View {
     }
 
     private var endPill: some View {
-        pill(Words.endShort, fill: Tokens.Zen.pillDim) {
+        pill(Words.endShort, fill: Tokens.Zen.endFill, ink: Tokens.Zen.endText) {
             let early = Machine.stoppedEarly(run, now: TimeText.nowMillis())
             model.leaveZen(opening: .end(early: early))
         }
@@ -87,12 +87,13 @@ struct FocusScreen: View {
     private func pill(
         _ label: String,
         fill: Color = Tokens.Zen.pill,
+        ink: Color = Tokens.Zen.digit,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Text(label)
                 .font(Tokens.Fonts.chip)
-                .foregroundStyle(Tokens.Zen.digit)
+                .foregroundStyle(ink)
                 .lineLimit(1)
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.horizontal, Tokens.Layout.screenMargin)
