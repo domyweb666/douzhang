@@ -4,7 +4,7 @@ import XCTest
 /// 改之前的 jotTally：把全部格子做成清單再篩。只拿來對答案，新寫法只翻最近那幾格，結果要一模一樣。
 enum WholeYearJotTally {
     static func tally(_ state: AppState, now: Millis) -> JotTally {
-        let since = now - Params.Insight.recentDays * 24 * Params.msPerHour
+        let since = now - Params.Insight.jotDays * 24 * Params.msPerHour
         let items = state.days
             .flatMap { entry in jotItems(entry.value, key: entry.key) }
             .filter { $0.start >= since }
@@ -184,9 +184,9 @@ final class JotWindowTests: XCTestCase {
         }
     }
 
-    func test剛好四週前那一刻的邊界() {
+    func test剛好第十四天的邊界() {
         let now = Moment.local(2026, 11, 20, 12)
-        let since = now - Params.Insight.recentDays * day
+        let since = now - Params.Insight.jotDays * day
         var state = Store.blank()
         for zone in JotWindowSample.zones {
             for offset in [-1.0, 0, 1] {
@@ -210,11 +210,11 @@ final class JotWindowTests: XCTestCase {
 
     func test跨午夜開始的那顆放在前一天也算得到() {
         let now = Moment.local(2026, 11, 20, 0, 10)
-        let since = now - Params.Insight.recentDays * day
+        let since = now - Params.Insight.jotDays * day
         var state = Store.blank()
-        // since 是 10/23 00:10：前一天 23:55 開始的不算、00:10 之後開始的算；收下都在 10/23
-        let before = since - 15 * Moment.minute
-        let after = since + 5 * Moment.minute
+        // since 是 11/6 00:10：前一天 23:55 開始的不算、00:10 之後開始的算；收下都在 11/6
+        let before = Moment.local(2026, 11, 5, 23, 55)
+        let after = Moment.local(2026, 11, 6, 0, 15)
         for start in [before, since, after] {
             for zone in JotWindowSample.zones {
                 JotWindowSample.put(
@@ -235,7 +235,7 @@ final class JotWindowTests: XCTestCase {
 
     func test最遠的兩個時區放在差兩天的格子() {
         let now = Moment.local(2026, 11, 20, 12)
-        let since = now - Params.Insight.recentDays * day
+        let since = now - Params.Insight.jotDays * day
         var state = Store.blank()
         for zone in ["Pacific/Kiritimati", "Etc/GMT+12"] {
             for hours in [-30.0, -26, -12, -1, 0, 1, 12, 26, 30] {

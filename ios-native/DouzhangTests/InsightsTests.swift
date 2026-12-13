@@ -152,18 +152,14 @@ final class JotTallyTests: XCTestCase {
         XCTAssertEqual(result.voids, 4)
     }
 
-    func test四週以前的不算沒記過東西的番茄不列() {
+    func test兩週以前的不算沒記過東西的番茄不列() {
         var early = Sample.bean(1, 9)
-        early.start = Moment.local(2026, 10, 20, 9)
         early.notes = ["太早"]
-        var state = Store.blank()
-        state.days["2026-10-20"] = DayRecord(beans: [early], voids: [])
-        state.days[Sample.key(19)] = Sample.day(19, beans: 2)
-        XCTAssertEqual(Insights.jotTally(state, now: now), JotTally())
-        // 兩週以前、四週以內的照算（多米 12-13：下半段一起看四週）
-        var inside = Sample.bean(1, 9)
-        inside.notes = ["兩週前"]
-        XCTAssertEqual(tally([1: DayRecord(beans: [inside], voids: [])]).notes, 1)
+        let result = tally([
+            1: DayRecord(beans: [early], voids: []),
+            19: Sample.day(19, beans: 2),
+        ])
+        XCTAssertEqual(result, JotTally())
     }
 
     func test這週同一個原因作廢第幾顆上週的不算沒選的沒有() {

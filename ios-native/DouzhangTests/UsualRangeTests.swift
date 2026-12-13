@@ -80,10 +80,54 @@ final class InsightWordsTests: XCTestCase {
         XCTAssertEqual(Words.usual(3 ... 3), "你平常 3 顆")
     }
 
+    func test這個長度的結果零的不寫作廢少的列分鐘() {
+        let outcome = LengthOutcome(onBell: 9, flowed: 2, doneEarly: 1, voidMinutes: [12, 18])
+        XCTAssertEqual(
+            Words.lengthLine(outcome, len: 25),
+            "25 分鐘，最近 14 顆：響了就收 9、延長 2、提早做完 1、作廢 2。作廢的停在第 12、18 分鐘"
+        )
+        let many = LengthOutcome(onBell: 3, voidMinutes: [6, 9, 15, 20])
+        XCTAssertEqual(
+            Words.lengthLine(many, len: 25),
+            "25 分鐘，最近 7 顆：響了就收 3、作廢 4。作廢的停在第 6 到 20 分鐘"
+        )
+    }
+
+    func test這個長度不到五顆說還差幾顆全部響了就收另一句() {
+        XCTAssertEqual(
+            Words.lengthLine(LengthOutcome(onBell: 2), len: 25),
+            "這個長度再 3 顆，這裡會列出它們怎麼結束的"
+        )
+        XCTAssertEqual(
+            Words.lengthLine(LengthOutcome(onBell: 6), len: 50),
+            "50 分鐘，最近 6 顆都是響了就收"
+        )
+    }
+
     func test作廢答完那一行以前的訊息寫成有人找() {
         XCTAssertEqual(Words.voidedThisWeek(2, reason: "訊息"), "這週第 2 顆因為有人找作廢。")
         XCTAssertEqual(Words.voidedThisWeek(1, reason: "其他"), "這週第 1 顆選「其他」作廢。")
         XCTAssertEqual(Words.voidLine(minute: 12, reason: "訊息", text: ""), "作廢，第 12 分鐘・有人找")
+    }
+
+    func test記一筆的計數不到五筆不分種類() {
+        XCTAssertEqual(Words.jotSum(JotTally(notes: 6, pings: 3)), "這兩週記了 9 筆：念頭 6、有人找 3。")
+        XCTAssertEqual(Words.jotSum(JotTally(notes: 5)), "這兩週記了 5 筆：念頭 5。")
+        XCTAssertEqual(Words.jotSum(JotTally(notes: 2)), "這兩週記了 2 筆。")
+    }
+
+    func test作廢的計數有選原因的不到五顆不分原因沒選的照實寫() {
+        let reasons = [
+            ReasonCount(reason: "有人找", count: 3),
+            ReasonCount(reason: "念頭", count: 1),
+            ReasonCount(reason: "卡住", count: 1),
+        ]
+        XCTAssertEqual(
+            Words.voidSum(JotTally(reasons: reasons, unfilled: 1)),
+            "作廢 6 顆：有人找 3、念頭 1、卡住 1、沒選 1。"
+        )
+        let few = [ReasonCount(reason: "有人找", count: 1)]
+        XCTAssertEqual(Words.voidSum(JotTally(reasons: few, unfilled: 1)), "作廢 2 顆。")
     }
 
     func test鈴響收據第八顆起才寫總數() {
