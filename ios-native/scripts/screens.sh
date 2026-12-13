@@ -62,6 +62,8 @@ shots=(
   "28-rhythm-dark     idle   rhythm    day    dark"
   # 分析捲到最下面：這兩週記了什麼、作廢的原因
   "29-rack-stats-end  idle   rack      stats-end  light"
+  # 計時中走了八成多：番茄和外圈轉成橘黃（12-13 晚上 M：固定綠→黃→紅）
+  "30-home-focus-late focus-late  home  day    light"
 )
 
 for shot in "${shots[@]}"; do

@@ -44,7 +44,7 @@ struct HomeScreen: View {
         if let run = state.focusRun {
             VStack(spacing: .zero) {
                 focusBar(run)
-                FocusRing(run: run, type: Machine.typeOf(state, run.typeId)) {
+                FocusRing(run: run) {
                     sheet = .note
                 }
                 focusActions(run)

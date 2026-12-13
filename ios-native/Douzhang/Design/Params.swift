@@ -54,6 +54,9 @@ enum Params {
     static let growFastest = 0.9 / 120
     /// 休息時那顆還沒長的小青番茄：全熟大小的幾成
     static let restTomatoScale = 0.4
+    /// 計時中番茄的顏色停點（走了幾成）：綠、黃綠、黃、橘、紅，色碼在 Tokens.Tomato.ripeStops，一一對齊。
+    /// 12-13 晚上多米選的設計稿 M：前一半綠、四分之三左右轉黃、最後八分之一才紅
+    static let ripeStops: [Double] = [0, 0.5, 0.72, 0.87, 1]
 
     /// 「加一個標籤」新標籤的長度
     static let newTypeMinutes = 15.0

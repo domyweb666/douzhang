@@ -1,6 +1,7 @@
 """造一份番茄帳的狀態檔，給模擬器截圖走查用。用法：python3 make_state.py <情境> <輸出資料夾>
 
-情境：idle 待機、focus 計時中、rest 休息、bell 響了、empty 全新安裝（不寫檔）。
+情境：idle 待機、focus 計時中（走了三成多，綠）、focus-late 計時中（走了八成多，橘黃）、rest 休息、bell 響了、
+empty 全新安裝（不寫檔）。
 格式跟 app 存的一樣（Core/StateEncoding.swift）。時刻用現在往回推，所以每次造出來的都是「今天」。
 """
 import json
@@ -83,6 +84,13 @@ if scenario == "focus":
     current = {
         "phase": "focus", "typeId": "t1", "len": 25, "startedAt": now - 9 * MIN,
         "endAt": now + 16 * MIN, "notes": ["查一下引用格式"], "pings": [], "flowed": False,
+        "flowMin": 0, "done": False, "draft": "",
+    }
+elif scenario == "focus-late":
+    # 計時中的番茄固定綠→黃→紅（12-13 晚上 M）：25 分走了 21 分，截圖時約八成四，在黃和橘中間
+    current = {
+        "phase": "focus", "typeId": "t1", "len": 25, "startedAt": now - 21 * MIN,
+        "endAt": now + 4 * MIN, "notes": [], "pings": [], "flowed": False,
         "flowMin": 0, "done": False, "draft": "",
     }
 elif scenario == "bell":

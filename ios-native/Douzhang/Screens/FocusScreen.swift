@@ -15,7 +15,7 @@ struct FocusScreen: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            ZenFace(run: run, type: type, onTap: reveal) {
+            ZenFace(run: run, onTap: reveal) {
                 doingLine
             }
             // 上下照整個螢幕置中；左右留在安全區裡
@@ -123,7 +123,6 @@ struct FocusScreen: View {
 struct ZenFace<Below: View>: View {
     @Environment(AppModel.self) private var model
     var run: FocusRun
-    var type: TagType
     var onTap: () -> Void
     @ViewBuilder var below: Below
 
@@ -154,9 +153,8 @@ struct ZenFace<Below: View>: View {
         }
     }
 
-    /// 番茄的顏色：從青變成標籤色。
+    /// 番茄的顏色：固定綠→黃→紅，跟標籤無關（TomatoRipening.swift）。
     private var ripeness: Color {
-        let progress = Grow.progress(.focus(run), now: model.now)
-        return Tokens.Tomato.ripening(progress, model.state.tint(of: type))
+        Tokens.Tomato.ripening(Grow.progress(.focus(run), now: model.now))
     }
 }

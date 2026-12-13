@@ -77,23 +77,22 @@ struct RingBlock<Below: View>: View {
     }
 }
 
-/// 計時中：環是標籤的番茄色，裡面那顆從青長成標籤色；整塊點一下開記一筆。
+/// 計時中：環和裡面那顆同一個顏色，固定綠→黃→紅、跟標籤無關（TomatoRipening.swift）；整塊點一下開記一筆。
 /// 時鐘自己讀：每一拍只重算這一塊，主畫面其他東西不跟著一秒算四次（效能審查乙1）。
 struct FocusRing: View {
     @Environment(AppModel.self) private var model
     var run: FocusRun
-    var type: TagType
     var onNote: () -> Void
 
     var body: some View {
         let now = model.now
         let progress = Grow.progress(.focus(run), now: now)
-        let tint = model.state.tint(of: type)
+        let ripe = Tokens.Tomato.ripening(progress)
         Button(action: onNote) {
             RingBlock(
                 progress: progress,
-                ringColor: Tokens.Tomato.fill(tint),
-                fill: Tokens.Tomato.ripening(progress, tint),
+                ringColor: ripe,
+                fill: ripe,
                 growing: run,
                 now: now,
                 time: TimeText.mmss(run.endAt - now)

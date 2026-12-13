@@ -195,6 +195,7 @@ enum Tokens {
     /// 角色色：只准畫番茄、番茄串、葉子；不當文字色、不當按鈕色。葉子、藤、墨色淺深色同一組。
     /// 四色番茄（標籤色）12-13 起跟著主題、跟著深淺模式換：色碼在 Themes.swift 每套的 tomatoes。
     enum Tomato {
+        /// 休息時那顆還沒長的小青番茄（計時中的番茄固定綠黃紅，見 TomatoRipening.swift）
         static let unripe = RGB(hex: 0x9CC25A)
         static let vine = RGB(hex: 0x4E8B3A)
         static let leaf = RGB(hex: 0x6FAE52)
@@ -203,7 +204,6 @@ enum Tokens {
         /// 番茄串小圓點的框（作廢的空心圈）：主題的娛樂那色往描邊墨色靠這麼多
         static let podShadeMix = 0.3
         /// 番茄架實心方塊上的字：白字或深字，照填色挑對比高的（TagShades.swift 的 onBody）。
-        /// 原色挑出來是淺色模式白字、深色模式深字（蒜日子的 onKnownCategory）
         static let onBodyLight = RGB(hex: 0xFFFFFF)
         static let onBodyDark = RGB(hex: 0x1D1D1F)
 
@@ -229,11 +229,6 @@ enum Tokens {
         /// 只要一個色碼的地方（動態島、鎖定畫面）：dark 選深色模式那個值
         static func body(_ color: TomatoColor, dark: Bool) -> RGB {
             tints.rgb(color, dark: dark)
-        }
-
-        /// 計時中由青長成標籤色：走了 progress 成，淺深兩個值各自調
-        static func ripening(_ progress: Double, _ color: TomatoColor) -> Color {
-            tints.pair(color).mixed(progress, from: unripe).color
         }
     }
 }
