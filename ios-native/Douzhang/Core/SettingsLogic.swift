@@ -11,11 +11,11 @@ enum SettingsLogic {
         return next
     }
 
-    /// 新標籤拿第一個還沒人用的番茄色，都用過就從頭輪。
+    /// 新標籤拿第一個還沒人用的番茄色（四色，舊的五個值照顯示的那色算用過），都用過就從頭輪。
     private static func freeColor(_ types: [TagType]) -> TomatoColor {
-        let all = TomatoColor.allCases
-        let used = Set(types.map(\.color))
-        let free = all.first { !used.contains($0) }
+        let all = TomatoColor.choices
+        let used = Set(types.map(\.color.tone))
+        let free = all.first { !used.contains($0.tone) }
         return free ?? all[types.count % all.count]
     }
 

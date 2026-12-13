@@ -3,8 +3,11 @@ import Foundation
 /// 毫秒時刻（1970 起算）。跟 Expo 版狀態檔裡的數字同一種，匯出匯入不用換算。
 typealias Millis = Double
 
+/// 標籤的番茄色，存檔用這幾個字。12-13 起畫面只有四色（TomatoTints.swift 的 tone 對照），
+/// 舊的五個字照存照讀、不改寫；blue 是 12-13 新加的「生活」那色。
+/// 舊版讀到不認得的字（blue）不會壞檔：那個標籤照位置配一個舊色，其他欄位照讀。
 enum TomatoColor: String, CaseIterable {
-    case red, orange, yellow, purple, pink
+    case red, orange, yellow, purple, pink, blue
 }
 
 /// 休息多久、怎麼結束：到點提醒（照短休息、長休息的設定）、智能調節（照專注多久算，一樣到點提醒），

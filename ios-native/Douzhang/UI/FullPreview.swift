@@ -11,8 +11,7 @@ struct FullPreview: View {
     }
 
     private var ripeness: Color {
-        let ripe = Tokens.Tomato.body(.red)
-        return Grow.ripeColor(progress, unripe: Tokens.Tomato.unripe, ripe: ripe).color
+        Tokens.Tomato.ripening(progress, .red)
     }
 
     var body: some View {

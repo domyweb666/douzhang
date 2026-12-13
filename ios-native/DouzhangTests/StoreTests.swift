@@ -8,9 +8,9 @@ final class StoreTests: XCTestCase {
         let expected = [
             TagType(id: "t1", name: "一般", len: 25, color: .red),
             TagType(id: "t2", name: "工作", len: 50, color: .purple),
-            TagType(id: "t3", name: "閱讀", len: 30, color: .orange),
+            TagType(id: "t3", name: "閱讀", len: 30, color: .blue),
             TagType(id: "t4", name: "學習", len: 45, color: .yellow),
-            TagType(id: "t5", name: "運動", len: 10, color: .pink),
+            TagType(id: "t5", name: "運動", len: 10, color: .red),
         ]
         XCTAssertEqual(state.settings.types, expected)
         XCTAssertEqual(state.settings.typeId, "t1")

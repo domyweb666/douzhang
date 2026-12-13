@@ -1,14 +1,15 @@
 import SwiftUI
 
-/// 五顆番茄並排選色，選中的那顆外面一圈主色。番茄的五色跟著主題換（Themes.swift 每套的 tomatoes）。
+/// 四顆番茄並排選色，選中的那顆外面一圈主色。番茄的四色跟著主題換（Themes.swift 每套的 tomatoes）。
+/// 舊的五個值顯示成四色之一，選中的圈照顯示的那色畫；沒點就不改存的值。
 struct TomatoColorRow: View {
     var value: TomatoColor
     var onChange: (TomatoColor) -> Void
 
     var body: some View {
         HStack {
-            ForEach(TomatoColor.allCases, id: \.self) { color in
-                let isOn = color == value
+            ForEach(TomatoColor.choices, id: \.self) { color in
+                let isOn = color.tone == value.tone
                 Button {
                     onChange(color)
                 } label: {
@@ -25,7 +26,7 @@ struct TomatoColorRow: View {
                 .buttonStyle(FadeStyle())
                 .accessibilityLabel(Words.tomatoColorName(color))
                 .accessibilityAddTraits(isOn ? .isSelected : [])
-                if color != TomatoColor.allCases.last {
+                if color != TomatoColor.choices.last {
                     Spacer(minLength: .zero)
                 }
             }

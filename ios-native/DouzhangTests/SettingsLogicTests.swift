@@ -24,12 +24,13 @@ final class SettingsLogicTests: XCTestCase {
 
     func test只有一個標籤時新加的拿第一個還沒人用的番茄色() {
         let state = SettingsLogic.addType(single(), now: base)
-        XCTAssertEqual(state.settings.types.last?.color, .orange)
+        XCTAssertEqual(state.settings.types.last?.color, .purple)
     }
 
-    func test五色都用過新加的從頭輪() {
+    func test四色都用過新加的從頭輪() {
+        // 預設五個標籤已經用了四色；第六個照四色依序輪到第二色
         let state = SettingsLogic.addType(Store.blank(), now: base)
-        XCTAssertEqual(state.settings.types.last?.color, .red)
+        XCTAssertEqual(state.settings.types.last?.color, .blue)
     }
 
     func test改名最多二十字空白變未命名() {

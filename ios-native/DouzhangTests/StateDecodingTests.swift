@@ -73,7 +73,8 @@ final class StateDecodingTests: XCTestCase {
         let inner = #""types":[{"id":"a","name":"甲"},{"id":"b","name":"乙","color":"pink"},"#
             + #"{"id":"c","name":"丙","color":"teal"}]"#
         let colors = try settings(inner).types.map(\.color)
-        XCTAssertEqual(colors, [.red, .pink, .yellow])
+        // 沒有、不認得的照四色依序（工作、生活、娛樂、休息）；認得的舊字照存的讀回
+        XCTAssertEqual(colors, [.purple, .pink, .red])
     }
 
     func test休息的三欄沒有就補預設() throws {

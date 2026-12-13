@@ -133,7 +133,7 @@ struct StatsDonut: View {
                 // 只有一塊時不留縫，不然正上方會缺一口
                 angularInset: tags.count > 1 ? Tokens.Donut.gap : 0
             )
-            .foregroundStyle(Tokens.Tomato.body(tag.type.color).color)
+            .foregroundStyle(Tokens.Tomato.fill(tag.type.color))
             .accessibilityLabel(tag.shownName)
             .accessibilityValue(tag.amount)
         }

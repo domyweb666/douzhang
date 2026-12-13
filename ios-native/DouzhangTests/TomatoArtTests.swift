@@ -62,11 +62,27 @@ final class TomatoArtTests: XCTestCase {
     }
 
     func test先建好的身體色跟標籤色一樣() {
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
         for palette in ThemePalette.all {
             for color in TomatoColor.allCases {
                 let tints = palette.tomatoes
-                XCTAssertEqual(tints.color(color), tints.rgb(color).color, "\(palette.id) \(color)")
+                let made = UIColor(tints.color(color))
+                let note = "\(palette.id) \(color)"
+                assertSame(made.resolvedColor(with: light), tints.rgb(color, dark: false), note)
+                assertSame(made.resolvedColor(with: dark), tints.rgb(color, dark: true), note)
             }
         }
+    }
+
+    private func assertSame(_ made: UIColor, _ rgb: RGB, _ note: String) {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        XCTAssertTrue(made.getRed(&red, green: &green, blue: &blue, alpha: &alpha), note)
+        XCTAssertEqual(Double(red), rgb.red, accuracy: 0.002, note)
+        XCTAssertEqual(Double(green), rgb.green, accuracy: 0.002, note)
+        XCTAssertEqual(Double(blue), rgb.blue, accuracy: 0.002, note)
     }
 }

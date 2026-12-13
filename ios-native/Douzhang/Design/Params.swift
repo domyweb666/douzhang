@@ -41,9 +41,10 @@ enum Params {
     /// 刻度尺每幾分畫一條長線、寫數字
     static let rulerMajorEvery = 5
 
-    /// 新安裝的五個標籤的長度與番茄色；名字在 Words.presetTags，順序對齊
+    /// 新安裝的五個標籤的長度與番茄色；名字在 Words.presetTags，順序對齊。
+    /// 番茄只有四色（12-13）：前四個各一色，最後的運動跟一般同色
     static let presetLengths: [Double] = [25, 50, 30, 45, 10]
-    static let presetColors: [TomatoColor] = [.red, .purple, .orange, .yellow, .pink]
+    static let presetColors: [TomatoColor] = [.red, .purple, .blue, .yellow, .red]
 
     /// 計時中長大的番茄：一開始是全熟大小的幾成
     static let growMinScale = 0.4

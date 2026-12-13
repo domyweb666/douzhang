@@ -68,7 +68,8 @@ enum LivePlan {
             name: type.name,
             lenText: Words.typeLen(type.len),
             kept: kept,
-            tint: hex(Tokens.Tomato.body(type.color)),
+            // 卡片只收一個色碼：用淺色模式那個值（深色底上也看得出來）
+            tint: hex(Tokens.Tomato.body(type.color, dark: false)),
             leaf: hex(Tokens.Tomato.leaf),
             words: LiveWords(
                 ripe: Words.liveRipe,

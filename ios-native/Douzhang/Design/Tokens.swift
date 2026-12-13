@@ -190,39 +190,48 @@ enum Tokens {
         static let hitTapFull = 1100.0
     }
 
-    /// 角色色：只准畫番茄、番茄串、葉子；不當文字色、不當按鈕色。淺深色同一組。
-    /// 五色番茄（標籤色）12-13 起跟著主題換：色碼在 Themes.swift 每套的 tomatoes。
+    /// 角色色：只准畫番茄、番茄串、葉子；不當文字色、不當按鈕色。葉子、藤、墨色淺深色同一組。
+    /// 四色番茄（標籤色）12-13 起跟著主題、跟著深淺模式換：色碼在 Themes.swift 每套的 tomatoes。
     enum Tomato {
         static let unripe = RGB(hex: 0x9CC25A)
         static let vine = RGB(hex: 0x4E8B3A)
         static let leaf = RGB(hex: 0x6FAE52)
         static let ink = RGB(hex: 0x2B2329)
         static let shine = RGB(hex: 0xFFFFFF)
-        /// 番茄串小圓點的框（作廢的空心圈）：主題的紅往描邊墨色靠這麼多
+        /// 番茄串小圓點的框（作廢的空心圈）：主題的娛樂那色往描邊墨色靠這麼多
         static let podShadeMix = 0.3
+        /// 番茄架實心方塊上的字：淺色模式白字、深色模式深字（蒜日子的 onKnownCategory）
+        static let onBodyLight = RGB(hex: 0xFFFFFF)
+        static let onBodyDark = RGB(hex: 0x1D1D1F)
+        static let onBody = TintPair(light: onBodyLight, dark: onBodyDark).color
 
-        /// 現在這套主題的五色。畫面在 body 裡讀到就會登記，換主題時自己重畫（跟 Tokens.Colors 一樣）
+        /// 現在這套主題的四色。畫面在 body 裡讀到就會登記，換主題時自己重畫（跟 Tokens.Colors 一樣）
         static var tints: TomatoTints {
             ThemeState.shared.palette.tomatoes
         }
 
-        /// 番茄串的小圓點：主題的紅
+        /// 番茄串的小圓點：主題的娛樂那色（舊的紅番茄顯示成這色）
         static var pod: Color {
             tints.color(.red)
         }
 
         static var podShade: Color {
-            Grow.ripeColor(podShadeMix, unripe: tints.red, ripe: ink).color
+            tints.pair(.red).mixed(1 - podShadeMix, from: ink).color
         }
 
-        static func body(_ color: TomatoColor) -> RGB {
-            tints.rgb(color)
+        /// 標籤的番茄色，跟著深淺模式換
+        static func fill(_ color: TomatoColor) -> Color {
+            tints.color(color)
         }
 
-        /// 番茄架實心方塊上的字：七套的五色都配白字（對比都過 4.5）。
-        /// 留著這一支：之後多米在比較稿上改了色、有哪色要換墨色字，只改這裡。
-        static func onBody(_: TomatoColor) -> RGB {
-            shine
+        /// 只要一個色碼的地方（動態島、鎖定畫面）：dark 選深色模式那個值
+        static func body(_ color: TomatoColor, dark: Bool) -> RGB {
+            tints.rgb(color, dark: dark)
+        }
+
+        /// 計時中由青長成標籤色：走了 progress 成，淺深兩個值各自調
+        static func ripening(_ progress: Double, _ color: TomatoColor) -> Color {
+            tints.pair(color).mixed(progress, from: unripe).color
         }
     }
 }

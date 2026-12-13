@@ -141,7 +141,7 @@ struct WhereCard: View {
             if let longest {
                 GeometryReader { proxy in
                     Capsule()
-                        .fill(Tokens.Tomato.body(tag.type.color).color)
+                        .fill(Tokens.Tomato.fill(tag.type.color))
                         .frame(width: barWidth(tag.minutes / longest, room: proxy.size.width))
                 }
                 .frame(height: Tokens.Rack.statsShare)

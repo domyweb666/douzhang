@@ -131,13 +131,16 @@ private struct JarCanvas: View {
     @State private var clock = JarClock()
     @State private var sprites = JarSprites()
     @Environment(\.displayScale) private var displayScale
+    /// 番茄四色跟著深淺模式換：換了深淺這裡也會重畫一次，先畫好的圖整批重畫
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let running = !(scene.asleep || frozen)
         // 在這裡讀：每一格時刻一變，這頁就重畫一次
         let now = clock.now
-        // 換主題（五色跟著換）也在這裡讀：睡著的番茄堆也會重畫一次。每格只拿一次，不每顆去讀
+        // 換主題（四色跟著換）也在這裡讀：睡著的番茄堆也會重畫一次。每格只拿一次，不每顆去讀
         let tints = Tokens.Tomato.tints
+        let dark = scheme == .dark
         Canvas { context, size in
             #if DEBUG
                 let began = CACurrentMediaTime()
@@ -148,7 +151,7 @@ private struct JarCanvas: View {
             if let now {
                 scene.advance(now: now)
             }
-            drawPile(&context, tints: tints)
+            drawPile(&context, tints: tints, dark: dark)
             drawVines(&context, tints: tints)
             #if DEBUG
                 JarMeter.signposter.endInterval("番茄堆一格", interval)
@@ -165,14 +168,14 @@ private struct JarCanvas: View {
 
     /// 畫的是前後兩步之間的位置：物理一秒固定走 120 步，螢幕刷新落在哪裡就補到哪裡。
     /// 每種顏色先畫好的圖只做位移、旋轉、縮放；靜止版亮著的那陣子顏色會變，照原本一筆一筆畫。
-    private func drawPile(_ context: inout GraphicsContext, tints: TomatoTints) {
+    private func drawPile(_ context: inout GraphicsContext, tints: TomatoTints, dark: Bool) {
         let blend = scene.blend
         var resolved: [TomatoColor: GraphicsContext.ResolvedImage] = [:]
         for body in scene.world.bodies {
             let shown = body.between(blend)
             let tag = scene.color(of: body)
             if resolved[tag] == nil, !scene.glow.isOn {
-                let image = sprites.image(tag, tints: tints, displayScale: displayScale)
+                let image = sprites.image(tag, tints: tints, dark: dark, scale: displayScale)
                 resolved[tag] = image.map { context.resolve($0) }
             }
             guard let sprite = resolved[tag] else {
@@ -181,7 +184,7 @@ private struct JarCanvas: View {
                     center: CGPoint(x: shown.x, y: shown.y),
                     radius: shown.radius,
                     angle: shown.angle,
-                    fill: fill(body, tints: tints)
+                    fill: fill(body, tints: tints, dark: dark)
                 )
                 continue
             }
@@ -213,11 +216,11 @@ private struct JarCanvas: View {
     }
 
     /// 標籤色；靜止版被點到的那顆往白色靠（調色的算法跟計時中由青轉紅同一個）。
-    private func fill(_ body: JarBody, tints: TomatoTints) -> Color {
+    private func fill(_ body: JarBody, tints: TomatoTints, dark: Bool) -> Color {
         let tag = scene.color(of: body)
         guard scene.glow.isOn else { return tints.color(tag) }
         let glow = scene.glow.strength(of: body.id) * Tokens.Opacity.tapGlow
-        let base = tints.rgb(tag)
+        let base = tints.rgb(tag, dark: dark)
         return Grow.ripeColor(glow, unripe: base, ripe: Tokens.Tomato.shine).color
     }
 }

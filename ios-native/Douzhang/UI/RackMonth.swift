@@ -228,7 +228,7 @@ struct RackChips: View {
     private func chip(_ item: TimelineItem) -> some View {
         let type = Machine.typeOf(state, item.typeId)
         let isVoid = item.kind == .voided
-        let tint = Tokens.Tomato.body(type.color).color
+        let tint = Tokens.Tomato.fill(type.color)
         let shape = RoundedRectangle(cornerRadius: Tokens.RackGrid.chipRadius)
         return Text(type.name)
             .font(Tokens.Fonts.chipSmall)
@@ -236,7 +236,7 @@ struct RackChips: View {
             .lineLimit(2)
             .minimumScaleFactor(Tokens.RackGrid.chipShrink)
             .foregroundStyle(
-                isVoid ? Tokens.Colors.textSecondary : Tokens.Tomato.onBody(type.color).color
+                isVoid ? Tokens.Colors.textSecondary : Tokens.Tomato.onBody
             )
             .padding(.vertical, Tokens.RackGrid.chipPadV)
             .padding(.horizontal, Tokens.RackGrid.chipPadH)
@@ -262,7 +262,7 @@ struct RackDots: View {
         HStack(spacing: Tokens.RackGrid.dotGap) {
             ForEach(shown, id: \.offset) { entry in
                 let item = entry.element
-                let tint = Tokens.Tomato.body(Machine.typeOf(state, item.typeId).color).color
+                let tint = Tokens.Tomato.fill(Machine.typeOf(state, item.typeId).color)
                 Group {
                     if item.kind == .voided {
                         Circle().strokeBorder(tint, lineWidth: Tokens.Shape.hairline)

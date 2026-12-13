@@ -87,10 +87,11 @@ enum StateDecoding {
         return number
     }
 
-    /// 標籤：要有字串的 id 與名字才算；長度不是數字用 25；沒有顏色的依序分配，一開始就不同色。
+    /// 標籤：要有字串的 id 與名字才算；長度不是數字用 25；沒有顏色（或不認得）的依四色依序分配。
+    /// 認得的顏色照存的字讀回，不換成四色裡的那一個（舊的五個字在畫面上才對到四色）。
     /// 沒有「幾時改過」的（v1、v2）由 StateUpgrade 補。
     static func readTagTypes(_ value: Any?) -> [TagType] {
-        let colors = TomatoColor.allCases
+        let colors = TomatoColor.choices
         var types: [TagType] = []
         for raw in JSONRead.objects(value) {
             guard let id = JSONRead.string(raw["id"]),

@@ -157,7 +157,6 @@ struct ZenFace<Below: View>: View {
     /// 番茄的顏色：從青變成標籤色。
     private var ripeness: Color {
         let progress = Grow.progress(.focus(run), now: model.now)
-        let ripe = Tokens.Tomato.body(type.color)
-        return Grow.ripeColor(progress, unripe: Tokens.Tomato.unripe, ripe: ripe).color
+        return Tokens.Tomato.ripening(progress, type.color)
     }
 }
