@@ -2,7 +2,7 @@
 
 分支 `feat-20261213-redesign`，commit e7a87da。沒打 tag、沒打包、沒推 main。取代 `C-工作法與小圓點.md` 與 `F-配色圓點icon.md` 裡小圓點的部分（那兩份沒改）。
 
-CI：RUN_J
+CI：四件一起推，最後一次 run 49097206939 全綠（SwiftFormat、SwiftLint 嚴格、模擬器編譯、單元測試、截圖走查）。中間 run 49095711195、49095919241 卡在 SwiftLint（`TomatoTints.swift` 寫了 `UIColor(red:`，畫面檔不准寫死顏色），c2ef79f 把它搬進 Tokens.swift 修好；49095992895 同一個錯，取消。截圖：`.vibe/redesign-1213/截圖-HIJ/`。
 
 ## 做了什麼
 

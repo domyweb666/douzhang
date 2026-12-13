@@ -2,7 +2,7 @@
 
 分支 `feat-20261213-redesign`，commit cb93fee。沒打 tag、沒打包、沒推 main。
 
-CI：RUN_I
+CI：四件一起推，最後一次 run 49097206939 全綠（SwiftFormat、SwiftLint 嚴格、模擬器編譯、單元測試、截圖走查）。中間 run 49095711195、49095919241 卡在 SwiftLint（`TomatoTints.swift` 寫了 `UIColor(red:`，畫面檔不准寫死顏色），c2ef79f 把它搬進 Tokens.swift 修好；49095992895 同一個錯，取消。截圖：`.vibe/redesign-1213/截圖-HIJ/`。
 
 ## 先講一個對不上的地方（請多米看一眼）
 
