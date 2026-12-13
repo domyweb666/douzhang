@@ -3,7 +3,7 @@ import SwiftUI
 extension Tokens {
     /// 畫面的顏色。前面十二個跟著主題換：每次讀都去拿現在那套（ThemeState），
     /// 畫面在 body 裡讀到就會登記，換主題時自己重畫，各畫面不用改。
-    /// 後面四個不跟主題換，八套都一樣。
+    /// 後面四個不跟主題換，七套都一樣。
     enum Colors {
         private static var now: ThemePalette {
             ThemeState.shared.palette

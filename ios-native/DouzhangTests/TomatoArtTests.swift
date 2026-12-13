@@ -3,6 +3,7 @@ import SwiftUI
 import XCTest
 
 /// 番茄的形狀與顏色改成先建好共用（效能審查甲5）：要跟原本每格現建的一模一樣。
+/// 顏色 12-13 起跟著主題換，每套主題各先建好一份（TomatoTints）。
 /// 下面的「原本」照改之前 TomatoArt 每格現建的寫法逐行抄來，數字是那張 100×100 的畫布。
 final class TomatoArtTests: XCTestCase {
     private let sides: [CGFloat] = [-1, 1]
@@ -61,18 +62,11 @@ final class TomatoArtTests: XCTestCase {
     }
 
     func test先建好的身體色跟標籤色一樣() {
-        for color in TomatoColor.allCases {
-            let original = Tokens.Tomato.body(color).color
-            XCTAssertEqual(TomatoArt.bodyColor(color), original, color.rawValue)
-        }
-    }
-
-    /// 12-09 定：番茄架有字的方塊只有紅換深一階，番茄本身與其他四色不動。
-    func test方塊紅只換紅色番茄本身照舊() {
-        XCTAssertEqual(Tokens.Tomato.block(.red), RGB(hex: 0xD63E27))
-        XCTAssertEqual(Tokens.Tomato.body(.red), RGB(hex: 0xE4472F))
-        for color in TomatoColor.allCases where color != .red {
-            XCTAssertEqual(Tokens.Tomato.block(color), Tokens.Tomato.body(color), color.rawValue)
+        for palette in ThemePalette.all {
+            for color in TomatoColor.allCases {
+                let tints = palette.tomatoes
+                XCTAssertEqual(tints.color(color), tints.rgb(color).color, "\(palette.id) \(color)")
+            }
         }
     }
 }

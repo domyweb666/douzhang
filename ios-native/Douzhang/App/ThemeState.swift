@@ -9,7 +9,7 @@ final class ThemeState {
     static let shared = ThemeState()
     static let storageKey = "theme"
 
-    private(set) var palette = ThemePalette.qiezi
+    private(set) var palette = ThemePalette.sage
     /// 正在試看的那套（沒買的人點了要買的那幾套）
     private(set) var previewing: ThemeID?
     private(set) var status = FullStatus.unknown
@@ -51,7 +51,7 @@ final class ThemeState {
         apply()
     }
 
-    /// 清除所有資料：回到茄紫。
+    /// 清除所有資料：回到鼠尾草。
     func reset() {
         previewing = nil
         defaults.removeObject(forKey: Self.storageKey)

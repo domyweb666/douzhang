@@ -228,7 +228,7 @@ struct RackChips: View {
     private func chip(_ item: TimelineItem) -> some View {
         let type = Machine.typeOf(state, item.typeId)
         let isVoid = item.kind == .voided
-        let tint = Tokens.Tomato.block(type.color).color
+        let tint = Tokens.Tomato.body(type.color).color
         let shape = RoundedRectangle(cornerRadius: Tokens.RackGrid.chipRadius)
         return Text(type.name)
             .font(Tokens.Fonts.chipSmall)

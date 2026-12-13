@@ -20,7 +20,7 @@ enum LaunchOptions {
     static var page: Page {
         switch value("DOUZHANG_PAGE") {
         case "rack": .rack
-        case "settings", "full": .settings
+        case "settings", "full", "theme": .settings
         default: .home
         }
     }
@@ -28,6 +28,11 @@ enum LaunchOptions {
     /// 打開就停在付費頁。只開畫面，不碰買了沒。
     static var opensFull: Bool {
         value("DOUZHANG_PAGE") == "full"
+    }
+
+    /// 打開就停在主題頁（設定→一般→主題）。只開畫面，不換主題
+    static var opensTheme: Bool {
+        value("DOUZHANG_PAGE") == "theme"
     }
 
     static var rackMode: RackMode {

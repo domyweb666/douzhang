@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 五顆番茄並排選色，選中的那顆外面一圈茄紫。
+/// 五顆番茄並排選色，選中的那顆外面一圈主色。番茄的五色跟著主題換（Themes.swift 每套的 tomatoes）。
 struct TomatoColorRow: View {
     var value: TomatoColor
     var onChange: (TomatoColor) -> Void
@@ -99,7 +99,7 @@ struct TagEditor: View {
     }
 }
 
-/// 標籤格裡的一格：小番茄、名字、長度。選中的有茄紫框與淡底。
+/// 標籤格裡的一格：小番茄、名字、長度。選中的有主色框與淡底。
 struct TagCell: View {
     var type: TagType
     var selected: Bool

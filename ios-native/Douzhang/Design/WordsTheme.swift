@@ -1,6 +1,6 @@
 import Foundation
 
-/// 主題的字：設定「一般」那一列、主題頁、八套的名字與一句說明。名字與說明後七套照蒜日子。
+/// 主題的字：設定「一般」那一列、主題頁、七套的名字與一句說明。名字與說明照蒜日子。
 extension Words {
     static let theme = "主題"
     static let themeDone = "完成"
@@ -28,7 +28,6 @@ extension Words {
 
     static func themeName(_ id: ThemeID) -> String {
         switch id {
-        case .qiezi: "茄紫"
         case .sage: "鼠尾草"
         case .hongdou: "紅豆湯"
         case .qingci: "青瓷"
@@ -41,7 +40,6 @@ extension Words {
 
     static func themeNote(_ id: ThemeID) -> String {
         switch id {
-        case .qiezi: "暖白底，茄子紫"
         case .sage: "淺灰底，鼠尾草綠"
         case .hongdou: "米白底，豆沙紅"
         case .qingci: "冷白底，青綠"

@@ -186,32 +186,38 @@ enum Tokens {
     }
 
     /// 角色色：只准畫番茄、番茄串、葉子；不當文字色、不當按鈕色。淺深色同一組。
+    /// 五色番茄（標籤色）12-13 起跟著主題換：色碼在 Themes.swift 每套的 tomatoes。
     enum Tomato {
         static let unripe = RGB(hex: 0x9CC25A)
         static let vine = RGB(hex: 0x4E8B3A)
         static let leaf = RGB(hex: 0x6FAE52)
         static let ink = RGB(hex: 0x2B2329)
         static let shine = RGB(hex: 0xFFFFFF)
-        /// 番茄串的小圓點、作廢空心圈的框
-        static let pod = Color(domyLight: 0xE5553C, domyDark: 0xD94C34)
-        static let podShade = Color(domyLight: 0xB83A26, domyDark: 0xF07A62)
+        /// 番茄串小圓點的框（作廢的空心圈）：主題的紅往描邊墨色靠這麼多
+        static let podShadeMix = 0.3
 
-        static func body(_ color: TomatoColor) -> RGB {
-            switch color {
-            case .red: RGB(hex: 0xE4472F)
-            case .orange: RGB(hex: 0xF0892B)
-            case .yellow: RGB(hex: 0xF2BC2F)
-            case .purple: RGB(hex: 0x8C5BA9)
-            case .pink: RGB(hex: 0xEE7E9D)
-            }
+        /// 現在這套主題的五色。畫面在 body 裡讀到就會登記，換主題時自己重畫（跟 Tokens.Colors 一樣）
+        static var tints: TomatoTints {
+            ThemeState.shared.palette.tomatoes
         }
 
-        /// 番茄架實心方塊上的字：紅、紫底用白字，橘、黃、粉底用墨色。
-        static func onBody(_ color: TomatoColor) -> RGB {
-            switch color {
-            case .red, .purple: shine
-            case .orange, .yellow, .pink: ink
-            }
+        /// 番茄串的小圓點：主題的紅
+        static var pod: Color {
+            tints.color(.red)
+        }
+
+        static var podShade: Color {
+            Grow.ripeColor(podShadeMix, unripe: tints.red, ripe: ink).color
+        }
+
+        static func body(_ color: TomatoColor) -> RGB {
+            tints.rgb(color)
+        }
+
+        /// 番茄架實心方塊上的字：七套的五色都配白字（對比都過 4.5）。
+        /// 留著這一支：之後多米在比較稿上改了色、有哪色要換墨色字，只改這裡。
+        static func onBody(_: TomatoColor) -> RGB {
+            shine
         }
     }
 }
@@ -234,8 +240,8 @@ extension Tokens {
         static let footerTop = DomyTokens.Space.s12
         /// 三頁最底下留的空：最後一筆、番茄堆上面的開始鈕不貼著安全區下緣。
         /// 原本要讓出懸浮分頁列（64＋上下 28），12-13 分頁列拿掉後收成一個區塊間距；
-        /// 同一天底部改放三個小圓點（RootView 的 PageDotsBar），再讓出那排的高＋一小段
-        static let bottomClear = PageDots.bar + Space.s
+        /// 同一天三個小圓點搬到最上面（RootView 的 PageDotsBar），底下不用再讓位
+        static let bottomClear = Space.section
     }
 }
 

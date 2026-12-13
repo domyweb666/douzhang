@@ -3,12 +3,13 @@ import UIKit
 
 /// 鎖定畫面與動態島的設計代號。擴充編不進 app 的 Tokens.swift（它連著整份資料型別），
 /// 中性色、字級、間距直接用 Domy Design System（DomyTokens.swift 也編進擴充），跟 app 用的是同一組；
-/// 番茄色由 app 從 Tokens.Tomato 抄進卡片（LiveCard.tint、leaf），這裡只把色碼變回顏色。
+/// 番茄色由 app 從 Tokens.Tomato（跟著主題）抄進卡片（LiveCard.tint、leaf），這裡只把色碼變回顏色。
 enum LiveTokens {
     // MARK: 顏色
 
-    /// 卡片底：紙色，跟 app 的畫布（Tokens.Colors.background）同一個
-    static let paper = DomyTokens.Canvas.warm
+    /// 卡片底：鼠尾草（預設主題）的畫布色。擴充拿不到 app 現在選的主題（ThemeState 在 app 裡），
+    /// 12-13 拿掉茄紫後固定用鼠尾草的淺灰／黑；番茄色照開始那刻的主題由 app 抄進卡片
+    static let paper = DomyTheme.sage.canvas
     /// 字：跟 Tokens.Colors.textPrimary 同一個
     static let text = DomyTokens.Neutral.textPrimary
     /// 開始鈕：膠囊，跟 Tokens.Colors.fillButton 同一個。番茄色只准畫番茄，不當按鈕色

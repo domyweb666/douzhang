@@ -37,6 +37,14 @@ struct SettingsGeneral: View {
         .sheet(isPresented: $themeOpen) {
             ThemeScreen()
         }
+        .task { await openThemeForShot() }
+    }
+
+    /// 開發版截圖走查：排版好了再開，跟點那一列同一條路。
+    private func openThemeForShot() async {
+        guard LaunchOptions.opensTheme else { return }
+        try? await Task.sleep(for: .milliseconds(Params.tickMs))
+        themeOpen = true
     }
 
     /// 聲音：番茄掉進堆裡的啵、碰撞的嗒、到點通知的聲音。以前是開關，現在是音量軸，拉到最左＝關。

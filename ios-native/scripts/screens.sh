@@ -54,6 +54,9 @@ shots=(
   "23-full-dark       idle   full      day    dark"
   # 番茄架左上選單打開（12-13 照抄蒜日子）
   "24-rack-menu       idle   rack      menu   light"
+  # 主題頁（12-13 配色改用蒜日子七套）
+  "25-theme           idle   theme     day    light"
+  "26-settings-dark   idle   settings  day    dark"
 )
 
 for shot in "${shots[@]}"; do

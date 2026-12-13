@@ -20,7 +20,7 @@ struct FadeStyle: ButtonStyle {
     }
 }
 
-/// 滿版膠囊按鈕。主要的＝茄紫底，每個畫面只出現一次；second＝中性填色底。
+/// 滿版膠囊按鈕。主要的＝主題的主色底，每個畫面只出現一次；second＝中性填色底。
 /// 按了不震：震動只留給有意義的那幾刻（收下、拿掉東西、出錯），由 RootView 統一發。
 struct BigButton: View {
     var label: String
@@ -104,7 +104,7 @@ struct TextButton: View {
     }
 }
 
-/// 小顆的茄紫膠囊鈕（番茄架空狀態的鈕）。
+/// 小顆的主色膠囊鈕（番茄架空狀態的鈕）。
 struct CompactButton: View {
     var label: String
     var action: () -> Void
