@@ -15,28 +15,32 @@ extension Page {
     }
 }
 
-/// 底部三個小圓點（12-13 多米選比較稿 B 版）：現在那頁深色，其他淡。
-/// 每顆點得到的範圍是手指那麼大，點了換到那頁（輕震由 PagerView 跟著換頁發，跟滑過去一樣）。
-/// 三頁都在圓點後面墊一塊畫布色：番茄架、設定會捲到底下，主畫面底下是番茄堆
-/// （比較稿主畫面沒墊，但 CI 截圖上圓點壓在番茄上幾乎看不見，12-13 改成都墊）。
+/// 最上面三個小圓點（12-13 多米選比較稿 B 版；同一天改小、搬到上面，像系統的頁面圓點）：
+/// 一個小膠囊底包住三顆小點，現在那頁深色，其他淡。
+/// 看得到的很小，點得到的範圍照舊是手指那麼大：三格並排、各 44 寬 44 高，點了換到那頁
+/// （輕震由 PagerView 跟著換頁發，跟滑過去一樣）。
+/// 番茄架左上選單打開時藏起來：選單蓋在上面，圓點不該浮在它上面。
 /// 讀屏整排是一個元素：念「第 2 頁，共 3 頁，種番茄」，上下滑換頁（跟系統的頁面圓點一樣）。
-/// 只在這裡讀 model.page：換頁時只重算這一排，三頁不跟著重算。
+/// 只在這裡讀 model.page 與選單開沒開：換頁時只重算這一排，三頁不跟著重算。
 struct PageDotsBar: View {
     @Environment(AppModel.self) private var model
+    var pager: PagerMotion
 
     var body: some View {
         let current = model.page ?? .home
-        HStack(spacing: .zero) {
-            ForEach(Page.allCases, id: \.self) { page in
-                dot(page, isOn: page == current)
+        let hidden = pager.menuOpen
+        ZStack {
+            dots(current)
+            HStack(spacing: .zero) {
+                ForEach(Page.allCases, id: \.self) { page in
+                    hitArea(page)
+                }
             }
         }
-        .frame(height: Tokens.PageDots.bar)
-        .background {
-            Capsule()
-                .fill(Tokens.Colors.background.opacity(Tokens.PageDots.backdrop))
-        }
-        .animation(Tokens.Motion.change, value: current)
+        .frame(height: Tokens.PageDots.hit)
+        .opacity(hidden ? 0 : 1)
+        .allowsHitTesting(!hidden)
+        .animation(Tokens.Motion.transition, value: hidden)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Words.pageDots(current.number, of: Page.allCases.count))
         .accessibilityValue(name(current))
@@ -47,19 +51,38 @@ struct PageDotsBar: View {
                 go(Page.neighbor(of: current, step: -1))
             }
         }
+        .accessibilityHidden(hidden)
     }
 
-    private func dot(_ page: Page, isOn: Bool) -> some View {
+    /// 看得到的那塊：小膠囊底＋三顆小點
+    private func dots(_ current: Page) -> some View {
+        let size = Tokens.PageDots.dot
+        return HStack(spacing: Tokens.PageDots.pitch - size) {
+            ForEach(Page.allCases, id: \.self) { page in
+                Circle()
+                    .fill(page == current ? Tokens.Colors.textPrimary : Tokens.Colors.textTertiary)
+                    .frame(width: size, height: size)
+            }
+        }
+        .frame(width: Tokens.PageDots.capsuleWidth, height: Tokens.PageDots.capsuleHeight)
+        .background {
+            Capsule()
+                .fill(Tokens.Colors.card.opacity(Tokens.PageDots.backdrop))
+        }
+        .animation(Tokens.Motion.change, value: current)
+        .allowsHitTesting(false)
+    }
+
+    /// 點得到的那格：手指那麼大，看不到
+    private func hitArea(_ page: Page) -> some View {
         Button {
             go(page)
         } label: {
-            Circle()
-                .fill(isOn ? Tokens.Colors.textPrimary : Tokens.Colors.textTertiary)
-                .frame(width: Tokens.PageDots.dot, height: Tokens.PageDots.dot)
+            Color.clear
                 .frame(width: Tokens.PageDots.hit, height: Tokens.PageDots.hit)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(FadeStyle())
+        .buttonStyle(.plain)
     }
 
     private func name(_ page: Page) -> String {

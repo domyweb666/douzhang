@@ -29,7 +29,7 @@ struct RootView: View {
         .haptic(.impact(weight: .light), trigger: model.pulses.removed)
         .haptic(.error, trigger: model.saveFailed) { $0 }
         .haptic(.error, trigger: model.backupProblem) { $0 != nil }
-        // 買了才准同步、擋 app、聚焦、換主題；退款只停這幾樣，番茄與開關都不動（選的主題留著，畫面先回茄紫）
+        // 買了才准同步、擋 app、聚焦、換主題；退款只停這幾樣，番茄與開關都不動（選的主題留著，畫面先回鼠尾草）
         .onChange(of: shop.status, initial: true) { _, status in
             model.setFull(status)
             ThemeState.shared.setStatus(status)
@@ -88,7 +88,7 @@ enum SystemSettings {
 }
 
 /// 左右滑三頁（番茄架在左、主畫面在中、設定在右）。原本下面的懸浮分頁列 12-13 拿掉，
-/// 底下改放三個小圓點（PageDotsBar，多米選比較稿 B 版）。
+/// 改放三個小圓點（PageDotsBar，多米選比較稿 B 版）；同一天改小、搬到最上面，各頁頂端讓出 PageDots.band。
 /// 計時中鎖在主畫面：不能滑，讀屏的換頁動作也不動，圓點藏起來。
 struct PagerView: View {
     @Environment(AppModel.self) private var model
@@ -113,10 +113,12 @@ struct PagerView: View {
         // 一開始停在中間那頁（主畫面）
         .defaultScrollAnchor(.center)
         .scrollIndicators(.hidden)
-        // 頁面提示：底部三個小圓點。掛在讀屏換頁動作裡面，三指滑、動作轉輪照舊
-        .overlay(alignment: .bottom) {
+        // 頁面提示：最上面三個小圓點，放在安全區頂端那一條（各頁都留了 PageDots.band）。
+        // 掛在讀屏換頁動作裡面，三指滑、動作轉輪照舊
+        .overlay(alignment: .top) {
             if !focusing {
-                PageDotsBar()
+                PageDotsBar(pager: pager)
+                    .frame(height: Tokens.PageDots.band)
             }
         }
         .scrollDisabled(focusing)

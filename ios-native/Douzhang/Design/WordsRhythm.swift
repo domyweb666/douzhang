@@ -1,6 +1,6 @@
 import Foundation
 
-/// 12-13 改版 C：設定頁「番茄工作法」改成 iPhone 設定清單（多米選 B 版），底部三個小圓點的讀屏字。
+/// 12-13 改版 C：設定頁「番茄工作法」改成 iPhone 設定清單（多米選 B 版），三個小圓點（12-13 搬到最上面）的讀屏字。
 /// 字照比較稿 `.uiux/2026-12-13-改版比較/工作法-頁面-行事曆.html` 第一區、第二區的 B 版。
 extension Words {
     // MARK: 番茄工作法
@@ -40,7 +40,7 @@ extension Words {
         }
     }
 
-    // MARK: 底部小圓點
+    // MARK: 最上面的小圓點
 
     /// 讀屏念的：第 2 頁，共 3 頁（後面再念那頁的名字）。
     static func pageDots(_ number: Int, of total: Int) -> String {

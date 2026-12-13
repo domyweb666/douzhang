@@ -1,7 +1,7 @@
 @testable import Douzhang
 import XCTest
 
-/// 12-13 改版 C：番茄工作法三列的字、最下面那行跟著設定走；底部小圓點的第幾頁與換頁到頭就停。
+/// 12-13 改版 C：番茄工作法三列的字、最下面那行跟著設定走；小圓點的第幾頁與換頁到頭就停。
 final class RhythmDotsTests: XCTestCase {
     private func settings(_ mode: RestMode, every: Int = 4, minutes: Int = 15) -> AppSettings {
         var settings = Store.blank().settings

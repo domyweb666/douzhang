@@ -9,8 +9,10 @@ import SwiftUI
 final class PagerMotion {
     private(set) var rest: Page? = .home
     /// 分頁列在螢幕上的框：番茄堆拿來擋番茄。12-13 分頁列拿掉後沒人送框（一直是 nil，等於不擋）；
-    /// 同一天換成底部三個小圓點（PageDotsBar），圓點很小、番茄壓過去也看得到，所以不接
+    /// 同一天換成三個小圓點（PageDotsBar，後來搬到最上面），圓點很小、番茄壓過去也看得到，所以不接
     var tabBar: CGRect?
+    /// 番茄架左上的選單開著：最上面的小圓點藏起來，不浮在選單上（RackScreen 告知）
+    var menuOpen = false
 
     @ObservationIgnored private var scrolling = false
     @ObservationIgnored private var settling: Task<Void, Never>?

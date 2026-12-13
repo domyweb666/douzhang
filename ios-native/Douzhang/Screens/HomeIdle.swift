@@ -71,7 +71,6 @@ struct HomeIdle: View {
             .overlay(alignment: .bottom) { voidLine }
             .padding(.top, Tokens.Layout.pageTop)
             shutter
-            // 底部小圓點只佔番茄堆最下面那條，離開始鈕還遠：開始鈕留在原位，不跟著 bottomClear 往上推
             Spacer()
                 .frame(height: Tokens.Home.pileRoom + Tokens.Layout.section)
         }
