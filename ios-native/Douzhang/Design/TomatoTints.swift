@@ -105,9 +105,3 @@ extension TomatoColor {
     /// 選色那排的四顆、新標籤輪的顏色：工作、生活、娛樂、休息
     static let choices: [TomatoColor] = [.purple, .blue, .red, .yellow]
 }
-
-extension RGB {
-    var uiColor: UIColor {
-        UIColor(red: red, green: green, blue: blue, alpha: 1)
-    }
-}

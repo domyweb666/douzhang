@@ -272,4 +272,9 @@ extension RGB {
     var color: Color {
         Color(red: red, green: green, blue: blue)
     }
+
+    /// 番茄四色跟著深淺模式換時要用 UIColor 包（TomatoTints.swift 的 TintPair）
+    var uiColor: UIColor {
+        UIColor(red: red, green: green, blue: blue, alpha: 1)
+    }
 }
