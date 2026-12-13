@@ -13,7 +13,7 @@ enum LivePlan {
         if let run = state.focusRun {
             let type = Machine.typeOf(state, run.typeId)
             let stage: LiveStage = phase == .bell ? .bell : .focus
-            var card = base(type, typeId: run.typeId, stage: stage, kept: kept)
+            var card = base(state, type, typeId: run.typeId, stage: stage, kept: kept)
             card.lenText = Words.typeLen(run.len)
             card.startAt = date(run.startedAt)
             card.endAt = date(run.endAt)
@@ -21,14 +21,15 @@ enum LivePlan {
         }
         if let run = state.restRun, phase == .rest {
             let type = Machine.liveType(state, run.typeId)
-            var card = base(type, typeId: run.typeId, stage: .rest, kept: kept)
+            var card = base(state, type, typeId: run.typeId, stage: .rest, kept: kept)
             card.startAt = date(run.restStart)
             card.endAt = run.endAt.map(date)
             card.autoNext = state.settings.autoNext && run.endAt != nil
             return card
         }
         let typeId = state.settings.typeId
-        return base(Machine.liveType(state, typeId), typeId: typeId, stage: .idle, kept: kept)
+        let type = Machine.liveType(state, typeId)
+        return base(state, type, typeId: typeId, stage: .idle, kept: kept)
     }
 
     /// 卡片上現在那張（shown）換成 next 之前，該不該直接收掉。
@@ -57,6 +58,7 @@ enum LivePlan {
     }
 
     private static func base(
+        _ state: AppState,
         _ type: TagType,
         typeId: String,
         stage: LiveStage,
@@ -68,8 +70,8 @@ enum LivePlan {
             name: type.name,
             lenText: Words.typeLen(type.len),
             kept: kept,
-            // 卡片只收一個色碼：用淺色模式那個值（深色底上也看得出來）
-            tint: hex(Tokens.Tomato.body(type.color, dark: false)),
+            // 卡片只收一個色碼：用淺色模式那個值（深色底上也看得出來），同色分深淺照這個標籤那一階
+            tint: hex(Tokens.Tomato.body(state.tint(of: type), dark: false)),
             leaf: hex(Tokens.Tomato.leaf),
             words: LiveWords(
                 ripe: Words.liveRipe,

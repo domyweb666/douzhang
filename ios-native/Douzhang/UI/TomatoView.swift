@@ -150,6 +150,11 @@ struct TomatoView: View {
         self.init(fill: Tokens.Tomato.fill(color), size: size)
     }
 
+    /// 某個標籤的番茄：同色的第二、第三個標籤分淺一階、深一階（Core/TagTint.swift）
+    init(tint: TagTint, size: CGFloat) {
+        self.init(fill: Tokens.Tomato.fill(tint), size: size)
+    }
+
     var body: some View {
         Canvas { context, canvasSize in
             let center = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)

@@ -120,7 +120,7 @@ final class JarWeekSceneTests: XCTestCase {
         let many = (0 ..< 130).map { JarBean(len: 25, color: $0 < 10 ? .yellow : .red) }
         let scene = mounted(many)
         XCTAssertEqual(scene.world.bodies.count, 120)
-        XCTAssertFalse(scene.world.bodies.contains { scene.color(of: $0) == .yellow })
+        XCTAssertFalse(scene.world.bodies.contains { scene.tint(of: $0).color == .yellow })
         XCTAssertEqual(scene.known, 130)
     }
 
@@ -128,7 +128,7 @@ final class JarWeekSceneTests: XCTestCase {
         let many = (0 ..< 120).map { JarBean(len: 25, color: $0 == 0 ? .yellow : .red) }
         let scene = mounted(many)
         let oldest = try XCTUnwrap(scene.world.bodies.first)
-        XCTAssertEqual(scene.color(of: oldest), .yellow)
+        XCTAssertEqual(scene.tint(of: oldest).color, .yellow)
         // 靜止版：新的一顆直接放在底，不用等藤
         scene.reduceMotion = true
         scene.follow(many + [JarBean(len: 25, color: .pink)])
@@ -136,6 +136,6 @@ final class JarWeekSceneTests: XCTestCase {
         XCTAssertEqual(scene.world.bodies.count, 120)
         XCTAssertFalse(scene.world.bodies.contains { $0.id == oldest.id })
         let newest = try XCTUnwrap(scene.world.bodies.last)
-        XCTAssertEqual(scene.color(of: newest), .pink)
+        XCTAssertEqual(scene.tint(of: newest).color, .pink)
     }
 }

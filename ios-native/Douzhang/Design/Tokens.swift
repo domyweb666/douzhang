@@ -202,10 +202,10 @@ enum Tokens {
         static let shine = RGB(hex: 0xFFFFFF)
         /// 番茄串小圓點的框（作廢的空心圈）：主題的娛樂那色往描邊墨色靠這麼多
         static let podShadeMix = 0.3
-        /// 番茄架實心方塊上的字：淺色模式白字、深色模式深字（蒜日子的 onKnownCategory）
+        /// 番茄架實心方塊上的字：白字或深字，照填色挑對比高的（TagShades.swift 的 onBody）。
+        /// 原色挑出來是淺色模式白字、深色模式深字（蒜日子的 onKnownCategory）
         static let onBodyLight = RGB(hex: 0xFFFFFF)
         static let onBodyDark = RGB(hex: 0x1D1D1F)
-        static let onBody = TintPair(light: onBodyLight, dark: onBodyDark).color
 
         /// 現在這套主題的四色。畫面在 body 裡讀到就會登記，換主題時自己重畫（跟 Tokens.Colors 一樣）
         static var tints: TomatoTints {

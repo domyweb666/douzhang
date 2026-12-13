@@ -66,14 +66,17 @@ struct StatsPanel<Footer: View>: View {
             // 那天收下的番茄依時間排一排，顏色跟標籤
             FlowRow(spacing: Tokens.Space.xs) {
                 ForEach(Array(result.list.enumerated()), id: \.offset) { item in
-                    TomatoView(color: item.element.type.color, size: Tokens.Shape.celebrateDot)
+                    TomatoView(
+                        tint: state.tint(of: item.element.type),
+                        size: Tokens.Shape.celebrateDot
+                    )
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
         } else {
             VStack(spacing: Tokens.Space.xs) {
-                StatsBars(days: result.days, thin: range == .month)
+                StatsBars(state: state, days: result.days, thin: range == .month)
                 barLabels(result.days)
             }
         }
@@ -111,11 +114,12 @@ struct StatsPanel<Footer: View>: View {
 
     /// 一個標籤一列：小番茄、名字、占比的橫槓、多久。
     private func tagRow(_ tag: StatsTag) -> some View {
-        let fill = Tokens.Tomato.fill(tag.type.color)
+        let tint = state.tint(of: tag.type)
+        let fill = Tokens.Tomato.fill(tint)
         let time = Words.duration(tag.minutes)
         let name = tag.removed ? Words.removedName(tag.type.name) : tag.type.name
         return HStack(spacing: Tokens.Space.s) {
-            TomatoView(color: tag.type.color, size: Tokens.Shape.blockIcon * 1.5)
+            TomatoView(tint: tint, size: Tokens.Shape.blockIcon * 1.5)
             Text(name)
                 .font(Tokens.Fonts.sub)
                 .foregroundStyle(Tokens.Colors.textPrimary)
@@ -151,6 +155,8 @@ struct StatsCard: ViewModifier {
 
 /// 一天一根：由下往上疊各標籤的分鐘數，最高那天頂到 statsBars。沒番茄的日子那一格空著。
 struct StatsBars: View {
+    /// 每個標籤畫成什麼色要看整份設定（同色分深淺，AppState.tint）
+    var state: AppState
     var days: [StatsDay]
     /// 月檢視：一天一根細的
     var thin: Bool
@@ -163,7 +169,7 @@ struct StatsBars: View {
             ForEach(days, id: \.key) { day in
                 VStack(spacing: .zero) {
                     ForEach(day.parts.reversed(), id: \.type.id) { part in
-                        Tokens.Tomato.fill(part.type.color)
+                        Tokens.Tomato.fill(state.tint(of: part.type))
                             .frame(height: CGFloat(part.minutes / tallest) * Tokens.Rack.statsBars)
                     }
                 }

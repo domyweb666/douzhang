@@ -188,6 +188,7 @@ struct RackTimeGrid: View {
                         block: block,
                         view: view,
                         type: Machine.typeOf(state, block.item.typeId),
+                        tint: state.tint(typeId: block.item.typeId),
                         height: Double(height)
                     ) {
                         onOpen(key)

@@ -11,7 +11,7 @@ final class JarScene {
     private(set) var asleep = false
 
     @ObservationIgnored var world = JarWorld(tuning: .standard)
-    @ObservationIgnored var colors: [Int: TomatoColor] = [:]
+    @ObservationIgnored var colors: [Int: TagTint] = [:]
     /// 這週的番茄放不下時，全部的半徑都乘上這個（JarFit）；放得下是 1
     @ObservationIgnored var scale = 1.0
     @ObservationIgnored private var beans: [JarBean] = []
@@ -54,8 +54,8 @@ final class JarScene {
         leftover / JarTuning.tick
     }
 
-    func color(of body: JarBody) -> TomatoColor {
-        colors[body.id] ?? .red
+    func tint(of body: JarBody) -> TagTint {
+        colors[body.id] ?? TagTint(color: .red)
     }
 
     // MARK: 跟上這週的番茄
@@ -87,7 +87,7 @@ final class JarScene {
 
     /// 多一顆就掉一顆；數目對不上（換週、匯入、清空）就重新安置。同一週換日清單不變，這裡不會被叫。
     /// drops 是 false：整份換過了（同步、匯入、清空），多的是別台收的，直接躺好。
-    /// 顆數一樣也可能是別的番茄，所以看內容有沒有變。
+    /// 顆數一樣也可能是別的番茄，所以看內容有沒有變。顆數一樣、只有色變了（標籤改色、改順序）就照位置換色。
     func follow(_ next: [JarBean], drops: Bool = true) {
         let before = beans
         beans = next
@@ -102,6 +102,8 @@ final class JarScene {
         } else if next.count != seenCount {
             pending = []
             seed(next)
+        } else if next != before {
+            recolor(next)
         }
         known = next.count
         onKnown(next.count)
@@ -122,9 +124,18 @@ final class JarScene {
         world.seed(sizes.map { $0 * scale })
         colors = [:]
         for (body, bean) in zip(world.bodies, shown) {
-            colors[body.id] = bean.color
+            colors[body.id] = bean.tint
         }
         known = list.count
+    }
+
+    /// 改了標籤的顏色、順序（同色分深淺跟著變）：不重擺、不掉，躺著的照位置換色。
+    /// 躺著的是清單裡還掛著、還在等的那幾顆之前的最後幾顆（最早的那顆拿掉時從前面拿）。
+    private func recolor(_ next: [JarBean]) {
+        let landed = next.dropLast(vines.holding.count + pending.count).suffix(world.bodies.count)
+        for (body, bean) in zip(world.bodies, landed) {
+            colors[body.id] = bean.tint
+        }
     }
 
     /// 別台的直接躺好。這台剛收的那顆（排最後）還沒掉、還掛著、正在掉，就讓它照樣掉完。
@@ -137,7 +148,7 @@ final class JarScene {
         // 越後收的在越前面那一段：還在等的是最新的，再來是掛著的，再來才是正在掉的
         let latest = waiting ?? hung?.bean
         guard let mine = next.last,
-              latest == mine || (latest == nil && color == mine.color)
+              latest == mine || (latest == nil && color == mine.tint)
         else {
             pending = []
             seed(next)
@@ -152,7 +163,7 @@ final class JarScene {
             vines = flying
             vines.keepOnly(hung)
         } else if let falling {
-            add(falling, color: mine.color)
+            add(falling, tint: mine.tint)
         }
     }
 

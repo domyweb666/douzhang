@@ -30,7 +30,7 @@ struct BellReceipt: View {
                 ReceiptPaper().stroke(Tokens.Colors.fieldBorder, lineWidth: Tokens.Bell.edge)
             }
             .padding(.top, Tokens.Bell.tomato / 2)
-            RipeTomato(color: type.color)
+            RipeTomato(tint: state.tint(of: type))
         }
         .frame(maxWidth: Tokens.Bell.receiptWidth)
     }
@@ -83,13 +83,13 @@ struct BellReceipt: View {
 
 /// 熟了的那顆：畫面出現的那一瞬間彈出來一下，只這一次，不擋操作。減少動態時只淡入。
 struct RipeTomato: View {
-    var color: TomatoColor
+    var tint: TagTint
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
 
     var body: some View {
-        TomatoView(color: color, size: Tokens.Bell.tomato)
+        TomatoView(tint: tint, size: Tokens.Bell.tomato)
             .scaleEffect(shown || reduceMotion ? 1 : Tokens.Motion.celebrateFrom)
             .opacity(shown ? 1 : 0)
             .onAppear {
@@ -175,11 +175,11 @@ struct TodayRow: View {
         FlowRow(spacing: Tokens.Layout.tight) {
             ForEach(Array(shown.enumerated()), id: \.offset) { item in
                 TomatoView(
-                    color: Machine.typeOf(state, item.element.typeId).color,
+                    tint: state.tint(typeId: item.element.typeId),
                     size: Tokens.Bell.dot(minutes: item.element.len)
                 )
             }
-            TomatoView(color: type.color, size: Tokens.Bell.dot(minutes: run.len))
+            TomatoView(tint: state.tint(of: type), size: Tokens.Bell.dot(minutes: run.len))
         }
     }
 }

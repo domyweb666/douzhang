@@ -2,10 +2,10 @@ import Foundation
 
 /// 番茄堆的新的一顆：掛上藤、斷了掉進物理世界；一週的番茄放不下時全部一起縮小。
 extension JarScene {
-    func add(_ body: JarBody, color: TomatoColor) {
+    func add(_ body: JarBody, tint: TagTint) {
         world.addBody(body)
         if let added = world.bodies.last {
-            colors[added.id] = color
+            colors[added.id] = tint
         }
     }
 
@@ -24,14 +24,14 @@ extension JarScene {
         let x = world.width / 2 + Double.random(in: -1 ... 1) * radius
         var body = JarBody(id: 0, x: x, y: world.height - radius, radius: radius)
         body.angle = world.randomLean()
-        add(body, color: bean.color)
+        add(body, tint: bean.tint)
         world.liftOut()
         sounds.land(volume: soundVolume)
     }
 
     /// 藤斷了：果子掉進物理世界。上一步還掛著的位置也帶過去，畫面才接得起來。
     func release(_ vine: JarVine) {
-        add(vine.fallen(), color: vine.bean.color)
+        add(vine.fallen(), tint: vine.bean.tint)
         let before = vine.pose(at: JarHang.cutAt - JarTuning.tick)
         let last = world.bodies.count - 1
         world.bodies[last].prevX = before.x

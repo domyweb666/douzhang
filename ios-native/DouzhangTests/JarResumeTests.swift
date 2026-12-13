@@ -38,7 +38,7 @@ final class JarResumeTests: XCTestCase {
         XCTAssertEqual(old.y, before.y, accuracy: 0.5)
         let mine = try XCTUnwrap(scene.world.bodies.last)
         XCTAssertTrue(mine.fresh)
-        XCTAssertEqual(scene.color(of: mine), .red)
+        XCTAssertEqual(scene.tint(of: mine).color, .red)
     }
 
     func test接回來數目對不上就重新安置不掉() {
@@ -62,7 +62,7 @@ final class JarResumeTests: XCTestCase {
         XCTAssertEqual(scene.world.bodies.count, 3)
         let mine = try XCTUnwrap(scene.world.bodies.last)
         XCTAssertTrue(mine.fresh)
-        XCTAssertEqual(scene.color(of: mine), .pink)
+        XCTAssertEqual(scene.tint(of: mine).color, .pink)
     }
 
     func test接回來時殼說整份換過了就直接躺好() {
@@ -88,7 +88,7 @@ final class JarResumeTests: XCTestCase {
         scene.resume([JarBean(len: 5, color: .red)], seen: 1)
         let body = try XCTUnwrap(scene.world.bodies.first)
         XCTAssertEqual(scene.world.bodies.count, 1)
-        XCTAssertEqual(scene.color(of: body), .red)
+        XCTAssertEqual(scene.tint(of: body).color, .red)
         XCTAssertFalse(body.fresh)
     }
 
@@ -97,12 +97,12 @@ final class JarResumeTests: XCTestCase {
         scene.resume([JarBean(len: 5, color: .red), JarBean(len: 25, color: .pink)], seen: 1)
         let first = try XCTUnwrap(scene.world.bodies.first)
         XCTAssertEqual(scene.world.bodies.count, 1)
-        XCTAssertEqual(scene.color(of: first), .red)
+        XCTAssertEqual(scene.tint(of: first).color, .red)
         cutLoose(scene)
         XCTAssertEqual(scene.world.bodies.count, 2)
         let mine = try XCTUnwrap(scene.world.bodies.last)
         XCTAssertTrue(mine.fresh)
-        XCTAssertEqual(scene.color(of: mine), .pink)
+        XCTAssertEqual(scene.tint(of: mine).color, .pink)
     }
 
     /// 傾斜感測器在接回之後才看要不要開（JarView.start）：這裡驗接回之後已經不是靜止版。

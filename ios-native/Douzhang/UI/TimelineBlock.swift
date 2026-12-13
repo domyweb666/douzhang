@@ -7,6 +7,8 @@ struct TimelineBlock: View {
     var block: DayBlock
     var view: RackView
     var type: TagType
+    /// 這個標籤畫成什麼色（同色分深淺，AppState.tint）；方塊上的字照它挑白字或深字
+    var tint: TagTint
     /// 畫多高（點）
     var height: Double
     var action: () -> Void
@@ -39,9 +41,9 @@ struct TimelineBlock: View {
                     // 作廢只畫虛線框，不靠顏色
                     shape.stroke(Tokens.Colors.textSecondary, style: Tokens.Rack.voidStroke)
                 } else {
-                    shape.fill(Tokens.Tomato.fill(type.color))
+                    shape.fill(Tokens.Tomato.fill(tint))
                 }
-                text.foregroundStyle(Tokens.Tomato.onBody)
+                text.foregroundStyle(Tokens.Tomato.onBody(tint))
             }
             .clipShape(shape)
             .contentShape(shape)

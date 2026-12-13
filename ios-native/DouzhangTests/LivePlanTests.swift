@@ -78,7 +78,8 @@ final class LivePlanTests: XCTestCase {
         XCTAssertEqual(card.headline(for: .idle), Words.typeLen(type.len))
         XCTAssertEqual(card.note(for: .idle), Words.restDone)
         XCTAssertTrue(card.startsFrom(.idle))
-        XCTAssertEqual(card.tint, LivePlan.hex(Tokens.Tomato.body(type.color, dark: false)))
+        let shown = Tokens.Tomato.body(state.tint(of: type), dark: false)
+        XCTAssertEqual(card.tint, LivePlan.hex(shown))
     }
 
     func test今天收了幾顆() {

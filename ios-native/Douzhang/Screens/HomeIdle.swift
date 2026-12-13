@@ -4,6 +4,8 @@ import SwiftUI
 /// 計時中填了在做什麼，標籤名就換成那句；太長截斷那句，長度照樣看得到。
 struct TagChip: View {
     var type: TagType
+    /// 這個標籤畫成什麼色（同色分深淺，AppState.tint）
+    var tint: TagTint
     var doing = ""
     var action: (() -> Void)?
 
@@ -17,7 +19,7 @@ struct TagChip: View {
 
     private var chip: some View {
         HStack(spacing: Tokens.Layout.tight) {
-            TomatoView(color: type.color, size: Tokens.Shape.blockIcon)
+            TomatoView(tint: tint, size: Tokens.Shape.blockIcon)
             if doing.isEmpty {
                 Text(Words.tagLabel(type)).lineLimit(1)
             } else {
@@ -167,7 +169,7 @@ struct HomeIdle: View {
             // 番茄堆在後面，番茄撞到開始鈕會被擋
             .anchorPreference(key: JarStartKey.self, value: .bounds) { $0 }
             RoundIconButton(
-                face: .tomato(type.color),
+                face: .tomato(model.state.tint(of: type)),
                 label: type.name,
                 a11yLabel: Words.taskType,
                 a11yValue: type.name,

@@ -54,10 +54,11 @@ struct JarTuning {
     }
 }
 
-/// 番茄堆裡的一顆要畫成什麼樣：多長（決定大小）、哪個標籤色。
+/// 番茄堆裡的一顆要畫成什麼樣：多長（決定大小）、標籤畫成什麼色（同色分深淺，AppState.tint）。
+/// 改了標籤順序、顏色，前面那幾顆的色就不一樣了，JarScene.resume 會照第一次重擺。
 struct JarBean: Equatable {
     var len: Double
-    var color: TomatoColor
+    var tint: TagTint
 }
 
 /// 堆裡的一顆。angle 是弧度、順時針為正，只給畫用。

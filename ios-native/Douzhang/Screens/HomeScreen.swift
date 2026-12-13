@@ -51,9 +51,12 @@ struct HomeScreen: View {
             }
         } else if let run = state.restRun, model.phase == .rest {
             VStack(spacing: .zero) {
-                TagChip(type: Machine.typeOf(state, run.typeId))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, Tokens.Space.m)
+                TagChip(
+                    type: Machine.typeOf(state, run.typeId),
+                    tint: state.tint(typeId: run.typeId)
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, Tokens.Space.m)
                 RestRing(run: run)
                 BigButton(label: Words.backFromRestButton) { model.backFromRest() }
                 bottomRoom
@@ -83,7 +86,7 @@ struct HomeScreen: View {
         @Bindable var model = model
         let state = model.state
         let beans = model.jarBeans.map { bean in
-            JarBean(len: bean.len, color: Machine.typeOf(state, bean.typeId).color)
+            JarBean(len: bean.len, tint: state.tint(typeId: bean.typeId))
         }
         return JarView(
             beans: beans,
@@ -98,8 +101,13 @@ struct HomeScreen: View {
 
     /// 計時中最上面那條：左邊膠囊（點了改在做什麼），右邊「結束」。休息時只有膠囊，不能點。
     private func focusBar(_ run: FocusRun) -> some View {
-        HStack(spacing: Tokens.Layout.group) {
-            TagChip(type: Machine.typeOf(model.state, run.typeId), doing: run.doing) {
+        let state = model.state
+        return HStack(spacing: Tokens.Layout.group) {
+            TagChip(
+                type: Machine.typeOf(state, run.typeId),
+                tint: state.tint(typeId: run.typeId),
+                doing: run.doing
+            ) {
                 sheet = .doing
             }
             Spacer(minLength: .zero)

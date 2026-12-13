@@ -3,7 +3,8 @@ import UIKit
 
 /// 番茄四色（標籤色）：番茄堆、選色那排、番茄架方塊、分析、進度環都用這組。
 /// 12-13 多米定：直接用蒜日子每套主題的四個類別色，順序工作、生活、娛樂、休息；淺色、深色各一個值。
-/// 淺色模式上面白字，深色模式上面深字（蒜日子的 onKnownCategory），對比都過 4.5。
+/// 原色：淺色模式上面白字，深色模式上面深字（蒜日子的 onKnownCategory），對比都過 4.5。
+/// 同一色有第二、第三個標籤時分淺一階、深一階（Core/TagTint.swift、TagShades.swift），字照填色挑。
 /// 色碼集中寫在 Themes.swift 每套的 tomatoes 那一欄，照抄蒜日子 App/Support/Theme.swift 的 categories。
 enum TomatoTone: Int, CaseIterable {
     case work, life, play, rest
@@ -50,8 +51,10 @@ struct TomatoTints: Equatable {
     let life: TintPair
     let play: TintPair
     let rest: TintPair
-    /// 先建好的顏色：番茄堆醒著每一格每顆都要拿，不每格現建（效能審查甲5）。順序同 TomatoTone
+    /// 先建好的顏色：番茄堆醒著每一格每顆都要拿，不每格現建（效能審查甲5）。
+    /// 每色三階（原色、淺一階、深一階），順序同 TomatoTone；onFills 是方塊上的字色，同一個順序
     private let fills: [Color]
+    private let onFills: [Color]
 
     /// 每一色是（淺色, 深色）
     init(
@@ -65,7 +68,9 @@ struct TomatoTints: Equatable {
         self.life = four[1]
         self.play = four[2]
         self.rest = four[3]
-        fills = four.map(\.color)
+        let shades = four.flatMap { base in (0 ..< TagTint.steps).map { base.shaded($0) } }
+        fills = shades.map(\.color)
+        onFills = shades.map(\.onBody.color)
     }
 
     static func == (lhs: TomatoTints, rhs: TomatoTints) -> Bool {
@@ -86,8 +91,31 @@ struct TomatoTints: Equatable {
     }
 
     /// 跟著深淺模式換的顏色（先建好的那份）
-    func color(_ color: TomatoColor) -> Color {
-        fills[color.tone.rawValue]
+    func color(_ tag: TomatoColor) -> Color {
+        color(TagTint(color: tag))
+    }
+
+    // MARK: 同色分深淺（Core/TagTint.swift）
+
+    func pair(_ tint: TagTint) -> TintPair {
+        pair(tint.color).shaded(tint.step)
+    }
+
+    func rgb(_ tint: TagTint, dark: Bool) -> RGB {
+        pair(tint).rgb(dark: dark)
+    }
+
+    func color(_ tint: TagTint) -> Color {
+        fills[slot(tint)]
+    }
+
+    /// 番茄架方塊上的字色：照這一階的填色挑白字或深字
+    func onBody(_ tint: TagTint) -> Color {
+        onFills[slot(tint)]
+    }
+
+    private func slot(_ tint: TagTint) -> Int {
+        tint.color.tone.rawValue * TagTint.steps + tint.step % TagTint.steps
     }
 }
 

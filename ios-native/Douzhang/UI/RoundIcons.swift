@@ -156,7 +156,7 @@ struct LineIconView: View {
 struct RoundIconButton: View {
     enum Face {
         case line(LineIcon.Kind)
-        case tomato(TomatoColor)
+        case tomato(TagTint)
     }
 
     var face: Face
@@ -192,7 +192,7 @@ struct RoundIconButton: View {
     @ViewBuilder private var icon: some View {
         switch face {
         case let .line(kind): LineIconView(kind: kind)
-        case let .tomato(color): TomatoView(color: color, size: Tokens.Home.roundTomato)
+        case let .tomato(tint): TomatoView(tint: tint, size: Tokens.Home.roundTomato)
         }
     }
 }

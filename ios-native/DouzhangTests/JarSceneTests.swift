@@ -47,6 +47,19 @@ final class JarSceneTests: XCTestCase {
         XCTAssertEqual(body.y, 852 - body.radius, accuracy: 1)
     }
 
+    func test改了標籤色躺著的照位置換色不重擺() throws {
+        let scene = mounted(seen: 1)
+        let before = try XCTUnwrap(scene.world.bodies.first)
+        let shaded = TagTint(color: .yellow, step: 1)
+        scene.follow([JarBean(len: 5, tint: shaded)])
+        let after = try XCTUnwrap(scene.world.bodies.first)
+        XCTAssertEqual(scene.world.bodies.count, 1)
+        XCTAssertEqual(after.id, before.id)
+        XCTAssertEqual(after.x, before.x)
+        XCTAssertEqual(scene.tint(of: after), shaded)
+        XCTAssertTrue(scene.vines.isEmpty)
+    }
+
     func test別台收的那顆直接躺好不掉下來() {
         let scene = mounted(seen: 1)
         var told: [Int] = []
@@ -68,7 +81,7 @@ final class JarSceneTests: XCTestCase {
         let mine = try XCTUnwrap(scene.world.bodies.last)
         XCTAssertTrue(mine.fresh)
         XCTAssertEqual(mine.y, before.y)
-        XCTAssertEqual(scene.color(of: mine), .yellow)
+        XCTAssertEqual(scene.tint(of: mine).color, .yellow)
         XCTAssertEqual(scene.world.bodies.filter(\.fresh).count, 1)
     }
 
@@ -80,7 +93,7 @@ final class JarSceneTests: XCTestCase {
         XCTAssertEqual(scene.world.bodies.count, 2)
         let mine = try XCTUnwrap(scene.world.bodies.last)
         XCTAssertTrue(mine.fresh)
-        XCTAssertEqual(scene.color(of: mine), .yellow)
+        XCTAssertEqual(scene.tint(of: mine).color, .yellow)
     }
 
     func test還沒掉的那顆清空後不掉下來() {
@@ -107,7 +120,7 @@ final class JarSceneTests: XCTestCase {
         XCTAssertEqual(scene.world.bodies.count, 1)
         let body = try XCTUnwrap(scene.world.bodies.first)
         XCTAssertFalse(body.fresh)
-        XCTAssertEqual(scene.color(of: body), .red)
+        XCTAssertEqual(scene.tint(of: body).color, .red)
     }
 
     func test正在掉的那顆匯入換掉後躺好的是匯入那份() throws {
@@ -118,7 +131,7 @@ final class JarSceneTests: XCTestCase {
         XCTAssertEqual(scene.world.bodies.count, 2)
         XCTAssertFalse(scene.world.bodies.contains(where: \.fresh))
         let last = try XCTUnwrap(scene.world.bodies.last)
-        XCTAssertEqual(scene.color(of: last), .purple)
+        XCTAssertEqual(scene.tint(of: last).color, .purple)
     }
 
     func test清空之後收下的那顆照樣掉下來() throws {

@@ -148,7 +148,7 @@ final class JarVineTests: XCTestCase {
         JarLab.play(scene, seconds: JarHang.cutAt)
         XCTAssertEqual(scene.world.bodies.count, 2)
         let mine = try XCTUnwrap(scene.world.bodies.last)
-        XCTAssertEqual(scene.color(of: mine), .yellow)
+        XCTAssertEqual(scene.tint(of: mine).color, .yellow)
     }
 
     func test掛著的那顆清空後就沒有了() {
@@ -167,7 +167,7 @@ final class JarVineTests: XCTestCase {
         XCTAssertEqual(scene.world.bodies.count, 2)
         XCTAssertFalse(scene.world.bodies.contains(where: \.fresh))
         let last = try XCTUnwrap(scene.world.bodies.last)
-        XCTAssertEqual(scene.color(of: last), .purple)
+        XCTAssertEqual(scene.tint(of: last).color, .purple)
     }
 
     func test掛著時換日數目對不上就整份重新躺好() {
@@ -187,7 +187,7 @@ final class JarVineTests: XCTestCase {
         JarLab.play(scene, seconds: JarHang.cutAt + 0.1)
         XCTAssertEqual(scene.world.bodies.count, 3)
         let last = try XCTUnwrap(scene.world.bodies.last)
-        XCTAssertEqual(scene.color(of: last), .red)
+        XCTAssertEqual(scene.tint(of: last).color, .red)
     }
 
     func test掛著時轉成減少動態就直接到底() throws {

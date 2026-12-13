@@ -170,10 +170,10 @@ private struct JarCanvas: View {
     /// 每種顏色先畫好的圖只做位移、旋轉、縮放；靜止版亮著的那陣子顏色會變，照原本一筆一筆畫。
     private func drawPile(_ context: inout GraphicsContext, tints: TomatoTints, dark: Bool) {
         let blend = scene.blend
-        var resolved: [TomatoColor: GraphicsContext.ResolvedImage] = [:]
+        var resolved: [TagTint: GraphicsContext.ResolvedImage] = [:]
         for body in scene.world.bodies {
             let shown = body.between(blend)
-            let tag = scene.color(of: body)
+            let tag = scene.tint(of: body)
             if resolved[tag] == nil, !scene.glow.isOn {
                 let image = sprites.image(tag, tints: tints, dark: dark, scale: displayScale)
                 resolved[tag] = image.map { context.resolve($0) }
@@ -210,14 +210,14 @@ private struct JarCanvas: View {
                 center: CGPoint(x: pose.x, y: pose.y),
                 radius: vine.radius,
                 angle: -pose.angle,
-                fill: tints.color(vine.bean.color)
+                fill: tints.color(vine.bean.tint)
             )
         }
     }
 
     /// 標籤色；靜止版被點到的那顆往白色靠（調色的算法跟計時中由青轉紅同一個）。
     private func fill(_ body: JarBody, tints: TomatoTints, dark: Bool) -> Color {
-        let tag = scene.color(of: body)
+        let tag = scene.tint(of: body)
         guard scene.glow.isOn else { return tints.color(tag) }
         let glow = scene.glow.strength(of: body.id) * Tokens.Opacity.tapGlow
         let base = tints.rgb(tag, dark: dark)

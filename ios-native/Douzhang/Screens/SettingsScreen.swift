@@ -71,7 +71,7 @@ struct SettingsScreen: View {
             sheet = .tag(type.id)
         } label: {
             HStack(spacing: Tokens.Layout.group) {
-                TomatoView(color: type.color, size: Tokens.SettingsPage.icon)
+                TomatoView(tint: model.state.tint(of: type), size: Tokens.SettingsPage.icon)
                 Text(type.name)
                     .foregroundStyle(Tokens.Colors.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)

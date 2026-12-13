@@ -103,13 +103,15 @@ struct TagEditor: View {
 /// 標籤格裡的一格：小番茄、名字、長度。選中的有主色框與淡底。
 struct TagCell: View {
     var type: TagType
+    /// 這個標籤畫成什麼色（同色分深淺，AppState.tint）
+    var tint: TagTint
     var selected: Bool
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: Tokens.Space.s) {
-                TomatoView(color: type.color, size: Tokens.Shape.colorSwatch)
+                TomatoView(tint: tint, size: Tokens.Shape.colorSwatch)
                 VStack(alignment: .leading, spacing: .zero) {
                     Text(type.name)
                         .font(Tokens.Fonts.bodyStrong)
@@ -172,7 +174,11 @@ struct TagPickSheet: View {
             SheetCard(title: Words.thisToDo) {
                 LazyVGrid(columns: columns, spacing: Tokens.Space.s) {
                     ForEach(settings.types) { type in
-                        TagCell(type: type, selected: type.id == settings.typeId) {
+                        TagCell(
+                            type: type,
+                            tint: model.state.tint(of: type),
+                            selected: type.id == settings.typeId
+                        ) {
                             model.pickType(type.id)
                             dismiss()
                         }

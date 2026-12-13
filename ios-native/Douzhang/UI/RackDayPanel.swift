@@ -19,7 +19,12 @@ struct RackDayPanel: View {
                     Tokens.Colors.separator.frame(height: Tokens.Shape.hairline)
                 }
                 let item = entry.element
-                RackPanelRow(item: item, type: Machine.typeOf(state, item.typeId), action: onOpen)
+                RackPanelRow(
+                    item: item,
+                    type: Machine.typeOf(state, item.typeId),
+                    tint: state.tint(typeId: item.typeId),
+                    action: onOpen
+                )
             }
         }
         .padding(.top, Tokens.Layout.group)
@@ -67,6 +72,8 @@ struct RackDayPanel: View {
 struct RackPanelRow: View {
     var item: TimelineItem
     var type: TagType
+    /// 這個標籤畫成什麼色（同色分深淺，AppState.tint）
+    var tint: TagTint
     var action: () -> Void
 
     private var isVoid: Bool {
@@ -111,12 +118,12 @@ struct RackPanelRow: View {
     /// 標籤色小方塊；作廢是同色虛線框，不填色。
     private var square: some View {
         let shape = RoundedRectangle(cornerRadius: Tokens.RackGrid.squareRadius)
-        let tint = Tokens.Tomato.fill(type.color)
+        let fill = Tokens.Tomato.fill(tint)
         return Group {
             if isVoid {
-                shape.strokeBorder(tint, style: Tokens.RackGrid.voidStroke)
+                shape.strokeBorder(fill, style: Tokens.RackGrid.voidStroke)
             } else {
-                shape.fill(tint)
+                shape.fill(fill)
             }
         }
         .frame(width: Tokens.RackGrid.square, height: Tokens.RackGrid.square)

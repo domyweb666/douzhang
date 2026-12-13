@@ -88,11 +88,12 @@ struct FocusRing: View {
     var body: some View {
         let now = model.now
         let progress = Grow.progress(.focus(run), now: now)
+        let tint = model.state.tint(of: type)
         Button(action: onNote) {
             RingBlock(
                 progress: progress,
-                ringColor: Tokens.Tomato.fill(type.color),
-                fill: Tokens.Tomato.ripening(progress, type.color),
+                ringColor: Tokens.Tomato.fill(tint),
+                fill: Tokens.Tomato.ripening(progress, tint),
                 growing: run,
                 now: now,
                 time: TimeText.mmss(run.endAt - now)

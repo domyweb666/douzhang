@@ -21,7 +21,7 @@ struct TimeDialScreen: View {
                 .padding(.horizontal, Tokens.Layout.screenMargin)
                 .padding(.top, Tokens.Layout.item)
             Spacer(minLength: .zero)
-            TomatoView(color: type.color, size: Tokens.Shape.celebrateTomato)
+            TomatoView(tint: model.state.tint(of: type), size: Tokens.Shape.celebrateTomato)
             Text(type.name)
                 .font(Tokens.Fonts.title3)
                 .foregroundStyle(Tokens.Colors.textPrimary)
