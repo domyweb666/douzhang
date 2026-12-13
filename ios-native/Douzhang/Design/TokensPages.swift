@@ -101,15 +101,6 @@ extension Tokens {
             return Tokens.Shape.celebrateDot * CGFloat(min(dotMax, max(dotMin, ratio)))
         }
     }
-
-    /// 分析第一張的圓餅（甜甜圈）：多寬、環多粗、塊與塊之間的縫（同色的兩塊靠它分開）。
-    enum Donut {
-        static let size: CGFloat = 200
-        static let ring: CGFloat = 32
-        static let gap: CGFloat = 1.5
-        /// 中間那句放不下時最多縮到幾成
-        static let shrink: CGFloat = 0.5
-    }
 }
 
 /// 主題頁：每一列左邊那塊底色方塊與中間的主色圓、右邊四個小色塊；上面的預覽。

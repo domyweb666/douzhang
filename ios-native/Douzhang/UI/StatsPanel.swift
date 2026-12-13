@@ -1,247 +1,138 @@
-import Charts
 import SwiftUI
 
-/// 分析第一張用哪種圖。這支手機的畫面偏好，存在 UserDefaults，不進存檔、不跟 iCloud 同步。
-/// rawValue 就是存在手機上的字，改了會忘記她選過的。
-enum StatsChart: String {
-    case bars, donut
-
-    static let storageKey = "statsChart"
-}
-
-/// 番茄架的分析：一張回答一題，標題就是那一題（.analytics/06-三層結構.md 的細查層）。
-/// 第一張「這段時間花在哪」：右上切長條或圓餅。長條每個標籤一條橫條；圓餅一個標籤一塊，下面每個標籤一列當圖例。
-/// 最下面一行專注多久、收了幾顆。換這週、這個月與 ‹ 這一段 › 的那排（footer）在最上面（12-13 番茄架改版的頁首）。
-/// 12-13 分析頁重做撤回（多米看比較稿後決定回到 11-26 版），內容照 11-26 版。
-/// 第二張「這兩週記了什麼、作廢的原因」：固定看最近 14 天，兩句計數，下面一顆一段。
-/// 只陳述：不跟上一段比、沒有百分比、沒有紅字。數字都是 Core 算的，這裡只畫。
+/// 番茄架的分析（12-13 回到 11-21 版，多米在比較稿上選的那張）：三張卡。
+/// 上面兩格「專注多久」「收下幾顆」；中間這一段每天一根依標籤分色的堆疊長條（週＝七根、月＝一天一根細的）；
+/// 下面每個標籤一列：小番茄、名字、占比的細橫條、多久。
+/// 換這週、這個月與 ‹ 這一段 › 那排（footer）在最上面（12-13 番茄架改版的頁首）。
+/// 只陳述，不跟上一段比：沒有箭頭、百分比、紅字。數字都是 Core/Stats.swift 算的，這裡只畫。
 struct StatsPanel<Footer: View>: View {
     var state: AppState
     var range: StatsRange
     /// 這一段裡的任一天
     var selected: String
-    /// 這一段叫什麼：「這週」「這個月」，或某一段的名字
+    /// 這一段叫什麼：「這週」「這個月」，或某一段的名字（這版的卡片上不寫，頁首自己寫）
     var period: String
     /// 換這週、這個月與前後翻的那排
     @ViewBuilder var footer: Footer
 
-    @AppStorage(StatsChart.storageKey) private var chart = StatsChart.bars
-
-    private let charts = [
-        SegmentOption(value: StatsChart.bars, label: Words.chartBars),
-        SegmentOption(value: StatsChart.donut, label: Words.chartDonut),
-    ]
-
     var body: some View {
-        VStack(spacing: Tokens.Layout.group) {
+        let result = Stats.stats(state, keys: Stats.rangeDays(range, selected: selected))
+        VStack(spacing: Tokens.Space.m) {
             footer
-            whereCard(Stats.stats(state, keys: Stats.rangeDays(range, selected: selected)))
-            jotCard(Insights.jotTally(state, now: TimeText.nowMillis()))
-        }
-        .padding(.top, Tokens.Layout.section)
-    }
-
-    /// 第一張：這段時間花在哪幾種事上。這段沒有番茄就沒有切換：沒有東西可以換著看。
-    private func whereCard(_ result: StatsResult) -> some View {
-        let longest = max(1, result.tags.map(\.minutes).max() ?? 1)
-        return VStack(alignment: .leading, spacing: Tokens.Space.m) {
-            HStack(spacing: Tokens.Space.s) {
-                StatsTitle(text: Words.whereTitle(period))
-                if !result.tags.isEmpty {
-                    Spacer(minLength: Tokens.Space.s)
-                    Segmented(options: charts, value: chart, small: true) { chart = $0 }
-                        .fixedSize()
+            if result.beans == 0 {
+                // 這一段沒有番茄就只寫一句（系統的空狀態，字照舊）
+                ContentUnavailableView {
+                    Text(Words.statsEmpty)
+                        .font(Tokens.Fonts.sub)
+                        .foregroundStyle(Tokens.Colors.textSecondary)
                 }
-            }
-            if result.tags.isEmpty {
-                StatsNote(text: Words.statsEmpty)
+                .padding(.top, Tokens.Space.xl)
             } else {
-                if chart == .donut {
-                    StatsDonut(tags: result.tags, minutes: result.minutes)
+                numbers(result).modifier(StatsCard())
+                chart(result).modifier(StatsCard())
+                VStack(spacing: .zero) {
+                    ForEach(result.tags, id: \.type.id) { tag in tagRow(tag) }
                 }
-                ForEach(result.tags, id: \.type.id) { tag in
-                    tagRow(tag, longest: chart == .bars ? longest : nil)
-                }
-                let fact = Words.focusFact(period, minutes: result.minutes, beans: result.beans)
-                StatsNote(text: fact)
-                    .modifier(NumberChange(value: fact))
+                .modifier(StatsCard())
             }
         }
-        .modifier(StatsCard())
+        .padding(.top, Tokens.Space.m)
     }
 
-    /// 一個標籤一列：小番茄、名字、右邊多久與幾顆；長條時下面一條橫條，圓餅時這列就是圖例（longest 是 nil）。
-    /// 橫條的長度是專注時間，都從左邊開始，最長的那條頂到底；沒有底條（不是要填滿的進度）。
-    private func tagRow(_ tag: StatsTag, longest: Double?) -> some View {
-        let name = tag.shownName
-        let amount = tag.amount
-        return VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-            HStack(spacing: Tokens.Space.s) {
-                TomatoView(color: tag.type.color, size: Tokens.Shape.blockIcon * 1.5)
-                Text(name)
-                    .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
-                    .lineLimit(1)
-                Spacer(minLength: Tokens.Space.s)
-                Text(amount)
-                    .font(Tokens.Fonts.caption)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
-            }
-            if let longest {
-                GeometryReader { proxy in
-                    Capsule()
-                        .fill(Tokens.Tomato.fill(tag.type.color))
-                        .frame(width: barWidth(tag.minutes / longest, room: proxy.size.width))
-                }
-                .frame(height: Tokens.Rack.statsShare)
-            }
+    /// 上面那張：左邊專注多久，右邊收了幾顆。
+    private func numbers(_ result: StatsResult) -> some View {
+        HStack(spacing: .zero) {
+            numberCell(Words.statsFocus, Words.duration(result.minutes))
+            numberCell(Words.statsKept, Words.beansCount(result.beans))
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name)，\(amount)")
-        // 圓餅時每一塊自己念一樣的字，圖例再念一次就重複了
-        .accessibilityHidden(longest == nil)
     }
 
-    /// 再短也留一個圓點那麼寬，才看得到是哪個顏色。
-    private func barWidth(_ share: Double, room: CGFloat) -> CGFloat {
-        max(Tokens.Rack.statsShare, room * CGFloat(share))
-    }
-
-    /// 第二張：計時中記了幾筆、作廢各是什麼原因，下面列出每一顆。
-    /// 不到門檻只講總數、不分種類；清單照樣列，她點進來就是想看。
-    private func jotCard(_ tally: JotTally) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.m) {
-            StatsTitle(text: Words.jotTitle)
-            if tally.items.isEmpty {
-                StatsNote(text: Words.jotNothing)
-            }
-            if tally.jots > 0 {
-                StatsFact(text: Words.jotSum(tally))
-            }
-            if tally.voids > 0 {
-                StatsFact(text: Words.voidSum(tally))
-            }
-            ForEach(Array(tally.items.enumerated()), id: \.offset) { entry in
-                let item = entry.element
-                JotRow(item: item, name: Machine.typeOf(state, item.typeId).name)
-            }
-        }
-        .modifier(StatsCard())
-    }
-}
-
-/// 圓餅（甜甜圈）：一個標籤一塊，大小是專注時間，由多到少從正上方順時針排；中間空心寫這段總共多久。
-/// 不寫百分比：小樣本的幾成會被讀成結論（.analytics/06-三層結構.md 不做「各標籤占幾成」）。
-/// 中間那句用次要的小字：專注時間是護欄，不放大。下面那行事實已經念了總數，讀屏不念中間。
-struct StatsDonut: View {
-    var tags: [StatsTag]
-    var minutes: Double
-
-    private var hole: CGFloat {
-        Tokens.Donut.size - Tokens.Donut.ring * 2
-    }
-
-    var body: some View {
-        Chart(tags, id: \.type.id) { tag in
-            SectorMark(
-                angle: .value(Words.chartDonut, tag.minutes),
-                innerRadius: .fixed(hole / 2),
-                // 只有一塊時不留縫，不然正上方會缺一口
-                angularInset: tags.count > 1 ? Tokens.Donut.gap : 0
-            )
-            .foregroundStyle(Tokens.Tomato.fill(tag.type.color))
-            .accessibilityLabel(tag.shownName)
-            .accessibilityValue(tag.amount)
-        }
-        .frame(width: Tokens.Donut.size, height: Tokens.Donut.size)
-        .overlay {
-            Text(Words.duration(minutes))
-                .font(Tokens.Fonts.sub)
+    private func numberCell(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: .zero) {
+            Text(label)
+                .font(Tokens.Fonts.caption)
                 .foregroundStyle(Tokens.Colors.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(Tokens.Donut.shrink)
-                .frame(width: hole - Tokens.Space.m * 2)
-                .accessibilityHidden(true)
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-/// 長條那一列與圓餅那一塊共用的字：刪掉的標籤註明（已刪除）；右邊多久與幾顆。
-private extension StatsTag {
-    var shownName: String {
-        removed ? Words.removedName(type.name) : type.name
-    }
-
-    var amount: String {
-        Words.tagAmount(minutes, beans: beans)
-    }
-}
-
-/// 分析卡片的標題：就是那一題。
-struct StatsTitle: View {
-    var text: String
-
-    var body: some View {
-        Text(text)
-            .font(Tokens.Fonts.bodyStrong)
-            .foregroundStyle(Tokens.Colors.textPrimary)
-            .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// 分析卡片裡的一句計數。
-struct StatsFact: View {
-    var text: String
-
-    var body: some View {
-        Text(text)
-            .font(Tokens.Fonts.sub)
-            .foregroundStyle(Tokens.Colors.textPrimary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// 分析卡片裡次要的一行：配角的事實、資料還沒有時那一句。
-struct StatsNote: View {
-    var text: String
-
-    var body: some View {
-        Text(text)
-            .font(Tokens.Fonts.sub)
-            .foregroundStyle(Tokens.Colors.textSecondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// 清單上的一顆：星期幾、幾點開始、哪個標籤；下面是這顆記的每一筆，作廢的再多一行。
-struct JotRow: View {
-    var item: JotItem
-    var name: String
-
-    private var lines: [String] {
-        var all = Words.jotLines(.notes, item.notes) + Words.jotLines(.pings, item.pings)
-        if let entry = item.voided {
-            all.append(Words.voidLine(minute: entry.minute, reason: entry.reason, text: entry.text))
-        }
-        return all
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-            Tokens.Colors.separator
-                .frame(height: Tokens.Shape.hairline)
-                .padding(.bottom, Tokens.Space.xs)
-            Text(Words.jotItemTitle(dayKey: item.dayKey, start: item.start, name: name))
-                .font(Tokens.Fonts.chip)
+            Text(value)
+                .font(Tokens.Fonts.title3)
                 .foregroundStyle(Tokens.Colors.textPrimary)
-            ForEach(Array(lines.enumerated()), id: \.offset) { line in
-                Text(line.element)
-                    .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
-            }
+                .modifier(NumberChange(value: value))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func chart(_ result: StatsResult) -> some View {
+        if range == .day {
+            // 那天收下的番茄依時間排一排，顏色跟標籤
+            FlowRow(spacing: Tokens.Space.xs) {
+                ForEach(Array(result.list.enumerated()), id: \.offset) { item in
+                    TomatoView(color: item.element.type.color, size: Tokens.Shape.celebrateDot)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityHidden(true)
+        } else {
+            VStack(spacing: Tokens.Space.xs) {
+                StatsBars(days: result.days, thin: range == .month)
+                barLabels(result.days)
+            }
+        }
+    }
+
+    /// 長條圖下面那排字：週是一二三四五六日；月只寫頭、中、尾三個日期。
+    @ViewBuilder
+    private func barLabels(_ days: [StatsDay]) -> some View {
+        if range == .month {
+            HStack {
+                barLabel(dayNumber(days.first))
+                Spacer()
+                barLabel(dayNumber(days.isEmpty ? nil : days[days.count / 2]))
+                Spacer()
+                barLabel(dayNumber(days.last))
+            }
+        } else {
+            HStack(spacing: Tokens.Space.s) {
+                ForEach(Words.weekdayShort, id: \.self) { name in
+                    barLabel(name).frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
+
+    private func dayNumber(_ day: StatsDay?) -> String {
+        String(Int(day?.key.suffix(2) ?? "") ?? 0)
+    }
+
+    private func barLabel(_ text: String) -> some View {
+        Text(text)
+            .font(Tokens.Fonts.tab)
+            .foregroundStyle(Tokens.Colors.textSecondary)
+    }
+
+    /// 一個標籤一列：小番茄、名字、占比的橫槓、多久。
+    private func tagRow(_ tag: StatsTag) -> some View {
+        let fill = Tokens.Tomato.fill(tag.type.color)
+        let time = Words.duration(tag.minutes)
+        let name = tag.removed ? Words.removedName(tag.type.name) : tag.type.name
+        return HStack(spacing: Tokens.Space.s) {
+            TomatoView(color: tag.type.color, size: Tokens.Shape.blockIcon * 1.5)
+            Text(name)
+                .font(Tokens.Fonts.sub)
+                .foregroundStyle(Tokens.Colors.textPrimary)
+                .lineLimit(1)
+                .frame(width: Tokens.Rack.statsName, alignment: .leading)
+            GeometryReader { proxy in
+                Capsule().fill(Tokens.Colors.fillButton)
+                Capsule().fill(fill).frame(width: proxy.size.width * CGFloat(tag.share))
+            }
+            .frame(height: Tokens.Rack.statsShare)
+            Text(time)
+                .font(Tokens.Fonts.caption)
+                .foregroundStyle(Tokens.Colors.textSecondary)
+        }
+        .frame(minHeight: Tokens.Shape.buttonCompact)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name)，\(time)，\(Words.beansCount(tag.beans))")
     }
 }
 
@@ -255,5 +146,32 @@ struct StatsCard: ViewModifier {
                 Tokens.Colors.card,
                 in: RoundedRectangle(cornerRadius: Tokens.Shape.radiusCard)
             )
+    }
+}
+
+/// 一天一根：由下往上疊各標籤的分鐘數，最高那天頂到 statsBars。沒番茄的日子那一格空著。
+struct StatsBars: View {
+    var days: [StatsDay]
+    /// 月檢視：一天一根細的
+    var thin: Bool
+
+    var body: some View {
+        let tallest = max(1, days.map(\.minutes).max() ?? 1)
+        let gap = thin ? Tokens.Rack.timelineLaneGap : Tokens.Space.s
+        let radius = thin ? Tokens.Rack.timelineLaneGap : Tokens.Space.xs
+        HStack(alignment: .bottom, spacing: gap) {
+            ForEach(days, id: \.key) { day in
+                VStack(spacing: .zero) {
+                    ForEach(day.parts.reversed(), id: \.type.id) { part in
+                        Tokens.Tomato.fill(part.type.color)
+                            .frame(height: CGFloat(part.minutes / tallest) * Tokens.Rack.statsBars)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: radius))
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: Tokens.Rack.statsBars, alignment: .bottom)
+        .accessibilityHidden(true)
     }
 }

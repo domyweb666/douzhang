@@ -128,6 +128,8 @@ enum Tokens {
         static let timelineLaneGap: CGFloat = 2
         static let statsShare: CGFloat = 6
         static let statsName: CGFloat = 64
+        /// 分析中間那張每天一根的長條，最高那天多高
+        static let statsBars: CGFloat = 112
         /// 作廢的虛線框
         static let voidStroke = StrokeStyle(lineWidth: DomyTokens.Size.hairline, dash: [4, 3])
     }

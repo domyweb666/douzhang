@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 番茄架左上選單的「分析」：照舊顯示原本的分析（StatsPanel 由另一個分支重做內容，這裡只負責放進來）。
-/// 換這週、這個月的分段鈕與 ‹ 這一段 › 放在第一張卡片下面：先看到答案，要換一段再往下找。
+/// 換這週、這個月的分段鈕與 ‹ 這一段 › 放在分析最上面（StatsPanel 的 footer）。
 struct RackStatsPart: View {
     var state: AppState
     @Binding var range: StatsRange

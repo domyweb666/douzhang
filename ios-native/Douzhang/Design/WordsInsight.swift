@@ -8,10 +8,6 @@ extension Words {
     /// 句子裡的簡稱；按鈕上的全名是 noteThought「冒出念頭」
     static let thoughtShort = "念頭"
     static let thisMonth = "這個月"
-    /// D-5
-    static let jotTitle = "這兩週記了什麼、作廢的原因"
-    /// D-8
-    static let jotNothing = "這兩週沒有記一筆，也沒有作廢。"
     private static let unfilledReason = "沒選"
 
     /// 存著的作廢原因 → 畫面上的名字。
@@ -91,21 +87,6 @@ extension Words {
         return blank > 0 ? lines + [jotTimes(kind, blank)] : lines
     }
 
-    /// D-1：分析第一張的標題。period 是「這週」「這個月」或某一段的名字。
-    static func whereTitle(_ period: String) -> String {
-        "\(period)時間花在哪"
-    }
-
-    /// D-2：每個標籤一列右邊的字。
-    static func tagAmount(_ minutes: Double, beans: Int) -> String {
-        "\(duration(minutes))・\(beans) 顆"
-    }
-
-    /// D-3：第一張最下面那一行事實。
-    static func focusFact(_ period: String, minutes: Double, beans: Int) -> String {
-        "\(period)專注 \(duration(minutes))，收了 \(beans) 顆"
-    }
-
     /// D-6：記一筆的計數。不到門檻不分種類。
     static func jotSum(_ tally: JotTally) -> String {
         let head = "這兩週記了 \(tally.jots) 筆"
@@ -125,10 +106,5 @@ extension Words {
         var parts = tally.reasons.map { ($0.reason, $0.count) }
         parts.append((unfilledReason, tally.unfilled))
         return head + "：" + listed(parts) + "。"
-    }
-
-    /// D-9：清單上每一顆的標題。
-    static func jotItemTitle(dayKey: String, start: Millis, name: String) -> String {
-        "\(weekday(dayKey)) \(TimeText.hhmm(start))・\(name)"
     }
 }
