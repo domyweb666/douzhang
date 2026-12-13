@@ -30,7 +30,7 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "full"
     }
 
-    /// 打開就停在主題頁（設定→一般→主題）。只開畫面，不換主題
+    /// 打開就停在主題頁（設定→主題卡上面那一列）。只開畫面，不換主題
     static var opensTheme: Bool {
         value("DOUZHANG_PAGE") == "theme"
     }

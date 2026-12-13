@@ -1,7 +1,7 @@
 import SwiftUI
 import VeggieKit
 
-/// 主題頁（設定「一般」點「主題」開的整頁，照蒜日子的 ThemeSettingsScreen）：
+/// 主題頁（設定頁主題卡點「主題 ›」、或點要完整版的那幾套時開的整頁，照蒜日子的 ThemeSettingsScreen）：
 /// 右上完成、大標、上面一塊固定的預覽，下面一張卡列七套，最下面是完整版的購買入口（設定頁同一塊）。
 /// 點一套就換，整個 app 立刻跟著變；沒買的那幾套只試看，離開這一頁就換回原本那套。
 struct ThemeScreen: View {

@@ -1,13 +1,13 @@
 import SwiftUI
 import VeggieKit
 
-/// 設定頁的「一般」那一區：外觀、主題、到點通知、觸覺回饋、聲音（音量軸）。
-/// 外觀、主題與觸覺回饋是這支手機的偏好，存在 UserDefaults，不進備份檔。
+/// 設定頁的「一般」那一區：外觀、到點通知、觸覺回饋、聲音（音量軸）。
+/// 外觀與觸覺回饋是這支手機的偏好，存在 UserDefaults，不進備份檔。
+/// 主題 12-13 晚上搬到「成就」下面那張卡（SettingsThemeCard），這裡不再有一列，免得兩個入口。
 struct SettingsGeneral: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Appearance.storageKey) private var appearanceCode = Appearance.system.rawValue
     @AppStorage(VeggieHaptics.storageKey) private var hapticsOn = true
-    @State private var themeOpen = false
 
     private var appearance: Appearance {
         Appearance(rawValue: appearanceCode) ?? .system
@@ -16,14 +16,6 @@ struct SettingsGeneral: View {
     var body: some View {
         SettingsSection(title: VeggieText.general) {
             appearanceRow
-            SettingsDivider()
-            SettingsRow(
-                icon: "paintpalette",
-                label: Words.theme,
-                value: ThemeState.shared.palette.name
-            ) {
-                themeOpen = true
-            }
             SettingsDivider()
             notificationRow
             VeggieToggleRow(
@@ -34,17 +26,6 @@ struct SettingsGeneral: View {
             SettingsDivider()
             soundRow
         }
-        .sheet(isPresented: $themeOpen) {
-            ThemeScreen()
-        }
-        .task { await openThemeForShot() }
-    }
-
-    /// 開發版截圖走查：排版好了再開，跟點那一列同一條路。
-    private func openThemeForShot() async {
-        guard LaunchOptions.opensTheme else { return }
-        try? await Task.sleep(for: .milliseconds(Params.tickMs))
-        themeOpen = true
     }
 
     /// 聲音：番茄掉進堆裡的啵、碰撞的嗒、到點通知的聲音。以前是開關，現在是音量軸，拉到最左＝關。
