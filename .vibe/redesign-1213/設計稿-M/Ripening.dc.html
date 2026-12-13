@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>計時中由綠轉黃轉紅</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4f6b57}a:hover{color:#3f5746}
+input[type=range]{width:100%;height:44px;accent-color:#4F6B57}
+button:focus-visible{outline:3px solid #4F6B57;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1400px; box-sizing: border-box; padding: 56px 64px; background: #FFFFFF; color: #1D1D1F; font-family: 'Noto Sans TC', system-ui, sans-serif; display: flex; gap: 56px">
+<div style="width: 420px; flex-shrink: 0; background: #F5F5F7; border-radius: 36px; padding: 40px 30px; display: flex; flex-direction: column; align-items: center; gap: 22px">
+<div style="align-self: flex-start; background: #E3ECE5; color: #3F5746; border-radius: 99px; padding: 8px 18px; font-size: 17px; font-weight: 700">看 yt・25 分</div>
+<div style="position: relative; width: 300px; height: 300px; display: grid; place-items: center">
+<svg width="300" height="300" viewBox="0 0 300 300" style="position: absolute; inset: 0" aria-hidden="true"><circle cx="150" cy="150" r="138" fill="none" stroke="#E4E0D8" stroke-width="10"></circle><circle cx="150" cy="150" r="138" fill="none" stroke="{{color}}" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{dash}}" transform="rotate(-90 150 150)"></circle></svg>
+<svg width="{{size}}" height="{{size}}" viewBox="0 0 20 20" role="img" aria-label="長大中的番茄"><circle cx="10" cy="11.4" r="7.6" fill="{{color}}" stroke="#2B2329" stroke-width=".9"></circle><path d="M5.6 8.6a5 5 0 0 1 2.4-2.6" stroke="#FFFFFF" stroke-opacity=".45" stroke-width=".9" fill="none" stroke-linecap="round"></path><path d="M10 4.6c-1.6-1.6-3.7-1.3-4.5-.5M10 4.6c1.6-1.6 3.7-1.3 4.5-.5" stroke="#4E8B3A" stroke-width="1.3" fill="none" stroke-linecap="round"></path><circle cx="7.6" cy="11.2" r=".7" fill="#2B2329"></circle><circle cx="12.4" cy="11.2" r=".7" fill="#2B2329"></circle><path d="M8.6 13q1.4 1 2.8 0" stroke="#2B2329" stroke-width=".6" fill="none" stroke-linecap="round"></path></svg>
+</div>
+<div style="font-size: 64px; font-weight: 800; letter-spacing: 1px; font-variant-numeric: tabular-nums">{{clock}}</div>
+<div style="font-size: 15px; color: #5F6368">{{phase}}</div>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h1 style="margin: 0; font-size: 44px; line-height: 1.1; font-weight: 900">計時中的番茄：綠、黃、紅，每個標籤都一樣</h1>
+<p style="margin: 0; font-size: 17px; color: #5F6368; max-width: 760px">顏色只講「熟了幾成」，跟標籤無關，所以固定一組。像紅綠燈：前一半都是綠的（還早），四分之三左右轉黃（快到了），最後八分之一才紅（到點熟了）。收下以後掉進番茄堆，才換成標籤色。</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="height: 44px; border-radius: 14px; background: {{gradient}}; position: relative">
+<div style="position: absolute; top: -6px; bottom: -6px; left: {{marker}}; width: 4px; margin-left: -2px; background: #1D1D1F; border-radius: 2px"></div>
+</div>
+<div style="position: relative; height: 92px">
+<sc-for list="{{stops}}" as="s" hint-placeholder-count="5">
+<div style="position: absolute; top: {{s.top}}; left: {{s.left}}; transform: translateX({{s.shift}}); display: flex; flex-direction: column; align-items: {{s.align}}; gap: 2px; font-size: 13px; white-space: nowrap">
+<span style="display: flex; align-items: center; gap: 6px; font-weight: 700"><span style="width: 12px; height: 12px; border-radius: 6px; background: {{s.hex}}"></span>{{s.name}}</span>
+<span style="color: #5F6368">{{s.when}}・{{s.hex}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ripe-progress" style="font-size: 15px; font-weight: 700">拖拖看：走了 {{pct}}</label>
+<input id="ripe-progress" type="range" min="0" max="100" step="1" value="{{pctNum}}" onInput="{{onScrub}}">
+</div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<button type="button" onClick="{{onPlay}}" style="height: 48px; padding: 0 24px; border-radius: 24px; border: 0; background: #4F6B57; color: #FFFFFF; font: 700 16px 'Noto Sans TC', sans-serif; cursor: pointer">{{playLabel}}</button>
+<sc-for list="{{lengths}}" as="l" hint-placeholder-count="3">
+<button type="button" onClick="{{l.pick}}" style="height: 48px; padding: 0 20px; border-radius: 24px; border: 0; background: {{l.bg}}; color: {{l.fg}}; font: 700 16px 'Noto Sans TC', sans-serif; cursor: pointer">{{l.label}}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; background: #F5F5F7; border-radius: 24px; padding: 20px 16px">
+<sc-for list="{{strip}}" as="t" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; height: 120px">
+<svg width="{{t.size}}" height="{{t.size}}" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11.4" r="7.6" fill="{{t.hex}}" stroke="#2B2329" stroke-width="1"></circle><path d="M10 4.6c-1.6-1.6-3.7-1.3-4.5-.5M10 4.6c1.6-1.6 3.7-1.3 4.5-.5" stroke="#4E8B3A" stroke-width="1.4" fill="none" stroke-linecap="round"></path><circle cx="7.6" cy="11.2" r=".7" fill="#2B2329"></circle><circle cx="12.4" cy="11.2" r=".7" fill="#2B2329"></circle></svg>
+<span style="font-size: 14px; color: #5F6368">{{t.label}}</span>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; color: #5F6368">外圈跟番茄同色。「再做一下」那段維持全紅。深色模式同一組色碼（亮度本來就夠）。</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { p: 0.62, len: 25, playing: false }; }
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    const STOPS = [[0, 0x5DB04A, '綠'], [0.5, 0x8FBF3A, '黃綠'], [0.72, 0xF2C12E, '黃'], [0.87, 0xF2862C, '橘'], [1, 0xE5452E, '紅']];
+    const hx = (n) => [n >> 16 & 255, n >> 8 & 255, n & 255];
+    const toHex = (a) => '#' + a.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+    const at = (p) => {
+      for (let i = 1; i < STOPS.length; i++) {
+        if (p <= STOPS[i][0]) {
+          const [p0, c0] = STOPS[i - 1], [p1, c1] = STOPS[i];
+          const w = (p - p0) / (p1 - p0), a = hx(c0), b = hx(c1);
+          return toHex(a.map((v, k) => v + (b[k] - v) * w));
+        }
+      }
+      return toHex(hx(STOPS[STOPS.length - 1][1]));
+    };
+    const { p, len, playing } = this.state;
+    const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+    const minScale = 0.45;
+    const circ = 2 * Math.PI * 138;
+    const phase = p < 0.5 ? '綠：還早' : p < 0.72 ? '黃綠：過一半了' : p < 0.87 ? '黃：快到了' : p < 1 ? '橘：最後一點' : '紅：熟了，到點';
+    const stops = STOPS.map(([sp, c, name], i) => ({
+      name, hex: toHex(hx(c)), left: `${sp * 100}%`,
+      shift: i === 0 ? '0' : i === STOPS.length - 1 ? '-100%' : '-50%',
+      align: i === 0 ? 'flex-start' : i === STOPS.length - 1 ? 'flex-end' : 'center',
+      when: mmss(sp * len * 60), top: i % 2 ? '44px' : '0'
+    }));
+    const tick = () => {
+      this.setState((s) => {
+        const next = Math.min(1, s.p + 0.004);
+        if (next >= 1) { clearInterval(this.timer); return { p: 1, playing: false }; }
+        return { p: next };
+      });
+    };
+    return {
+      color: at(p),
+      size: Math.round(220 * (minScale + (1 - minScale) * p)),
+      dash: `${circ * p} ${circ}`,
+      clock: mmss((1 - p) * len * 60),
+      phase,
+      pct: `${Math.round(p * 100)}%`,
+      pctNum: Math.round(p * 100),
+      marker: `${p * 100}%`,
+      gradient: `linear-gradient(90deg, ${STOPS.map(([sp, c]) => `${toHex(hx(c))} ${sp * 100}%`).join(', ')})`,
+      stops,
+      strip: [0, 0.25, 0.5, 0.75, 1].map((q) => ({ hex: at(q), size: Math.round(96 * (minScale + (1 - minScale) * q)), label: `${Math.round(q * 100)}%・${mmss(q * len * 60)}` })),
+      lengths: [10, 25, 50].map((m) => ({ label: `${m} 分`, bg: m === len ? '#E3ECE5' : '#EEEBE5', fg: m === len ? '#3F5746' : '#1D1D1F', pick: () => this.setState({ len: m }) })),
+      playLabel: playing ? '停' : '從頭播一次',
+      onPlay: () => {
+        clearInterval(this.timer);
+        if (playing) { this.setState({ playing: false }); return; }
+        this.setState({ p: 0, playing: true });
+        this.timer = setInterval(tick, 32);
+      },
+      onScrub: (e) => { clearInterval(this.timer); this.setState({ p: Number(e.target.value) / 100, playing: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>主題在設定第一張</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4f6b57}a:hover{color:#3f5746}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #F5F5F7; color: #1D1D1F; font-family: 'Noto Sans TC', system-ui, sans-serif; padding: 64px 18px 0; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0 0 4px; font-size: 34px; font-weight: 900">設定</h1>
+<div style="background: #FFFFFF; border-radius: 20px; padding: 16px 16px 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="font-size: 18px; font-weight: 700">主題</span>
+<span style="font-size: 15px; color: #5F6368">鼠尾草</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="7">
+<button type="button" aria-label="{{t.name}}" style="height: 44px; border: 0; padding: 0; background: transparent; display: grid; place-items: center; cursor: pointer">
+<span style="width: 38px; height: 38px; border-radius: 19px; background: linear-gradient(135deg, {{t.bg}} 0 50%, {{t.acc}} 50% 100%); box-shadow: {{t.ring}}"></span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 6px; align-items: center">
+<sc-for list="{{tomatoes}}" as="c" hint-placeholder-count="4">
+<span style="width: 22px; height: 22px; border-radius: 11px; background: {{c}}; border: 1.5px solid #2B2329"></span>
+</sc-for>
+<span style="font-size: 13px; color: #5F6368; margin-left: 4px">點一下就換，番茄跟著換色</span>
+</div>
+</div>
+<div style="font-size: 15px; color: #5F6368; padding: 6px 4px 0">標籤</div>
+<div style="background: #FFFFFF; border-radius: 20px; padding: 4px 16px">
+<sc-for list="{{tags}}" as="g" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; height: 52px; border-bottom: 1px solid #ECE9E2">
+<span style="width: 26px; height: 26px; border-radius: 13px; background: {{g.c}}; border: 1.5px solid #2B2329"></span>
+<span style="flex: 1; font-size: 17px">{{g.n}}</span>
+<span style="font-size: 15px; color: #5F6368">{{g.m}}</span>
+</div>
+</sc-for>
+<div style="display: flex; align-items: center; gap: 12px; height: 52px; color: #4F6B57; font-size: 17px"><span style="font-size: 24px; width: 26px; text-align: center">+</span>加一個標籤</div>
+</div>
+<div style="font-size: 15px; color: #5F6368; padding: 6px 4px 0">番茄工作法</div>
+<div style="background: #FFFFFF; border-radius: 20px; padding: 0 16px; display: flex; align-items: center; height: 56px; gap: 12px">
+<span style="flex: 1; font-size: 17px">番茄工作法</span><span style="font-size: 15px; color: #5F6368">照我設的</span><span style="color: #9A9AA0; font-size: 20px">›</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const list = [['鼠尾草', '#F5F5F7', '#4F6B57'], ['紅豆湯', '#F6F1EC', '#96484E'], ['青瓷', '#EFF4F2', '#2F6F73'], ['藍染', '#F1F3F8', '#34478C'], ['柿餅', '#F8F2E9', '#B24A1C'], ['芋泥', '#F4F2F6', '#6E5494'], ['水墨', '#F4F2ED', '#1F1F1F']];
+    return {
+      themes: list.map(([name, bg, acc], i) => ({ name, bg, acc, ring: i === 0 ? '0 0 0 2px #FFFFFF, 0 0 0 4px #4F6B57' : 'inset 0 0 0 1px #D9D6CF' })),
+      tomatoes: ['#8A6FD8', '#3F8FE8', '#EC5B3A', '#EDB02A'],
+      tags: [{ n: '一般', c: '#EC5B3A', m: '25 分' }, { n: '工作', c: '#8A6FD8', m: '50 分' }, { n: '閱讀', c: '#3F8FE8', m: '30 分' }, { n: '學習', c: '#EDB02A', m: '45 分' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

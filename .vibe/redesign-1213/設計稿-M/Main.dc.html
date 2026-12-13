@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>番茄色調亮</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4f6b57}a:hover{color:#3f5746}
+</style>
+</helmet>
+<div style="width: 1400px; box-sizing: border-box; padding: 56px 64px; background: {{pageBg}}; color: {{ink}}; font-family: 'Noto Sans TC', system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h1 style="margin: 0; font-size: 44px; line-height: 1.1; font-weight: 900">番茄色：每套主題各調亮一組</h1>
+<p style="margin: 0; font-size: 17px; color: {{sub}}; max-width: 760px">左邊是 112 現在的（照抄蒜日子類別色，偏暗）。右邊同一個色相、提高彩度和亮度，番茄看起來像熟的。方塊上的字照填色自動挑白字或深字，對比都過 4.5。</p>
+</div>
+<div style="display: flex; gap: 22px; font-size: 14px; color: {{sub}}; padding-bottom: 4px">
+<span>工作</span><span>生活</span><span>娛樂</span><span>休息</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr); gap: 14px 20px; align-items: stretch">
+<div></div>
+<div style="font-size: 15px; font-weight: 700; color: {{sub}}">現在（112）</div>
+<div style="font-size: 15px; font-weight: 700; color: {{acc}}">調亮</div>
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="7">
+<div style="display: flex; flex-direction: column; justify-content: center; gap: 2px">
+<div style="font-size: 20px; font-weight: 700">{{t.name}}</div>
+<div style="font-size: 13px; color: {{sub}}">{{t.note}}</div>
+</div>
+<div style="background: {{t.bg}}; border-radius: 20px; padding: 14px 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{t.now}}" as="c" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+<svg width="44" height="44" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11.4" r="7.6" fill="{{c.fill}}" stroke="#2B2329" stroke-width="1.1"></circle><path d="M10 4.6c-1.6-1.6-3.7-1.3-4.5-.5M10 4.6c1.6-1.6 3.7-1.3 4.5-.5" stroke="#4E8B3A" stroke-width="1.5" fill="none" stroke-linecap="round"></path><circle cx="7.6" cy="11.4" r=".75" fill="#2B2329"></circle><circle cx="12.4" cy="11.4" r=".75" fill="#2B2329"></circle><path d="M8.6 13.2q1.4 1 2.8 0" stroke="#2B2329" stroke-width=".7" fill="none" stroke-linecap="round"></path></svg>
+<div style="background: {{c.fill}}; color: {{c.text}}; border-radius: 8px; padding: 3px 0; width: 100%; text-align: center; font-size: 13px; font-weight: 700">{{c.label}}</div>
+</div>
+</sc-for>
+</div>
+<div style="background: {{t.bg}}; border-radius: 20px; padding: 14px 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; box-shadow: inset 0 0 0 2px {{t.ring}}">
+<sc-for list="{{t.vivid}}" as="c" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+<svg width="44" height="44" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11.4" r="7.6" fill="{{c.fill}}" stroke="#2B2329" stroke-width="1.1"></circle><path d="M10 4.6c-1.6-1.6-3.7-1.3-4.5-.5M10 4.6c1.6-1.6 3.7-1.3 4.5-.5" stroke="#4E8B3A" stroke-width="1.5" fill="none" stroke-linecap="round"></path><circle cx="7.6" cy="11.4" r=".75" fill="#2B2329"></circle><circle cx="12.4" cy="11.4" r=".75" fill="#2B2329"></circle><path d="M8.6 13.2q1.4 1 2.8 0" stroke="#2B2329" stroke-width=".7" fill="none" stroke-linecap="round"></path></svg>
+<div style="background: {{c.fill}}; color: {{c.text}}; border-radius: 8px; padding: 3px 0; width: 100%; text-align: center; font-size: 13px; font-weight: 700">{{c.hex}}</div>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; color: {{sub}}">右上 Tweaks 可切深色模式。深色值是調亮那組再往白靠 22%。同色分深淺（B）照樣套在這組上。</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1400,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.dark ?? false;
+    const hx = (n) => [n >> 16 & 255, n >> 8 & 255, n & 255];
+    const toHex = (a) => '#' + a.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+    const mix = (n, t, w) => { const a = hx(n), b = hx(t); return a.map((v, i) => v + (b[i] - v) * w); };
+    const lum = (a) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(a[0]) + 0.7152 * f(a[1]) + 0.0722 * f(a[2]); };
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const textOn = (a) => ratio(a, [255, 255, 255]) >= ratio(a, [29, 29, 31]) ? '#FFFFFF' : '#1D1D1F';
+    const labels = ['工作', '生活', '娛樂', '休息'];
+    const raw = [
+      ['鼠尾草', '淺灰底，鼠尾草綠', 0xF5F5F7, 0x000000, 0x4F6B57, [[0x6F5F8F, 0xA99BD0], [0x4B6C8F, 0x8FB0D4], [0xA65F45, 0xDB9C84], [0x7A6A3A, 0xC2B078]], [0x8A6FD8, 0x3F8FE8, 0xEC5B3A, 0xEDB02A]],
+      ['紅豆湯', '米白底，豆沙紅', 0xF6F1EC, 0x161111, 0x96484E, [[0x5E6A8A, 0xA9B4D6], [0x3F7470, 0x8CC4BF], [0xA2562F, 0xE3A482], [0x7A6A3A, 0xC9B77E]], [0x6C80DC, 0x23A597, 0xE8543A, 0xE9AA2C]],
+      ['青瓷', '冷白底，青綠', 0xEFF4F2, 0x0C1413, 0x2F6F73, [[0x5B5F97, 0xA7ABE0], [0x3A6EA5, 0x8DB7E6], [0xA8573F, 0xE5A28B], [0x6C7440, 0xBFC78A]], [0x6F6FE6, 0x2F92EA, 0xEF6646, 0x9DBA2E]],
+      ['藍染', '灰藍底，靛藍', 0xF1F3F8, 0x0B0E1A, 0x34478C, [[0x6B5796, 0xB9A8E2], [0x2E7482, 0x8CC6D3], [0xB0563A, 0xEBA58D], [0x80672B, 0xD2B877]], [0x9063E4, 0x14A3BD, 0xF2603A, 0xEDAA26]],
+      ['柿餅', '米色底，柿子橘', 0xF8F2E9, 0x17110B, 0xB24A1C, [[0x5D5A8C, 0xACA9DD], [0x3C6E8A, 0x8FBEDA], [0x8C4A6A, 0xDDA0BE], [0x5F7040, 0xB4C58F]], [0x7A6EE4, 0x2F98D6, 0xE44E8E, 0x8DB834]],
+      ['芋泥', '淡紫灰底，芋頭紫', 0xF4F2F6, 0x110E15, 0x6E5494, [[0x46688F, 0x93B5DC], [0x3E7566, 0x8CC9B8], [0xA85A52, 0xE6A49C], [0x806A2E, 0xD1BC7C]], [0x4C89E6, 0x24B08A, 0xF0685C, 0xEBB12A]],
+      ['水墨', '宣紙底，黑字朱點', 0xF4F2ED, 0x0E0E0D, 0x1F1F1F, [[0x3D4A5C, 0x9FB0C8], [0x5A6B4F, 0xA9BD9C], [0xA63D2F, 0xEC8F80], [0x7A6548, 0xCDB592]], [0x4E70A0, 0x6C9E46, 0xE33E28, 0xCF9A48]]
+    ];
+    const themes = raw.map(([name, note, bgL, bgD, acc, now, vivid]) => ({
+      name, note,
+      bg: toHex(hx(dark ? bgD : bgL)),
+      ring: toHex(hx(acc)),
+      now: now.map((p, i) => { const a = hx(dark ? p[1] : p[0]); return { fill: toHex(a), text: dark ? '#1D1D1F' : '#FFFFFF', label: labels[i] }; }),
+      vivid: vivid.map((n) => { const a = dark ? mix(n, 0xFFFFFF, 0.22) : hx(n); return { fill: toHex(a), text: textOn(a), hex: toHex(a) }; })
+    }));
+    return {
+      themes,
+      pageBg: dark ? '#1C1C1E' : '#FFFFFF',
+      ink: dark ? '#F2F2F4' : '#1D1D1F',
+      sub: dark ? '#A1A1A6' : '#5F6368',
+      acc: dark ? '#9DC2A5' : '#4F6B57'
+    };
+  }
+}
+</script>
+</body>
+</html>
