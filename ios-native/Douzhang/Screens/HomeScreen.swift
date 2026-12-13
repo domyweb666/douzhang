@@ -53,8 +53,7 @@ struct HomeScreen: View {
             VStack(spacing: .zero) {
                 TagChip(type: Machine.typeOf(state, run.typeId))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    // 休息時最上面有小圓點：跟計時中那條一樣從 pageTop 開始，膠囊不跳位、不壓到圓點
-                    .padding(.top, Tokens.Layout.pageTop)
+                    .padding(.top, Tokens.Space.m)
                 RestRing(run: run)
                 BigButton(label: Words.backFromRestButton) { model.backFromRest() }
                 bottomRoom

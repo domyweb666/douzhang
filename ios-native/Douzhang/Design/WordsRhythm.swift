@@ -39,11 +39,4 @@ extension Words {
             "休息不倒數，也不會響，所以沒有休息長度要設。"
         }
     }
-
-    // MARK: 最上面的小圓點
-
-    /// 讀屏念的：第 2 頁，共 3 頁（後面再念那頁的名字）。
-    static func pageDots(_ number: Int, of total: Int) -> String {
-        "第 \(number) 頁，共 \(total) 頁"
-    }
 }

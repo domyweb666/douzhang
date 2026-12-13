@@ -87,9 +87,9 @@ enum SystemSettings {
     }
 }
 
-/// 左右滑三頁（番茄架在左、主畫面在中、設定在右）。原本下面的懸浮分頁列 12-13 拿掉，
-/// 改放三個小圓點（PageDotsBar，多米選比較稿 B 版）；同一天改小、搬到最上面，各頁頂端讓出 PageDots.band。
-/// 計時中鎖在主畫面：不能滑，讀屏的換頁動作也不動，圓點藏起來。
+/// 左右滑三頁（番茄架在左、主畫面在中、設定在右）。原本下面的懸浮分頁列 12-13 拿掉；
+/// 同一天加過三個小圓點，多米說礙眼也拿掉了（大家知道左右滑），畫面上沒有換頁提示。
+/// 讀屏的人靠三指左右滑、動作轉輪換頁（PagerVoiceOver）。計時中鎖在主畫面：不能滑，讀屏的換頁動作也不動。
 struct PagerView: View {
     @Environment(AppModel.self) private var model
     @State private var pager = PagerMotion()
@@ -113,14 +113,6 @@ struct PagerView: View {
         // 一開始停在中間那頁（主畫面）
         .defaultScrollAnchor(.center)
         .scrollIndicators(.hidden)
-        // 頁面提示：最上面三個小圓點，放在安全區頂端那一條（各頁都留了 PageDots.band）。
-        // 掛在讀屏換頁動作裡面，三指滑、動作轉輪照舊
-        .overlay(alignment: .top) {
-            if !focusing {
-                PageDotsBar(pager: pager)
-                    .frame(height: Tokens.PageDots.band)
-            }
-        }
         .scrollDisabled(focusing)
         .modifier(PagerVoiceOver(locked: focusing))
         // 換頁輕震一下（原本掛在分頁列上，滑過去也震）

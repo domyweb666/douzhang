@@ -54,13 +54,6 @@ final class RhythmDotsTests: XCTestCase {
         )
     }
 
-    func test小圓點念第幾頁共幾頁() {
-        XCTAssertEqual(Page.rack.number, 1)
-        XCTAssertEqual(Page.home.number, 2)
-        XCTAssertEqual(Page.settings.number, 3)
-        XCTAssertEqual(Words.pageDots(Page.home.number, of: Page.allCases.count), "第 2 頁，共 3 頁")
-    }
-
     func test換隔壁頁到頭就停還沒停好當主畫面() {
         XCTAssertEqual(Page.neighbor(of: .home, step: 1), .settings)
         XCTAssertEqual(Page.neighbor(of: .home, step: -1), .rack)

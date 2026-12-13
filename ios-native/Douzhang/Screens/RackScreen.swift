@@ -80,8 +80,6 @@ struct RackScreen: View {
                 menuOpen = false
             }
         }
-        // 選單開著時，最上面的小圓點藏起來
-        .onChange(of: menuOpen, initial: true) { _, isOpen in pager.menuOpen = isOpen }
         .sheet(item: $openDay) { day in
             DaySheet(dayKey: day.id, day: model.state.days[day.id])
         }

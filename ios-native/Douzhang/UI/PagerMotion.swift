@@ -9,10 +9,7 @@ import SwiftUI
 final class PagerMotion {
     private(set) var rest: Page? = .home
     /// 分頁列在螢幕上的框：番茄堆拿來擋番茄。12-13 分頁列拿掉後沒人送框（一直是 nil，等於不擋）；
-    /// 同一天換成三個小圓點（PageDotsBar，後來搬到最上面），圓點很小、番茄壓過去也看得到，所以不接
     var tabBar: CGRect?
-    /// 番茄架左上的選單開著：最上面的小圓點藏起來，不浮在選單上（RackScreen 告知）
-    var menuOpen = false
 
     @ObservationIgnored private var scrolling = false
     @ObservationIgnored private var settling: Task<Void, Never>?
@@ -84,5 +81,15 @@ struct PagerWatch: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+extension Page {
+    /// 從 page 往右 step 頁（負的往左），到頭就停在頭。還沒停好（nil）當作主畫面。讀屏換頁用。
+    static func neighbor(of page: Page?, step: Int) -> Page {
+        let pages = Page.allCases
+        let now = pages.firstIndex(of: page ?? .home) ?? pages.startIndex
+        let next = min(max(now + step, pages.startIndex), pages.endIndex - 1)
+        return pages[next]
     }
 }

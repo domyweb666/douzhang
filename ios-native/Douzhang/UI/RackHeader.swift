@@ -97,8 +97,7 @@ struct RackHeader: View {
             }
         }
         .frame(minHeight: Tokens.RackHead.button)
-        // 最上面那一條讓給三個小圓點，再空一小段
-        .padding(.top, Tokens.PageDots.band + Tokens.Layout.item)
+        .padding(.top, Tokens.Layout.item)
     }
 
     /// 畫面上看得到的日子：月曆是捲到的那幾週，時間軸是排的那幾天。
