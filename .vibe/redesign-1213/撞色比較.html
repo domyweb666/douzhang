@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>標籤撞色比較</title>
+<meta name="claude:search" content="番茄計時 app 分析頁的標籤撞色比較稿。五個標籤只有四種番茄色，並排四支手機畫面：現況、加第五色、同色分深淺、預設只給四個標籤，各自畫出每天堆疊長條與標籤列。淺色深色模式都能看。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9ece6,#121412);--ink:light-dark(#1d1d1f,#f2f2f4);--sub:light-dark(#5d6360,#a3a8a5);
+--phone:light-dark(#f5f5f7,#1c1c1e);--card:light-dark(#fff,#2c2c2e);--track:light-dark(#eeebe5,#3a3a3c);
+--acc:light-dark(#4a6b52,#9cc2a4);--accsoft:light-dark(#dfe8df,#2f3d33);--warn:light-dark(#b23a2a,#ff9a8a);
+--work:light-dark(#6f5f8f,#a99bd0);--life:light-dark(#4b6c8f,#8fb0d4);--play:light-dark(#a65f45,#db9c84);--rest:light-dark(#7a6a3a,#c2b078);--five:light-dark(#5a7a4e,#a3c28f);
+--ink2:#2b2329}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:40px 20px 8px}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.1;margin:0 0 14px;font-weight:900}
+.lead{max-width:62ch;margin:0;color:var(--sub);font-size:17px}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+.fact{background:var(--card);border-radius:14px;padding:10px 14px;font-size:15px;display:flex;align-items:center;gap:8px}
+.fact b{color:var(--warn)}
+main{max-width:1240px;margin:0 auto;padding:24px 20px 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,272px),1fr));gap:22px;align-items:start}
+.opt h2{font-size:20px;margin:0 0 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:700;background:var(--acc);color:light-dark(#fff,#10200f);padding:2px 9px;border-radius:99px}
+.opt p.how{margin:0 0 12px;color:var(--sub);font-size:14.5px;min-height:3.1em}
+.phone{background:var(--phone);border-radius:34px;padding:18px 14px 20px;border:1px solid light-dark(#d6d9d4,#333)}
+.ph{display:flex;align-items:center;gap:10px;margin:0 4px 10px}
+.menu{width:34px;height:34px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--acc);font-weight:900}
+.ph strong{font-size:24px;font-weight:900}
+.seg{display:flex;gap:8px;margin:0 4px 12px}.seg span{padding:4px 16px;border-radius:99px;background:var(--track);font-size:14px}.seg span:first-child{background:var(--accsoft);color:var(--acc)}
+.c{background:var(--card);border-radius:18px;padding:14px 14px;margin-bottom:10px}
+.two{display:grid;grid-template-columns:1fr 1fr}.two small{color:var(--sub);font-size:13px}.two div{font-size:22px;font-weight:700;line-height:1.2}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;align-items:end;height:130px}
+.bar{display:flex;flex-direction:column-reverse;border-radius:6px;overflow:hidden;height:var(--h)}
+.bar i{display:block;height:var(--p)}
+.bar i+i{box-shadow:inset 0 -1px 0 light-dark(rgba(255,255,255,.55),rgba(0,0,0,.4))}
+.days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:13px;color:var(--sub);margin-top:6px}
+.row{display:grid;grid-template-columns:26px 3.2em 1fr auto;gap:8px;align-items:center;padding:5px 0;font-size:15px}
+.row .t{height:7px;border-radius:9px;background:var(--track);overflow:hidden}.row .t i{display:block;height:100%;border-radius:9px}
+.row em{font-style:normal;color:var(--sub);font-size:13px;white-space:nowrap}
+.row.bad span{color:var(--warn)}
+.verdict{margin:12px 2px 0;font-size:14.5px}
+.verdict li{margin:3px 0}
+.good::marker{content:"＋ ";color:var(--acc)}.bad::marker{content:"－ ";color:var(--warn)}
+.pick{outline:3px solid var(--acc);outline-offset:6px;border-radius:34px}
+footer{max-width:1240px;margin:0 auto;padding:0 20px 50px;color:var(--sub);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>五個標籤、四種番茄色，一定有兩個撞色</h1>
+<p class="lead">下面四支手機用同一週的資料（跟 112 的 CI 截圖一樣）：工作 1 小時 55 分、專注 1 小時 40 分、學習 45 分、閱讀 30 分、運動 10 分。紅字是分不出來的那一對。推薦 B。</p>
+<div class="facts">
+<div class="fact">截圖舊資料：<b>專注＝閱讀</b>（赭紅）、<b>工作＝運動</b>（紫），藍色沒人用</div>
+<div class="fact">新安裝的五個預設標籤：<b>一般＝運動</b>（都是赭紅）</div>
+<div class="fact">選色那排只有四顆，加第五個標籤一定回頭用到同色</div>
+</div>
+</header>
+<main id="opts"></main>
+<footer>色碼是鼠尾草主題（蒜日子類別色），切深色模式看得到深色那組。B 的淺一階是把番茄色往卡片底色混 45%，不是另外挑的顏色。</footer>
+<script>
+{
+const T={work:'var(--work)',life:'var(--life)',play:'var(--play)',rest:'var(--rest)',five:'var(--five)'};
+const shade=v=>`color-mix(in srgb, ${v} 55%, var(--card))`;
+const days=[[],[],[],[['專注',25],['工作',50],['學習',45],['運動',10]],[],[['專注',50]],[['專注',25],['工作',65],['閱讀',30]]];
+const totals=[['工作',115],['專注',100],['學習',45],['閱讀',30],['運動',10]];
+const opts=[
+ {id:'now',name:'現況（112）',how:'四色，舊資料的五個值顯示時對到最近的那色。',
+  col:{工作:T.work,專注:T.play,學習:T.rest,閱讀:T.play,運動:T.work},bad:['專注','閱讀','工作','運動'],
+  pros:['不用改'],cons:['長條裡專注和閱讀疊在一起看不出邊界','新安裝就撞（一般、運動）']},
+ {id:'a',name:'A 加第五色',how:'選色那排變五顆，多一個青番茄 #5A7A4E。閱讀換藍、運動換青。',
+  col:{工作:T.work,專注:T.play,學習:T.rest,閱讀:T.life,運動:T.five},bad:[],
+  pros:['五個都分得開','新安裝五個預設各一色'],cons:['第五色是自己調的，不是蒜日子那四色','七套主題都要再調一色（淺深各一）','第六個標籤還是會撞']},
+ {id:'b',name:'B 同色分深淺',how:'還是四色。同一色有第二個標籤時，排後面的那個自動用淺一階。只在畫面上換，不改存檔。',
+  col:{工作:T.work,專注:T.play,學習:T.rest,閱讀:shade(T.play),運動:shade(T.work)},bad:[],pick:true,
+  pros:['顏色還是蒜日子那四色','標籤再多都分得出來','舊資料、新安裝都自動處理'],cons:['淺一階上面白字對比不夠，番茄架方塊要改深字','番茄堆裡的淺色番茄要真機看順不順眼']},
+ {id:'c',name:'C 預設只給四個標籤',how:'新安裝拿掉「一般」，剩工作、閱讀、學習、運動，剛好四色。',
+  col:{工作:T.work,專注:T.play,學習:T.rest,閱讀:T.life,運動:T.play},bad:['專注','運動'],
+  pros:['新安裝不撞','不用加顏色'],cons:['已經有五個標籤的人照樣撞（這張圖就是）','自己加第五個標籤還是撞','可以跟 B 一起做']}
+];
+const leaf=`<path d="M10 4.5c-1.6-1.6-3.6-1.4-4.4-.6M10 4.5c1.6-1.6 3.6-1.4 4.4-.6M10 4.5V2.6" stroke="#4e8b3a" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+const tom=c=>`<svg viewBox="0 0 20 20" width="24" height="24" aria-hidden="true"><circle cx="10" cy="11.4" r="7.6" fill="${c}" stroke="var(--ink2)" stroke-width="1.2"/>${leaf}<circle cx="7.7" cy="11.6" r=".8" fill="var(--ink2)"/><circle cx="12.3" cy="11.6" r=".8" fill="var(--ink2)"/></svg>`;
+const fmt=m=>m>=60?`${Math.floor(m/60)} 小時${m%60?` ${m%60} 分`:''}`:`${m} 分`;
+const max=130;
+const card=o=>{
+ const bars=days.map(d=>{const s=d.reduce((a,x)=>a+x[1],0);return `<div class="bar" style="--h:${s/max*100}%">${d.map(x=>`<i style="--p:${x[1]/s*100}%;background:${o.col[x[0]]}"></i>`).join('')}</div>`}).join('');
+ const rows=totals.map(([n,m])=>`<div class="row${o.bad.includes(n)?' bad':''}">${tom(o.col[n])}<span>${n}</span><div class="t"><i style="width:${m/115*100}%;background:${o.col[n]}"></i></div><em>${fmt(m)}</em></div>`).join('');
+ return `<section class="opt"><h2>${o.name}${o.pick?'<span class="tag">推薦</span>':''}</h2><p class="how">${o.how}</p>
+ <div class="phone${o.pick?' pick':''}"><div class="ph"><div class="menu">≡</div><strong>分析</strong></div><div class="seg"><span>週</span><span>月</span></div>
+ <div class="c two"><span><small>專注</small><div>5 小時</div></span><span><small>收下</small><div>9 顆</div></span></div>
+ <div class="c"><div class="bars">${bars}</div><div class="days">${'一二三四五六日'.split('').map(x=>`<span>${x}</span>`).join('')}</div></div>
+ <div class="c">${rows}</div></div>
+ <ul class="verdict">${o.pros.map(x=>`<li class="good">${x}</li>`).join('')}${o.cons.map(x=>`<li class="bad">${x}</li>`).join('')}</ul></section>`;
+};
+document.getElementById('opts').innerHTML=opts.map(card).join('');
+}
+</script>
+</body>
+</html>
