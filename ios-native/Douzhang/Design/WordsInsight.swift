@@ -8,6 +8,8 @@ extension Words {
     /// 句子裡的簡稱；按鈕上的全名是 noteThought「冒出念頭」
     static let thoughtShort = "念頭"
     static let thisMonth = "這個月"
+    /// D-5
+    static let jotTitle = "這兩週記了什麼、作廢的原因"
     private static let unfilledReason = "沒選"
 
     /// 存著的作廢原因 → 畫面上的名字。
@@ -106,5 +108,10 @@ extension Words {
         var parts = tally.reasons.map { ($0.reason, $0.count) }
         parts.append((unfilledReason, tally.unfilled))
         return head + "：" + listed(parts) + "。"
+    }
+
+    /// D-9：清單上每一顆的標題。
+    static func jotItemTitle(dayKey: String, start: Millis, name: String) -> String {
+        "\(weekday(dayKey)) \(TimeText.hhmm(start))・\(name)"
     }
 }

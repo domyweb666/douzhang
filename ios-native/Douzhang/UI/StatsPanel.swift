@@ -4,6 +4,8 @@ import SwiftUI
 /// 上面兩格「專注多久」「收下幾顆」；中間這一段每天一根依標籤分色的堆疊長條（週＝七根、月＝一天一根細的）；
 /// 下面每個標籤一列：小番茄、名字、占比的細橫條、多久。
 /// 換這週、這個月與 ‹ 這一段 › 那排（footer）在最上面（12-13 番茄架改版的頁首）。
+/// 最下面加回 11-26 版的「這兩週記了什麼、作廢的原因」（StatsJotCard）：固定看最近兩週，不跟週／月走，
+/// 這一段沒有番茄時照樣顯示；兩週都沒記錄就不放。
 /// 只陳述，不跟上一段比：沒有箭頭、百分比、紅字。數字都是 Core/Stats.swift 算的，這裡只畫。
 struct StatsPanel<Footer: View>: View {
     var state: AppState
@@ -34,6 +36,10 @@ struct StatsPanel<Footer: View>: View {
                     ForEach(result.tags, id: \.type.id) { tag in tagRow(tag) }
                 }
                 .modifier(StatsCard())
+            }
+            let tally = Insights.jotTally(state, now: TimeText.nowMillis())
+            if !tally.items.isEmpty {
+                StatsJotCard(state: state, tally: tally)
             }
         }
         .padding(.top, Tokens.Space.m)
