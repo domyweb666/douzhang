@@ -2,6 +2,8 @@ import SwiftUI
 
 /// 同色分深淺（Core/TagTint.swift）的調色：淺一階往白色混、深一階往描邊墨色混，淺色、深色模式兩個值各自混。
 /// 番茄架方塊上的字照實際填色挑白字或深字，挑對比高的那個（對比都要過 4.5，TagShadeTests 驗）。
+/// 12-13 晚上番茄色調亮後，有幾個中間亮度的色（例如鼠尾草的工作紫）白字、深字都差一點到 4.5，
+/// 那幾格改用全黑字（白字、全黑字兩個裡面總有一個過 4.58）。
 extension Tokens.Tomato {
     /// 淺一階：往白色混這麼多（淺色、深色模式一樣）
     static let lighterMix = 0.45
@@ -10,9 +12,17 @@ extension Tokens.Tomato {
     static let darkerMixLight = 0.35
     static let darkerMixDark = 0.2
 
-    /// 方塊上的字：白字、深字挑跟這個填色對比高的
+    /// 方塊上的字至少要這個對比
+    static let onBodyMin = 4.5
+    /// 白字、深字都不到 onBodyMin 時的深字
+    static let onBodyDeep = RGB(hex: 0x000000)
+
+    /// 方塊上的字：白字、深字挑跟這個填色對比高的；兩個都不到 4.5 就在白字、全黑字裡挑
     static func onBody(on fill: RGB) -> RGB {
-        fill.contrast(onBodyLight) >= fill.contrast(onBodyDark) ? onBodyLight : onBodyDark
+        let lightWins = fill.contrast(onBodyLight) >= fill.contrast(onBodyDark)
+        let usual = lightWins ? onBodyLight : onBodyDark
+        guard fill.contrast(usual) < onBodyMin else { return usual }
+        return fill.contrast(onBodyLight) >= fill.contrast(onBodyDeep) ? onBodyLight : onBodyDeep
     }
 
     /// 標籤的番茄色，跟著深淺模式換（先建好的那份）
@@ -23,11 +33,6 @@ extension Tokens.Tomato {
     /// 只要一個色碼的地方（動態島、鎖定畫面）：dark 選深色模式那個值
     static func body(_ tint: TagTint, dark: Bool) -> RGB {
         tints.rgb(tint, dark: dark)
-    }
-
-    /// 計時中由青長成標籤色：走了 progress 成，淺深兩個值各自調
-    static func ripening(_ progress: Double, _ tint: TagTint) -> Color {
-        tints.pair(tint).mixed(progress, from: unripe).color
     }
 
     /// 番茄架實心方塊上的字色，跟著深淺模式換（先建好的那份）

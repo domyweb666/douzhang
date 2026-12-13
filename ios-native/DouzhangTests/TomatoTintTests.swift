@@ -2,7 +2,8 @@
 import SwiftUI
 import XCTest
 
-/// 12-13：番茄改成四色，照抄蒜日子每套主題的類別色（淺色、深色各一個值），跟著主題與深淺模式換。
+/// 12-13：番茄改成四色，每套主題一組（淺色、深色各一個值），跟著主題與深淺模式換。
+/// 12-13 晚上換成設計稿 M 調亮的那組：深色值是淺色值往白混 22%；方塊上的字照填色自動挑（K 的規則）。
 /// 舊的五個存檔值不改，畫面上對到四色之一；新加的 blue 是生活那色。
 /// 換主題的測試用試看（還不知道買了沒時點要買的那套就是試看），不寫進手機，結束就換回。
 @MainActor
@@ -21,22 +22,28 @@ final class TomatoTintTests: XCTestCase {
         return (lighter + 0.05) / (darker + 0.05)
     }
 
-    func test淺色模式四色上的白字對比都過四點五() {
+    func test四色淺深模式上面自動挑的字對比都過四點五() {
         for palette in ThemePalette.all {
             for color in TomatoColor.choices {
-                let body = palette.tomatoes.rgb(color, dark: false)
-                let ratio = contrast(body, Tokens.Tomato.onBodyLight)
-                XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(palette.id) \(color) \(ratio)")
+                for dark in [false, true] {
+                    let body = palette.tomatoes.rgb(color, dark: dark)
+                    let ratio = contrast(body, Tokens.Tomato.onBody(on: body))
+                    let note = "\(palette.id) \(color) dark=\(dark) \(ratio)"
+                    XCTAssertGreaterThanOrEqual(ratio, 4.5, note)
+                }
             }
         }
     }
 
-    func test深色模式四色上的深字對比都過四點五() {
+    func test深色值是淺色值往白混二成二() {
         for palette in ThemePalette.all {
             for color in TomatoColor.choices {
-                let body = palette.tomatoes.rgb(color, dark: true)
-                let ratio = contrast(body, Tokens.Tomato.onBodyDark)
-                XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(palette.id) \(color) \(ratio)")
+                let pair = palette.tomatoes.pair(color)
+                let mixed = Grow.ripeColor(0.22, unripe: pair.light, ripe: Tokens.Tomato.shine)
+                let note = "\(palette.id) \(color)"
+                XCTAssertEqual(pair.dark.red, mixed.red, accuracy: 0.6 / 255, note)
+                XCTAssertEqual(pair.dark.green, mixed.green, accuracy: 0.6 / 255, note)
+                XCTAssertEqual(pair.dark.blue, mixed.blue, accuracy: 0.6 / 255, note)
             }
         }
     }
@@ -67,12 +74,12 @@ final class TomatoTintTests: XCTestCase {
         }
     }
 
-    func test鼠尾草四色照抄蒜日子() {
+    func test鼠尾草四色是設計稿M調亮那組() {
         let tints = ThemePalette.sage.tomatoes
         let light = TomatoColor.choices.map { LivePlan.hex(tints.rgb($0, dark: false)) }
         let dark = TomatoColor.choices.map { LivePlan.hex(tints.rgb($0, dark: true)) }
-        XCTAssertEqual(light, [0x6F5F8F, 0x4B6C8F, 0xA65F45, 0x7A6A3A])
-        XCTAssertEqual(dark, [0xA99BD0, 0x8FB0D4, 0xDB9C84, 0xC2B078])
+        XCTAssertEqual(light, [0x8A6FD8, 0x3F8FE8, 0xEC5B3A, 0xEDB02A])
+        XCTAssertEqual(dark, [0xA48FE1, 0x69A8ED, 0xF07F65, 0xF1C159])
     }
 
     func test七套的娛樂色都不一樣() {

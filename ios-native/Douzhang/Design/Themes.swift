@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 一套主題換掉的那幾個顏色。每個 Color 都帶淺色、深色兩個值，跟著外觀切換。
 /// 欄名是番茄帳的角色名（Tokens.Colors 同名）；蒜日子的叫法寫在每一欄後面。
-/// 番茄的四色（tomatoes）12-13 起也跟著主題換，淺色、深色各一個值（照抄蒜日子的類別色）。
+/// 番茄的四色（tomatoes）12-13 起也跟著主題換，淺色、深色各一個值（12-13 晚上換成每套調亮的一組）。
 /// 不跟主題換的：欄框、淡紅底、停用字、影子（Tokens.Colors），葉子與描邊墨色（Tokens.Tomato），聚焦模式（Tokens.Zen）。
 struct ThemePalette {
     let id: ThemeID
@@ -24,7 +24,7 @@ struct ThemePalette {
     let soft: Color
     /// destructive
     let danger: Color
-    /// 四色番茄（標籤色）：淺色模式上面白字、深色模式上面深字
+    /// 四色番茄（標籤色）：上面的字照填色挑白字或深字（TagShades.swift 的 onBody）
     let tomatoes: TomatoTints
 
     var name: String {
@@ -52,7 +52,8 @@ extension ThemePalette {
 
     // 七套照抄蒜日子的 App/Support/Theme.swift，順序、色碼一字不改（12-13 對過一次）。
     // 鼠尾草（預設、免費）的中性色與產品色指向 Domy 的值（跟蒜日子一樣）。
-    // tomatoes 照抄蒜日子每套的 categories（工作、生活、娛樂、休息），淺色對白字、深色對深字都過 4.5。
+    // tomatoes 是設計稿 M 的「調亮」那組（同色相提高彩度與亮度，順序工作、生活、娛樂、休息）：
+    // 淺色值照抄，深色值是淺色值往白 #FFFFFF 混 22% 四捨五入。上面的字照填色自動挑（TagShadeTests 驗 4.5）。
 
     static let sage = ThemePalette(
         id: .sage,
@@ -69,10 +70,10 @@ extension ThemePalette {
         soft: DomyTheme.sage.soft,
         danger: DomyTokens.Neutral.destructive,
         tomatoes: TomatoTints(
-            work: (0x6F5F8F, 0xA99BD0),
-            life: (0x4B6C8F, 0x8FB0D4),
-            play: (0xA65F45, 0xDB9C84),
-            rest: (0x7A6A3A, 0xC2B078)
+            work: (0x8A6FD8, 0xA48FE1),
+            life: (0x3F8FE8, 0x69A8ED),
+            play: (0xEC5B3A, 0xF07F65),
+            rest: (0xEDB02A, 0xF1C159)
         )
     )
 
@@ -91,10 +92,10 @@ extension ThemePalette {
         soft: pair(0xF3E1E0, 0x3D2527),
         danger: pair(0xA3271F, 0xFF6B5E),
         tomatoes: TomatoTints(
-            work: (0x5E6A8A, 0xA9B4D6),
-            life: (0x3F7470, 0x8CC4BF),
-            play: (0xA2562F, 0xE3A482),
-            rest: (0x7A6A3A, 0xC9B77E)
+            work: (0x6C80DC, 0x8C9CE4),
+            life: (0x23A597, 0x53B9AE),
+            play: (0xE8543A, 0xED7A65),
+            rest: (0xE9AA2C, 0xEEBD5A)
         )
     )
 
@@ -113,10 +114,10 @@ extension ThemePalette {
         soft: pair(0xDCEBEA, 0x1C3536),
         danger: pair(0xC4372C, 0xFF6B5E),
         tomatoes: TomatoTints(
-            work: (0x5B5F97, 0xA7ABE0),
-            life: (0x3A6EA5, 0x8DB7E6),
-            play: (0xA8573F, 0xE5A28B),
-            rest: (0x6C7440, 0xBFC78A)
+            work: (0x6F6FE6, 0x8F8FEC),
+            life: (0x2F92EA, 0x5DAAEF),
+            play: (0xEF6646, 0xF3886F),
+            rest: (0x9DBA2E, 0xB3C95C)
         )
     )
 
@@ -135,10 +136,10 @@ extension ThemePalette {
         soft: pair(0xDFE4F5, 0x1F2A52),
         danger: pair(0xC4372C, 0xFF6B5E),
         tomatoes: TomatoTints(
-            work: (0x6B5796, 0xB9A8E2),
-            life: (0x2E7482, 0x8CC6D3),
-            play: (0xB0563A, 0xEBA58D),
-            rest: (0x80672B, 0xD2B877)
+            work: (0x9063E4, 0xA885EA),
+            life: (0x14A3BD, 0x48B7CC),
+            play: (0xF2603A, 0xF58365),
+            rest: (0xEDAA26, 0xF1BD56)
         )
     )
 
@@ -157,10 +158,10 @@ extension ThemePalette {
         soft: pair(0xFAE3D3, 0x432814),
         danger: pair(0xA3271F, 0xFF6B5E),
         tomatoes: TomatoTints(
-            work: (0x5D5A8C, 0xACA9DD),
-            life: (0x3C6E8A, 0x8FBEDA),
-            play: (0x8C4A6A, 0xDDA0BE),
-            rest: (0x5F7040, 0xB4C58F)
+            work: (0x7A6EE4, 0x978EEA),
+            life: (0x2F98D6, 0x5DAFDF),
+            play: (0xE44E8E, 0xEA75A7),
+            rest: (0x8DB834, 0xA6C861)
         )
     )
 
@@ -179,10 +180,10 @@ extension ThemePalette {
         soft: pair(0xEAE2F4, 0x2E2444),
         danger: pair(0xC4372C, 0xFF6B5E),
         tomatoes: TomatoTints(
-            work: (0x46688F, 0x93B5DC),
-            life: (0x3E7566, 0x8CC9B8),
-            play: (0xA85A52, 0xE6A49C),
-            rest: (0x806A2E, 0xD1BC7C)
+            work: (0x4C89E6, 0x73A3EC),
+            life: (0x24B08A, 0x54C1A4),
+            play: (0xF0685C, 0xF38980),
+            rest: (0xEBB12A, 0xEFC259)
         )
     )
 
@@ -201,10 +202,10 @@ extension ThemePalette {
         soft: pair(0xE3DFD6, 0x2E2D2A),
         danger: pair(0xC4372C, 0xFF6B5E),
         tomatoes: TomatoTints(
-            work: (0x3D4A5C, 0x9FB0C8),
-            life: (0x5A6B4F, 0xA9BD9C),
-            play: (0xA63D2F, 0xEC8F80),
-            rest: (0x7A6548, 0xCDB592)
+            work: (0x4E70A0, 0x758FB5),
+            life: (0x6C9E46, 0x8CB36F),
+            play: (0xE33E28, 0xE96857),
+            rest: (0xCF9A48, 0xDAB070)
         )
     )
 }

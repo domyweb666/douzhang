@@ -1,11 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// 番茄四色（標籤色）：番茄堆、選色那排、番茄架方塊、分析、進度環都用這組。
-/// 12-13 多米定：直接用蒜日子每套主題的四個類別色，順序工作、生活、娛樂、休息；淺色、深色各一個值。
-/// 原色：淺色模式上面白字，深色模式上面深字（蒜日子的 onKnownCategory），對比都過 4.5。
+/// 番茄四色（標籤色）：番茄堆、選色那排、番茄架方塊、分析都用這組（計時中的番茄與環固定綠黃紅，見 TomatoRipening.swift）。
+/// 每套主題四個色，順序工作、生活、娛樂、休息；淺色、深色各一個值。
+/// 方塊上的字照填色挑白字或深字，兩個都不到 4.5 時用全黑（TagShades.swift 的 onBody）。
 /// 同一色有第二、第三個標籤時分淺一階、深一階（Core/TagTint.swift、TagShades.swift），字照填色挑。
-/// 色碼集中寫在 Themes.swift 每套的 tomatoes 那一欄，照抄蒜日子 App/Support/Theme.swift 的 categories。
+/// 色碼集中寫在 Themes.swift 每套的 tomatoes 那一欄（12-13 晚上換成設計稿 M 調亮的那組）。
 enum TomatoTone: Int, CaseIterable {
     case work, life, play, rest
 }
