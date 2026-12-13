@@ -37,7 +37,7 @@ struct BackupFiles {
         BackupFiles(folder: URL.documentsDirectory)
     }
 
-    /// 匯出檔名：番茄帳備份-YYYY-MM-DD.json（app 名＋日期，不接受自訂；匯入不看檔名）。
+    /// 匯出檔名：番茄小丸子備份-YYYY-MM-DD.json（app 名＋日期，不接受自訂；匯入不看檔名）。
     static func backupName(_ now: Millis) -> String {
         "\(Words.appName)備份-\(Store.dayKey(now)).json"
     }

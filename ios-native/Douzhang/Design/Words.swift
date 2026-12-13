@@ -3,7 +3,7 @@ import Foundation
 /// 番茄帳 介面用詞。翻自 Expo 版 design/words.js；畫面上每一個字只准從這裡拿。
 /// 要新詞先加進詞彙表再加這裡。按鈕名一律動詞帶對象。帶數字的句子在 WordsFormat.swift。
 enum Words {
-    static let appName = "番茄帳"
+    static let appName = "番茄小丸子"
 
     // MARK: 核心
 
@@ -83,7 +83,7 @@ enum Words {
     static let bellSub = "這顆熟了，回來收下。"
     static let restDone = "休息完了"
     static let autoNextStarted = "下一顆自己開始了。"
-    static let notificationOffLine = "到點通知沒開。鈴只在番茄帳打開時響。"
+    static let notificationOffLine = "到點通知沒開。鈴只在番茄小丸子打開時響。"
     static let openNotifications = "打開通知"
 
     // MARK: 平實語氣的系統訊息：第一句先回答有沒有損失
@@ -132,7 +132,7 @@ enum Words {
 
     // MARK: 備份與清除
 
-    static let importTooBig = "這個檔案太大，不像番茄帳的備份，原本的資料沒動"
+    static let importTooBig = "這個檔案太大，不像番茄小丸子的備份，原本的資料沒動"
     static let autoBackupFailed = "沒辦法先把現在的資料備份起來，這次不匯入，原本的資料沒動"
     static let exportFailed = "這次沒匯出成功，原本的資料沒動"
     static let backupsLeft = "資料清掉了，但自動備份檔沒刪乾淨，再按一次清除試試"

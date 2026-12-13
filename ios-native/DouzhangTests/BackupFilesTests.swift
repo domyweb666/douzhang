@@ -30,13 +30,13 @@ final class BackupFilesTests: XCTestCase {
     }
 
     func test匯出檔名是軟體名加日期() {
-        XCTAssertEqual(BackupFiles.backupName(noon), "番茄帳備份-2026-11-01.json")
+        XCTAssertEqual(BackupFiles.backupName(noon), "番茄小丸子備份-2026-11-01.json")
     }
 
     func test匯出寫好的暫存檔讀得回來() throws {
         let text = try StateEncoding.text(Store.blank())
         let url = try XCTUnwrap(BackupFiles.writeExport(text, now: noon, into: folder))
-        XCTAssertEqual(url.lastPathComponent, "番茄帳備份-2026-11-01.json")
+        XCTAssertEqual(url.lastPathComponent, "番茄小丸子備份-2026-11-01.json")
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), text)
     }
 

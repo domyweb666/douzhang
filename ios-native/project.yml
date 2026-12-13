@@ -28,7 +28,7 @@ targets:
     info:
       path: Douzhang/Info.plist
       properties:
-        CFBundleDisplayName: 番茄帳
+        CFBundleDisplayName: 番茄小丸子
         # 沒宣告語言時 App 用英文的日期格式與系統按鈕字（米說 2026-11-02 踩過）
         CFBundleDevelopmentRegion: zh-Hant
         CFBundleLocalizations:
@@ -86,7 +86,7 @@ targets:
     info:
       path: DouzhangLive/Info.plist
       properties:
-        CFBundleDisplayName: 番茄帳
+        CFBundleDisplayName: 番茄小丸子
         CFBundleDevelopmentRegion: zh-Hant
         CFBundleLocalizations:
           - zh-Hant
