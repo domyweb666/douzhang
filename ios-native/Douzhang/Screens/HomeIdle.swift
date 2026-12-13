@@ -49,6 +49,7 @@ struct HomeCaption: View {
 }
 
 /// 待機：「在做什麼」那句與大時間一組，下面一排背景音、開始、標籤；最下面留給番茄堆。
+/// 12-13 首頁 A 版：番茄堆佔下面約四成，開始鈕在螢幕中間，上下怎麼分在 HomeIdleStack。
 /// 剛作廢並選了原因回來時，開始鈕上面多一行事實（這週同一個原因第幾顆），不接建議。
 /// 開發版在設定開了「測試模式」，開始鈕就直接開一顆 5 秒的測試番茄。
 /// 空白處的點擊要落到後面的番茄堆，所以這裡的容器不加 contentShape。
@@ -61,7 +62,7 @@ struct HomeIdle: View {
     var onSound: () -> Void
 
     var body: some View {
-        VStack(spacing: .zero) {
+        HomeIdleStack {
             VStack(spacing: Tokens.Layout.group) {
                 doingButton
                 timeButton
@@ -71,8 +72,6 @@ struct HomeIdle: View {
             .overlay(alignment: .bottom) { voidLine }
             .padding(.top, Tokens.Layout.pageTop)
             shutter
-            Spacer()
-                .frame(height: Tokens.Home.pileRoom + Tokens.Layout.section)
         }
         // 這一頁不捲動：字再放大，那句會壓到大時間
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -109,7 +108,7 @@ struct HomeIdle: View {
         return Button(action: onTime) {
             HStack(spacing: Tokens.Layout.tight) {
                 Text(TimeText.mmss(len * Params.msPerMinute))
-                    .font(Tokens.Fonts.clockFocus)
+                    .font(Tokens.Fonts.clockIdle)
                     .foregroundStyle(Tokens.Colors.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(Tokens.Home.shrink)
@@ -152,6 +151,7 @@ struct HomeIdle: View {
                 label: Words.ambienceChip(settings.ambience),
                 a11yLabel: Words.ambienceTitle,
                 a11yValue: Words.ambienceKind(settings.ambience),
+                quiet: true,
                 action: onSound
             )
             .frame(maxWidth: .infinity)
@@ -171,6 +171,7 @@ struct HomeIdle: View {
                 label: type.name,
                 a11yLabel: Words.taskType,
                 a11yValue: type.name,
+                quiet: true,
                 action: onTag
             )
             .frame(maxWidth: .infinity)

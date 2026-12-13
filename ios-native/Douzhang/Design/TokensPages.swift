@@ -19,15 +19,21 @@ extension Tokens {
 
     /// 主畫面待機與計時中：開始鈕、圓鈕。
     enum Home {
-        static let start = DomyTokens.Size.heroButton
+        /// 開始鈕的直徑：12-13 首頁 A 版從 180（heroButton）縮成 148，下面讓給番茄堆
+        static let start: CGFloat = 148
         static let round = DomyTokens.Size.button
         /// 標籤圓鈕裡那顆番茄；計時中那排圓鈕一欄多寬
         static let roundTomato: CGFloat = 34
         static let roundColumn: CGFloat = 80
         /// 那句旁邊的筆、大時間旁邊的箭頭
         static let sideIcon: CGFloat = 20
-        /// 開始鈕下面留給番茄堆的高（再加 Layout.section；番茄堆自己一直鋪到螢幕底）
-        static let pileRoom: CGFloat = 84
+        /// 開始鈕下面留給番茄堆的高，佔待機那頁（安全區內）的幾成：開始鈕的中心大約落在螢幕正中，
+        /// 下面三分之一給番茄堆（番茄堆自己一直鋪到螢幕底）
+        static let pileShare: CGFloat = 0.42
+        /// 番茄堆最少留這麼高（原本的 84 ＋ 區塊間距 24）：小手機、字放大時先讓給上面的字
+        static let pileMin: CGFloat = 108
+        /// 那句＋大時間上下至少各留這麼多：作廢後那行小字疊在下面那截
+        static let topBreath: CGFloat = 36
         /// 大時間、開始鈕的字放不下時最多縮到幾成
         static let shrink: CGFloat = 0.5
     }

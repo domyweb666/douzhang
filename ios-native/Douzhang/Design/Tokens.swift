@@ -37,9 +37,14 @@ enum Tokens {
             return Font.system(size: scaled, weight: .bold).monospacedDigit()
         }
 
-        /// 待機的大時間
+        /// 改長度那頁（刻度尺）的大時間
         static var clockFocus: Font {
             clock(72, cap: 1.6)
+        }
+
+        /// 待機的大時間：12-13 首頁 A 版比刻度尺那頁小一成，讓出空間給番茄堆
+        static var clockIdle: Font {
+            clock(66, cap: 1.6)
         }
 
         /// 進度環下面的時間：環已經是主角，比待機的小一階

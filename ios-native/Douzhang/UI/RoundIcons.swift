@@ -152,6 +152,7 @@ struct LineIconView: View {
 
 /// 圓鈕：白圓裡一個圖示，下面一行小字（現在的值或名字）。圓跟字都按得到。
 /// 寬由呼叫端給；字太長就截斷，讀屏念的是 a11yLabel 與 a11yValue。
+/// quiet：待機那排（12-13 首頁 A 版）下面的字大一點、改次要色，不搶開始鈕；計時中那排照舊。
 struct RoundIconButton: View {
     enum Face {
         case line(LineIcon.Kind)
@@ -162,6 +163,7 @@ struct RoundIconButton: View {
     var label: String
     var a11yLabel: String
     var a11yValue = ""
+    var quiet = false
     var action: () -> Void
 
     var body: some View {
@@ -171,7 +173,10 @@ struct RoundIconButton: View {
                     .frame(width: Tokens.Home.round, height: Tokens.Home.round)
                     .background(Tokens.Colors.card, in: Circle())
                 Text(label)
-                    .font(Tokens.Fonts.caption)
+                    .font(quiet ? Tokens.Fonts.sub : Tokens.Fonts.caption)
+                    .foregroundStyle(
+                        quiet ? Tokens.Colors.textSecondary : Tokens.Colors.textPrimary
+                    )
                     .lineLimit(1)
             }
             .foregroundStyle(Tokens.Colors.textPrimary)
