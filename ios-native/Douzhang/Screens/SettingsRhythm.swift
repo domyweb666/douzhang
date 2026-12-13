@@ -15,7 +15,8 @@ struct SettingsRhythm: View {
         let settings = model.state.settings
         let footer = Words.restFooter(settings)
         VStack(alignment: .leading, spacing: Tokens.Layout.item) {
-            SettingsSection(title: Words.rhythm, footer: settings.restMode == .own ? footer : nil) {
+            // 卡片上面不放「番茄工作法」：推進來那頁的導覽列標題已經是它（12-13 晚上 M 第 4 件）
+            SettingsSection(footer: settings.restMode == .own ? footer : nil) {
                 ForEach(modes, id: \.self) { mode in
                     if mode != modes.first {
                         SettingsDivider()
