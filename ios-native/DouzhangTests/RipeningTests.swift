@@ -13,8 +13,8 @@ final class RipeningTests: XCTestCase {
         for (progress, hex) in stops {
             XCTAssertEqual(LivePlan.hex(Tokens.Tomato.ripeningRGB(progress)), hex, "\(progress)")
         }
-        XCTAssertEqual(Params.ripeStops, stops.map { $0.0 })
-        XCTAssertEqual(Tokens.Tomato.ripeStops.map { LivePlan.hex($0) }, stops.map { $0.1 })
+        XCTAssertEqual(Params.ripeStops, stops.map(\.0))
+        XCTAssertEqual(Tokens.Tomato.ripeStops.map { LivePlan.hex($0) }, stops.map(\.1))
     }
 
     func test超出頭尾夾在綠和紅() {
