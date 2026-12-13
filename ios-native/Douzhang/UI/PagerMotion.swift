@@ -10,6 +10,9 @@ final class PagerMotion {
     private(set) var rest: Page? = .home
     /// 分頁列在螢幕上的框：番茄堆拿來擋番茄。12-13 分頁列拿掉後沒人送框（一直是 nil，等於不擋）；
     var tabBar: CGRect?
+    /// 設定推進下一頁（番茄工作法）了：左右滑換頁先鎖住，左緣滑回只剩返回這一個意思，不跟換頁搶。
+    /// 離開設定那頁（程式換頁）就收回來，設定的 NavigationStack 跟著退回第一層。
+    var pushed = false
 
     @ObservationIgnored private var scrolling = false
     @ObservationIgnored private var settling: Task<Void, Never>?
@@ -28,6 +31,10 @@ final class PagerMotion {
 
     /// 換頁了。捲動中的由 scroll 收尾；沒有捲動通知的（iOS 17、不帶動畫直接跳頁）等一下當作停穩。
     func pageChanged(to page: Page?) {
+        // 換到別頁了（只有程式換得動：推進去時左右滑鎖著）：設定退回第一層、左右滑解鎖
+        if page != .settings, pushed {
+            pushed = false
+        }
         if scrolling || rest == page {
             return
         }

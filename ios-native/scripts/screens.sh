@@ -57,6 +57,11 @@ shots=(
   # 主題頁（12-13 配色改用蒜日子七套）
   "25-theme           idle   theme     day    light"
   "26-settings-dark   idle   settings  day    dark"
+  # 設定 → 番茄工作法 推進去的那頁（12-13 晚上：設定只留一列）
+  "27-rhythm          idle   rhythm    day    light"
+  "28-rhythm-dark     idle   rhythm    day    dark"
+  # 分析捲到最下面：這兩週記了什麼、作廢的原因
+  "29-rack-stats-end  idle   rack      stats-end  light"
 )
 
 for shot in "${shots[@]}"; do

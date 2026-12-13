@@ -113,8 +113,9 @@ struct PagerView: View {
         // 一開始停在中間那頁（主畫面）
         .defaultScrollAnchor(.center)
         .scrollIndicators(.hidden)
-        .scrollDisabled(focusing)
-        .modifier(PagerVoiceOver(locked: focusing))
+        // 計時中、設定推進番茄工作法那頁時不能滑（那頁左緣滑是返回）
+        .scrollDisabled(focusing || pager.pushed)
+        .modifier(PagerVoiceOver(locked: focusing || pager.pushed))
         // 換頁輕震一下（原本掛在分頁列上，滑過去也震）
         .haptic(.selection, trigger: model.page)
         .task {

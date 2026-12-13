@@ -56,4 +56,24 @@ final class PagerMotionTests: XCTestCase {
         pager.pageChanged(to: .rack)
         XCTAssertEqual(pager.rest, .rack)
     }
+
+    func test設定推進去之後換到別頁就退回第一層() {
+        let pager = PagerMotion()
+        XCTAssertFalse(pager.pushed)
+        pager.pushed = true
+        // 停在設定那頁：推進去的那頁留著
+        pager.pageChanged(to: .settings)
+        XCTAssertTrue(pager.pushed)
+        // 程式把頁換走（例如匯入完回主畫面）：收回來，左右滑也跟著解鎖
+        pager.pageChanged(to: .home)
+        XCTAssertFalse(pager.pushed)
+    }
+
+    func test設定推進去時滑動中收到換頁也會退回第一層() {
+        let pager = PagerMotion()
+        pager.pushed = true
+        pager.scroll(isMoving: true, page: .settings)
+        pager.pageChanged(to: .rack)
+        XCTAssertFalse(pager.pushed)
+    }
 }

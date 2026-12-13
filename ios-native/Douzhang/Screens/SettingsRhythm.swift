@@ -4,6 +4,7 @@ import SwiftUI
 /// 三種休息各一列（名字＋一句白話），選中的右邊打勾；下面「休息怎麼算」長出跟它有關的列：
 /// 照我設的＝短休息、長休息、自動開始；智能計時自己算長短，只剩自動開始；不計時沒有長度，整塊收起來。
 /// 最下面一行照現在的設定講休息怎麼算。存的值、三種的行為都跟以前一樣，只換樣子。
+/// 12-13 晚上起這一段整個搬進「設定 → 番茄工作法」推進去的那頁（SettingsRhythmPage），設定頁只留一列。
 struct SettingsRhythm: View {
     @Environment(AppModel.self) private var model
     var onOpen: (SettingsSheet) -> Void

@@ -143,6 +143,8 @@ struct RackScreen: View {
         }
         .contentMargins(.bottom, Tokens.Layout.bottomClear, for: .scrollContent)
         .scrollIndicators(.hidden)
+        // 開發版截圖走查才會捲到最下面；正式 build 一律從上面開始
+        .defaultScrollAnchor(LaunchOptions.statsEnd ? .bottom : nil)
     }
 
     /// 選單選了一種：換過去、收起選單。

@@ -14,12 +14,34 @@ enum SettingsSheet: Identifiable, Hashable {
 /// 成就卡（照豆鍵排最上面）→ app 專屬（標籤、節奏、專注、手感）→ 一般 → 資料（清除排最後）→ 購買 → 支援 → 關於 → 頁尾。
 /// 列的樣子與全家共用的字來自 VeggieKit，顏色與字級在最外層用 veggieStyle 給一次。
 /// 改完立刻生效（下一拍就讀新設定）。卡片下不放常駐說明，只有出錯與結果才出現一行（3-4）。
+/// 番茄工作法只留一列，點了用 NavigationStack 推進一頁（SettingsRhythmPage）。推進去的時候左右滑換頁鎖住
+/// （PagerMotion.pushed），左緣滑回只剩返回一個意思。設定這一層的導覽列藏起來，標題照舊用 PageTitle。
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Purchases.self) private var shop
+    @Environment(PagerMotion.self) private var pager
     @State private var sheet: SettingsSheet?
 
     var body: some View {
+        @Bindable var pager = pager
+        NavigationStack {
+            list
+                // 推進去那頁的返回鍵寫「設定」；這一層導覽列藏著，看不到這個標題
+                .navigationTitle(Words.settings)
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(isPresented: $pager.pushed) {
+                    SettingsRhythmPage { sheet = $0 }
+                }
+        }
+        // 半頁掛在整個 NavigationStack 外面：推進去那頁開短休息、長休息也從這裡開
+        .sheet(item: $sheet) { which in sheetBody(which) }
+        .veggieStyle(.douzhang)
+        // 外面三頁的 scrollDisabled 會一路傳進來：推進去鎖住左右滑時，這裡面的上下捲動與半頁照樣能捲
+        .environment(\.isScrollEnabled, true)
+        .task { await openRhythmForShot() }
+    }
+
+    private var list: some View {
         VStack(spacing: .zero) {
             PageTitle(text: Words.settings)
             ScrollView {
@@ -27,7 +49,7 @@ struct SettingsScreen: View {
                     // 成就卡排最上面（照豆鍵設定頁的入口）
                     SettingsAchievements()
                     types
-                    SettingsRhythm { sheet = $0 }
+                    rhythmRow
                     // 完整版才有的列，沒買不列（準則 3-4）
                     if shop.allows(.shield) {
                         SettingsShield()
@@ -46,8 +68,30 @@ struct SettingsScreen: View {
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
         }
-        .sheet(item: $sheet) { which in sheetBody(which) }
-        .veggieStyle(.douzhang)
+        // NavigationStack 自己會鋪系統底色，這裡鋪回畫布色（跟著主題）
+        .background(Tokens.Colors.background.ignoresSafeArea())
+    }
+
+    // MARK: 番茄工作法
+
+    /// 一列：番茄工作法，右邊灰字是現在選的那種，再一個箭頭。點了推進那一頁。
+    private var rhythmRow: some View {
+        SettingsSection {
+            SettingsRow(
+                icon: "clock.arrow.circlepath",
+                label: Words.rhythm,
+                value: Words.restModeTitle(model.state.settings.restMode)
+            ) {
+                pager.pushed = true
+            }
+        }
+    }
+
+    /// 開發版截圖走查：排版好了、換到設定頁之後再推進去，跟點那一列同一條路。
+    private func openRhythmForShot() async {
+        guard LaunchOptions.opensRhythm else { return }
+        try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
+        pager.pushed = true
     }
 
     // MARK: 標籤

@@ -20,7 +20,7 @@ enum LaunchOptions {
     static var page: Page {
         switch value("DOUZHANG_PAGE") {
         case "rack": .rack
-        case "settings", "full", "theme": .settings
+        case "settings", "full", "theme", "rhythm": .settings
         default: .home
         }
     }
@@ -35,8 +35,18 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "theme"
     }
 
+    /// 打開就推進番茄工作法那頁（設定→番茄工作法）。只開畫面，不換設定
+    static var opensRhythm: Bool {
+        value("DOUZHANG_PAGE") == "rhythm"
+    }
+
     static var rackMode: RackMode {
-        value("DOUZHANG_RACK") == "stats" ? .stats : .calendar
+        ["stats", "stats-end"].contains(value("DOUZHANG_RACK")) ? .stats : .calendar
+    }
+
+    /// 分析一打開就捲到最下面（看「這兩週記了什麼」那張，截圖走查用）
+    static var statsEnd: Bool {
+        value("DOUZHANG_RACK") == "stats-end"
     }
 
     /// 番茄架一打開看哪一種。沒指定（正式 build 一律）是月：12-13 照抄蒜日子，月是主版
