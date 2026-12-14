@@ -108,6 +108,13 @@ jobs:
         id: build
         if: ${{ !cancelled() }}
         run: |
+          # 剛分到的機器有時還沒把模擬器列出來，xcodebuild 會說找不到 iPhone 17
+          # （12-15 同一個映像連兩次，程式沒問題）。先等它列出來，最多等兩分半
+          for _ in $(seq 1 30); do
+            if xcrun simctl list devices available | grep -q "iPhone 17 ("; then break; fi
+            sleep 5
+          done
+          xcrun simctl list devices available | grep "iPhone" || true
           xcodebuild build \
             -project Douzhang.xcodeproj \
             -scheme Douzhang \
