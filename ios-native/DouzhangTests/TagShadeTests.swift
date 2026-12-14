@@ -54,7 +54,7 @@ final class TagShadeTests: XCTestCase {
                 XCTAssertEqual(picked, better, note)
             }
         }
-        // #A96857 白字 4.37、深字 3.85 都不到 4.5，用全黑；#B49A5C 配深字；#7D5047 夠暗配白字
+        // 第一版低飽和的紅白字 4.37、深字 3.85 都不到 4.5，用全黑；第一版的黃配深字；夠暗的配白字
         XCTAssertEqual(Tokens.Tomato.onBody(on: RGB(hex: 0xA96857)), deep)
         XCTAssertEqual(Tokens.Tomato.onBody(on: RGB(hex: 0xB49A5C)), dark)
         XCTAssertEqual(Tokens.Tomato.onBody(on: RGB(hex: 0x7D5047)), white)
