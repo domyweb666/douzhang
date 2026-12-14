@@ -89,6 +89,11 @@ enum Params {
         static let maxMinutes = 30
     }
 
+    /// 番茄工作法頁最上面的示意圖（12-15）：長休息關著、不計時的時候畫幾顆
+    static let rhythmSampleBeans = 3
+    /// 智能計時的範例：三顆長短不一樣的，加起來剛好 100 分，最後那次看得到多休
+    static let rhythmSmartSample = [25.0, 50.0, 25.0]
+
     /// 白噪音舊的三段各自的大小（0–1）：讀舊檔換算用
     static func ambienceVolume(_ level: AmbienceLevel) -> Double {
         switch level {

@@ -15,6 +15,12 @@ struct SettingsRhythm: View {
         let settings = model.state.settings
         let footer = Words.restFooter(settings)
         VStack(alignment: .leading, spacing: Tokens.Layout.item) {
+            // 最上面一張示意圖：三種休息差在哪，跟著選的那種與現在的設定換（12-15 比較稿 B 番茄串）
+            RhythmPreview(
+                settings: settings,
+                len: Machine.typeOf(model.state, settings.typeId).len
+            )
+            .padding(.bottom, Tokens.Layout.group)
             // 卡片上面不放「番茄工作法」：推進來那頁的導覽列標題已經是它（12-13 晚上 M 第 4 件）
             SettingsSection(footer: settings.restMode == .own ? footer : nil) {
                 ForEach(modes, id: \.self) { mode in
