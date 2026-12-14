@@ -155,11 +155,6 @@ struct TomatoView: View {
         self.init(fill: Tokens.Tomato.fill(tint), size: size)
     }
 
-    /// 番茄架、分析頁裡的番茄：同一顆角色，身體換成低飽和那組
-    init(muted tint: TagTint, size: CGFloat) {
-        self.init(fill: Tokens.Tomato.mutedFill(tint), size: size)
-    }
-
     var body: some View {
         Canvas { context, canvasSize in
             let center = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)

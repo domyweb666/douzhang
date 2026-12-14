@@ -207,9 +207,9 @@ enum Tokens {
         static let onBodyLight = RGB(hex: 0xFFFFFF)
         static let onBodyDark = RGB(hex: 0x1D1D1F)
 
-        /// 鮮豔那組：主頁的番茄堆、選色那排、鈴響頁、設定裡的標籤、動態島
+        /// 鮮豔那組：主頁的番茄堆、選色那排、鈴響頁、設定裡的標籤、動態島、分析頁
         static let tints = TomatoTints.vibrant
-        /// 低飽和那組：番茄架的月曆、時間軸、當天清單，還有分析頁
+        /// 低飽和那組：番茄架的月曆、時間軸、當天清單
         static let muted = TomatoTints.muted
 
         /// 番茄串的小圓點：紅番茄

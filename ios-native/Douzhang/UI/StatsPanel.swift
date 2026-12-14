@@ -7,6 +7,7 @@ import SwiftUI
 /// 最下面加回 11-26 版的「這兩週記了什麼、作廢的原因」（StatsJotCard）：固定看最近兩週，不跟週／月走，
 /// 這一段沒有番茄時照樣顯示；兩週都沒記錄就不放。
 /// 只陳述，不跟上一段比：沒有箭頭、百分比、紅字。數字都是 Core/Stats.swift 算的，這裡只畫。
+/// 長條、標籤列、那天的一排小番茄都用主頁那組鮮豔的番茄色（12-15 配色第二版，多米指定）。
 struct StatsPanel<Footer: View>: View {
     var state: AppState
     var range: StatsRange
@@ -73,7 +74,7 @@ struct StatsPanel<Footer: View>: View {
             FlowRow(spacing: Tokens.Space.xs) {
                 ForEach(Array(result.list.enumerated()), id: \.offset) { item in
                     TomatoView(
-                        muted: state.tint(of: item.element.type),
+                        tint: state.tint(of: item.element.type),
                         size: Tokens.Shape.celebrateDot
                     )
                 }
@@ -121,11 +122,11 @@ struct StatsPanel<Footer: View>: View {
     /// 一個標籤一列：小番茄、名字、占比的橫槓、多久。
     private func tagRow(_ tag: StatsTag) -> some View {
         let tint = state.tint(of: tag.type)
-        let fill = Tokens.Tomato.mutedFill(tint)
+        let fill = Tokens.Tomato.fill(tint)
         let time = Words.duration(tag.minutes)
         let name = tag.removed ? Words.removedName(tag.type.name) : tag.type.name
         return HStack(spacing: Tokens.Space.s) {
-            TomatoView(muted: tint, size: Tokens.Shape.blockIcon * 1.5)
+            TomatoView(tint: tint, size: Tokens.Shape.blockIcon * 1.5)
             Text(name)
                 .font(Tokens.Fonts.sub)
                 .foregroundStyle(Tokens.Colors.textPrimary)
@@ -175,7 +176,7 @@ struct StatsBars: View {
             ForEach(days, id: \.key) { day in
                 VStack(spacing: .zero) {
                     ForEach(day.parts.reversed(), id: \.type.id) { part in
-                        Tokens.Tomato.mutedFill(state.tint(of: part.type))
+                        Tokens.Tomato.fill(state.tint(of: part.type))
                             .frame(height: CGFloat(part.minutes / tallest) * Tokens.Rack.statsBars)
                     }
                 }

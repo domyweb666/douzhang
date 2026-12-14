@@ -54,10 +54,14 @@ final class TagShadeTests: XCTestCase {
                 XCTAssertEqual(picked, better, note)
             }
         }
-        // 低飽和的紅白字 4.37、深字 3.85 都不到 4.5，用全黑；低飽和的黃配深字；紅的深一階夠暗配白字
+        // #A96857 白字 4.37、深字 3.85 都不到 4.5，用全黑；#B49A5C 配深字；#7D5047 夠暗配白字
         XCTAssertEqual(Tokens.Tomato.onBody(on: RGB(hex: 0xA96857)), deep)
         XCTAssertEqual(Tokens.Tomato.onBody(on: RGB(hex: 0xB49A5C)), dark)
         XCTAssertEqual(Tokens.Tomato.onBody(on: RGB(hex: 0x7D5047)), white)
+        // 番茄架的磚紅配白字，它的淺一階配深字
+        XCTAssertEqual(Tokens.Tomato.onBody(on: RGB(hex: 0xA54139)), white)
+        let lighter = TomatoTints.muted.rgb(TagTint(color: .red, step: 1), dark: false)
+        XCTAssertEqual(Tokens.Tomato.onBody(on: lighter), dark)
     }
 
     func test淺一階比較亮深一階比較暗() {
@@ -98,9 +102,9 @@ final class TagShadeTests: XCTestCase {
         let light = UITraitCollection(userInterfaceStyle: .light)
         let tint = TagTint(color: .green)
         let made = UIColor(Tokens.Tomato.mutedFill(tint)).resolvedColor(with: light)
-        assertSame(made, RGB(hex: 0x829078), "番茄架的綠")
+        assertSame(made, RGB(hex: 0x557343), "番茄架的綠")
         let text = UIColor(Tokens.Tomato.onMuted(tint)).resolvedColor(with: light)
-        assertSame(text, Tokens.Tomato.onBodyDark, "番茄架綠方塊上的字")
+        assertSame(text, Tokens.Tomato.onBodyLight, "番茄架綠方塊上的字")
     }
 
     private func assertSame(_ made: UIColor, _ rgb: RGB, _ note: String) {

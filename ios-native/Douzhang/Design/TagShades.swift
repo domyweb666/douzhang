@@ -2,8 +2,8 @@ import SwiftUI
 
 /// 同色分深淺（Core/TagTint.swift）的調色：淺一階往白色混、深一階往描邊墨色混，淺色、深色模式兩個值各自混。
 /// 番茄架方塊上的字照實際填色挑白字或深字，挑對比高的那個（對比都要過 4.5，TagShadeTests 驗）。
-/// 有幾個中間亮度的色（例如低飽和那組的紅、橘）白字、深字都差一點到 4.5，
-/// 那幾格改用全黑字（白字、全黑字兩個裡面總有一個過 4.58）。
+/// 中間亮度的色（例如 #A96857）白字、深字都差一點到 4.5，
+/// 碰到就改用全黑字（白字、全黑字兩個裡面總有一個過 4.58）。現在兩組三階都用不到全黑。
 extension Tokens.Tomato {
     /// 淺一階：往白色混這麼多（淺色、深色模式一樣）
     static let lighterMix = 0.45
@@ -35,7 +35,7 @@ extension Tokens.Tomato {
         tints.rgb(tint, dark: dark)
     }
 
-    /// 番茄架、分析頁的標籤色：低飽和那組（先建好的那份）
+    /// 番茄架的標籤色：低飽和那組（先建好的那份）
     static func mutedFill(_ tint: TagTint) -> Color {
         muted.color(tint)
     }

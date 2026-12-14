@@ -3,7 +3,8 @@ import SwiftUI
 import XCTest
 
 /// 12-15：番茄改成五色（紅、黃、橘、綠、粉），照多米給的色票 V1.1 分兩組：
-/// 鮮豔那組給主頁、低飽和那組給番茄架與分析頁。七套主題都用同一組，深色模式也是同一個色碼。
+/// 鮮豔那組給主頁與分析頁、低飽和那組給番茄架。七套主題都用同一組，深色模式也是同一個色碼。
+/// 低飽和那組 12-15 換成配色第二版的 A（多米在比較稿上選的）：同色相、壓深，原色都配白字。
 /// 舊的存檔值不改：紫畫成粉、藍畫成綠；新加的 green 是綠番茄。
 @MainActor
 final class TomatoTintTests: XCTestCase {
@@ -19,10 +20,17 @@ final class TomatoTintTests: XCTestCase {
         XCTAssertEqual(hexes(.vibrant, dark: true), expected)
     }
 
-    func test低飽和那組照色票() {
-        let expected: [UInt32] = [0xA96857, 0xB49A5C, 0xA97960, 0x829078, 0xB58C9C]
+    func test低飽和那組照配色第二版的A() {
+        let expected: [UInt32] = [0xA54139, 0x8A6D26, 0xAC6230, 0x557343, 0xA4587D]
         XCTAssertEqual(hexes(.muted, dark: false), expected)
         XCTAssertEqual(hexes(.muted, dark: true), expected)
+    }
+
+    func test低飽和那組原色都配白字() {
+        for color in TomatoColor.choices {
+            let body = TomatoTints.muted.rgb(color, dark: false)
+            XCTAssertEqual(Tokens.Tomato.onBody(on: body), Tokens.Tomato.onBodyLight, "\(color)")
+        }
     }
 
     func test主頁用鮮豔番茄架用低飽和() {
