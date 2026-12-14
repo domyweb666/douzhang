@@ -5,13 +5,14 @@ import SwiftUI
 /// 深色模式同一組色碼（亮度本來就夠）。「再做一下」那段進度維持 1，一直是紅的（Grow.progress）。
 /// 收下掉進番茄堆的番茄、計時中左上標籤膠囊裡的小番茄還是標籤色（Tokens.Tomato.fill）。
 extension Tokens.Tomato {
-    /// 停點的色碼：綠、黃綠、黃、橘、紅。在哪一成換色是 Params.ripeStops，一一對齊
+    /// 停點的色碼：綠、黃綠、黃、橘、紅。在哪一成換色是 Params.ripeStops，一一對齊。
+    /// 12-15 換成色票鮮豔那組的綠、黃、橘、紅；黃綠是綠往黃走三分之一
     static let ripeStops = [
-        RGB(hex: 0x5DB04A),
-        RGB(hex: 0x8FBF3A),
-        RGB(hex: 0xF2C12E),
-        RGB(hex: 0xF2862C),
-        RGB(hex: 0xE5452E),
+        RGB(hex: 0x83B95A),
+        RGB(hex: 0xACBE49),
+        RGB(hex: 0xFFC928),
+        RGB(hex: 0xF28B45),
+        RGB(hex: 0xF04438),
     ]
 
     /// 走了 progress 成時的色碼

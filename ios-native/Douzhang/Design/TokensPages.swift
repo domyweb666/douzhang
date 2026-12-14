@@ -125,7 +125,7 @@ extension Tokens.Zen {
     static let endText = Color(domyLight: 0xFF6B5E, domyDark: 0xFF6B5E)
 }
 
-/// 設定頁「成就」下面那張主題卡（12-13 晚上，設計稿 M 的 ThemeA）：一排七個圓片、四顆番茄色小圓。
+/// 設定頁「成就」下面那張主題卡（12-13 晚上，設計稿 M 的 ThemeA）：一排七個圓片＋一句灰字。
 extension Tokens {
     enum ThemeCard {
         /// 圓片的直徑；選中的外面先留一圈卡片色 ringGap，再一圈主色 ring，總共剛好 44（點擊範圍）
@@ -140,9 +140,5 @@ extension Tokens {
         /// 要完整版的那幾套右下角一個小鎖
         static let lock = Font.system(.caption2).weight(.bold)
         static let lockPad: CGFloat = 3
-        /// 最下面那排這套的四顆番茄色
-        static let tomato: CGFloat = 22
-        static let tomatoLine: CGFloat = 1.5
-        static let tomatoGap: CGFloat = 6
     }
 }

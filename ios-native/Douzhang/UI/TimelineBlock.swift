@@ -41,9 +41,9 @@ struct TimelineBlock: View {
                     // 作廢只畫虛線框，不靠顏色
                     shape.stroke(Tokens.Colors.textSecondary, style: Tokens.Rack.voidStroke)
                 } else {
-                    shape.fill(Tokens.Tomato.fill(tint))
+                    shape.fill(Tokens.Tomato.mutedFill(tint))
                 }
-                text.foregroundStyle(Tokens.Tomato.onBody(tint))
+                text.foregroundStyle(Tokens.Tomato.onMuted(tint))
             }
             .clipShape(shape)
             .contentShape(shape)

@@ -131,14 +131,14 @@ private struct JarCanvas: View {
     @State private var clock = JarClock()
     @State private var sprites = JarSprites()
     @Environment(\.displayScale) private var displayScale
-    /// 番茄四色跟著深淺模式換：換了深淺這裡也會重畫一次，先畫好的圖整批重畫
+    /// 番茄色深一階跟著深淺模式換：換了深淺這裡也會重畫一次，先畫好的圖整批重畫
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let running = !(scene.asleep || frozen)
         // 在這裡讀：每一格時刻一變，這頁就重畫一次
         let now = clock.now
-        // 換主題（四色跟著換）也在這裡讀：睡著的番茄堆也會重畫一次。每格只拿一次，不每顆去讀
+        // 鮮豔那組五色（12-15 起不跟主題換）。每格只拿一次，不每顆去讀
         let tints = Tokens.Tomato.tints
         let dark = scheme == .dark
         Canvas { context, size in

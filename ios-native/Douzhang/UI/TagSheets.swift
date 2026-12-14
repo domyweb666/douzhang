@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 四顆番茄並排選色，選中的那顆外面一圈主色。番茄的四色跟著主題換（Themes.swift 每套的 tomatoes）。
-/// 舊的五個值顯示成四色之一，選中的圈照顯示的那色畫；沒點就不改存的值。
+/// 五顆番茄並排選色（紅、黃、橘、綠、粉，鮮豔那組），選中的那顆外面一圈主色。
+/// 舊的紫、藍顯示成粉、綠，選中的圈照顯示的那色畫；沒點就不改存的值。
 struct TomatoColorRow: View {
     var value: TomatoColor
     var onChange: (TomatoColor) -> Void

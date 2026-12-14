@@ -118,7 +118,7 @@ struct RackPanelRow: View {
     /// 標籤色小方塊；作廢是同色虛線框，不填色。
     private var square: some View {
         let shape = RoundedRectangle(cornerRadius: Tokens.RackGrid.squareRadius)
-        let fill = Tokens.Tomato.fill(tint)
+        let fill = Tokens.Tomato.mutedFill(tint)
         return Group {
             if isVoid {
                 shape.strokeBorder(fill, style: Tokens.RackGrid.voidStroke)

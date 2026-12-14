@@ -193,7 +193,7 @@ enum Tokens {
     }
 
     /// 角色色：只准畫番茄、番茄串、葉子；不當文字色、不當按鈕色。葉子、藤、墨色淺深色同一組。
-    /// 四色番茄（標籤色）12-13 起跟著主題、跟著深淺模式換：色碼在 Themes.swift 每套的 tomatoes。
+    /// 五色番茄（標籤色）12-15 起不跟主題換，分鮮豔、低飽和兩組：色碼在 TomatoTints.swift。
     enum Tomato {
         /// 休息時那顆還沒長的小青番茄（計時中的番茄固定綠黃紅，見 TomatoRipening.swift）
         static let unripe = RGB(hex: 0x9CC25A)
@@ -201,18 +201,18 @@ enum Tokens {
         static let leaf = RGB(hex: 0x6FAE52)
         static let ink = RGB(hex: 0x2B2329)
         static let shine = RGB(hex: 0xFFFFFF)
-        /// 番茄串小圓點的框（作廢的空心圈）：主題的娛樂那色往描邊墨色靠這麼多
+        /// 番茄串小圓點的框（作廢的空心圈）：紅番茄往描邊墨色靠這麼多
         static let podShadeMix = 0.3
         /// 番茄架實心方塊上的字：白字或深字，照填色挑對比高的（TagShades.swift 的 onBody）。
         static let onBodyLight = RGB(hex: 0xFFFFFF)
         static let onBodyDark = RGB(hex: 0x1D1D1F)
 
-        /// 現在這套主題的四色。畫面在 body 裡讀到就會登記，換主題時自己重畫（跟 Tokens.Colors 一樣）
-        static var tints: TomatoTints {
-            ThemeState.shared.palette.tomatoes
-        }
+        /// 鮮豔那組：主頁的番茄堆、選色那排、鈴響頁、設定裡的標籤、動態島
+        static let tints = TomatoTints.vibrant
+        /// 低飽和那組：番茄架的月曆、時間軸、當天清單，還有分析頁
+        static let muted = TomatoTints.muted
 
-        /// 番茄串的小圓點：主題的娛樂那色（舊的紅番茄顯示成這色）
+        /// 番茄串的小圓點：紅番茄
         static var pod: Color {
             tints.color(.red)
         }
@@ -270,7 +270,7 @@ extension RGB {
         Color(red: red, green: green, blue: blue)
     }
 
-    /// 番茄四色跟著深淺模式換時要用 UIColor 包（TomatoTints.swift 的 TintPair）
+    /// 番茄色跟著深淺模式換時要用 UIColor 包（TomatoTints.swift 的 TintPair）
     var uiColor: UIColor {
         UIColor(red: red, green: green, blue: blue, alpha: 1)
     }

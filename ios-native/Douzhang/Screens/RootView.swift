@@ -29,7 +29,7 @@ struct RootView: View {
         .haptic(.impact(weight: .light), trigger: model.pulses.removed)
         .haptic(.error, trigger: model.saveFailed) { $0 }
         .haptic(.error, trigger: model.backupProblem) { $0 != nil }
-        // 買了才准同步、擋 app、聚焦、換主題；退款只停這幾樣，番茄與開關都不動（選的主題留著，畫面先回鼠尾草）
+        // 買了才准同步、擋 app、聚焦、換主題；退款只停這幾樣，番茄與開關都不動（選的主題留著，畫面先回藕紫）
         .onChange(of: shop.status, initial: true) { _, status in
             model.setFull(status)
             ThemeState.shared.setStatus(status)

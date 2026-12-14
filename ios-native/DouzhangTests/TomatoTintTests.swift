@@ -2,48 +2,44 @@
 import SwiftUI
 import XCTest
 
-/// 12-13：番茄改成四色，每套主題一組（淺色、深色各一個值），跟著主題與深淺模式換。
-/// 12-13 晚上換成設計稿 M 調亮的那組：深色值是淺色值往白混 22%；方塊上的字照填色自動挑（K 的規則）。
-/// 舊的五個存檔值不改，畫面上對到四色之一；新加的 blue 是生活那色。
-/// 換主題的測試用試看（還不知道買了沒時點要買的那套就是試看），不寫進手機，結束就換回。
+/// 12-15：番茄改成五色（紅、黃、橘、綠、粉），照多米給的色票 V1.1 分兩組：
+/// 鮮豔那組給主頁、低飽和那組給番茄架與分析頁。七套主題都用同一組，深色模式也是同一個色碼。
+/// 舊的存檔值不改：紫畫成粉、藍畫成綠；新加的 green 是綠番茄。
 @MainActor
 final class TomatoTintTests: XCTestCase {
-    /// WCAG 的相對亮度
-    private func luminance(_ rgb: RGB) -> Double {
-        func linear(_ value: Double) -> Double {
-            value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * linear(rgb.red) + 0.7152 * linear(rgb.green) + 0.0722 * linear(rgb.blue)
+    private let sets = [TomatoTints.vibrant, TomatoTints.muted]
+
+    private func hexes(_ tints: TomatoTints, dark: Bool) -> [UInt32] {
+        TomatoColor.choices.map { LivePlan.hex(tints.rgb($0, dark: dark)) }
     }
 
-    private func contrast(_ first: RGB, _ second: RGB) -> Double {
-        let lighter = max(luminance(first), luminance(second))
-        let darker = min(luminance(first), luminance(second))
-        return (lighter + 0.05) / (darker + 0.05)
+    func test鮮豔那組照色票() {
+        let expected: [UInt32] = [0xF04438, 0xFFC928, 0xF28B45, 0x83B95A, 0xE99BC0]
+        XCTAssertEqual(hexes(.vibrant, dark: false), expected)
+        XCTAssertEqual(hexes(.vibrant, dark: true), expected)
     }
 
-    func test四色淺深模式上面自動挑的字對比都過四點五() {
-        for palette in ThemePalette.all {
+    func test低飽和那組照色票() {
+        let expected: [UInt32] = [0xA96857, 0xB49A5C, 0xA97960, 0x829078, 0xB58C9C]
+        XCTAssertEqual(hexes(.muted, dark: false), expected)
+        XCTAssertEqual(hexes(.muted, dark: true), expected)
+    }
+
+    func test主頁用鮮豔番茄架用低飽和() {
+        XCTAssertEqual(Tokens.Tomato.tints, .vibrant)
+        XCTAssertEqual(Tokens.Tomato.muted, .muted)
+        XCTAssertNotEqual(TomatoTints.vibrant, TomatoTints.muted)
+        XCTAssertEqual(Tokens.Tomato.body(.red, dark: false), RGB(hex: 0xF04438))
+    }
+
+    func test兩組淺深模式上面自動挑的字對比都過四點五() {
+        for tints in sets {
             for color in TomatoColor.choices {
                 for dark in [false, true] {
-                    let body = palette.tomatoes.rgb(color, dark: dark)
-                    let ratio = contrast(body, Tokens.Tomato.onBody(on: body))
-                    let note = "\(palette.id) \(color) dark=\(dark) \(ratio)"
-                    XCTAssertGreaterThanOrEqual(ratio, 4.5, note)
+                    let body = tints.rgb(color, dark: dark)
+                    let ratio = body.contrast(Tokens.Tomato.onBody(on: body))
+                    XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(color) dark=\(dark) \(ratio)")
                 }
-            }
-        }
-    }
-
-    func test深色值是淺色值往白混二成二() {
-        for palette in ThemePalette.all {
-            for color in TomatoColor.choices {
-                let pair = palette.tomatoes.pair(color)
-                let mixed = Grow.ripeColor(0.22, unripe: pair.light, ripe: Tokens.Tomato.shine)
-                let note = "\(palette.id) \(color)"
-                XCTAssertEqual(pair.dark.red, mixed.red, accuracy: 0.6 / 255, note)
-                XCTAssertEqual(pair.dark.green, mixed.green, accuracy: 0.6 / 255, note)
-                XCTAssertEqual(pair.dark.blue, mixed.blue, accuracy: 0.6 / 255, note)
             }
         }
     }
@@ -53,56 +49,53 @@ final class TomatoTintTests: XCTestCase {
         XCTAssertEqual(LivePlan.hex(Tokens.Tomato.onBodyDark), 0x1D1D1F)
     }
 
-    func test舊的五個值對到四色() {
-        XCTAssertEqual(TomatoColor.red.tone, .play)
-        XCTAssertEqual(TomatoColor.orange.tone, .play)
-        XCTAssertEqual(TomatoColor.yellow.tone, .rest)
-        XCTAssertEqual(TomatoColor.purple.tone, .work)
-        XCTAssertEqual(TomatoColor.pink.tone, .work)
-        XCTAssertEqual(TomatoColor.blue.tone, .life)
+    func test存檔的七個字對到五色() {
+        XCTAssertEqual(TomatoColor.red.tone, .red)
+        XCTAssertEqual(TomatoColor.yellow.tone, .yellow)
+        XCTAssertEqual(TomatoColor.orange.tone, .orange)
+        XCTAssertEqual(TomatoColor.green.tone, .green)
+        XCTAssertEqual(TomatoColor.pink.tone, .pink)
+        XCTAssertEqual(TomatoColor.purple.tone, .pink)
+        XCTAssertEqual(TomatoColor.blue.tone, .green)
     }
 
-    func test選色那排四顆各一色順序工作生活娛樂休息() {
+    func test選色那排五顆各一色順序紅黃橘綠粉() {
+        XCTAssertEqual(TomatoColor.choices, [.red, .yellow, .orange, .green, .pink])
         XCTAssertEqual(TomatoColor.choices.map(\.tone), TomatoTone.allCases)
     }
 
     func test舊值跟同一格的新值畫一樣的顏色() {
-        for palette in ThemePalette.all {
-            let tints = palette.tomatoes
-            XCTAssertEqual(tints.pair(.orange), tints.pair(.red), palette.id.rawValue)
-            XCTAssertEqual(tints.pair(.pink), tints.pair(.purple), palette.id.rawValue)
+        for tints in sets {
+            XCTAssertEqual(tints.pair(.purple), tints.pair(.pink))
+            XCTAssertEqual(tints.pair(.blue), tints.pair(.green))
         }
     }
 
-    func test鼠尾草四色是設計稿M調亮那組() {
-        let tints = ThemePalette.sage.tomatoes
-        let light = TomatoColor.choices.map { LivePlan.hex(tints.rgb($0, dark: false)) }
-        let dark = TomatoColor.choices.map { LivePlan.hex(tints.rgb($0, dark: true)) }
-        XCTAssertEqual(light, [0x8A6FD8, 0x3F8FE8, 0xEC5B3A, 0xEDB02A])
-        XCTAssertEqual(dark, [0xA48FE1, 0x69A8ED, 0xF07F65, 0xF1C159])
+    func test五色兩兩不一樣兩組也不一樣() {
+        for tints in sets {
+            XCTAssertEqual(Set(hexes(tints, dark: false)).count, TomatoTone.allCases.count)
+        }
+        let both = hexes(.vibrant, dark: false) + hexes(.muted, dark: false)
+        XCTAssertEqual(Set(both).count, TomatoTone.allCases.count * 2)
     }
 
-    func test七套的娛樂色都不一樣() {
-        let plays = ThemePalette.all.map { LivePlan.hex($0.tomatoes.play.light) }
-        XCTAssertEqual(Set(plays).count, ThemePalette.all.count)
-    }
-
-    func test新的生活色存了讀得回來舊的五個字也照原樣讀回() throws {
+    func test每個存檔的字存了讀得回來() throws {
         var state = Store.blank()
-        for (index, color) in TomatoColor.allCases.enumerated() where index < 5 {
-            state.settings.types[index].color = color
+        let all = TomatoColor.allCases
+        state.settings.types = all.enumerated().map { index, color in
+            TagType(id: "c\(index)", name: color.rawValue, len: 25, color: color)
         }
-        state.settings.types[0].color = .blue
+        state.settings.typeId = "c0"
         let read = try StateDecoding.parse(StateEncoding.text(state))
-        XCTAssertEqual(read.settings.types.map(\.color), state.settings.types.map(\.color))
-        XCTAssertEqual(read.settings.types[0].color, .blue)
+        XCTAssertEqual(read.settings.types.map(\.color), all)
+        XCTAssertTrue(read.settings.types.map(\.color).contains(.green))
     }
 
-    func test換主題後番茄色跟著換換回來也跟著回來() {
+    func test換主題番茄色不跟著換() {
         let theme = ThemeState.shared
         let before = theme.palette
+        let shown = TomatoColor.choices.map { Tokens.Tomato.body($0, dark: false) }
         let other: ThemeID = before.id == .hongdou ? .qingci : .hongdou
-        XCTAssertEqual(Tokens.Tomato.body(.red, dark: false), before.tomatoes.play.light)
         theme.pick(other)
         defer { theme.endPreview() }
         guard theme.palette.id == other else {
@@ -110,11 +103,7 @@ final class TomatoTintTests: XCTestCase {
             theme.pick(before.id)
             return
         }
-        let shown = ThemePalette.find(other)
-        XCTAssertEqual(Tokens.Tomato.body(.red, dark: false), shown.tomatoes.play.light)
-        XCTAssertEqual(Tokens.Tomato.body(.purple, dark: true), shown.tomatoes.work.dark)
-        XCTAssertNotEqual(Tokens.Tomato.body(.red, dark: false), before.tomatoes.play.light)
-        theme.endPreview()
-        XCTAssertEqual(Tokens.Tomato.body(.red, dark: false), before.tomatoes.play.light)
+        XCTAssertEqual(TomatoColor.choices.map { Tokens.Tomato.body($0, dark: false) }, shown)
+        XCTAssertEqual(Tokens.Tomato.tints, .vibrant)
     }
 }

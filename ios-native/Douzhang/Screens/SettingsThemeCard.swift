@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 設定頁「成就」下面那張主題卡（12-13 晚上，設計稿 M 的 ThemeA）。
 /// 上面「主題」＋右邊灰字現在這套，點了開主題頁（每套的說明、試看、購買）；中間一排七個圓片，
-/// 左上半是那套的底色、右下半是主色，選中的外面一圈主色；最下面這套的四顆番茄色＋一句灰字。
+/// 左上半是那套的底色、右下半是主色，選中的外面一圈主色；最下面一句灰字。
 /// 點圓片走主題頁同一條路（ThemeState.pick）：能用的直接換、存進手機；要完整版的那幾套先試看，
 /// 同時打開主題頁（試看只在那一頁有效，關掉就換回原本那套，跟主題頁點一列一樣）。
 struct SettingsThemeCard: View {
@@ -32,7 +32,7 @@ struct SettingsThemeCard: View {
         .task { await openThemeForShot() }
     }
 
-    /// 「主題　鼠尾草 ›」：點了開主題頁看每一套的說明
+    /// 「主題　藕紫 ›」：點了開主題頁看每一套的說明
     private var head: some View {
         Button {
             open = true
@@ -74,26 +74,11 @@ struct SettingsThemeCard: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    /// 這套的四顆番茄色（工作、生活、娛樂、休息）＋一句灰字
+    /// 一句灰字。12-15 起番茄五色七套都一樣，原本這裡那排「這套的番茄色」小圓拿掉
     private var foot: some View {
-        HStack(spacing: Tokens.ThemeCard.tomatoGap) {
-            ForEach(TomatoColor.choices, id: \.self) { color in
-                Circle()
-                    .fill(Tokens.Tomato.fill(color))
-                    .overlay(
-                        Circle().strokeBorder(
-                            Tokens.Tomato.ink.color,
-                            lineWidth: Tokens.ThemeCard.tomatoLine
-                        )
-                    )
-                    .frame(width: Tokens.ThemeCard.tomato, height: Tokens.ThemeCard.tomato)
-                    .accessibilityHidden(true)
-            }
-            Text(Words.themeCardLine)
-                .font(Tokens.Fonts.caption)
-                .foregroundStyle(Tokens.Colors.textSecondary)
-                .padding(.leading, Tokens.Space.xs)
-        }
+        Text(Words.themeCardLine)
+            .font(Tokens.Fonts.caption)
+            .foregroundStyle(Tokens.Colors.textSecondary)
     }
 
     private func pick(_ id: ThemeID, isLocked: Bool) {

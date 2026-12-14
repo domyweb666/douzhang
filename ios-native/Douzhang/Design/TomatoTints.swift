@@ -1,13 +1,16 @@
 import SwiftUI
 import UIKit
 
-/// 番茄四色（標籤色）：番茄堆、選色那排、番茄架方塊、分析都用這組（計時中的番茄與環固定綠黃紅，見 TomatoRipening.swift）。
-/// 每套主題四個色，順序工作、生活、娛樂、休息；淺色、深色各一個值。
+/// 番茄五色（標籤色）：紅、黃、橘、綠、粉（12-15 多米給的色票 V1.1）。五種番茄就是五種分類。
+/// 同一顆番茄有兩組顏色，角色是同一個、只有身體色不一樣：
+/// - 鮮豔那組（vibrant）：主頁的番茄堆、選色那排、鈴響頁、設定裡的標籤、動態島。
+/// - 低飽和那組（muted）：番茄架的月曆、時間軸、當天清單，還有分析頁。
+/// 七套主題都用同一組番茄色，不跟主題換；深色模式也是同一個色碼（色票沒給深色值，亮度本來就夠）。
+/// 計時中的番茄與環固定綠黃紅，見 TomatoRipening.swift。
 /// 方塊上的字照填色挑白字或深字，兩個都不到 4.5 時用全黑（TagShades.swift 的 onBody）。
 /// 同一色有第二、第三個標籤時分淺一階、深一階（Core/TagTint.swift、TagShades.swift），字照填色挑。
-/// 色碼集中寫在 Themes.swift 每套的 tomatoes 那一欄（12-13 晚上換成設計稿 M 調亮的那組）。
 enum TomatoTone: Int, CaseIterable {
-    case work, life, play, rest
+    case red, yellow, orange, green, pink
 }
 
 /// 一色的淺色、深色兩個值。
@@ -37,7 +40,7 @@ struct TintPair: Equatable {
         })
     }
 
-    /// 兩個值各自往 other 靠 mix（計時中由青轉成標籤色、作廢圈的框）
+    /// 兩個值各自往 other 靠 mix（作廢圈的框）
     func mixed(_ mix: Double, from other: RGB) -> TintPair {
         TintPair(
             light: Grow.ripeColor(mix, unripe: other, ripe: light),
@@ -47,42 +50,59 @@ struct TintPair: Equatable {
 }
 
 struct TomatoTints: Equatable {
-    let work: TintPair
-    let life: TintPair
-    let play: TintPair
-    let rest: TintPair
+    let red: TintPair
+    let yellow: TintPair
+    let orange: TintPair
+    let green: TintPair
+    let pink: TintPair
     /// 先建好的顏色：番茄堆醒著每一格每顆都要拿，不每格現建（效能審查甲5）。
     /// 每色三階（原色、淺一階、深一階），順序同 TomatoTone；onFills 是方塊上的字色，同一個順序
     private let fills: [Color]
     private let onFills: [Color]
 
-    /// 每一色是（淺色, 深色）
-    init(
-        work: (UInt32, UInt32),
-        life: (UInt32, UInt32),
-        play: (UInt32, UInt32),
-        rest: (UInt32, UInt32)
-    ) {
-        let four = [work, life, play, rest].map { TintPair($0.0, $0.1) }
-        self.work = four[0]
-        self.life = four[1]
-        self.play = four[2]
-        self.rest = four[3]
-        let shades = four.flatMap { base in (0 ..< TagTint.steps).map { base.shaded($0) } }
+    /// 每一色一個色碼，淺色、深色模式都用它
+    init(red: UInt32, yellow: UInt32, orange: UInt32, green: UInt32, pink: UInt32) {
+        let five = [red, yellow, orange, green, pink].map { TintPair($0, $0) }
+        self.red = five[0]
+        self.yellow = five[1]
+        self.orange = five[2]
+        self.green = five[3]
+        self.pink = five[4]
+        let shades = five.flatMap { base in (0 ..< TagTint.steps).map { base.shaded($0) } }
         fills = shades.map(\.color)
         onFills = shades.map(\.onBody.color)
     }
 
+    /// 主頁：鮮豔色（色票 3.1 Vibrant Palette）
+    static let vibrant = TomatoTints(
+        red: 0xF04438,
+        yellow: 0xFFC928,
+        orange: 0xF28B45,
+        green: 0x83B95A,
+        pink: 0xE99BC0
+    )
+
+    /// 番茄架、分析頁：低飽和大地色（色票 3.2 Muted Palette）
+    static let muted = TomatoTints(
+        red: 0xA96857,
+        yellow: 0xB49A5C,
+        orange: 0xA97960,
+        green: 0x829078,
+        pink: 0xB58C9C
+    )
+
     static func == (lhs: TomatoTints, rhs: TomatoTints) -> Bool {
-        lhs.work == rhs.work && lhs.life == rhs.life && lhs.play == rhs.play && lhs.rest == rhs.rest
+        lhs.red == rhs.red && lhs.yellow == rhs.yellow && lhs.orange == rhs.orange
+            && lhs.green == rhs.green && lhs.pink == rhs.pink
     }
 
     func pair(_ color: TomatoColor) -> TintPair {
         switch color.tone {
-        case .work: work
-        case .life: life
-        case .play: play
-        case .rest: rest
+        case .red: red
+        case .yellow: yellow
+        case .orange: orange
+        case .green: green
+        case .pink: pink
         }
     }
 
@@ -120,16 +140,18 @@ struct TomatoTints: Equatable {
 }
 
 extension TomatoColor {
-    /// 顯示時是四色哪一格。存檔的值不改、不改寫使用者的資料，舊的五個值在這裡對到四色之一。
+    /// 顯示時是五色哪一格。存檔的值不改、不改寫使用者的資料：
+    /// 12-15 以前存的紫畫成粉番茄、藍畫成綠番茄，其他照字面。
     var tone: TomatoTone {
         switch self {
-        case .purple, .pink: .work
-        case .blue: .life
-        case .red, .orange: .play
-        case .yellow: .rest
+        case .red: .red
+        case .yellow: .yellow
+        case .orange: .orange
+        case .green, .blue: .green
+        case .pink, .purple: .pink
         }
     }
 
-    /// 選色那排的四顆、新標籤輪的顏色：工作、生活、娛樂、休息
-    static let choices: [TomatoColor] = [.purple, .blue, .red, .yellow]
+    /// 選色那排的五顆、新標籤輪的顏色：紅、黃、橘、綠、粉（色票的順序）
+    static let choices: [TomatoColor] = [.red, .yellow, .orange, .green, .pink]
 }

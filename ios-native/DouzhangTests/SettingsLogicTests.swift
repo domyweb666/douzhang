@@ -24,13 +24,13 @@ final class SettingsLogicTests: XCTestCase {
 
     func test只有一個標籤時新加的拿第一個還沒人用的番茄色() {
         let state = SettingsLogic.addType(single(), now: base)
-        XCTAssertEqual(state.settings.types.last?.color, .purple)
+        XCTAssertEqual(state.settings.types.last?.color, .yellow)
     }
 
-    func test四色都用過新加的從頭輪() {
-        // 預設五個標籤已經用了四色；第六個照四色依序輪到第二色
+    func test五色都用過新加的從頭輪() {
+        // 預設五個標籤已經把五色用完；第六個照五色依序從頭輪，拿第一色
         let state = SettingsLogic.addType(Store.blank(), now: base)
-        XCTAssertEqual(state.settings.types.last?.color, .blue)
+        XCTAssertEqual(state.settings.types.last?.color, .red)
     }
 
     func test改名最多二十字空白變未命名() {
@@ -93,9 +93,9 @@ final class SettingsLogicTests: XCTestCase {
 
     func test換番茄色只換那一個標籤() {
         let blank = Store.blank()
-        let state = SettingsLogic.setTypeColor(blank, id: "t1", color: .pink, now: base)
-        XCTAssertEqual(state.settings.types[0].color, .pink)
-        XCTAssertEqual(state.settings.types[1].color, .purple)
+        let state = SettingsLogic.setTypeColor(blank, id: "t1", color: .yellow, now: base)
+        XCTAssertEqual(state.settings.types[0].color, .yellow)
+        XCTAssertEqual(state.settings.types[1].color, .pink)
     }
 
     func test短休息與長休息只收刻度上的值() {

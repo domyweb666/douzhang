@@ -7,9 +7,9 @@ import UIKit
 enum LiveTokens {
     // MARK: 顏色
 
-    /// 卡片底：鼠尾草（預設主題）的畫布色。擴充拿不到 app 現在選的主題（ThemeState 在 app 裡），
-    /// 12-13 拿掉茄紫後固定用鼠尾草的淺灰／黑；番茄色照開始那刻的主題由 app 抄進卡片
-    static let paper = DomyTheme.sage.canvas
+    /// 卡片底：藕紫（預設主題）的底色。擴充拿不到 app 現在選的主題（ThemeState 在 app 裡），
+    /// 固定用預設那套的奶油白／近黑（Themes.swift 的 plum.background，12-15 換的）；番茄色由 app 抄進卡片
+    static let paper = Color(domyLight: 0xF6F3ED, domyDark: 0x141115)
     /// 字：跟 Tokens.Colors.textPrimary 同一個
     static let text = DomyTokens.Neutral.textPrimary
     /// 開始鈕：膠囊，跟 Tokens.Colors.fillButton 同一個。番茄色只准畫番茄，不當按鈕色

@@ -28,7 +28,7 @@ extension Words {
 
     static func themeName(_ id: ThemeID) -> String {
         switch id {
-        case .sage: "鼠尾草"
+        case .plum: "藕紫"
         case .hongdou: "紅豆湯"
         case .qingci: "青瓷"
         case .lanran: "藍染"
@@ -40,7 +40,7 @@ extension Words {
 
     static func themeNote(_ id: ThemeID) -> String {
         switch id {
-        case .sage: "淺灰底，鼠尾草綠"
+        case .plum: "奶油白底，深藕紫"
         case .hongdou: "米白底，豆沙紅"
         case .qingci: "冷白底，青綠"
         case .lanran: "灰藍底，靛藍"

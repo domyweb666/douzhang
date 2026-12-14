@@ -2,28 +2,30 @@
 import XCTest
 
 /// 12-13 多米選的「同色分深淺」：同一色的標籤照設定裡的順序，第 1 個原色、第 2 個淺一階、第 3 個深一階，
-/// 第 4 個起輪回。只在畫面上算，存檔的顏色不改。
+/// 第 4 個起輪回。只在畫面上算，存檔的顏色不改。12-15 番茄改五色，新安裝的五個標籤各一色。
 final class TagTintTests: XCTestCase {
     private func tag(_ id: String, _ color: TomatoColor) -> TagType {
         TagType(id: id, name: id, len: 25, color: color)
     }
 
-    func test新安裝五個標籤一般原色運動淺一階() {
+    func test新安裝五個標籤各一色都是原色() {
         let state = Store.blank()
         let types = state.settings.types
-        XCTAssertEqual(types.map(\.color), [.red, .purple, .blue, .yellow, .red])
+        XCTAssertEqual(types.map(\.color), [.red, .pink, .green, .yellow, .orange])
+        XCTAssertEqual(Set(types.map(\.color.tone)).count, TomatoTone.allCases.count)
         XCTAssertEqual(state.tint(of: types[0]), TagTint(color: .red, step: 0))
-        XCTAssertEqual(state.tint(of: types[4]), TagTint(color: .red, step: 1))
-        for type in types[1 ... 3] {
+        for type in types {
             XCTAssertEqual(state.tint(of: type).step, 0, type.name)
         }
     }
 
-    func test舊資料紅和橘算同一色() {
-        let list = [tag("a", .red), tag("b", .purple), tag("c", .orange)]
-        XCTAssertEqual(TagTint.step(of: "a", in: list), 0)
-        XCTAssertEqual(TagTint.step(of: "b", in: list), 0)
-        XCTAssertEqual(TagTint.step(of: "c", in: list), 1)
+    func test舊資料紫和粉算同一色藍和綠算同一色紅和橘分開() {
+        let list = [
+            tag("a", .purple), tag("b", .pink), tag("c", .blue),
+            tag("d", .green), tag("e", .red), tag("f", .orange),
+        ]
+        let steps = ["a", "b", "c", "d", "e", "f"].map { TagTint.step(of: $0, in: list) }
+        XCTAssertEqual(steps, [0, 1, 0, 1, 0, 0])
     }
 
     func test第三個深一階第四個起輪回() {
@@ -59,15 +61,22 @@ final class TagTintTests: XCTestCase {
         XCTAssertEqual(state.tint(typeId: "t2").step, 0)
     }
 
+    /// 運動改成跟一般同色（紅），畫面上淺一階，存的還是 red
+    private func sportRed() -> AppState {
+        var state = Store.blank()
+        state.settings.types[4].color = .red
+        return state
+    }
+
     func test存檔的顏色不改() throws {
-        let state = Store.blank()
+        let state = sportRed()
         XCTAssertEqual(state.tint(typeId: "t5").step, 1)
         let read = try StateDecoding.parse(StateEncoding.text(state))
-        XCTAssertEqual(read.settings.types.map(\.color), Params.presetColors)
+        XCTAssertEqual(read.settings.types.map(\.color), [.red, .pink, .green, .yellow, .red])
     }
 
     func test動態島用標籤自己的顯示色() {
-        var state = Store.blank()
+        var state = sportRed()
         state.settings.typeId = "t5"
         let card = LivePlan.card(state, now: Moment.local(2026, 12, 13, 9))
         let shown = TagTint(color: .red, step: 1)

@@ -73,7 +73,7 @@ struct StatsPanel<Footer: View>: View {
             FlowRow(spacing: Tokens.Space.xs) {
                 ForEach(Array(result.list.enumerated()), id: \.offset) { item in
                     TomatoView(
-                        tint: state.tint(of: item.element.type),
+                        muted: state.tint(of: item.element.type),
                         size: Tokens.Shape.celebrateDot
                     )
                 }
@@ -121,11 +121,11 @@ struct StatsPanel<Footer: View>: View {
     /// 一個標籤一列：小番茄、名字、占比的橫槓、多久。
     private func tagRow(_ tag: StatsTag) -> some View {
         let tint = state.tint(of: tag.type)
-        let fill = Tokens.Tomato.fill(tint)
+        let fill = Tokens.Tomato.mutedFill(tint)
         let time = Words.duration(tag.minutes)
         let name = tag.removed ? Words.removedName(tag.type.name) : tag.type.name
         return HStack(spacing: Tokens.Space.s) {
-            TomatoView(tint: tint, size: Tokens.Shape.blockIcon * 1.5)
+            TomatoView(muted: tint, size: Tokens.Shape.blockIcon * 1.5)
             Text(name)
                 .font(Tokens.Fonts.sub)
                 .foregroundStyle(Tokens.Colors.textPrimary)
@@ -175,7 +175,7 @@ struct StatsBars: View {
             ForEach(days, id: \.key) { day in
                 VStack(spacing: .zero) {
                     ForEach(day.parts.reversed(), id: \.type.id) { part in
-                        Tokens.Tomato.fill(state.tint(of: part.type))
+                        Tokens.Tomato.mutedFill(state.tint(of: part.type))
                             .frame(height: CGFloat(part.minutes / tallest) * Tokens.Rack.statsBars)
                     }
                 }

@@ -2,11 +2,11 @@
 import XCTest
 
 /// 計時中的番茄與外圈的顏色（12-13 晚上設計稿 M）：固定綠→黃→紅，停點 0、0.5、0.72、0.87、1，
-/// 中間線性混；跟標籤、主題、深淺模式都無關。「再做一下」那段進度維持 1，一直是紅的。
+/// 中間線性混；跟標籤、主題、深淺模式都無關。12-15 色碼換成色票鮮豔那組的綠、黃、橘、紅。「再做一下」那段進度維持 1，一直是紅的。
 @MainActor
 final class RipeningTests: XCTestCase {
     private let stops: [(Double, UInt32)] = [
-        (0, 0x5DB04A), (0.5, 0x8FBF3A), (0.72, 0xF2C12E), (0.87, 0xF2862C), (1, 0xE5452E),
+        (0, 0x83B95A), (0.5, 0xACBE49), (0.72, 0xFFC928), (0.87, 0xF28B45), (1, 0xF04438),
     ]
 
     func test停點對到設計稿的色碼() {
@@ -18,8 +18,8 @@ final class RipeningTests: XCTestCase {
     }
 
     func test超出頭尾夾在綠和紅() {
-        XCTAssertEqual(LivePlan.hex(Tokens.Tomato.ripeningRGB(-1)), 0x5DB04A)
-        XCTAssertEqual(LivePlan.hex(Tokens.Tomato.ripeningRGB(3)), 0xE5452E)
+        XCTAssertEqual(LivePlan.hex(Tokens.Tomato.ripeningRGB(-1)), 0x83B95A)
+        XCTAssertEqual(LivePlan.hex(Tokens.Tomato.ripeningRGB(3)), 0xF04438)
     }
 
     func test兩個停點中間是兩色各一半() {
@@ -54,10 +54,9 @@ final class RipeningTests: XCTestCase {
         let theme = ThemeState.shared
         let before = theme.palette
         let shown = [0, 0.3, 0.6, 0.8, 1].map { Tokens.Tomato.ripeningRGB($0) }
-        // 不是任何一個標籤色（紅熟了也不等於娛樂那色）
-        for color in TomatoColor.choices {
-            XCTAssertNotEqual(shown.last, Tokens.Tomato.body(color, dark: false))
-        }
+        // 12-15 起頭尾就是鮮豔那組的綠番茄、紅番茄（顏色只講熟了幾成，不看標籤）
+        XCTAssertEqual(shown.first, Tokens.Tomato.body(.green, dark: false))
+        XCTAssertEqual(shown.last, Tokens.Tomato.body(.red, dark: false))
         let other: ThemeID = before.id == .hongdou ? .qingci : .hongdou
         theme.pick(other)
         defer { theme.endPreview() }
@@ -66,7 +65,7 @@ final class RipeningTests: XCTestCase {
             theme.pick(before.id)
             return
         }
-        XCTAssertNotEqual(Tokens.Tomato.tints, before.tomatoes)
+        XCTAssertNotEqual(Tokens.Colors.accent, before.accent)
         XCTAssertEqual([0, 0.3, 0.6, 0.8, 1].map { Tokens.Tomato.ripeningRGB($0) }, shown)
     }
 
@@ -77,6 +76,6 @@ final class RipeningTests: XCTestCase {
         let flowed = Machine.flow(focusing, now: rang + Moment.minute, minutes: 15).current
         let progress = Grow.progress(flowed, now: rang + 10 * Moment.minute)
         XCTAssertEqual(progress, 1)
-        XCTAssertEqual(LivePlan.hex(Tokens.Tomato.ripeningRGB(progress)), 0xE5452E)
+        XCTAssertEqual(LivePlan.hex(Tokens.Tomato.ripeningRGB(progress)), 0xF04438)
     }
 }

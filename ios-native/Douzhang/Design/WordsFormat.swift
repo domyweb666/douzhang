@@ -63,13 +63,14 @@ extension Words {
         "聚焦模式，剩 \(time)。點兩下顯示按鈕"
     }
 
-    /// 選色那排讀屏念的名字（12-13 番茄四色，照鼠尾草那套的色名）
+    /// 選色那排讀屏念的名字（12-15 番茄五色，照色票的角色名）
     static func tomatoColorName(_ color: TomatoColor) -> String {
         switch color.tone {
-        case .work: "霧紫番茄"
-        case .life: "灰藍番茄"
-        case .play: "陶土番茄"
-        case .rest: "橄欖番茄"
+        case .red: "紅番茄"
+        case .yellow: "黃番茄"
+        case .orange: "橘番茄"
+        case .green: "綠番茄"
+        case .pink: "粉番茄"
         }
     }
 

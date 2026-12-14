@@ -41,7 +41,7 @@ enum TomatoArt {
     private static let shineStyle = StrokeStyle(lineWidth: shineLine, lineCap: .round)
     private static let stemStyle = StrokeStyle(lineWidth: stemLine, lineCap: .round)
     private static let mouthStyle = StrokeStyle(lineWidth: mouthLine, lineCap: .round)
-    // 身體色跟著主題與深淺模式換（12-13）：每套主題先建好的那份在 TomatoTints，番茄堆每格從那裡拿
+    // 身體色是五色番茄（12-15）：先建好的那份在 TomatoTints，番茄堆每格從那裡拿
 
     /// 在 center 畫一顆半徑 radius 的番茄，轉 angle 弧度（順時針為正），身體塗 fill。
     static func draw(
@@ -145,7 +145,7 @@ struct TomatoView: View {
         self.size = size
     }
 
-    /// 標籤的番茄色（現在這套主題的）。在呼叫端的 body 裡建，換主題時跟著重畫。
+    /// 標籤的番茄色（鮮豔那組）。
     init(color: TomatoColor, size: CGFloat) {
         self.init(fill: Tokens.Tomato.fill(color), size: size)
     }
@@ -153,6 +153,11 @@ struct TomatoView: View {
     /// 某個標籤的番茄：同色的第二、第三個標籤分淺一階、深一階（Core/TagTint.swift）
     init(tint: TagTint, size: CGFloat) {
         self.init(fill: Tokens.Tomato.fill(tint), size: size)
+    }
+
+    /// 番茄架、分析頁裡的番茄：同一顆角色，身體換成低飽和那組
+    init(muted tint: TagTint, size: CGFloat) {
+        self.init(fill: Tokens.Tomato.mutedFill(tint), size: size)
     }
 
     var body: some View {

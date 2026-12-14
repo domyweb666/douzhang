@@ -1,6 +1,6 @@
 import Foundation
 
-/// 標籤畫在畫面上的顏色：存檔的番茄色＋第幾階。番茄只有四色（TomatoTone），五個以上的標籤一定撞色，
+/// 標籤畫在畫面上的顏色：存檔的番茄色＋第幾階。番茄只有五色（TomatoTone），六個以上的標籤一定撞色，
 /// 多米 12-13 選「同色分深淺」：同一色的第 1 個標籤用原色、第 2 個淺一階、第 3 個深一階，第 4 個起輪回。
 /// 只在畫面上算，存檔的 TagType.color 不改、資料格式不改。色怎麼調在 Design/TagShades.swift。
 struct TagTint: Hashable {

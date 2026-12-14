@@ -30,7 +30,7 @@ out.mkdir(parents=True, exist_ok=True)
 # 時區名：雲端機器是 UTC，app 認得；認不得的名字 app 會退回手機現在的時區，日期一樣對得上
 ZONE = time.tzname[0]
 
-TYPES = [("t1", "專注", 25, "red"), ("t2", "工作", 50, "purple"), ("t3", "閱讀", 30, "orange"),
+TYPES = [("t1", "專注", 25, "red"), ("t2", "工作", 50, "green"), ("t3", "閱讀", 30, "orange"),
          ("t4", "學習", 45, "yellow"), ("t5", "運動", 10, "pink")]
 LEN = {type_id: length for type_id, _, length, _ in TYPES}
 REMOVED = {"id": "t9", "name": "剪片", "len": 50, "color": "purple"}

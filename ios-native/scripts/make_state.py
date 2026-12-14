@@ -109,7 +109,8 @@ elif scenario == "rest":
 
 names = ["專注", "工作", "閱讀", "學習", "運動"]
 lengths = [25, 50, 30, 45, 10]
-colors = ["red", "purple", "orange", "yellow", "pink"]
+# 12-15 番茄五色：五個標籤各一色
+colors = ["red", "pink", "orange", "yellow", "green"]
 state = {
     "v": 1,
     "settings": {

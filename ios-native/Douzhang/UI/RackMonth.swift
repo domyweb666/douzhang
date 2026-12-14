@@ -229,7 +229,7 @@ struct RackChips: View {
         let type = Machine.typeOf(state, item.typeId)
         let isVoid = item.kind == .voided
         let shade = state.tint(of: type)
-        let tint = Tokens.Tomato.fill(shade)
+        let tint = Tokens.Tomato.mutedFill(shade)
         let shape = RoundedRectangle(cornerRadius: Tokens.RackGrid.chipRadius)
         return Text(type.name)
             .font(Tokens.Fonts.chipSmall)
@@ -237,7 +237,7 @@ struct RackChips: View {
             .lineLimit(2)
             .minimumScaleFactor(Tokens.RackGrid.chipShrink)
             .foregroundStyle(
-                isVoid ? Tokens.Colors.textSecondary : Tokens.Tomato.onBody(shade)
+                isVoid ? Tokens.Colors.textSecondary : Tokens.Tomato.onMuted(shade)
             )
             .padding(.vertical, Tokens.RackGrid.chipPadV)
             .padding(.horizontal, Tokens.RackGrid.chipPadH)
@@ -263,7 +263,7 @@ struct RackDots: View {
         HStack(spacing: Tokens.RackGrid.dotGap) {
             ForEach(shown, id: \.offset) { entry in
                 let item = entry.element
-                let tint = Tokens.Tomato.fill(state.tint(typeId: item.typeId))
+                let tint = Tokens.Tomato.mutedFill(state.tint(typeId: item.typeId))
                 Group {
                     if item.kind == .voided {
                         Circle().strokeBorder(tint, lineWidth: Tokens.Shape.hairline)
