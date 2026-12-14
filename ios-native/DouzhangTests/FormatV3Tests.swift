@@ -125,8 +125,8 @@ final class FormatV3Tests: XCTestCase {
         XCTAssertEqual(mods(renamed), expected)
         let longer = SettingsLogic.setTypeLen(blank, id: "t2", len: 40, now: base)
         XCTAssertEqual(mods(longer), expected)
-        let pink = SettingsLogic.setTypeColor(blank, id: "t2", color: .pink, now: base)
-        XCTAssertEqual(mods(pink), expected)
+        let recolored = SettingsLogic.setTypeColor(blank, id: "t2", color: .yellow, now: base)
+        XCTAssertEqual(mods(recolored), expected)
     }
 
     func test再改一次換成後來的時刻() {
