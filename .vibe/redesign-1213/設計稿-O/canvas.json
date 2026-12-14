@@ -1,0 +1,59 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-14T17:02:10.916Z"
+ },
+ "title": "番茄工作法頁示意圖比較稿",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "A 時間條",
+   "is_interactive": true
+  },
+  "B-chain.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "B 番茄串",
+   "is_interactive": true
+  },
+  "C-table.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "C 對照表",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "B-chain.dc.html",
+  "C-table.dc.html"
+ ],
+ "notes": {
+  "t": {
+   "x": 0,
+   "y": -330,
+   "text": "番茄工作法頁上面的示意圖：三個做法",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "n": {
+   "x": 1420,
+   "y": 0,
+   "w": 360,
+   "text": "每張都可以按 ▶ 玩：點「照我設的／智能計時／不計時」，上面的圖會跟著換。\n\nA 時間條：寬度照分鐘比例，一眼看出休息占多少。\nB 番茄串：用番茄角色排一輪，最像這個 app。\nC 對照表：做多久→休多久，智能計時講得最清楚。\n\n顏色是 12-15 新色票（奶油白底、深藕紫、紅番茄）。實作時數字會跟著你設的短休息、長休息走。",
+   "fill": "purple"
+  }
+ }
+}
