@@ -1,7 +1,8 @@
 # 把 .aso/asc-fields.json 的定稿寫進 App Store Connect 的 1.0.0 草稿，寫完讀回來逐欄比對，有一欄不對就失敗。
 # 在 GitHub Actions 跑（.github/workflows/asc-metadata.yml，推 asc-metadata 分支觸發）。搬自豆鍵 asc_push.py，
-# 第一版多寫：隱私權政策網址、主次類別、年齡分級、版權、上架方式、內容版權宣告、內購顯示名稱與說明。
-# 不動截圖、不選 build、不送審；不改價格、不改上架地區、不刪任何東西。
+# 第一版多寫：隱私權政策網址、主次類別、年齡分級、版權、上架方式、內容版權宣告、內購顯示名稱與說明、
+# App 價格（只會設成免費，而且只在還沒設時；已有非免費價格就停）、上架地區（照內購抄，只在還沒設時；已設只比對）。
+# 不動截圖、不選 build、不送審、不改內購價格、不刪任何東西。asc-fields.json 沒給（或給空字串）的欄位一律不碰。
 # asc-fields.json 的欄位見 README.md；本機只想看會寫什麼：python -I .aso/asc_push.py --dry-run（不連 Apple）
 import sys
 from pathlib import Path
@@ -26,6 +27,8 @@ def upsert(asc, kind, rel_key, rel_type, parent_id, existing, locale, attrs, bas
         diff = {k: v for k, v in attrs.items() if cur["attributes"].get(k) != v}
         if diff:
             asc.call("PATCH", f"{base}/{kind}/{cur['id']}", {"data": {"type": kind, "id": cur["id"], "attributes": diff}})
+        return
+    if not attrs:
         return
     asc.call("POST", f"{base}/{kind}", {"data": {"type": kind, "attributes": {"locale": locale, **attrs},
                                                  "relationships": {rel_key: {"data": {"type": rel_type, "id": parent_id}}}}})
@@ -162,10 +165,23 @@ def verify_settings(asc, f, app_id, info_id):
         if f.get(k) and ver:
             check(k, ver[0]["attributes"].get(k) == f[k], short(ver[0]["attributes"].get(k)))
     if f.get("contentRights"):
-        check("內容版權宣告", app["attributes"].get("contentRightsDeclaration") == f["contentRights"])
+        check("內容版權宣告", app["attributes"].get("contentRightsDeclaration") == f["contentRights"],
+              app["attributes"].get("contentRightsDeclaration") or "（沒填）")
+    for rel in ("primaryCategory", "secondaryCategory"):
+        if f.get(rel):
+            have = (asc.get(f"/v1/appInfos/{info_id}/{rel}") or {}).get("id")
+            check(rel, have == f[rel], have or "（沒選）")
     age = asc.get(f"/v1/appInfos/{info_id}/ageRatingDeclaration")
     wrong = [k for k, v in (f.get("ageRating") or {}).items() if (age or {}).get("attributes", {}).get(k) != v]
     check(f"年齡分級 {len(f.get('ageRating') or {})} 題", not wrong, f"不符 {wrong}" if wrong else "")
+    if f.get("ageRating"):
+        info = asc.call("GET", f"/v1/appInfos/{info_id}")["data"]["attributes"]
+        rating = info.get("appStoreAgeRating")
+        # Apple 算分級可能慢一點才出來：沒值只提醒、不算錯；有值但不是 4+ 就算錯
+        if rating:
+            check("算出來的分級是 4+", rating == "FOUR_PLUS", rating)
+        else:
+            print("  （提醒）appStoreAgeRating 還沒算出來，下次 asc-status 再看")
     if f.get("appPrice") == "FREE":
         base, prices = app_price(asc, app_id)
         check("App 價格免費", bool(prices) and all(float(p or 0) == 0 for p in prices), f"基準 {base} {prices}")
@@ -177,6 +193,9 @@ def verify_settings(asc, f, app_id, info_id):
         have = sorted((((t.get("relationships") or {}).get("territory") or {}).get("data") or {}).get("id") or t["id"]
                       for t in terr if t["attributes"].get("available"))
         check(f"上架地區跟內購一樣（{len(want)} 個）", have == want, f"App {len(have)} 個")
+        _, new_too = iap_territories(asc, app_id, (f.get("iap") or {}).get("productId") or IAP_PRODUCT_ID)
+        app_new = (avail or {}).get("attributes", {}).get("availableInNewTerritories")
+        check("新地區自動上架跟內購一樣", bool(avail) and app_new == new_too, f"App {app_new}／內購 {new_too}")
     return bad
 
 
@@ -225,14 +244,46 @@ def verify(asc, f, read, iap):
     return bad
 
 
+def dry_run(f):
+    """不連 Apple：列出每一支會送出去的欄位（跟後台一樣的就不會真的送）。沒列到的欄位不會被碰"""
+    print(f"本機試跑（不連 Apple）｜版本 {f['version']}｜partial={bool(f.get('partial'))}")
+    for loc, fields in f["locales"].items():
+        print(f"\n── {loc}")
+        print("  App 資訊語系會送：", {k: fields[k] for k in INFO_KEYS if fields.get(k)})
+        print("  版本語系會送：    ", {k: fields[k] for k in VER_KEYS if fields.get(k)})
+        print("  不會碰：          ", [k for k in INFO_KEYS + VER_KEYS if not fields.get(k)])
+    print("\n── 設定")
+    print("  類別：", {k: f.get(k) for k in ("primaryCategory", "secondaryCategory")} if f.get("primaryCategory") else "不碰")
+    print("  版本設定：", {k: f[k] for k in ("copyright", "releaseType") if f.get(k)} or "不碰")
+    print("  內容版權宣告：", f.get("contentRights") or "不碰")
+    print(f"  年齡分級：{len(f.get('ageRating') or {})} 題", f.get("ageRating") or "不碰")
+    print("  App 價格：", f"免費（基準 {f.get('appPriceBaseTerritory') or 'TWN'}，只在還沒設時）"
+          if f.get("appPrice") == "FREE" else "不碰")
+    print("  上架地區：", "照內購（只在還沒設時；已設只比對）" if f.get("availability") == "SAME_AS_IAP" else "不碰")
+    print("  內購：", "改名稱／說明" if f.get("iap") else "不碰")
+
+
+ENUMS = {"releaseType": {"MANUAL", "AFTER_APPROVAL", "SCHEDULED"},
+         "contentRights": {"USES_THIRD_PARTY_CONTENT", "DOES_NOT_USE_THIRD_PARTY_CONTENT"},
+         "appPrice": {"FREE"}, "availability": {"SAME_AS_IAP"}}
+
+
+def setting_problems(f):
+    bad = [f"{k} 的值 {f[k]} 不在 {sorted(v)}" for k, v in ENUMS.items() if f.get(k) and f[k] not in v]
+    if f.get("secondaryCategory") and f.get("secondaryCategory") == f.get("primaryCategory"):
+        bad.append("主次類別一樣")
+    if "version" not in f:
+        bad.append("缺 version")
+    return bad
+
+
 def main():
     f = load_fields()
-    bad = problems(f)
+    bad = problems(f) + setting_problems(f)
     if bad:
         raise SystemExit("定稿有問題，先修：\n  " + "\n  ".join(bad))
     if "--dry-run" in sys.argv:
-        for loc, fields in f["locales"].items():
-            show(f"{loc}（本機，不連 Apple）", {}, fields)
+        dry_run(f)
         return
     asc = ASC()
     app = find_app(asc)

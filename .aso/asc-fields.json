@@ -1,0 +1,49 @@
+{
+  "_說明": "partial＝這一份只放設定與網址（12-15 多米定的），文案（名稱、副標、描述、關鍵字、推廣文字）之後補。沒放的欄位 asc_push.py 不會碰。",
+  "partial": true,
+  "version": "1.0.0",
+  "locales": {
+    "zh-Hant": {
+      "privacyPolicyUrl": "https://domyweb.org/tools/fanqie/privacy/",
+      "supportUrl": "https://domyweb.org/tools/fanqie/support/"
+    }
+  },
+  "primaryCategory": "PRODUCTIVITY",
+  "secondaryCategory": "EDUCATION",
+  "copyright": "2026 多米(domyweb)",
+  "releaseType": "AFTER_APPROVAL",
+  "contentRights": "USES_THIRD_PARTY_CONTENT",
+  "appPrice": "FREE",
+  "appPriceBaseTerritory": "TWN",
+  "availability": "SAME_AS_IAP",
+  "ageRating": {
+    "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+    "contests": "NONE",
+    "gamblingSimulated": "NONE",
+    "gunsOrOtherWeapons": "NONE",
+    "medicalOrTreatmentInformation": "NONE",
+    "profanityOrCrudeHumor": "NONE",
+    "sexualContentGraphicAndNudity": "NONE",
+    "sexualContentOrNudity": "NONE",
+    "horrorOrFearThemes": "NONE",
+    "matureOrSuggestiveThemes": "NONE",
+    "violenceCartoonOrFantasy": "NONE",
+    "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+    "violenceRealistic": "NONE",
+    "advertising": false,
+    "gambling": false,
+    "healthOrWellnessTopics": false,
+    "lootBox": false,
+    "messagingAndChat": false,
+    "parentalControls": false,
+    "ageAssurance": false,
+    "socialMedia": false,
+    "socialMediaAgeRestricted": false,
+    "sharedLocation": false,
+    "datingAndRelationships": false,
+    "unrestrictedWebAccess": false,
+    "userGeneratedContent": false,
+    "ageRatingOverrideV2": "NONE",
+    "koreaAgeRatingOverride": "NONE"
+  }
+}
