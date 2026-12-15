@@ -244,8 +244,8 @@ def iap_localizations(asc, iap_id):
     vers = iap_versions(asc, iap_id)
     if vers:
         editable = [v for v in vers if (v["attributes"].get("state") or "") in
-                    {"PREPARE_FOR_SUBMISSION", "READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED", "REJECTED",
-                     "MISSING_METADATA"}]
+                    {"PREPARE_FOR_SUBMISSION", "READY_TO_SUBMIT", "READY_FOR_REVIEW", "DEVELOPER_ACTION_NEEDED",
+                     "REJECTED", "MISSING_METADATA"}]
         pick = (editable or vers)[0]
         locs = asc.call("GET", f"/v1/inAppPurchaseVersions/{pick['id']}/localizations")["data"]
         return {x["attributes"]["locale"]: x for x in locs}, ("v2", pick)

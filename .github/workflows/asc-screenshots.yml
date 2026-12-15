@@ -1,0 +1,30 @@
+name: 上架截圖換進 App Store Connect
+
+# 推到 asc-screenshots 分支就跑：把 .aso/截圖/out 的圖換進 1.0.0 草稿（先清空那一組再傳），內購審查截圖也一起。
+# 不動文字、不選 build、不送審。
+on:
+  push:
+    branches: [asc-screenshots]
+  workflow_dispatch:
+
+concurrency:
+  group: asc-write
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 換截圖並讀回來確認
+        run: |
+          pip install -q pyjwt cryptography requests
+          python3 -I .aso/asc_screenshots.py

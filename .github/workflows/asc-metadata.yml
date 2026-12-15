@@ -1,0 +1,30 @@
+name: 上架文案寫進 App Store Connect
+
+# 推到 asc-metadata 分支就跑：把 .aso/asc-fields.json 寫進 1.0.0 草稿（名稱、副標、描述、關鍵字、推廣文字、網址、
+# 類別、年齡分級、版權、內容版權宣告、內購顯示名稱與說明），讀回逐欄比對。不動截圖、不選 build、不送審、不改價格與地區。
+on:
+  push:
+    branches: [asc-metadata]
+  workflow_dispatch:
+
+concurrency:
+  group: asc-write
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 寫入文案並逐欄比對
+        run: |
+          pip install -q pyjwt cryptography requests
+          python3 -I .aso/asc_push.py

@@ -154,25 +154,40 @@ def iap_block(asc, app):
 
 def price_block(asc, app):
     sched = asc.get(f"/v1/apps/{app['id']}/appPriceSchedule")
-    if not sched:
-        say("- App 價格：沒設")
-    else:
-        base = asc.get(f"/v1/appPriceSchedules/{sched['id']}/baseTerritory")
-        res = asc.call("GET", f"/v1/appPriceSchedules/{sched['id']}/manualPrices?include=appPricePoint,territory&limit=50")
-        points = {x["id"]: x["attributes"] for x in res.get("included", []) if x["type"] == "appPricePoints"}
-        prices = []
-        for p in res["data"]:
-            rel = p.get("relationships") or {}
-            pp = ((rel.get("appPricePoint") or {}).get("data") or {}).get("id")
-            prices.append(points.get(pp, {}).get("customerPrice"))
-        say(f"- App 價格：基準地區 {base['id'] if base else '?'}｜{prices or '無手動價格'}")
+    res = asc.call("GET", f"/v1/appPriceSchedules/{sched['id']}/manualPrices?include=appPricePoint,territory&limit=50",
+                   allow=(404,)) if sched else None
+    if not res or not res.get("data"):
+        say("- App 價格：沒設（送審前要設，免費也要選）")
+        return
+    base = asc.get(f"/v1/appPriceSchedules/{sched['id']}/baseTerritory")
+    points = {x["id"]: x["attributes"] for x in res.get("included", []) if x["type"] == "appPricePoints"}
+    prices = []
+    for p in res["data"]:
+        pp = (((p.get("relationships") or {}).get("appPricePoint") or {}).get("data") or {}).get("id")
+        prices.append(points.get(pp, {}).get("customerPrice"))
+    say(f"- App 價格：基準地區 {base['id'] if base else '?'}｜{prices}")
+
+
+def availability_block(asc, app):
     avail = asc.get(f"/v1/apps/{app['id']}/appAvailabilityV2")
     if not avail:
-        say("- 上架地區：沒設")
+        say("- 上架地區：沒設（送審前要選）")
         return
     terr, _ = asc.get_all(f"/v2/appAvailabilities/{avail['id']}/territoryAvailabilities")
     on = [t for t in terr if t["attributes"].get("available")]
     say(f"- 上架地區：{len(on)}／{len(terr)} 個｜新地區自動上架 {avail['attributes'].get('availableInNewTerritories')}")
+
+
+def submission_block(asc, app):
+    subs, _ = asc.get_all(f"/v1/reviewSubmissions?filter[app]={app['id']}&filter[platform]=IOS", limit=20)
+    if not subs:
+        say("- 沒有任何提交單")
+    for sub in subs:
+        a = sub["attributes"]
+        items = asc.call("GET", f"/v1/reviewSubmissions/{sub['id']}/items")["data"]
+        kinds = [k for x in items for k, v in (x.get("relationships") or {}).items() if (v.get("data") or {}).get("id")]
+        say(f"- 提交單 {sub['id'][:8]}：{a.get('state')}｜送出 {(a.get('submittedDate') or '')[:10] or '沒送'}"
+            f"｜內容 {kinds or [x['attributes'].get('state') for x in items] or '空的'}")
 
 
 def sister_block(asc):
@@ -206,7 +221,9 @@ def main():
     guarded("App 資訊（名稱、副標、類別、年齡分級）", app_info_block, asc, app)
     guarded("build", build_block, asc, app)
     guarded("內購", iap_block, asc, app)
-    guarded("價格與上架地區", price_block, asc, app)
+    guarded("App 價格", price_block, asc, app)
+    guarded("上架地區", availability_block, asc, app)
+    guarded("提交單", submission_block, asc, app)
     guarded("豆鍵（範本，只讀）", sister_block, asc)
     say("\n## API 讀不到、要在網頁看的\n")
     say("- App 隱私標籤（資料收集問卷）、付費合約與銀行稅務：App Store Connect API 沒有這兩項")

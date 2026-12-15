@@ -1,0 +1,34 @@
+name: 送審前準備與送審
+
+# 推到 asc-release 分支：只準備（審查聯絡人、備註、示範影片附件、選 build），不送審。
+# 推到 asc-submit 分支：準備完、讀回全對，才把 App 版本和第一個內購一起送審。送出去收不回，只能撤回。
+# 推 asc-submit 之前一定要多米點頭。內購放不進提交單時會停在送出前，改照 log 最後印的網頁步驟手動送。
+on:
+  push:
+    branches: [asc-release, asc-submit]
+
+concurrency:
+  group: asc-write
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 審查資訊、附件、build（asc-submit 分支才送審）
+        run: |
+          pip install -q pyjwt cryptography requests
+          if [ "${{ github.ref_name }}" = "asc-submit" ]; then
+            python3 -I .aso/asc_release.py --submit
+          else
+            python3 -I .aso/asc_release.py
+          fi
