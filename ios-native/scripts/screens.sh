@@ -64,6 +64,8 @@ shots=(
   "29-rack-stats-end  idle   rack      stats-end  light"
   # 計時中走了八成多：番茄和外圈轉成橘黃（12-13 晚上 M：固定綠→黃→紅）
   "30-home-focus-late focus-late  home  day    light"
+  # 設定捲到「資料」那區：匯出、匯入、清除（上架第 7 張）。iCloud 那列要買了才列，模擬器沒買，所以拍不到
+  "31-settings-data   idle   settings-data  day  light"
 )
 
 for shot in "${shots[@]}"; do

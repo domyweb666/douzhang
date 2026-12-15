@@ -44,34 +44,50 @@ struct SettingsScreen: View {
     private var list: some View {
         VStack(spacing: .zero) {
             PageTitle(text: Words.settings)
-            ScrollView {
-                VStack(alignment: .leading, spacing: Tokens.Layout.section) {
-                    // 成就卡排最上面（照豆鍵設定頁的入口）
-                    SettingsAchievements()
-                    // 主題卡：七個圓片點一下就換（12-13 晚上設計稿 M，從「一般」那一列搬上來）
-                    SettingsThemeCard()
-                    types
-                    rhythmRow
-                    // 完整版才有的列，沒買不列（準則 3-4）
-                    if shop.allows(.shield) {
-                        SettingsShield()
-                    }
-                    feel
-                    developer
-                    SettingsGeneral()
-                    SettingsData()
-                    SettingsPurchase()
-                    SettingsSupport()
-                    SettingsAbout()
-                }
-                .padding(.top, Tokens.Layout.section)
-                .padding(.bottom, Tokens.Layout.bottomClear)
+            // ScrollViewReader 只給開發版截圖走查捲到「資料」那區用，正式 build 不捲
+            ScrollViewReader { proxy in
+                scroller.task { await scrollToDataForShot(proxy) }
             }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.interactively)
         }
         // NavigationStack 自己會鋪系統底色，這裡鋪回畫布色（跟著主題）
         .background(Tokens.Colors.background.ignoresSafeArea())
+    }
+
+    private var scroller: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Tokens.Layout.section) {
+                // 成就卡排最上面（照豆鍵設定頁的入口）
+                SettingsAchievements()
+                // 主題卡：七個圓片點一下就換（12-13 晚上設計稿 M，從「一般」那一列搬上來）
+                SettingsThemeCard()
+                types
+                rhythmRow
+                // 完整版才有的列，沒買不列（準則 3-4）
+                if shop.allows(.shield) {
+                    SettingsShield()
+                }
+                feel
+                developer
+                SettingsGeneral()
+                SettingsData().id(Self.dataAnchor)
+                SettingsPurchase()
+                SettingsSupport()
+                SettingsAbout()
+            }
+            .padding(.top, Tokens.Layout.section)
+            .padding(.bottom, Tokens.Layout.bottomClear)
+        }
+        .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private static let dataAnchor = "settings-data"
+
+    /// 開發版截圖走查：換到設定頁之後，把「資料」那區捲到最上面。
+    private func scrollToDataForShot(_ proxy: ScrollViewProxy) async {
+        guard LaunchOptions.opensData else { return }
+        try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
+        proxy.scrollTo(Self.dataAnchor, anchor: .top)
     }
 
     // MARK: 番茄工作法

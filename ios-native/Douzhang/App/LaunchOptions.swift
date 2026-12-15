@@ -20,7 +20,7 @@ enum LaunchOptions {
     static var page: Page {
         switch value("DOUZHANG_PAGE") {
         case "rack": .rack
-        case "settings", "full", "theme", "rhythm": .settings
+        case "settings", "settings-data", "full", "theme", "rhythm": .settings
         default: .home
         }
     }
@@ -38,6 +38,11 @@ enum LaunchOptions {
     /// 打開就推進番茄工作法那頁（設定→番茄工作法）。只開畫面，不換設定
     static var opensRhythm: Bool {
         value("DOUZHANG_PAGE") == "rhythm"
+    }
+
+    /// 設定頁一打開就捲到「資料」那區（匯出、匯入、清除；上架截圖用）。只捲畫面，不碰資料與買了沒
+    static var opensData: Bool {
+        value("DOUZHANG_PAGE") == "settings-data"
     }
 
     static var rackMode: RackMode {
