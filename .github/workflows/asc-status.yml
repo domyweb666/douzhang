@@ -1,0 +1,37 @@
+name: ASC 現況（唯讀）
+
+# 推到 asc-status 分支就跑：讀番茄小丸子在 App Store Connect 現在的名稱、版本、build、內購、分級、類別、價格、地區，
+# 結果貼在這次執行的摘要，也存成附件 asc-status。不寫任何東西進後台。
+# 不推 main 也能跑（workflow_dispatch 要檔案在 main 上才看得到）。repo 是公開的：腳本不印聯絡人、金鑰。
+on:
+  push:
+    branches: [asc-status]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asc-status
+  cancel-in-progress: false
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 讀後台現況
+        run: |
+          pip install -q pyjwt cryptography requests
+          python3 -I .aso/asc_status.py
+          cat asc-status-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asc-status
+          path: asc-status-report.md
+          retention-days: 7
