@@ -283,10 +283,11 @@ def problems(f):
     locales = f.get("locales") or {}
     if "zh-Hant" not in locales:
         bad.append("缺 zh-Hant 語系")
+    # partial：只放一部分欄位（例如先寫設定、文案之後補），不檢查缺欄位
     for loc, fields in locales.items():
         for key in ("name", "subtitle", "keywords", "description", "promotionalText", "supportUrl",
                     "privacyPolicyUrl"):
-            if not (fields.get(key) or "").strip():
+            if not f.get("partial") and not (fields.get(key) or "").strip():
                 bad.append(f"{loc} 缺 {key}")
         for key, limit in LIMITS.items():
             text = fields.get(key) or ""
@@ -303,7 +304,7 @@ def problems(f):
             url = fields.get(key)
             if url and not url.startswith("https://"):
                 bad.append(f"{loc} {key} 不是 https 網址")
-        words = [w for w in (fields.get("keywords") or "").split(",")]
+        words = [w for w in (fields.get("keywords") or "").split(",") if fields.get("keywords")]
         if any(w != w.strip() for w in words):
             bad.append(f"{loc} 關鍵字逗號旁有空格（浪費字數）")
         if len(set(w.strip().lower() for w in words)) != len(words):

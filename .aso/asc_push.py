@@ -79,6 +79,107 @@ def write_settings(asc, f, app, ver, info_id):
         print(f"  內容版權宣告：{rights}")
 
 
+def iap_territories(asc, app_id, product_id):
+    iap = find_iap(asc, app_id, product_id)
+    avail = asc.get(f"/v2/inAppPurchases/{iap['id']}/inAppPurchaseAvailability") if iap else None
+    if not avail:
+        raise SystemExit("內購沒有上架地區可以抄。停。")
+    terr, _ = asc.get_all(f"/v1/inAppPurchaseAvailabilities/{avail['id']}/availableTerritories")
+    return sorted(t["id"] for t in terr), avail["attributes"].get("availableInNewTerritories")
+
+
+def app_price(asc, app_id):
+    """回 (基準地區, [價格])；沒設回 (None, [])"""
+    sched = asc.get(f"/v1/apps/{app_id}/appPriceSchedule")
+    res = asc.call("GET", f"/v1/appPriceSchedules/{sched['id']}/manualPrices?include=appPricePoint&limit=50",
+                   allow=(404,)) if sched else None
+    if not res or not res.get("data"):
+        return None, []
+    base = asc.get(f"/v1/appPriceSchedules/{sched['id']}/baseTerritory")
+    points = {x["id"]: x["attributes"].get("customerPrice") for x in res.get("included", [])}
+    prices = [points.get((((p.get("relationships") or {}).get("appPricePoint") or {}).get("data") or {}).get("id"))
+              for p in res["data"]]
+    return (base or {}).get("id"), prices
+
+
+def write_price(asc, f, app_id):
+    """只做「免費」：價格還沒設才設；已經設了別的價格就停（改價格要多米另外點頭）"""
+    if f.get("appPrice") != "FREE":
+        return
+    base, prices = app_price(asc, app_id)
+    if prices:
+        if all(float(p or 0) == 0 for p in prices):
+            print(f"  App 價格：已經是免費（基準 {base}）")
+            return
+        raise SystemExit(f"App 已經有價格 {prices}，不是免費。停，改價格要多米點頭。")
+    territory = f.get("appPriceBaseTerritory") or "TWN"
+    points, _ = asc.get_all(f"/v1/apps/{app_id}/appPricePoints?filter[territory]={territory}")
+    free = [x for x in points if float(x["attributes"].get("customerPrice") or 1) == 0]
+    if not free:
+        raise SystemExit(f"{territory} 找不到免費的價格點。停。")
+    asc.call("POST", "/v1/appPriceSchedules", {
+        "data": {"type": "appPriceSchedules", "relationships": {
+            "app": {"data": {"type": "apps", "id": app_id}},
+            "baseTerritory": {"data": {"type": "territories", "id": territory}},
+            "manualPrices": {"data": [{"type": "appPrices", "id": "${price1}"}]}}},
+        "included": [{"type": "appPrices", "id": "${price1}", "attributes": {"startDate": None, "endDate": None},
+                      "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free[0]["id"]}}}}]})
+    print(f"  App 價格：設成免費（基準 {territory}）")
+
+
+def write_availability(asc, f, app_id):
+    """「跟內購一樣」：照內購的地區清單抄。App 已經有地區設定就只比對、不改"""
+    if f.get("availability") != "SAME_AS_IAP":
+        return
+    want, new_too = iap_territories(asc, app_id, (f.get("iap") or {}).get("productId") or IAP_PRODUCT_ID)
+    if asc.get(f"/v1/apps/{app_id}/appAvailabilityV2"):
+        print("  上架地區：已經有設定，只比對不改")
+        return
+    included = [{"type": "territoryAvailabilities", "id": f"${{{t}}}", "attributes": {"available": True},
+                 "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in want]
+    asc.call("POST", "/v2/appAvailabilities", {
+        "data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": bool(new_too)},
+                 "relationships": {"app": {"data": {"type": "apps", "id": app_id}},
+                                   "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": x["id"]}
+                                                                        for x in included]}}},
+        "included": included})
+    print(f"  上架地區：照內購設 {len(want)} 個，新地區自動上架 {bool(new_too)}")
+
+
+def verify_settings(asc, f, app_id, info_id):
+    bad = 0
+
+    def check(label, ok, detail=""):
+        nonlocal bad
+        bad += not ok
+        print(f"  {'OK ' if ok else '不符'} {label}{('：' + detail) if detail else ''}")
+
+    app = asc.call("GET", f"/v1/apps/{app_id}")["data"]
+    ver = [v for v in asc.get_all(f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS", limit=50)[0]
+           if v["attributes"]["versionString"] == f["version"]]
+    check(f"版本號 {f['version']}", bool(ver))
+    for k in ("copyright", "releaseType"):
+        if f.get(k) and ver:
+            check(k, ver[0]["attributes"].get(k) == f[k], short(ver[0]["attributes"].get(k)))
+    if f.get("contentRights"):
+        check("內容版權宣告", app["attributes"].get("contentRightsDeclaration") == f["contentRights"])
+    age = asc.get(f"/v1/appInfos/{info_id}/ageRatingDeclaration")
+    wrong = [k for k, v in (f.get("ageRating") or {}).items() if (age or {}).get("attributes", {}).get(k) != v]
+    check(f"年齡分級 {len(f.get('ageRating') or {})} 題", not wrong, f"不符 {wrong}" if wrong else "")
+    if f.get("appPrice") == "FREE":
+        base, prices = app_price(asc, app_id)
+        check("App 價格免費", bool(prices) and all(float(p or 0) == 0 for p in prices), f"基準 {base} {prices}")
+    if f.get("availability") == "SAME_AS_IAP":
+        want, _ = iap_territories(asc, app_id, (f.get("iap") or {}).get("productId") or IAP_PRODUCT_ID)
+        avail = asc.get(f"/v1/apps/{app_id}/appAvailabilityV2")
+        terr, _ = asc.get_all(f"/v2/appAvailabilities/{avail['id']}/territoryAvailabilities?include=territory") \
+            if avail else ([], [])
+        have = sorted((((t.get("relationships") or {}).get("territory") or {}).get("data") or {}).get("id") or t["id"]
+                      for t in terr if t["attributes"].get("available"))
+        check(f"上架地區跟內購一樣（{len(want)} 個）", have == want, f"App {len(have)} 個")
+    return bad
+
+
 def write_iap(asc, f, app_id):
     want = f.get("iap") or {}
     if not want:
@@ -140,9 +241,11 @@ def main():
     info = editable_app_info(asc, app["id"])
     read = write_text(asc, f, ver["id"], info["id"])
     write_settings(asc, f, app, ver, info["id"])
+    write_price(asc, f, app["id"])
+    write_availability(asc, f, app["id"])
     iap = write_iap(asc, f, app["id"])
     print("\n寫完，重新讀一次比對：")
-    bad = verify(asc, f, read, iap)
+    bad = verify(asc, f, read, iap) + verify_settings(asc, f, app["id"], info["id"])
     if bad:
         raise SystemExit(f"{bad} 欄跟定稿對不上")
     print("\n全部欄位跟定稿一字不差。截圖沒動、build 沒選、沒送審。")
