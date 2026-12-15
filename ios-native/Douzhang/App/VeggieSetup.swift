@@ -11,8 +11,8 @@ extension VeggieConfig {
         // 還沒有 Apple ID：填了「在 App Store 給我們評分」才出現，分享的字也會換成下載連結
         appStoreID: nil,
         supportEmail: "charlie@domyweb.org",
-        // 網頁還沒有：填了「隱私權政策」那列才出現，要跟 App Store Connect 填的同一頁
-        privacyURL: nil
+        // 「隱私權政策」那列：跟 App Store Connect 填的同一頁（2026-12-15 上線；Apple 5.1.1(i) 要 App 裡也連得到）
+        privacyURL: URL(string: "https://domyweb.org/tools/fanqie/privacy/")
     )
 }
 
