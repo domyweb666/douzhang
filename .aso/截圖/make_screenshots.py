@@ -3,8 +3,9 @@
 # 顏色換成番茄小丸子：底奶油白 #F6F3ED、大標深藕紫 #49334F、第二行番茄紅。
 # App 畫面本身也是奶油白，所以手機一定要有深色邊框才分得開。
 # 用法：python -I .aso/截圖/make_screenshots.py
-# 原圖來源：GitHub Actions run 49461930815 的 screens（場景名見 ios-native/scripts/screens.sh），挑用到的放 raw/。
-# 輸出：out/6.9/（asc_screenshots.py 上傳讀這裡，檔名排序就是商店順序）、out/總覽.png、out/備選/（不上傳）。
+# 原圖來源：GitHub Actions run 49461930815 的 screens（場景名見 ios-native/scripts/screens.sh），挑用到的放 raw/；
+# 31-settings-data 來自 run 49508526863。
+# 輸出：out/6.9/（asc_screenshots.py 上傳讀這裡，檔名排序就是商店順序）、out/總覽.png。
 import shutil
 import sys
 from pathlib import Path
@@ -34,7 +35,8 @@ SHOTS = [
     # 罐子在畫面最底下，手機縮小讓整支露出來，番茄才不會被切掉
     dict(name="02-罐子", raw="02-home-idle.png", phone=880,
          title=["收下的番茄", "掉進這週的罐子"], sub="傾斜手機，番茄跟著滾"),
-    dict(name="03-番茄架", raw="09-rack-week.png",
+    # 12-15 定案用月曆（原本是週）
+    dict(name="03-番茄架", raw="10-rack-month.png",
          title=["每天做了什麼", "番茄架上看得到"], sub="天、3 天、週、月"),
     dict(name="04-記一筆", raw="29-rack-stats-end.png",
          title=["冒出念頭", "先記一筆"], sub="作廢只記一筆，不扣任何東西"),
@@ -44,19 +46,13 @@ SHOTS = [
     # 22-full 會出現價格，不用；25-theme 底下的「購買」區被出血切掉，看不到價格
     dict(name="06-完整版", raw="25-theme.png",
          title=["完整版付一次", "一直能用"], sub="iCloud 同步、擋 app、聚焦模式、另外六套主題"),
-    dict(name="07-不用帳號", raw="12-settings.png",
+    # 設定捲到「資料」那區：匯出備份露出。iCloud 那列要買了才列，模擬器沒買，拍不到
+    dict(name="07-不用帳號", raw="31-settings-data.png",
          title=["不用帳號", "番茄存在手機裡"], sub="可以匯出備份，iCloud 同步預設關"),
     # 只有一行大標，手機放大到整支剛好收在底部上方（phone="fit"），下面才不會空一截
     dict(name="08-深色", raw="13-home-idle-dark.png", phone="fit",
-         title=["晚上也不刺眼"], sub="手機切深色，跟著切"),
+         title=["晚上也不刺眼"], sub="外觀預設跟著手機，也能自己選深色"),
 ]
-
-# 備選（不上傳）：第 3 張換成月曆那張，給多米比
-ALTS = [
-    dict(name="03-番茄架-月曆", raw="10-rack-month.png",
-         title=["每天做了什麼", "番茄架上看得到"], sub="天、3 天、週、月"),
-]
-
 
 def font(size, weight=900):
     f = ImageFont.truetype(FONT, int(size))
@@ -137,14 +133,11 @@ def compose(size, raw, title, sub, phone=1000, pops=None, name=None):
 
 
 def main():
-    out69, alt = OUT / "6.9", OUT / "備選"
-    for p in (out69, alt):
-        shutil.rmtree(p, ignore_errors=True)
-        p.mkdir(parents=True)
+    out69 = OUT / "6.9"
+    shutil.rmtree(out69, ignore_errors=True)
+    out69.mkdir(parents=True)
     for s in SHOTS:
         compose(SIZE, **s).save(out69 / f"{s['name']}.png", optimize=True)
-    for s in ALTS:
-        compose(SIZE, **s).save(alt / f"{s['name']}.png", optimize=True)
     # 總覽給人看（不用上傳）：縮小並排，一排 4 張
     W = 330
     H = int(W * SIZE[1] / SIZE[0])
@@ -155,7 +148,7 @@ def main():
         im = Image.open(out69 / f"{s['name']}.png").resize((W, H), Image.LANCZOS)
         sheet.paste(im, (gap + (i % cols) * (W + gap), gap + (i // cols) * (H + gap)))
     sheet.save(OUT / "總覽.png", optimize=True)
-    print("完成", len(SHOTS), "張＋備選", len(ALTS), "張")
+    print("完成", len(SHOTS), "張")
 
 
 if __name__ == "__main__":
