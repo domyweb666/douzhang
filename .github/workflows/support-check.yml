@@ -31,7 +31,16 @@ jobs:
             "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
           echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          mkdir UITests && cp ../.github/support-shots.swift UITests/
+          mkdir UITests && cp ../.github/support-shots.swift ../.github/support-probe-tests.swift UITests/
+          # 實驗：只在這台機器上換掉，不進 repo
+          cp ../.github/support-probe.swift Douzhang/UI/KeyboardRoom.swift
+          python3 - <<'PY'
+          p = "Douzhang/Screens/RootView.swift"
+          s = open(p, encoding="utf8").read()
+          a = "        .haptic(.selection, trigger: model.page)\n"
+          assert s.count(a) == 1
+          open(p, "w", encoding="utf8").write(s.replace(a, a + "        .modifier(KeyboardProbePager())\n"))
+          PY
           cat > shots.yml <<'YML'
           include: [project.yml]
           targets:
@@ -66,6 +75,12 @@ jobs:
           FAIL=0
           xcodebuild test -project Douzhang.xcodeproj -scheme Shots \
             -destination "platform=iOS Simulator,name=iPhone 17" -parallel-testing-enabled NO \
+            -only-testing:UITests/SupportShots/testProbeNow \
+            -only-testing:UITests/SupportShots/testProbeInner \
+            -only-testing:UITests/SupportShots/testProbePager \
+            -only-testing:UITests/SupportShots/testProbePagerSafe \
+            -only-testing:UITests/SupportShots/testSwipesDark \
+            -only-testing:UITests/SupportShots/testSwipesLight \
             -derivedDataPath DerivedData CODE_SIGN_IDENTITY=- \
             -resultBundlePath "$RUNNER_TEMP/r.xcresult" > "$RUNNER_TEMP/build.log" 2>&1 || FAIL=1
           grep -E "error:|fatal|Failing|Test Case .*(passed|failed)|^SHOTS|\*\* TEST" "$RUNNER_TEMP/build.log" | sort -u | head -60 || true

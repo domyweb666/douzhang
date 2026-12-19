@@ -2,30 +2,30 @@ import XCTest
 
 /// 暫時的：走一遍支援對話並截圖，不送出任何訊息
 final class SupportShots: XCTestCase {
-    private let app = XCUIApplication()
-    private var mode = ""
+    let app = XCUIApplication()
+    var mode = ""
 
     func testLight() { walk("light") }
     func testDark() { walk("dark") }
     func testLarge() { walk("large") }
 
-    private func shot(_ name: String) {
+    func shot(_ name: String) {
         let item = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         item.name = "\(mode)-\(name)"
         item.lifetime = .keepAlways
         add(item)
     }
 
-    private func button(_ label: String) -> XCUIElement {
+    func button(_ label: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
     }
 
     /// 三頁都在畫面樹裡，看橫向位置才知道現在停在哪一頁
-    private func onScreen(_ element: XCUIElement) -> Bool {
+    func onScreen(_ element: XCUIElement) -> Bool {
         element.exists && element.frame.midX > 0 && element.frame.midX < app.frame.width
     }
 
-    private func waitUntil(_ what: String, _ check: () -> Bool) {
+    func waitUntil(_ what: String, _ check: () -> Bool) {
         let end = Date().addingTimeInterval(8)
         while !check(), Date() < end { usleep(200_000) }
         if !check() { shot("fail") }
@@ -40,7 +40,7 @@ final class SupportShots: XCTestCase {
         sleep(2)
     }
 
-    private func swipe(_ dx: CGFloat, _ what: String, _ arrived: () -> Bool) {
+    func swipe(_ dx: CGFloat, _ what: String, _ arrived: () -> Bool) {
         drag(dx)
         if !arrived() {
             shot("missed")
