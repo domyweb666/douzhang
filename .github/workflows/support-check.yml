@@ -1,0 +1,82 @@
+name: 支援對話截圖（暫時）
+
+# 暫時的：編一次，淺色、深色、最大字級各走一遍支援對話。格式、規矩、單元測試看 iOS Native CI。
+on:
+  push:
+    branches: [support-chat]
+
+concurrency:
+  group: support-check
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  XCODEGEN_VERSION: "2.46.0"
+  XCODEGEN_SHA256: "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806"
+
+jobs:
+  screens:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ios-native
+    steps:
+      - uses: actions/checkout@v4
+      - name: 產生專案（介面測試只在這裡加，不進 repo 的專案設定）
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          mkdir UITests && cp ../.github/support-shots.swift UITests/
+          cat > shots.yml <<'YML'
+          include: [project.yml]
+          targets:
+            UITests:
+              type: bundle.ui-testing
+              platform: iOS
+              sources: [UITests]
+              dependencies:
+                - target: Douzhang
+              settings:
+                base:
+                  GENERATE_INFOPLIST_FILE: YES
+                  PRODUCT_BUNDLE_IDENTIFIER: org.domyweb.douzhang.uitests
+          schemes:
+            Shots:
+              build:
+                targets:
+                  Douzhang: all
+                  UITests: [test]
+              test:
+                targets: [UITests]
+          YML
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate --spec shots.yml
+      - name: 編譯並截圖
+        run: |
+          xcodebuild -version
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          for _ in $(seq 1 30); do
+            if xcrun simctl list devices available | grep -q "iPhone 17 ("; then break; fi
+            sleep 5
+          done
+          FAIL=0
+          xcodebuild test -project Douzhang.xcodeproj -scheme Shots \
+            -destination "platform=iOS Simulator,name=iPhone 17" -parallel-testing-enabled NO \
+            -derivedDataPath DerivedData CODE_SIGN_IDENTITY=- \
+            -resultBundlePath "$RUNNER_TEMP/r.xcresult" > "$RUNNER_TEMP/build.log" 2>&1 || FAIL=1
+          grep -E "error:|fatal|Failing|Test Case .*(passed|failed)|^SHOTS|\*\* TEST" "$RUNNER_TEMP/build.log" | sort -u | head -60 || true
+          echo "--- 警告"
+          grep -E "Support.*warning:" "$RUNNER_TEMP/build.log" | sort -u || true
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/shots" || true
+          cp "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/shots/" || true
+          exit $FAIL
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: support-shots
+          path: ${{ runner.temp }}/shots
+          retention-days: 3
