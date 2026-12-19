@@ -7,5 +7,5 @@
 --stripunusedargs closure-only
 --self remove
 --header strip
-# 從 domy-design 複製來的代號檔，不手改
---exclude Douzhang/Design/DomyTokens.swift
+# 從 domy-design 複製來的代號檔，不手改；支援對話是從豆鍵複製來的整包（各款 app 共用同一份），也不手改
+--exclude Douzhang/Design/DomyTokens.swift,Douzhang/SupportChat

@@ -19,7 +19,10 @@ targets:
     type: application
     platform: iOS
     sources:
-      - Douzhang
+      # 支援對話那一包的說明檔不放進 App
+      - path: Douzhang
+        excludes:
+          - "SupportChat/README.md"
       - Shared # 鎖定畫面卡片的型別與開始鈕的動作：app 與擴充都要編進去
     dependencies:
       - package: VeggieKit

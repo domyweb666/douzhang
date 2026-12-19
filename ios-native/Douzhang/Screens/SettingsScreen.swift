@@ -32,6 +32,12 @@ struct SettingsScreen: View {
                 .navigationDestination(isPresented: $pager.pushed) {
                     SettingsRhythmPage { sheet = $0 }
                 }
+                // 支援那一區的「支援對話」列推進來的「我的回報」清單
+                .navigationDestination(isPresented: $pager.supportOpen) {
+                    if let chat = SupportChatSetup.config {
+                        SupportChatPage(config: chat)
+                    }
+                }
         }
         // 半頁掛在整個 NavigationStack 外面：推進去那頁開短休息、長休息也從這裡開
         .sheet(item: $sheet) { which in sheetBody(which) }

@@ -13,6 +13,13 @@ final class PagerMotion {
     /// 設定推進下一頁（番茄工作法）了：左右滑換頁先鎖住，左緣滑回只剩返回這一個意思，不跟換頁搶。
     /// 離開設定那頁（程式換頁）就收回來，設定的 NavigationStack 跟著退回第一層。
     var pushed = false
+    /// 設定推進「支援對話」了：跟 pushed 一樣鎖住左右滑（對話頁最下面是輸入列，左緣滑是返回）。
+    var supportOpen = false
+
+    /// 設定推進了任何一頁：左右滑換頁與讀屏的換頁動作都鎖住
+    var locked: Bool {
+        pushed || supportOpen
+    }
 
     @ObservationIgnored private var scrolling = false
     @ObservationIgnored private var settling: Task<Void, Never>?
@@ -34,6 +41,9 @@ final class PagerMotion {
         // 換到別頁了（只有程式換得動：推進去時左右滑鎖著）：設定退回第一層、左右滑解鎖
         if page != .settings, pushed {
             pushed = false
+        }
+        if page != .settings, supportOpen {
+            supportOpen = false
         }
         if scrolling || rest == page {
             return

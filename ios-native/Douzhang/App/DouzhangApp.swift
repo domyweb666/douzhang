@@ -16,6 +16,8 @@ struct DouzhangApp: App {
                 .environment(shop)
                 .task { await model.run() }
                 .task { shop.start() }
+                // 支援對話有沒有新回覆問一次（還沒送過訊息就不連網）
+                .task { await SupportChatSetup.refreshUnread() }
                 // 外觀設在視窗上，所以等畫面出來才套
                 .onAppear { Appearance.stored.apply() }
         }
@@ -24,6 +26,7 @@ struct DouzhangApp: App {
             case .active:
                 model.becameActive()
                 Task { await shop.refresh() }
+                Task { await SupportChatSetup.refreshUnread() }
             case .background:
                 // 存檔在背景寫：進背景就可能被系統收掉，還沒落地的當場寫完
                 model.flushSaves()
