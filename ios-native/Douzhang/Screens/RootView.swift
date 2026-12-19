@@ -116,8 +116,9 @@ struct PagerView: View {
         // 計時中、設定推進番茄工作法或支援對話那頁時不能滑（那頁左緣滑是返回）
         .scrollDisabled(focusing || pager.locked)
         .modifier(PagerVoiceOver(locked: focusing || pager.locked))
-        // 三頁不理鍵盤：要讓鍵盤的只有支援對話，由 KeyboardRoom 自己抬（少了這行它量到的底邊會跟鍵盤一樣高）
-        .ignoresSafeArea(.keyboard, edges: .bottom)
+        // 只有支援對話打開時三頁不理鍵盤，由 KeyboardRoom 自己抬（少了這行它量到的底邊會跟鍵盤一樣高）；
+        // 其他時候照系統原本的讓法
+        .ignoresSafeArea(.keyboard, edges: pager.supportOpen ? .bottom : [])
         // 換頁輕震一下（原本掛在分頁列上，滑過去也震）
         .haptic(.selection, trigger: model.page)
         .task {
