@@ -110,7 +110,8 @@ final class SupportShots: XCTestCase {
         sleep(1)
         shot("4-typing")
         // 輸入列整條要在鍵盤上面
-        let keyboardTop = app.keyboards.firstMatch.frame.minY
+        // 系統報的鍵盤框不含選字列（實測選字列高 45），要連選字列一起避開
+        let keyboardTop = app.keyboards.firstMatch.frame.minY - 45
         print("SHOTS \(mode)：鍵盤上緣 \(keyboardTop)，輸入框底 \(field.frame.maxY)")
         XCTAssertGreaterThan(keyboardTop, 0)
         XCTAssertLessThanOrEqual(field.frame.maxY, keyboardTop + 1, "輸入框被鍵盤蓋住")
@@ -123,6 +124,14 @@ final class SupportShots: XCTestCase {
         XCTAssertTrue(new.waitForExistence(timeout: 5))
         sleep(1)
         shot("5-list-back")
+        // 鍵盤收掉後再進對話頁：輸入列要回到最底下，不能停在半空中
+        new.tap()
+        sleep(2)
+        shot("5b-chat-again")
+        XCTAssertGreaterThan(field.frame.maxY, app.frame.height * 0.9, "鍵盤收掉後輸入列沒回到底")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(new.waitForExistence(timeout: 5))
+        sleep(1)
         app.navigationBars.buttons.firstMatch.tap()
         waitUntil("返回設定") { !new.exists && onScreen(title) && row.isHittable }
         sleep(1)
