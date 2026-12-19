@@ -39,6 +39,8 @@ struct SettingsScreen: View {
                     }
                 }
         }
+        // 支援對話的輸入列在最下面：鍵盤出來時整疊抬到鍵盤上緣
+        .modifier(KeyboardRoom(active: pager.supportOpen))
         // 半頁掛在整個 NavigationStack 外面：推進去那頁開短休息、長休息也從這裡開
         .sheet(item: $sheet) { which in sheetBody(which) }
         .veggieStyle(.douzhang)

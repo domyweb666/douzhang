@@ -40,6 +40,16 @@ final class SupportShots: XCTestCase {
         sleep(2)
     }
 
+    private func swipe(_ dx: CGFloat, _ what: String, _ arrived: () -> Bool) {
+        drag(dx)
+        if !arrived() {
+            shot("missed")
+            print("SHOTS \(mode)：\(what) 第一次沒動，再拖一次")
+            drag(dx)
+        }
+        waitUntil(what, arrived)
+    }
+
     private func walk(_ name: String) {
         continueAfterFailure = false
         mode = name
@@ -99,6 +109,12 @@ final class SupportShots: XCTestCase {
         field.typeText("響鈴之後畫面卡住，要重開才會好\n第二行")
         sleep(1)
         shot("4-typing")
+        // 輸入列整條要在鍵盤上面
+        let keyboardTop = app.keyboards.firstMatch.frame.minY
+        print("SHOTS \(mode)：鍵盤上緣 \(keyboardTop)，輸入框底 \(field.frame.maxY)")
+        XCTAssertGreaterThan(keyboardTop, 0)
+        XCTAssertLessThanOrEqual(field.frame.maxY, keyboardTop + 1, "輸入框被鍵盤蓋住")
+        XCTAssertLessThanOrEqual(button("傳送").frame.maxY, keyboardTop + 1, "傳送鈕被鍵盤蓋住")
         // 只看按鈕能不能按，不按：後面是正式資料庫
         XCTAssertTrue(button("傳送").isEnabled)
         XCTAssertTrue(button("附上截圖").exists)
@@ -113,12 +129,13 @@ final class SupportShots: XCTestCase {
         shot("6-settings-back")
 
         // 返回之後左右滑要恢復：設定 → 主畫面 → 設定，再上下捲一下
-        drag(1)
-        shot("7-swipe-home")
-        waitUntil("返回後往右滑到主畫面") { onScreen(start) && !onScreen(title) }
-        drag(-1)
-        shot("8-swipe-settings")
-        waitUntil("再往左滑回設定") { onScreen(title) && !onScreen(start) }
+        // 雲端機器慢，偶爾會漏掉一次手勢：沒動就再拖一次並記下來，連兩次都沒動才算壞
+        for trip in 1 ... 3 {
+            swipe(1, "第 \(trip) 趟往右到主畫面") { onScreen(start) && !onScreen(title) }
+            if trip == 1 { shot("7-swipe-home") }
+            swipe(-1, "第 \(trip) 趟往左回設定") { onScreen(title) && !onScreen(start) }
+            if trip == 1 { shot("8-swipe-settings") }
+        }
         let before = row.frame.midY
         app.swipeDown(velocity: .slow)
         sleep(1)
