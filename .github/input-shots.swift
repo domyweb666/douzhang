@@ -35,9 +35,10 @@ final class InputShots: XCTestCase {
     }
 
     func testRackWords() {
+        app.launchEnvironment["DOUZHANG_RACK"] = "day"
         launch("rack", page: "rack")
-        tap("，2 顆", exact: false)
-        tap("，25 分", exact: false)
+        sleep(4)
+        tap("，10 分", exact: false)
         tap("沒留話", exact: false)
         measure("rack-words")
         tap("專注筆記")
