@@ -45,7 +45,7 @@ enum LaunchOptions {
         ["tribe", "tribe-end"].contains(value("DOUZHANG_PAGE"))
     }
 
-    /// 部落頁一打開就捲到最下面（精怪、神諭、部落史，截圖走查用）
+    /// 部落頁一打開就捲到精怪、神諭那一段（截圖走查用）
     static var tribeEnd: Bool {
         value("DOUZHANG_PAGE") == "tribe-end"
     }

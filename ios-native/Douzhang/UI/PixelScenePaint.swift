@@ -133,7 +133,8 @@ struct PixelScenePainter {
         let grid = stage.grid
         let foot = grid.row(Art.horizon) + Art.horizonSink
         if let tile = decor.tile, tile.width > 0 {
-            for col in stride(from: 0, to: grid.cols, by: tile.width) {
+            // 多鋪一格：寬不夠整除時右邊會多出不到一格，沒鋪到牆會缺一條
+            for col in stride(from: 0, to: grid.cols + 1, by: tile.width) {
                 stage.stamp(tile, &context, col: col, bottom: foot)
             }
         }

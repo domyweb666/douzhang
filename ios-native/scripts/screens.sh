@@ -73,7 +73,7 @@ shots=(
   # 部落頁（遊戲層「神之意志」）：從主畫面右上角那顆小圓鈕打開的一整頁
   "35-tribe  idle  tribe  day  light"
   "36-tribe-dark  idle  tribe  day  dark"
-  # 蓋了幾棟、到青銅時代的部落；-end 捲到最下面看精怪、神諭、部落史
+  # 蓋了幾棟、到青銅時代的部落；-end 捲到精怪、神諭、部落史那一段
   "37-tribe-bronze      tribe  tribe      day  light"
   "38-tribe-bronze-dark tribe  tribe      day  dark"
   "39-tribe-bronze-end  tribe  tribe-end  day  light"
