@@ -23,6 +23,8 @@ struct TribeScreen: View {
                     page(snapshot)
                 }
             }
+            // 只給截圖走查捲到底用，正式 build 一律從最上面開始
+            .defaultScrollAnchor(LaunchOptions.tribeEnd ? .bottom : nil)
             .background(Tokens.Colors.background.ignoresSafeArea())
             .navigationTitle(WordsTribeUI.title)
             .navigationBarTitleDisplayMode(.inline)

@@ -1,7 +1,7 @@
 """造一份番茄帳的狀態檔，給模擬器截圖走查用。用法：python3 make_state.py <情境> <輸出資料夾>
 
 情境：idle 待機、focus 計時中（走了三成多，綠）、focus-late 計時中（走了八成多，橘黃）、rest 休息、bell 響了、
-empty 全新安裝（不寫檔）。
+tribe 待機、部落到了青銅時代（多三十八天紀錄，另寫一份部落存檔）、empty 全新安裝（不寫檔）。
 格式跟 app 存的一樣（Core/StateEncoding.swift）。時刻用現在往回推，所以每次造出來的都是「今天」。
 """
 import json
@@ -78,6 +78,26 @@ for back, plan in [(1, [(25, "t1"), (25, "t1")]), (3, [(25, "t1"), (50, "t2"), (
 for back in (8, 9, 12):
     add(now - back * DAY - 6 * HOUR, 25, "t1")
     add(now - back * DAY - 5 * HOUR, 30, "t3")
+
+# 部落頁要拍到蓋好的建築：十三到五十天前每天將近四小時，總共超過 80 小時。
+# 工作那條滿 3600、運動那條滿 300 都還沒蓋，拍得到「蓋」的鈕；念頭滿 10 次、有人找還沒滿
+if scenario == "tribe":
+    for back in range(13, 51):
+        base = now - back * DAY - 8 * HOUR
+        plan = [(25, "t1"), (50, "t2"), (50, "t2"), (60, "t3"), (45, "t4"), (10, "t5")]
+        for index, (length, type_id) in enumerate(plan):
+            add(
+                base + index * 65 * MIN, length, type_id,
+                notes=["要回信"] if index == 0 else (),
+                pings=["小美"] if index == 1 and back < 18 else (),
+            )
+    # 格式照 App/TribeBook.swift 的 TribeSaved：每條線每一棟蓋好的時刻
+    built = {"t1": [40], "t2": [45, 30], "t3": [42, 20], "t4": [41, 15]}
+    saved = {
+        "builtAt": {key: [now - back * DAY for back in ages] for key, ages in built.items()},
+        "seenCards": [], "seenOracleWeek": "",
+    }
+    (out / "tribe.v1.json").write_text(json.dumps(saved), encoding="utf-8")
 
 current = None
 if scenario == "focus":

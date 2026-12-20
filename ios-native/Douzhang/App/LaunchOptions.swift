@@ -42,7 +42,12 @@ enum LaunchOptions {
 
     /// 打開就開部落那一頁（主畫面右上角那顆小圓鈕）。只開畫面，不蓋東西、不動開關
     static var opensTribe: Bool {
-        value("DOUZHANG_PAGE") == "tribe"
+        ["tribe", "tribe-end"].contains(value("DOUZHANG_PAGE"))
+    }
+
+    /// 部落頁一打開就捲到最下面（精怪、神諭、部落史，截圖走查用）
+    static var tribeEnd: Bool {
+        value("DOUZHANG_PAGE") == "tribe-end"
     }
 
     /// 設定頁一打開就捲到「資料」那區（匯出、匯入、清除；上架截圖用）。只捲畫面，不碰資料與買了沒
