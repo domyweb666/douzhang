@@ -133,9 +133,8 @@ final class TribeBook {
     private static func read(_ folder: URL?) -> TribeSaved {
         guard let url = folder?.appendingPathComponent(fileName),
               let data = try? Data(contentsOf: url),
-              let found = try? JSONDecoder().decode(TribeSaved.self, from: data) else {
-            return TribeSaved()
-        }
+              let found = try? JSONDecoder().decode(TribeSaved.self, from: data)
+        else { return TribeSaved() }
         return found
     }
 
