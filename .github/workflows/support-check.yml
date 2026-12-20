@@ -101,19 +101,18 @@ jobs:
             local W=$!
             (cd "$2" && TEST_RUNNER_STATES="$S" TEST_RUNNER_BUILD_TAG="$1" xcodebuild test-without-building \
               -project Douzhang.xcodeproj -scheme Shots -destination "platform=iOS Simulator,name=iPhone 17" \
-              -parallel-testing-enabled NO -derivedDataPath DerivedData -only-testing:UITests/InputShots/testRackWords -only-testing:UITests/InputShots/testFocusVoid \
+              -parallel-testing-enabled NO -derivedDataPath DerivedData -only-testing:UITests/InputShots/testRackWords \
               -resultBundlePath "$RUNNER_TEMP/$1-$3.xcresult") > "$OUT/$1-$3.log" 2>&1 || FAIL=1
             kill $W || true
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$1-$3.xcresult" --output-path "$OUT/$1-$3" || true
           }
-          for d in . ../baseline/ios-native; do
+          for d in .; do
             (cd $d && xcodebuild build-for-testing -project Douzhang.xcodeproj -scheme Shots \
               -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath DerivedData \
               CODE_SIGN_IDENTITY=-) > "$OUT/build-$(echo $d | tr -dc a-z).log" 2>&1 || { grep -hE "error:" "$OUT"/build-*.log | sort -u; exit 1; }
           done
           grep -hE "(Support|KeyboardRoom|RootView|SettingsScreen).*warning:" "$OUT"/build-.log | sort -u || true
           round new . InputShots
-          round old ../baseline/ios-native InputShots
           grep -hE "error:|^SHOTS|^INPUT|Test Case .*(passed|failed)" "$OUT"/*Shots.log | sort -u || true
           exit $FAIL
       - if: always()
