@@ -66,6 +66,10 @@ shots=(
   "30-home-focus-late focus-late  home  day    light"
   # 設定捲到「資料」那區：匯出、匯入、清除（上架第 7 張）。iCloud 那列要買了才列，模擬器沒買，所以拍不到
   "31-settings-data   idle   settings-data  day  light"
+  # 更新提示模組：有新版本那張卡、更新後的「新功能」頁（示範文字）
+  "32-update-offer    idle   update-offer   day  light"
+  "33-update-new      idle   update-new     day  light"
+  "34-update-offer-dark idle update-offer   day  dark"
 )
 
 for shot in "${shots[@]}"; do

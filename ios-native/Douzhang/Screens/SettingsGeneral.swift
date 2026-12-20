@@ -1,7 +1,7 @@
 import SwiftUI
 import VeggieKit
 
-/// 設定頁的「一般」那一區：外觀、到點通知、觸覺回饋、聲音（音量軸）。
+/// 設定頁的「一般」那一區：外觀、到點通知、觸覺回饋、產品更新、聲音（音量軸）。
 /// 外觀與觸覺回饋是這支手機的偏好，存在 UserDefaults，不進備份檔。
 /// 主題 12-13 晚上搬到「成就」下面那張卡（SettingsThemeCard），這裡不再有一列，免得兩個入口。
 struct SettingsGeneral: View {
@@ -23,6 +23,9 @@ struct SettingsGeneral: View {
                 title: VeggieText.haptics,
                 isOn: $hapticsOn
             )
+            SettingsDivider()
+            // 有新版本要不要提醒（UpdateNotice 模組）
+            SettingsUpdates()
             SettingsDivider()
             soundRow
         }

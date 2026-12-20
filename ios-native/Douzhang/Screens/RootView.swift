@@ -35,6 +35,8 @@ struct RootView: View {
             ThemeState.shared.setStatus(status)
         }
         .modifier(CloudAsk())
+        // App Store 有新版本的提示、更新後第一次打開的「新功能」頁（計時中與鈴響時先不跳）
+        .modifier(UpdateNoticeHost())
         // 新拿到的成就從最上面滑下來（聚焦模式也照跳：幾秒就收，不擋時鐘）
         .achievementBanner()
     }

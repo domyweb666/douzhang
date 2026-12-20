@@ -3,6 +3,8 @@
 <!--
   Privacy Manifest（2026-11-24）。番茄帳沒有帳號、沒有自己的伺服器、不裝第三方 SDK：不追蹤、不收集任何資料。
   會連網的只有系統替它做的兩件：App Store 的購買、使用者自己打開的 iCloud 同步（只進他自己的 iCloud）。
+  2026-12-20 加第三件：啟動時問 Apple 的 iTunes Lookup「App Store 上最新是哪一版」（UpdateNotice 模組），
+  只帶 bundle id 與國家、不帶任何使用者資料，每天最多一次，設定頁「產品更新」關掉就完全不問。不算收集資料。
   理由代碼照 Apple「NSPrivacyAccessedAPITypeReasons」文件：
   C617.1 讀 App 自己資料夾與自己的 iCloud 容器裡檔案的大小與資訊（狀態檔、自動備份、同步的檔）；
   3B52.1 讀使用者用檔案選取器選的那個檔的大小（匯入備份前看有沒有超過上限）；

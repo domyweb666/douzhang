@@ -45,6 +45,21 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "settings-data"
     }
 
+    /// 有指定存檔資料夾（截圖走查）或正在跑單元測試：畫面要每次都一樣，不查 App Store 有沒有新版本
+    static var isScripted: Bool {
+        dataFolder != nil || !value("XCTestConfigurationFilePath").isEmpty
+    }
+
+    /// 一打開就擺出「有新版本」那張提示（只擺畫面，不記任何紀錄以外的東西）
+    static var showsUpdateOffer: Bool {
+        value("DOUZHANG_PAGE") == "update-offer"
+    }
+
+    /// 一打開就擺出更新後的「新功能」頁（新功能檔沒寫這一版就用示範文字）
+    static var showsWhatsNew: Bool {
+        value("DOUZHANG_PAGE") == "update-new"
+    }
+
     static var rackMode: RackMode {
         ["stats", "stats-end"].contains(value("DOUZHANG_RACK")) ? .stats : .calendar
     }

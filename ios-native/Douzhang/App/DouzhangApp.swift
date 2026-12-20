@@ -7,6 +7,7 @@ struct DouzhangApp: App {
     /// 卡片上的開始鈕也要找得到同一份（AppModel+Live）
     @State private var model = AppModel.main
     @State private var shop = Purchases()
+    @State private var updates = UpdateNoticeCenter(config: .douzhang)
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -14,6 +15,7 @@ struct DouzhangApp: App {
             RootView()
                 .environment(model)
                 .environment(shop)
+                .environment(updates)
                 .task { await model.run() }
                 .task { shop.start() }
                 // 外觀設在視窗上，所以等畫面出來才套

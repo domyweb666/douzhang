@@ -68,6 +68,8 @@ struct SettingsScreen: View {
                 }
                 feel
                 developer
+                // 更新提示的測試鈕：只有開發版與 TestFlight 版看得到
+                SettingsUpdateTests()
                 SettingsGeneral()
                 SettingsData().id(Self.dataAnchor)
                 SettingsPurchase()
