@@ -20,6 +20,7 @@ struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Purchases.self) private var shop
     @Environment(PagerMotion.self) private var pager
+    @Environment(TribeBook.self) private var tribe: TribeBook?
     @State private var sheet: SettingsSheet?
 
     var body: some View {
@@ -177,6 +178,13 @@ struct SettingsScreen: View {
                 isOn: model.state.settings.tilt
             ) { isOn in
                 model.update { $0.tilt = isOn }
+            }
+            // 遊戲層：關掉後主畫面那顆進部落的小圓鈕就不畫，蓋過的留著
+            if let tribe {
+                SettingsDivider()
+                SettingsToggle(icon: "tent", label: WordsTribeUI.title, isOn: tribe.isOn) { isOn in
+                    tribe.isOn = isOn
+                }
             }
         }
     }

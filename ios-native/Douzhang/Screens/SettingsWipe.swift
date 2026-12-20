@@ -7,6 +7,7 @@ import VeggieKit
 struct WipeAsk: ViewModifier {
     @Binding var isAsking: Bool
     @Environment(AppModel.self) private var model
+    @Environment(TribeBook.self) private var tribe: TribeBook?
     @State private var askingCloud = false
     @State private var askingAgain = false
     @State private var erasesCloud = false
@@ -28,6 +29,8 @@ struct WipeAsk: ViewModifier {
             .alert(Words.wipeAgainTitle, isPresented: $askingAgain) {
                 Button(Words.wipeAgainOk, role: .destructive) {
                     model.wipeAll(erasingCloud: erasesCloud)
+                    // 部落蓋過的、看過的也一起清（開關不動）
+                    tribe?.reset()
                 }
                 Button(Words.cancel, role: .cancel) {}
             }

@@ -8,6 +8,8 @@ struct DouzhangApp: App {
     @State private var model = AppModel.main
     @State private var shop = Purchases()
     @State private var updates = UpdateNoticeCenter(config: .douzhang)
+    /// 遊戲層「部落」存在手機上的那一點點（蓋了幾棟、開關）
+    @State private var tribe = TribeBook.standard()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -16,6 +18,7 @@ struct DouzhangApp: App {
                 .environment(model)
                 .environment(shop)
                 .environment(updates)
+                .environment(tribe)
                 .task { await model.run() }
                 .task { shop.start() }
                 // 外觀設在視窗上，所以等畫面出來才套

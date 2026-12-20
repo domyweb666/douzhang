@@ -1,0 +1,199 @@
+import SwiftUI
+
+/// 部落頁的卡（這個檔還有精怪、神諭、部落史；每條線在 TribeLines.swift）。
+/// 這張是現在的時代，下面一行離下一個時代還多久；已經是最後一個就寫中性的那一句，不寫還差多少。
+struct TribeEraCard: View {
+    var snapshot: TribeSnapshot
+
+    private var ahead: String {
+        guard let next = snapshot.era.next, let hours = snapshot.hoursToNextEra else {
+            return WordsTribe.eraLast
+        }
+        return WordsTribe.eraAhead(next, hours: hours)
+    }
+
+    var body: some View {
+        SettingsSection {
+            VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
+                Text(WordsTribe.eraName(snapshot.era))
+                    .font(Tokens.Fonts.section)
+                    .foregroundStyle(Tokens.Colors.textPrimary)
+                Text(ahead)
+                    .font(Tokens.Fonts.sub)
+                    .foregroundStyle(Tokens.Colors.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, Tokens.Layout.cardPad)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+        }
+    }
+}
+
+/// 精怪：一種一張小卡。還沒出現過的不畫，兩種都沒有就整區不畫。
+/// 出沒中寫撐過幾次；村民學會之後換成那個儀式，點了看建議卡全文。
+struct TribeSpiritCards: View {
+    var spirits: [TribeSpirit]
+    /// 這張建議卡還沒打開看過
+    var isNew: (TribeSpiritKind) -> Bool
+    var onOpen: (TribeSpirit) -> Void
+
+    var body: some View {
+        let shown = spirits.filter { $0.learned || $0.count >= 1 }
+        if !shown.isEmpty {
+            VStack(alignment: .leading, spacing: Tokens.Layout.item) {
+                Text(WordsTribeUI.spiritsTitle)
+                    .font(Tokens.Fonts.title3)
+                    .foregroundStyle(Tokens.Colors.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(shown) { spirit in
+                    if spirit.learned {
+                        learned(spirit)
+                    } else {
+                        wandering(spirit)
+                    }
+                }
+            }
+        }
+    }
+
+    private func wandering(_ spirit: TribeSpirit) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
+            Text(WordsTribe.spiritName(spirit.kind))
+                .font(Tokens.Fonts.bodyStrong)
+                .foregroundStyle(Tokens.Colors.textPrimary)
+            Text(WordsTribeUI.spiritLine(spirit))
+                .font(Tokens.Fonts.sub)
+                .foregroundStyle(Tokens.Colors.textSecondary)
+        }
+        .modifier(TribeCardLook())
+        .accessibilityElement(children: .combine)
+    }
+
+    private func learned(_ spirit: TribeSpirit) -> some View {
+        let fresh = isNew(spirit.kind)
+        return Button {
+            onOpen(spirit)
+        } label: {
+            HStack(spacing: Tokens.Layout.item) {
+                VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
+                    Text(WordsTribe.ritualLearned(spirit.kind))
+                        .font(Tokens.Fonts.bodyStrong)
+                        .foregroundStyle(Tokens.Colors.textPrimary)
+                    Text(WordsTribeUI.cardOpen)
+                        .font(Tokens.Fonts.sub)
+                        .foregroundStyle(Tokens.Colors.accentText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if fresh {
+                    TribeNewTag()
+                }
+                Image(systemName: "chevron.right")
+                    .font(Tokens.Fonts.caption.weight(.semibold))
+                    .foregroundStyle(Tokens.Colors.textTertiary)
+            }
+            .modifier(TribeCardLook())
+            .contentShape(RoundedRectangle(cornerRadius: Tokens.Shape.radiusCard))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(WordsTribe.ritualLearned(spirit.kind))
+        .accessibilityValue(fresh ? WordsTribeUI.fresh : "")
+        .accessibilityHint(WordsTribeUI.cardOpen)
+    }
+}
+
+/// 神諭：上一個完整的週。標題只寫「神諭」，是哪一週寫在卡片裡第一行。
+struct TribeOracleCard: View {
+    var oracle: TribeOracle
+    var isNew: Bool
+
+    var body: some View {
+        SettingsSection(title: WordsTribeUI.oracleTitle) {
+            VStack(alignment: .leading, spacing: Tokens.Layout.item) {
+                HStack(spacing: Tokens.Layout.item) {
+                    Text(WordsTribe.oracleWeek(oracle))
+                        .font(Tokens.Fonts.sub)
+                        .foregroundStyle(Tokens.Colors.textSecondary)
+                    if isNew {
+                        TribeNewTag()
+                    }
+                }
+                ForEach(WordsTribe.oracleLines(oracle), id: \.self) { line in
+                    Text(line)
+                        .font(Tokens.Fonts.body)
+                        .foregroundStyle(Tokens.Colors.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, Tokens.Layout.cardPad)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// 部落史：新的在上，一條一列，前面是日期。還沒有任何一條時一句中性的話。
+struct TribeHistory: View {
+    var events: [TribeEvent]
+    @ScaledMetric(relativeTo: .footnote) private var dateWidth = Tokens.TribePage.dateColumn
+
+    var body: some View {
+        SettingsSection(title: WordsTribeUI.historyTitle) {
+            if events.isEmpty {
+                Text(WordsTribeUI.historyEmpty)
+                    .font(Tokens.Fonts.body)
+                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, Tokens.Layout.cardPad)
+            } else {
+                ForEach(events) { event in
+                    if event.id != events.first?.id {
+                        SettingsDivider()
+                    }
+                    row(event)
+                }
+            }
+        }
+    }
+
+    private func row(_ event: TribeEvent) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Layout.item) {
+            Text(WordsTribeUI.historyDay(event.time))
+                .font(Tokens.Fonts.caption)
+                .foregroundStyle(Tokens.Colors.textSecondary)
+                .frame(width: dateWidth, alignment: .leading)
+            Text(WordsTribe.history(event))
+                .font(Tokens.Fonts.sub)
+                .foregroundStyle(Tokens.Colors.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, Tokens.Layout.rowPadV)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// 精怪小卡的樣子：跟設定頁的白卡同一種底與圓角。
+struct TribeCardLook: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Tokens.Layout.cardPad)
+            .background(
+                Tokens.Colors.card,
+                in: RoundedRectangle(cornerRadius: Tokens.Shape.radiusCard)
+            )
+    }
+}
+
+/// 還沒看過的神諭、建議卡旁邊那兩個小字。
+struct TribeNewTag: View {
+    var body: some View {
+        Text(WordsTribeUI.fresh)
+            .font(Tokens.Fonts.chipSmall)
+            .foregroundStyle(Tokens.Colors.accentText)
+            .padding(.horizontal, Tokens.Layout.item)
+            .padding(.vertical, Tokens.Layout.tight)
+            .background(Tokens.Colors.soft, in: Capsule())
+    }
+}

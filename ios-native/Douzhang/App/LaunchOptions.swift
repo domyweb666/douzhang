@@ -40,6 +40,11 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "rhythm"
     }
 
+    /// 打開就開部落那一頁（主畫面右上角那顆小圓鈕）。只開畫面，不蓋東西、不動開關
+    static var opensTribe: Bool {
+        value("DOUZHANG_PAGE") == "tribe"
+    }
+
     /// 設定頁一打開就捲到「資料」那區（匯出、匯入、清除；上架截圖用）。只捲畫面，不碰資料與買了沒
     static var opensData: Bool {
         value("DOUZHANG_PAGE") == "settings-data"

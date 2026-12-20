@@ -70,6 +70,9 @@ shots=(
   "32-update-offer    idle   update-offer   day  light"
   "33-update-new      idle   update-new     day  light"
   "34-update-offer-dark idle update-offer   day  dark"
+  # 部落頁（遊戲層「神之意志」）：從主畫面右上角那顆小圓鈕打開的一整頁
+  "35-tribe  idle  tribe  day  light"
+  "36-tribe-dark  idle  tribe  day  dark"
 )
 
 for shot in "${shots[@]}"; do
