@@ -192,6 +192,7 @@ final class JarScene {
         if !world.landed.isEmpty {
             beat.landed(now: now)
             sounds.land(volume: soundVolume)
+            squeezeLanded()
         } else if beat.hits(impact: world.impact, now: now) {
             sounds.hit(volume: soundVolume, impact: world.impact)
         }

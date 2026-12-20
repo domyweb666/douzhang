@@ -10,14 +10,42 @@ extension JarScene {
     }
 
     /// 新的一顆：掛上藤，晃一晃才掉。靜止版直接出現在底。
+    /// 鈴響頁把番茄拖下去放開、接著就回待機的那顆不掛藤，從放手的地方接著掉。
     func drop(_ bean: JarBean) {
         makeRoom()
         let radius = fit(bean)
         if isStill {
             lay(bean, radius: radius)
+        } else if let toss = FeelCues.shared.take() {
+            fling(toss, bean: bean, radius: radius)
         } else {
             vines.hang(bean, radius: radius, width: world.width)
         }
+    }
+
+    /// 放手的位置是螢幕座標：番茄堆鋪滿整個螢幕，直接當成自己的座標，夾在左右牆與底之間。
+    /// 放手的地方剛好壓在開始鈕上：改從它上緣開始掉，不然第一步就被擠到旁邊去。
+    func fling(_ toss: Toss, bean: JarBean, radius: Double) {
+        let x = min(max(radius, toss.x), max(radius, world.width - radius))
+        let low = min(toss.y, world.height - radius)
+        let under = world.obstacles.filter { block in
+            x > block.minX - radius && x < block.maxX + radius
+                && low > block.minY - radius && low < block.maxY + radius
+        }
+        let top = under.map(\.minY).min()
+        var body = JarBody(id: 0, x: x, y: top.map { $0 - radius } ?? low, radius: radius)
+        body.velY = toss.speed
+        body.fresh = true
+        add(body, tint: bean.tint)
+    }
+
+    /// 咕咚那一下：這一幀落地的那幾顆把旁邊躺著的擠開。
+    func squeezeLanded() {
+        world.squeeze(
+            around: world.landed,
+            reach: Tokens.Heft.squeezeReach,
+            speed: Tokens.Heft.squeezeSpeed
+        )
     }
 
     func lay(_ bean: JarBean, radius: Double) {

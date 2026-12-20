@@ -187,17 +187,22 @@ struct GrowingTomato: View {
 
     var body: some View {
         let still = reduceMotion || run.flowed
+        // 最後一分鐘輕輕脈動、不出聲（手感層 12-20）；再做一下的那段快到點也一樣。減少動態時不動
+        let pulsing = !reduceMotion && Heft.pulses(run, now: now, rule: Tokens.Heft.pulse)
         // 只在背景停：回前景的過場（inactive）就要開始算，露出來的第一格才是對的大小
-        let paused = still || scenePhase == .background
-        TimelineView(.animation(minimumInterval: Grow.redraw(run), paused: paused)) { timeline in
+        let paused = (still && !pulsing) || scenePhase == .background
+        let gap = pulsing ? Tokens.Heft.pulseRedraw : Grow.redraw(run)
+        TimelineView(.animation(minimumInterval: gap, paused: paused)) { timeline in
             TomatoView(fill: fill, size: size)
-                .scaleEffect(still ? 1 : scale(at: timeline.date))
+                .scaleEffect(scale(at: timeline.date, still: still, pulsing: pulsing))
         }
     }
 
     /// 兩個時刻取晚的：TimelineView 停著的時候它的時刻會留在過去，番茄不能縮回去。
-    private func scale(at frame: Date) -> CGFloat {
+    private func scale(at frame: Date, still: Bool, pulsing: Bool) -> CGFloat {
         let time = max(now, frame.timeIntervalSince1970 * Params.msPerSecond)
-        return CGFloat(Grow.scale(Grow.progress(.focus(run), now: time)))
+        let grown = still ? 1 : Grow.scale(Grow.progress(.focus(run), now: time))
+        let beat = pulsing ? Heft.pulse(run, now: time, rule: Tokens.Heft.pulse) : 0
+        return CGFloat(grown * (1 + beat))
     }
 }

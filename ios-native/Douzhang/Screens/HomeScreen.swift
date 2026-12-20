@@ -22,6 +22,8 @@ struct HomeScreen: View {
 
     var body: some View {
         content
+            // 手感層：作廢的番茄變回種子、記下的紙條飛進口袋、拖著放開的那顆接著掉。只是畫，不擋操作
+            .modifier(HomeFeel(sheetOpen: sheet != nil))
             .sheet(item: $sheet) { which in sheetBody(which) }
             .fullScreenCover(isPresented: $dialing) {
                 TimeDialScreen(type: idleType, len: model.idleLen(idleType))

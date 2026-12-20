@@ -15,19 +15,35 @@ struct RingTomato: View {
     var growing: FocusRun?
     /// 畫面時鐘
     var now: Millis
+    /// 番茄落桌（手感層 12-20）：0＝剛按開始、番茄還在上面、底圈還沒畫；1＝落好了。平常都是 1
+    var arrive: CGFloat = 1
 
     var body: some View {
         let done = min(1, max(0, progress))
         let line = StrokeStyle(lineWidth: Tokens.Shape.ringStroke, lineCap: .round)
         let full = size * Tokens.Shape.ringTomato
         ZStack {
-            Circle().stroke(Tokens.Colors.separator, lineWidth: Tokens.Shape.ringStroke)
+            // 底圈從蒂頭（正上方）展開一圈
+            Circle()
+                .trim(from: 0, to: arrive)
+                .stroke(Tokens.Colors.separator, lineWidth: Tokens.Shape.ringStroke)
+                .rotationEffect(.degrees(Tokens.Motion.ringStart))
+                .animation(Tokens.Motion.transition, value: arrive)
             Circle()
                 .trim(from: 0, to: done)
                 .stroke(ringColor, style: line)
                 .rotationEffect(.degrees(Tokens.Motion.ringStart))
             if let growing {
                 GrowingTomato(run: growing, fill: fill, size: full, now: now)
+                    // 作廢時種子從這裡出發：記下這顆在螢幕上的框
+                    .onGeometryChange(for: CGRect.self) { proxy in
+                        proxy.frame(in: .global)
+                    } action: { frame in
+                        FeelCues.shared.ring = frame
+                    }
+                    .offset(y: (arrive - 1) * size * Tokens.Heft.dropFrom)
+                    .opacity(arrive)
+                    .animation(Tokens.Motion.celebrate, value: arrive)
             } else {
                 TomatoView(fill: fill, size: full * CGFloat(Params.restTomatoScale))
             }
@@ -49,6 +65,8 @@ struct RingBlock<Below: View>: View {
     var time: String
     /// 時間是往下數的（「我自己決定」的休息往上數）：數字換值時往哪邊滾
     var countsDown = true
+    /// 番茄落桌走到哪（RingTomato.arrive）
+    var arrive: CGFloat = 1
     @ViewBuilder var below: Below
 
     var body: some View {
@@ -62,7 +80,8 @@ struct RingBlock<Below: View>: View {
                     ringColor: ringColor,
                     fill: fill,
                     growing: growing,
-                    now: now
+                    now: now,
+                    arrive: arrive
                 )
                 Text(time)
                     .font(Tokens.Fonts.clockRing)
@@ -81,8 +100,12 @@ struct RingBlock<Below: View>: View {
 /// 時鐘自己讀：每一拍只重算這一塊，主畫面其他東西不跟著一秒算四次（效能審查乙1）。
 struct FocusRing: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     var run: FocusRun
     var onNote: () -> Void
+    /// 番茄落桌演過了（手感層 12-20）。只有剛按開始的那一顆要演，其他時候一出現就在桌上
+    @State private var settled = false
 
     var body: some View {
         let now = model.now
@@ -95,7 +118,8 @@ struct FocusRing: View {
                 fill: ripe,
                 growing: run,
                 now: now,
-                time: TimeText.mmss(run.endAt - now)
+                time: TimeText.mmss(run.endAt - now),
+                arrive: settled || reduceMotion || !isFresh(now) ? 1 : 0
             ) {
                 if run.done {
                     HomeCaption(text: Words.doneEarly)
@@ -105,6 +129,27 @@ struct FocusRing: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Words.quickNote)
         .accessibilityHint(Words.tapNoteHint)
+        .task { await land() }
+    }
+
+    private func isFresh(_ now: Millis) -> Bool {
+        Heft.justStarted(run, now: now, windowMs: Tokens.Heft.startWindowMs)
+    }
+
+    /// 按開始的瞬間：番茄落到桌上、底圈從蒂頭展開，碰到桌面那一下「咚」一聲、震一下。
+    /// 計時在按下那一刻就開始了，這裡只是疊上去的動畫，不擋任何操作。
+    /// 減少動態時不演位移，聲音與震動照樣。背景音開著時不出聲：那時的音訊模式不看靜音鍵。
+    private func land() async {
+        guard isFresh(TimeText.nowMillis()) else { return }
+        settled = true
+        guard scenePhase == .active else { return }
+        if !reduceMotion {
+            try? await Task.sleep(for: .seconds(Tokens.Heft.thudDelay))
+        }
+        // 還沒落到就離開這一頁（馬上結束、轉去聚焦模式）：不響
+        guard !Task.isCancelled else { return }
+        let settings = model.state.settings
+        JarSounds.shared.thud(volume: settings.ambience == .off ? settings.soundVolume : 0)
     }
 }
 

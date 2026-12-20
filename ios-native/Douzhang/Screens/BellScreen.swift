@@ -27,7 +27,8 @@ struct BellScreen: View {
                     now: max(shown, TimeText.nowMillis())
                 )
                 VStack(spacing: .zero) {
-                    receipt(run, late: late)
+                    // 拖著的番茄要蓋過下面那排鈕
+                    receipt(run, late: late).zIndex(1)
                     buttons(run, late: late)
                 }
             }
@@ -84,17 +85,23 @@ struct BellScreen: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
         }
+        // 也可以把那顆番茄往下拖，放開過了門檻就收下（手感層 12-20）
+        .modifier(
+            BellPull(tint: model.state.tint(typeId: run.typeId), minutes: run.len, onKeep: keep)
+        )
+    }
+
+    /// 收下帶著字走，收完這顆就沒了：等著的那次不用再存。點收下、把番茄拖下去放開都走這裡。
+    private func keep() {
+        draftWait?.cancel()
+        draftWait = nil
+        model.keep(text: draft)
     }
 
     /// 一顆只准延一次，延過就不畫「再做」那兩顆。
     private func buttons(_ run: FocusRun, late: Int) -> some View {
         VStack(spacing: Tokens.Layout.group) {
-            BigButton(label: late > 0 ? Words.keepThis : Words.keepAndRest) {
-                // 收下帶著字走，收完這顆就沒了：等著的那次不用再存
-                draftWait?.cancel()
-                draftWait = nil
-                model.keep(text: draft)
-            }
+            BigButton(label: late > 0 ? Words.keepThis : Words.keepAndRest, action: keep)
             if !run.flowed {
                 HStack(spacing: Tokens.Layout.group) {
                     ForEach(Params.flowMinutes, id: \.self) { minutes in

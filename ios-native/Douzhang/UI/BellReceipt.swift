@@ -30,7 +30,7 @@ struct BellReceipt: View {
                 ReceiptPaper().stroke(Tokens.Colors.fieldBorder, lineWidth: Tokens.Bell.edge)
             }
             .padding(.top, Tokens.Bell.tomato / 2)
-            RipeTomato(tint: state.tint(of: type))
+            RipeTomato(tint: state.tint(of: type)).modifier(BellTomatoSlot())
         }
         .frame(maxWidth: Tokens.Bell.receiptWidth)
     }

@@ -176,6 +176,10 @@ enum Tokens {
         static let pageSettle = 0.5
         /// 進度環從正上方開始走
         static let ringStart = -90.0
+        /// 手感層（12-20）：拖番茄時跟手的彈簧，落後一點才有重量；放開往下掉、種子與紙條飛走多久（秒）
+        static let heft = Animation.interactiveSpring(response: 0.32, dampingFraction: 0.7)
+        static let flyTime = 0.42
+        static let fly = Animation.easeIn(duration: flyTime)
     }
 
     enum Sound {
@@ -201,6 +205,8 @@ enum Tokens {
         static let leaf = RGB(hex: 0x6FAE52)
         static let ink = RGB(hex: 0x2B2329)
         static let shine = RGB(hex: 0xFFFFFF)
+        /// 作廢時番茄變回的那顆種子（手感層 12-20）
+        static let seed = RGB(hex: 0xD9B36C)
         /// 番茄串小圓點的框（作廢的空心圈）：紅番茄往描邊墨色靠這麼多
         static let podShadeMix = 0.3
         /// 番茄架實心方塊上的字：白字或深字，照填色挑對比高的（TagShades.swift 的 onBody）。
