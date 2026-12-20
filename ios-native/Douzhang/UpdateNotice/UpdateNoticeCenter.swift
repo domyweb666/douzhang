@@ -123,9 +123,8 @@ final class UpdateNoticeCenter {
         Self.log.info("lookup: store has \(found.version, privacy: .public)")
         guard isEnabled, VersionCompare.isNewer(found.version, than: version) else { return }
         // 這一版提示過了（按了更新或關掉都算）就不再跳；有更新的版本才再跳
-        if let prompted = store.promptedVersion,
-           !VersionCompare.isNewer(found.version, than: prompted)
-        {
+        let prompted = store.promptedVersion
+        if let prompted, !VersionCompare.isNewer(found.version, than: prompted) {
             return
         }
         pendingOffer = UpdateOffer(version: found.version, storeURL: found.storeURL)
