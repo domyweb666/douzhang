@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// 單一棟建築的小圖：「正在蓋」與休息畫面那張卡用（PixelRise 疊兩張）。built 是 false 時畫成淡灰的剪影。
+/// 單一樣東西的小圖：半頁的選單、蓋好的那一頁用（PixelRise 疊兩張）。built 是 false 時畫成淡灰的剪影。
 /// 圖在 size 見方裡置中，一格對到整數個螢幕像素。純裝飾，讀屏略過（旁邊有字）。
 struct PixelIcon: View {
     var god: TribeGod
-    /// 第幾棟，1 到 3
+    /// 0 是小東西；1 到 3 是第幾棟
     var tier: Int
     var color: TomatoColor
     var built: Bool
@@ -14,7 +14,7 @@ struct PixelIcon: View {
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        let sprite = PixelArt.building(god, tier: tier)
+        let sprite = PixelArt.thing(god, tier: tier)
         let dark = colorScheme == .dark
         let inks = built ? PixelInks.building(color, dark: dark) : PixelInks.ghost(dark: dark)
         let scale = displayScale

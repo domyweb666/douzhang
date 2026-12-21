@@ -1,6 +1,6 @@
 import Foundation
 
-/// 遊戲層「神之意志」的用詞：神職、建築、時代、精怪、建議卡、村子發生過的事與神諭的句子。
+/// 遊戲層「神之意志」的用詞：神職、物資、建築與小東西、時代、精怪、建議卡、部落發生過的事與神諭的句子。
 /// 按鈕與標題在 WordsTribeUI.swift。只講看得到的事，不催、不評價、不跟上週比。
 enum WordsTribe {
     // MARK: 神職、時代、建築
@@ -42,6 +42,35 @@ enum WordsTribe {
         return names.indices.contains(tier - 1) ? names[tier - 1] : ""
     }
 
+    /// 每位神的標籤給的物資。
+    static func goodsName(_ goods: TribeGoods) -> String {
+        switch goods {
+        case .grain: "穀子"
+        case .stone: "石頭"
+        case .pigment: "顏料"
+        case .wood: "木頭"
+        case .hide: "獸皮"
+        case .clay: "陶土"
+        }
+    }
+
+    /// 每條線的小東西：可以重複蓋，一次付滿。
+    static func smallName(_ god: TribeGod) -> String {
+        switch god {
+        case .earth: "麥田"
+        case .forge: "石堆"
+        case .wisdom: "圖騰"
+        case .stars: "柴堆"
+        case .strength: "皮帳"
+        case .nameless: "陶罐"
+        }
+    }
+
+    /// 地上一樣東西的名字：tier 0 是小東西，1 到 3 是那條線的第幾棟；超出範圍回空字串。
+    static func thingName(_ god: TribeGod, tier: Int) -> String {
+        tier == 0 ? smallName(god) : buildingName(god, tier: tier)
+    }
+
     // MARK: 時代
 
     /// 離下一個時代還多久。
@@ -77,7 +106,7 @@ enum WordsTribe {
         }
     }
 
-    /// 還沒滿：在村子邊緣出沒。
+    /// 還沒滿：在部落邊緣出沒。
     static func spiritProgress(_ spirit: TribeSpirit) -> String {
         "撐過 \(spirit.count)／\(spirit.need) 次"
     }
@@ -111,9 +140,9 @@ enum WordsTribe {
             let line = "\(gift.tagName) \(Words.duration(gift.minutes))"
             return gift.doing.isEmpty ? line : "\(line)：\(gift.doing)"
         case let .era(era, _):
-            return "村子進了\(eraName(era))"
+            return "部落進了\(eraName(era))"
         case let .built(raise):
-            return "\(buildingName(raise.god, tier: raise.tier))蓋好了"
+            return "\(thingName(raise.god, tier: raise.tier))蓋好了"
         }
     }
 

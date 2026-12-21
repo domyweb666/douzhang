@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 日記裡的卡（這個檔還有精怪、神諭、發生過的事；村子頁那一張在 TribeSiteCard.swift）。
+/// 日記裡的卡（這個檔還有精怪、神諭、發生過的事，最下面是半頁也用的進度條與一句話的卡）。
 /// 這張是一共專注多久，下面一行離下一個時代還多久；已經是最後一個就寫中性的那一句，不寫還差多少。
 struct TribeTotalCard: View {
     var snapshot: TribeSnapshot
@@ -183,6 +183,40 @@ struct TribeCardLook: ViewModifier {
                 Tokens.Colors.card,
                 in: RoundedRectangle(cornerRadius: Tokens.Shape.radiusCard)
             )
+    }
+}
+
+/// 進度條：走過的那段是標籤的顏色。讀屏略過（旁邊有字）。
+struct TribeBar: View {
+    var share: Double
+    var color: TomatoColor
+
+    var body: some View {
+        Capsule()
+            .fill(Tokens.Colors.fillButton)
+            .frame(height: Tokens.TribePage.bar)
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Capsule()
+                        .fill(Tokens.Tomato.fill(color))
+                        .frame(width: proxy.size.width * min(max(share, 0), 1))
+                }
+            }
+            .clipShape(Capsule())
+            .accessibilityHidden(true)
+    }
+}
+
+/// 只有一句話的卡。
+struct TribeNote: View {
+    var text: String
+
+    var body: some View {
+        Text(text)
+            .font(Tokens.Fonts.body)
+            .foregroundStyle(Tokens.Colors.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+            .modifier(TribeCardLook())
     }
 }
 

@@ -1,7 +1,7 @@
 @testable import Douzhang
 import XCTest
 
-/// 遊戲層用程式畫的像素圖：每張圖的格式對、18 棟與精怪都拿得到圖、建築排得進畫面。
+/// 遊戲層用程式畫的像素圖：每張圖的格式對，18 棟、小東西、精怪、村民的姿勢都拿得到圖。
 final class PixelArtTests: XCTestCase {
     private let art = Tokens.TribeArt.self
 
@@ -64,8 +64,63 @@ final class PixelArtTests: XCTestCase {
         for era in TribeEra.allCases {
             XCTAssertNotNil(PixelArtScenery.decors[era], "\(era)")
             XCTAssertNotNil(art.looks[era], "\(era)")
-            XCTAssertNotNil(PixelWords.eraNames[era], "\(era)")
         }
+    }
+
+    func test六位神都有小東西而且六張都不一樣() {
+        var seen: Set<[String]> = []
+        for god in TribeGod.allCases {
+            let small = PixelArt.smalls[god]
+            XCTAssertNotNil(small, god.rawValue)
+            XCTAssertEqual(PixelArt.thing(god, tier: 0), small, god.rawValue)
+            seen.insert(PixelArt.thing(god, tier: 0).rows)
+            for tier in 1 ... TribeRule.tiers {
+                let note = "\(god.rawValue) \(tier)"
+                let house = PixelArt.building(god, tier: tier)
+                XCTAssertEqual(PixelArt.thing(god, tier: tier), house, note)
+                XCTAssertNotEqual(PixelArt.thing(god, tier: tier), small, note)
+            }
+        }
+        XCTAssertEqual(seen.count, TribeGod.allCases.count)
+        XCTAssertEqual(PixelArt.thing(.forge, tier: 0), PixelArtScenery.rock)
+        XCTAssertEqual(PixelArt.thing(.earth, tier: 0), PixelArtScenery.wheat)
+    }
+
+    func test皮帳跟小屋不是同一張圖騰也不是大旗() {
+        XCTAssertNotEqual(PixelArt.thing(.strength, tier: 0), PixelArtNameless.hut)
+        XCTAssertNotEqual(PixelArt.thing(.wisdom, tier: 0), PixelArtScenery.standard)
+        // 這三樣跟著標籤色走，至少帶一格標籤色
+        for sprite in [PixelArtSmalls.totem, PixelArtSmalls.tent, PixelArtSmalls.pot] {
+            XCTAssertTrue(sprite.rows.joined().contains(art.tagKey))
+        }
+    }
+
+    func test村民舉手彎腰跟站著同寬而且看得出差別() {
+        for index in 0 ..< 2 {
+            let stand = PixelArt.folk(index, pose: .walk)
+            let raise = PixelArt.folk(index, pose: .raise)
+            let bow = PixelArt.folk(index, pose: .bow)
+            XCTAssertEqual(raise.width, stand.width, "\(index)")
+            XCTAssertEqual(bow.width, stand.width, "\(index)")
+            // 腳對齊著畫：舉手那格比站著高、彎腰那格比站著矮，來回換才看得出在拜
+            XCTAssertGreaterThan(raise.height, stand.height, "\(index)")
+            XCTAssertLessThan(bow.height, stand.height, "\(index)")
+            // 腳那兩列不變，換姿勢時腳才不會跳
+            XCTAssertEqual(raise.rows.suffix(2), stand.rows.suffix(2), "\(index)")
+            XCTAssertEqual(bow.rows.suffix(2), stand.rows.suffix(2), "\(index)")
+        }
+        XCTAssertEqual(PixelArt.folk(0, pose: .walk), PixelArtSpirits.villager)
+        XCTAssertEqual(PixelArt.folk(1, pose: .walk), PixelArtSpirits.farmer)
+        XCTAssertEqual(PixelArt.folk(2, pose: .raise), PixelArtPoses.villagerRaise)
+        XCTAssertEqual(PixelArt.folk(3, pose: .bow), PixelArtPoses.farmerBow)
+    }
+
+    func test蓋到幾成畫幾列() {
+        let sprite = PixelSprite(["aaaa", "bbbb", "cccc", "dddd"])
+        XCTAssertEqual([0, 0.01, 0.5, 0.99, 1].map(sprite.rowsUp), [0, 1, 2, 3, 4])
+        XCTAssertEqual(sprite.lower(0.5).rows, ["cccc", "dddd"])
+        XCTAssertEqual(sprite.lower(0).height, 0)
+        XCTAssertEqual(sprite.lower(1), sprite)
     }
 
     func test同色連著的格子併成一段() {
@@ -79,47 +134,6 @@ final class PixelArtTests: XCTestCase {
         ])
     }
 
-    func test場景的格線一格是整數個像素() {
-        let grid = PixelGrid(widthPx: 1074, heightPx: 603)
-        XCTAssertEqual(grid.unit, 8)
-        XCTAssertEqual(grid.cols, 134)
-        XCTAssertEqual(grid.rows, 75)
-        XCTAssertEqual(PixelGrid(widthPx: 0, heightPx: 0).cols, 0)
-    }
-
-    func test建築不管幾棟都排在兩邊留的空位中間() {
-        let sizes = [(640, 360), (686, 385), (1074, 603), (1290, 725), (2048, 1150)]
-        for (widthPx, heightPx) in sizes {
-            let grid = PixelGrid(widthPx: widthPx, heightPx: heightPx)
-            let edge = art.edgeColumns * grid.unit
-            for count in 0 ... 40 {
-                let plots = PixelLayout.plots(count: count, grid: grid)
-                let note = "\(widthPx) 寬 \(count) 棟"
-                XCTAssertLessThanOrEqual(plots.count, count, note)
-                XCTAssertEqual(plots.map(\.index), Array(0 ..< plots.count), note)
-                for plot in plots {
-                    let side = art.spriteSide * plot.unit
-                    XCTAssertGreaterThanOrEqual(plot.x, edge, note)
-                    XCTAssertLessThanOrEqual(plot.x + side, grid.cols * grid.unit - edge, note)
-                    XCTAssertGreaterThanOrEqual(plot.bottom - side, 0, note)
-                    XCTAssertLessThanOrEqual(plot.bottom, grid.rows * grid.unit, note)
-                }
-            }
-        }
-    }
-
-    func test六條線十八棟在手機上全部排得下而且不重疊() {
-        let grid = PixelGrid(widthPx: 1074, heightPx: 603)
-        let plots = PixelLayout.plots(count: 18, grid: grid)
-        XCTAssertEqual(plots.count, 18)
-        XCTAssertEqual(Set(plots.map(\.unit)), [6])
-        XCTAssertEqual(Set(plots.map(\.bottom)).count, 3)
-        for (left, right) in zip(plots, plots.dropFirst()) where left.bottom == right.bottom {
-            XCTAssertGreaterThanOrEqual(right.x, left.x + art.spriteSide * left.unit)
-        }
-        XCTAssertEqual(PixelLayout.plots(count: 3, grid: grid).map(\.unit), [8, 8, 8])
-    }
-
     func test小圖放在方塊正中間() {
         let spot = PixelIcon.spot(
             PixelArtNameless.longhouse,
@@ -127,20 +141,5 @@ final class PixelArtTests: XCTestCase {
             displayScale: 3
         )
         XCTAssertEqual(spot, PixelSpot(x: 4, y: 28, unit: 7))
-    }
-
-    func test讀屏念的那句沒有的東西不念() {
-        XCTAssertEqual(
-            PixelWords.scene(era: .stone, buildings: 0, spirits: [], learned: []),
-            "石器時代的村子"
-        )
-        XCTAssertEqual(
-            PixelWords.scene(era: .farming, buildings: 3, spirits: [.chatter], learned: [.knocker]),
-            "農耕時代的村子，3 棟建築，裡面有守門人，旁邊有嘰喳鳥"
-        )
-        XCTAssertEqual(
-            PixelWords.scene(era: .bronze, buildings: 1, spirits: [.chatter], learned: [.chatter]),
-            "青銅時代的村子，1 棟建築，裡面有念頭樹洞"
-        )
     }
 }

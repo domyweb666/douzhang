@@ -2,15 +2,42 @@ import Foundation
 import Observation
 import os
 
-/// 遊戲層存在手機上的那一點點：每條線每一棟蓋好的時刻、看過的建議卡、看過的那一週神諭。
-/// 少了哪一欄都讀得進來（當成空的），之後加欄位舊檔不會壞。
+/// 遊戲層存在手機上的那一點點（第二版）：每塊地上蓋了什麼、看過的建議卡、看過的那一週神諭。
+/// 少了哪一欄都讀得進來（當成空的），之後加欄位舊檔不會壞。檔裡的版本欄叫 v。
 struct TribeSaved: Codable, Equatable {
-    var builtAt: [String: [Millis]] = [:]
+    var version = 2
+    var plots: [Int: TribePlot] = [:]
     var seenCards: [String] = []
     var seenOracleWeek = ""
+
+    enum CodingKeys: String, CodingKey {
+        case version = "v"
+        case plots, seenCards, seenOracleWeek
+    }
 }
 
 extension TribeSaved {
+    init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        version = try box.decodeIfPresent(Int.self, forKey: .version) ?? 2
+        plots = try box.decodeIfPresent([Int: TribePlot].self, forKey: .plots) ?? [:]
+        seenCards = try box.decodeIfPresent([String].self, forKey: .seenCards) ?? []
+        seenOracleWeek = try box.decodeIfPresent(String.self, forKey: .seenOracleWeek) ?? ""
+    }
+}
+
+/// 第一版的檔（tribe.v1.json）：每條線每一棟蓋好的時刻。只在升級時讀一次，不再寫。
+struct TribeSavedOld: Decodable, Equatable {
+    var builtAt: [String: [Millis]] = [:]
+    var seenCards: [String] = []
+    var seenOracleWeek = ""
+
+    enum CodingKeys: String, CodingKey {
+        case builtAt, seenCards, seenOracleWeek
+    }
+}
+
+extension TribeSavedOld {
     init(from decoder: Decoder) throws {
         let box = try decoder.container(keyedBy: CodingKeys.self)
         builtAt = try box.decodeIfPresent([String: [Millis]].self, forKey: .builtAt) ?? [:]
@@ -19,21 +46,20 @@ extension TribeSaved {
     }
 }
 
-/// 部落的小本子。神力、時代、精怪、部落史都是從番茄算的（Tribe.snapshot），這裡只記算不出來的。
-/// 存成 Application Support 裡一個小 JSON：不進備份檔、不進同步，跟狀態檔無關。
-/// 讀不懂就當空的；換手機或重裝後蓋了幾棟會歸零，神力都還在，可以再蓋。
+/// 部落的小本子。物資、時代、精怪、部落史都是從番茄算的（Tribe.snapshot），這裡只記算不出來的：
+/// 哪塊地蓋了什麼、投了幾份。存成 Application Support 裡一個小 JSON：不進備份檔、不進同步，
+/// 跟狀態檔無關。讀不懂就當空的；換手機或重裝後地上是空的，物資都還在，可以再蓋。
 /// folder 傳 nil 就只放在記憶體；defaults 傳 nil 開關就不存（測試用）。
 @MainActor
 @Observable
 final class TribeBook {
-    static let fileName = "tribe.v1.json"
+    static let fileName = "tribe.v2.json"
+    static let oldFileName = "tribe.v1.json"
     static let onKey = "tribe.isOn"
     private static let log = Logger(subsystem: "org.domyweb.douzhang", category: "tribe")
 
-    /// 每條線蓋了幾棟（typeId → 0 到 3）
-    private(set) var built: [String: Int] = [:]
-    /// 每條線每一棟蓋好的時刻，照蓋的先後
-    private(set) var builtAt: [String: [Millis]] = [:]
+    /// 清理過的地塊。畫面看到它變了就重算 snapshot
+    private(set) var plots: [Int: TribePlot] = [:]
     /// 看過的建議卡
     private(set) var seenCards: Set<TribeSpiritKind> = []
     /// 看過的那一週神諭（那週週一的日期鍵）；還沒看過任何一週是空字串
@@ -57,7 +83,12 @@ final class TribeBook {
         self.folder = folder
         self.defaults = defaults
         storedOn = defaults?.object(forKey: TribeBook.onKey) as? Bool ?? true
-        apply(TribeBook.read(folder))
+        let found = TribeBook.read(folder)
+        apply(found.saved)
+        // 從第一版升級來的當場存一份新版：之後就不再看舊檔
+        if found.isUpgrade {
+            save()
+        }
     }
 
     /// 正式用的那一本：跟狀態檔同一個資料夾（截圖走查時是指定的那個資料夾）。
@@ -65,21 +96,50 @@ final class TribeBook {
         TribeBook(folder: LaunchOptions.dataFolder ?? URL.applicationSupportDirectory)
     }
 
-    /// 在這條線蓋下一棟，記下時刻。三棟都蓋了就不動。
-    /// 分鐘夠不夠，這裡不知道：畫面只在那條線是 canBuild 時叫（或用下面那個）。
-    func build(_ typeId: String, now: Millis) {
-        let times = builtAt[typeId] ?? []
-        guard times.count < TribeRule.tiers else { return }
-        builtAt[typeId] = times + [now]
-        built[typeId] = times.count + 1
-        save()
+    // MARK: 三個動作
+
+    /// 在空地上動工。自己用 state 與現在的地塊算一次 snapshot 驗過才動，成功就存檔。
+    @discardableResult
+    func start(
+        _ offer: TribeOffer,
+        at plot: Int,
+        state: AppState,
+        now: Millis
+    ) -> Result<TribeDone, TribeFail> {
+        let snapshot = Tribe.snapshot(state, plots: plots, now: now)
+        let result = TribeLand.start(offer, at: plot, plots: plots, snapshot: snapshot, now: now)
+        return keep(result)
     }
 
-    /// 同上，先看這條線現在能不能蓋；不能就不動。
-    func build(_ line: TribeLine, now: Millis) {
-        guard line.next == .canBuild else { return }
-        build(line.id, now: now)
+    /// 送物資到工地。
+    @discardableResult
+    func give(at plot: Int, state: AppState, now: Millis) -> Result<TribeDone, TribeFail> {
+        let snapshot = Tribe.snapshot(state, plots: plots, now: now)
+        return keep(TribeLand.give(at: plot, plots: plots, snapshot: snapshot, now: now))
     }
+
+    /// 拆掉蓋好的、放棄在蓋的。
+    @discardableResult
+    func clear(at plot: Int, state: AppState, now: Millis) -> Result<TribeDone, TribeFail> {
+        let snapshot = Tribe.snapshot(state, plots: plots, now: now)
+        return keep(TribeLand.clear(at: plot, plots: plots, snapshot: snapshot))
+    }
+
+    /// 成功才換掉地塊並存檔；失敗什麼都不動。
+    private func keep(
+        _ result: Result<(plots: [Int: TribePlot], done: TribeDone), TribeFail>
+    ) -> Result<TribeDone, TribeFail> {
+        switch result {
+        case let .success(moved):
+            plots = moved.plots
+            save()
+            return .success(moved.done)
+        case let .failure(fail):
+            return .failure(fail)
+        }
+    }
+
+    // MARK: 看過的
 
     func hasSeenCard(_ kind: TribeSpiritKind) -> Bool {
         seenCards.contains(kind)
@@ -104,49 +164,76 @@ final class TribeBook {
         save()
     }
 
-    /// 清除所有資料時一起清掉。開關不動。
+    /// 清除所有資料時一起清掉：地塊、看過的都清，存一份空的新版。開關不動。
+    /// 第一版的檔也刪：留著的話舊資料還在手機上（安全標準 P5）。
     func reset() {
         apply(TribeSaved())
         save()
+        removeOldFile()
     }
 
-    private var url: URL? {
-        folder?.appendingPathComponent(TribeBook.fileName)
-    }
+    // MARK: 讀寫
 
     private func apply(_ saved: TribeSaved) {
-        builtAt = saved.builtAt.mapValues { Array($0.prefix(TribeRule.tiers)) }
-        built = builtAt.mapValues(\.count)
+        plots = TribeLand.clean(saved.plots)
         seenCards = Set(saved.seenCards.compactMap { TribeSpiritKind(rawValue: $0) })
         seenOracleWeek = saved.seenOracleWeek
     }
 
     private var saved: TribeSaved {
         var made = TribeSaved()
-        made.builtAt = builtAt
+        made.plots = plots
         made.seenCards = seenCards.map(\.rawValue).sorted()
         made.seenOracleWeek = seenOracleWeek
         return made
     }
 
-    /// 沒有檔、讀不到、讀不懂都當空的。
-    private static func read(_ folder: URL?) -> TribeSaved {
-        guard let url = folder?.appendingPathComponent(fileName),
-              let data = try? Data(contentsOf: url),
-              let found = try? JSONDecoder().decode(TribeSaved.self, from: data)
-        else { return TribeSaved() }
-        return found
+    /// 新版的檔在（不管讀不讀得懂）就只看它，讀不懂當空的；不在才看第一版，讀得懂就升級。
+    /// 兩個都沒有、不給資料夾：空的。
+    private static func read(_ folder: URL?) -> (saved: TribeSaved, isUpgrade: Bool) {
+        guard let folder else { return (TribeSaved(), false) }
+        let url = folder.appendingPathComponent(fileName)
+        if FileManager.default.fileExists(atPath: url.path) {
+            return (decode(TribeSaved.self, at: url) ?? TribeSaved(), false)
+        }
+        let oldURL = folder.appendingPathComponent(oldFileName)
+        guard let old = decode(TribeSavedOld.self, at: oldURL) else { return (TribeSaved(), false) }
+        var made = TribeSaved()
+        made.plots = TribeUpgrade.plots(fromBuiltAt: old.builtAt)
+        made.seenCards = old.seenCards
+        made.seenOracleWeek = old.seenOracleWeek
+        return (made, true)
+    }
+
+    /// 沒有檔、讀不到、讀不懂都回 nil。
+    private static func decode<Kind: Decodable>(_ kind: Kind.Type, at url: URL) -> Kind? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(kind, from: data)
     }
 
     /// 寫不進去只記一行：這一次蓋的還在記憶體裡，下次再寫。
     private func save() {
-        guard let url, let folder else { return }
+        guard let folder else { return }
+        let url = folder.appendingPathComponent(TribeBook.fileName)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try JSONEncoder().encode(saved).write(to: url, options: .atomic)
         } catch {
             let kind = String(describing: type(of: error))
             TribeBook.log.error("tribe book not saved: \(kind, privacy: .public)")
+        }
+    }
+
+    /// 刪不掉只記一行：新版的檔已經在了，舊檔留著也不會再被讀。
+    private func removeOldFile() {
+        guard let folder else { return }
+        let url = folder.appendingPathComponent(TribeBook.oldFileName)
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            let kind = String(describing: type(of: error))
+            TribeBook.log.error("old tribe book not removed: \(kind, privacy: .public)")
         }
     }
 }

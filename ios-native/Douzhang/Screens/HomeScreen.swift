@@ -10,22 +10,26 @@ enum HomeSheet: Identifiable, Hashable {
 }
 
 /// 主畫面。三態：待機、計時中、休息（鈴響是另一頁 BellScreen）。
-/// 待機：在做什麼、大時間（點了改長度），下面背景音、開始、標籤，最底下番茄堆。
+/// 待機：整頁後面是部落（12-22 起，番茄堆從首頁拿下來了）；在做什麼、大時間（點了改長度）、
+/// 背景音、開始、標籤、物資列浮在天空上，下面是可以點的地。
 /// 計時中與休息是「番茄就是時鐘」：左上標籤，中間一圈進度環圍著那顆番茄，時間在環下面。
 /// 計時中點畫面空白處就記一筆、點左上膠囊改在做什麼、右上結束；下面一排背景音、記一筆、聚焦。
+/// 計時中沒有部落；休息有一張卡講這顆換到什麼，點了開整頁部落。
 struct HomeScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Purchases.self) private var shop
     @State private var sheet: HomeSheet?
     /// 開著改長度的整頁刻度尺
     @State private var dialing = false
-    /// 開著村子那一整頁
-    @State private var inVillage = false
+    /// 部落的畫面共用的那一份（算好的內容、開著哪塊地、那句話）
+    @State private var desk = TribeDesk()
+    /// 開著整頁部落（休息畫面那張卡打開的）
+    @State private var inTribe = false
 
     var body: some View {
         content
-            // 右上角進村子的小圓鈕：只有待機與休息、設定裡村子開著才畫（TribeDoor 自己判斷）
-            .overlay(alignment: .topTrailing) { TribeDoor(open: $inVillage) }
+            // 部落：右上角的時代鈕與日記、最上面那句話、整頁部落；設定裡關掉就都不畫（HomeTribe 自己判斷）
+            .modifier(HomeTribe(desk: desk, cover: $inTribe))
             // 手感層：作廢的番茄變回種子、記下的紙條飛進口袋、拖著放開的那顆接著掉。只是畫，不擋操作
             .modifier(HomeFeel(sheetOpen: sheet != nil))
             .sheet(item: $sheet) { which in sheetBody(which) }
@@ -64,7 +68,7 @@ struct HomeScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, Tokens.Space.m)
                 RestRing(run: run)
-                TribeRiseCard(run: run) { inVillage = true }
+                TribeGainCard(run: run) { inTribe = true }
                     .padding(.bottom, Tokens.Layout.group)
                 BigButton(label: Words.backFromRestButton) { model.backFromRest() }
                 bottomRoom
@@ -77,34 +81,17 @@ struct HomeScreen: View {
                 onTime: { dialing = true },
                 onSound: { sheet = .sound }
             )
-            .backgroundPreferenceValue(JarStartKey.self) { start in jar(start: start) }
+            // 整頁部落在後面：只在待機掛上。空白處的點擊會穿過前景落到地塊上。
+            // 整頁部落蓋在上面時（休息到點回到待機），底下這一個停著、不開半頁
+            .backgroundPreferenceValue(TribeSkylineKey.self) { skyline in
+                HomeTribeBack(skyline: skyline, covered: inTribe)
+            }
         }
     }
 
     /// 待機選中的標籤：開始鈕開它、刻度尺改它的長度。
     private var idleType: TagType {
         Machine.typeOf(model.state, model.state.settings.typeId)
-    }
-
-    /// 番茄在整個畫面後面掉、滾、堆在最下面，沉到螢幕最底部：
-    /// 頁面的內距與安全區都往外撐掉，上到狀態列後面、下到螢幕底。
-    /// 只在待機掛上：剛收的那顆休息完回到待機才從上面掉進去。空白處的點擊會穿過前景落到這裡。
-    /// 開始鈕擋番茄：可以停在上面，從旁邊滾下去。
-    private func jar(start: Anchor<CGRect>?) -> some View {
-        @Bindable var model = model
-        let state = model.state
-        let beans = model.jarBeans.map { bean in
-            JarBean(len: bean.len, tint: state.tint(typeId: bean.typeId))
-        }
-        return JarView(
-            beans: beans,
-            volume: state.settings.soundVolume,
-            tilt: state.settings.tilt,
-            seen: $model.jarSeen,
-            startButton: start
-        )
-        .padding(.horizontal, -Tokens.Layout.screenMargin)
-        .ignoresSafeArea(edges: .vertical)
     }
 
     /// 計時中最上面那條：左邊膠囊（點了改在做什麼），右邊「結束」。休息時只有膠囊，不能點。

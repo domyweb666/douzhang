@@ -40,14 +40,31 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "rhythm"
     }
 
-    /// 打開就開村子那一頁（主畫面右上角那顆小圓鈕）。只開畫面，不蓋東西、不動開關
-    static var opensTribe: Bool {
-        ["tribe", "tribe-diary"].contains(value("DOUZHANG_PAGE"))
+    /// 有指定部落的哪一個畫面（下面四種）。只開畫面，不蓋東西、不動開關
+    static var tribeShot: Bool {
+        value("DOUZHANG_PAGE").hasPrefix("tribe-")
     }
 
-    /// 村子頁一打開就推進日記（截圖走查用）
+    /// 一打開就開日記半頁（主畫面右上角的時代鈕）
     static var tribeDiary: Bool {
         value("DOUZHANG_PAGE") == "tribe-diary"
+    }
+
+    /// "tribe-plot-7" → 7：一打開就開那塊地的半頁
+    static var tribePlot: Int? {
+        let page = value("DOUZHANG_PAGE")
+        let head = "tribe-plot-"
+        return page.hasPrefix(head) ? Int(page.dropFirst(head.count)) : nil
+    }
+
+    /// "tribe-worship"：村民定格在舉手那一格（朝 make_state 擺好的第一樣蓋好的東西）
+    static var tribeWorship: Bool {
+        value("DOUZHANG_PAGE") == "tribe-worship"
+    }
+
+    /// "tribe-cover"：休息時一打開就開整頁部落
+    static var tribeCover: Bool {
+        value("DOUZHANG_PAGE") == "tribe-cover"
     }
 
     /// 設定頁一打開就捲到「資料」那區（匯出、匯入、清除；上架截圖用）。只捲畫面，不碰資料與買了沒

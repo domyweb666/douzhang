@@ -50,13 +50,16 @@ struct HomeCaption: View {
     }
 }
 
-/// 待機：「在做什麼」那句與大時間一組，下面一排背景音、開始、標籤；最下面留給番茄堆。
-/// 12-13 首頁 A 版：番茄堆佔下面約四成，開始鈕在螢幕中間，上下怎麼分在 HomeIdleStack。
+/// 待機：「在做什麼」那句與大時間一組，下面一排背景音、開始、標籤，再下面是物資列；最下面留給部落的地面。
+/// 12-22 起整頁後面是部落的場景（HomeScreen 掛的 HomeTribeBack），這些字與按鈕浮在天空上；
+/// 下面留約四成給地面，開始鈕在螢幕中間，上下怎麼分在 HomeIdleStack。部落關掉就沒有物資列，下面空著。
 /// 剛作廢並選了原因回來時，開始鈕上面多一行事實（這週同一個原因第幾顆），不接建議。
 /// 開發版在設定開了「測試模式」，開始鈕就直接開一顆 5 秒的測試番茄。
-/// 空白處的點擊要落到後面的番茄堆，所以這裡的容器不加 contentShape。
+/// 空白處的點擊要落到後面的地塊，所以這裡的容器不加 contentShape、不加底色。
 struct HomeIdle: View {
     @Environment(AppModel.self) private var model
+    @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
     var type: TagType
     var onTag: () -> Void
     var onDoing: () -> Void
@@ -73,11 +76,28 @@ struct HomeIdle: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .bottom) { voidLine }
             .padding(.top, Tokens.Layout.pageTop)
-            shutter
+            controls
         }
         // 這一頁不捲動：字再放大，那句會壓到大時間
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .background { IdleLineReset() }
+    }
+
+    /// 開始鈕那排加物資列，是 HomeIdleStack 的第二塊。整塊的框送給後面的部落：地平線在它下緣再往下一點。
+    private var controls: some View {
+        VStack(spacing: Tokens.Layout.group) {
+            shutter
+            if let stocks {
+                TribeStockRow(stocks: stocks, bump: desk?.bump)
+            }
+        }
+        .anchorPreference(key: TribeSkylineKey.self, value: .bounds) { $0 }
+    }
+
+    /// 部落關掉、還沒算好就沒有物資列。
+    private var stocks: [TribeStock]? {
+        guard let book, book.isOn else { return nil }
+        return desk?.snapshot?.stocks
     }
 
     /// 那句右邊有一支筆：左邊補一樣寬的空，那句才是真的置中。
@@ -166,8 +186,6 @@ struct HomeIdle: View {
                     StartButton(label: Words.start) { model.start() }
                 }
             }
-            // 番茄堆在後面，番茄撞到開始鈕會被擋
-            .anchorPreference(key: JarStartKey.self, value: .bounds) { $0 }
             RoundIconButton(
                 face: .tomato(model.state.tint(of: type)),
                 label: type.name,

@@ -1,22 +1,17 @@
 import Foundation
 
-/// 村子頁、日記與休息畫面那張卡的按鈕與標題。神職、建築、精怪、神諭與發生過的事的句子在 WordsTribe.swift。
-/// 一樣只講看得到的事：不催、不寫還沒有的數字。
+/// 部落的場景、半頁、物資列、休息畫面那張卡與日記的字。神職、建築、物資、精怪、神諭與發生過的事的句子在 WordsTribe.swift。
+/// 一樣只講看得到的事：不催、不寫還沒有的數字。份數一律從規則與型別帶進來，不寫在字裡。
 enum WordsTribeUI {
-    /// 頁面標題、設定那一列、入口小圓鈕的讀屏標籤都是這兩個字
-    static let title = "村子"
+    /// 設定那一列、整頁部落的讀屏標題都是這兩個字
+    static let title = "部落"
     static let diary = "日記"
-    static let siteTitle = "正在蓋"
-    static let full = "蓋滿了"
-    static let startFirst = "開始第一顆"
-    static let startNext = "開始下一顆"
-    static let goVillage = "去村子"
-    /// 還沒收過番茄時，村子頁那張卡
-    static let noFire = "這裡還沒有火。收下第一顆番茄，村民就點得起來。"
-    static let fireLit = "村民點起了營火"
-    static let fireWhy = "你專注，他們就有力氣蓋房子。"
-    /// 一天專注超過上限，這顆沒有再蓋上去
-    static let dayFull = "今天的份已經蓋完了"
+    static let goTribe = "去部落"
+    /// 還沒收過番茄就點地
+    static let needFire = "先收下第一顆番茄，部落才點得起火"
+    static let menuTitle = "這塊地要蓋什麼"
+    static let halfway = "蓋到一半"
+    static let laterFirst = "要先拆後面那一棟"
     static let spiritsTitle = "精怪"
     static let oracleTitle = "神諭"
     static let historyTitle = "發生過的事"
@@ -26,62 +21,171 @@ enum WordsTribeUI {
     static let cardOpen = "看建議"
     /// 還沒看過的神諭、建議卡旁邊的小字
     static let fresh = "新的"
+    private static let fireLit = "部落點起了營火"
+    private static let stop = "。"
 
-    // MARK: 正在蓋的那一棟
+    // MARK: 收下一顆
+
+    /// 剛收下的這顆換到什麼。今天超過上限就講事實，不寫加了多少。
+    static func gain(_ got: TribeGain) -> String {
+        guard got.amount > 0 else {
+            let spent = "\(got.tagName) \(Words.duration(got.minutes))，今天的物資領完了"
+            return got.isFirst ? fireLit + stop + spent : spent
+        }
+        let plus = "\(WordsTribe.goodsName(got.goods)) +\(got.amount)"
+        return got.isFirst ? fireLit + stop + plus : "\(plus)，進倉庫了"
+    }
+
+    static func eraOpened(_ era: TribeEra) -> String {
+        "進了\(WordsTribe.eraName(era))，多開了一排地"
+    }
+
+    /// 最上面那句話：這顆順便到了新時代，就接在後面當第二句。
+    static func gainFull(_ got: TribeGain) -> String {
+        guard let era = got.era else { return gain(got) }
+        return gain(got) + stop + eraOpened(era)
+    }
+
+    // MARK: 點地
+
+    /// 還沒開的那幾排。差的時間取整到分鐘（跟日記那一行同一個算法），最少寫 1 分。
+    static func rowLocked(_ era: TribeEra, hours: Double) -> String {
+        let minutes = max(1, (hours * TribeRule.minutesPerHour).rounded())
+        return "\(WordsTribe.eraName(era))才會開墾到這裡，還差 \(Words.duration(minutes))"
+    }
+
+    // MARK: 空地的選單
+
+    /// 「工作的石斧」：兩個自訂標籤蓋的東西同名，帶著標籤才分得出來。
+    static func offerName(_ offer: TribeOffer) -> String {
+        "\(offer.tagName)的\(WordsTribe.thingName(offer.god, tier: offer.tier))"
+    }
+
+    static func houseCost(_ offer: TribeOffer) -> String {
+        "\(smallCost(offer))，可以先送一部分"
+    }
+
+    static func smallCost(_ offer: TribeOffer) -> String {
+        "\(WordsTribe.goodsName(offer.goods)) \(offer.cost) 份"
+    }
+
+    /// 小東西要付滿，大房子可以先送一部分。
+    static func offerCost(_ offer: TribeOffer) -> String {
+        offer.tier == 0 ? smallCost(offer) : houseCost(offer)
+    }
+
+    static func have(_ balance: Int) -> String {
+        "你有 \(balance)"
+    }
+
+    static func offerSpoken(_ offer: TribeOffer) -> String {
+        "\(offerName(offer))，\(offerCost(offer))，\(have(offer.balance))"
+    }
+
+    static var menuShort: String {
+        "倉庫裡的物資還不夠。小東西要 \(TribeRule.smallCost) 份。"
+    }
+
+    static func menuWait(_ count: Int) -> String {
+        "還有 \(count) 樣要等物資。想要哪種物資，就用那個標籤專注。"
+    }
+
+    // MARK: 工地與蓋好的
 
     /// 「工作的石斧」。
-    static func siteName(_ line: TribeLine) -> String {
-        "\(line.tagName)的\(building(line))"
+    static func thingTitle(_ built: TribeBuilt) -> String {
+        "\(built.tagName)的\(thing(built))"
     }
 
-    /// 「50 / 300 分鐘」，滿了寫「蓋滿了」。不到一分鐘的零頭不算。
-    static func siteAmount(_ line: TribeLine) -> String {
-        line.next == .canBuild ? full : "\(Int(line.have)) / \(Int(line.cost)) 分鐘"
+    /// 「石頭 120／300」。
+    static func amount(_ built: TribeBuilt) -> String {
+        "\(goods(built)) \(built.paid)／\(built.cost)"
     }
 
-    /// 點開看到的那一段：哪位神管、還要多久。差的分鐘往上取整，才不會寫「再 0 分鐘」。
-    static func siteDetail(_ line: TribeLine) -> String {
-        let god = "\(WordsTribe.godName(line.god))管這一棟。"
-        guard case let .needPower(lack) = line.next else { return god + full + "。" }
-        return god + "再專注 \(Int(lack.rounded(.up))) 分鐘，就會蓋好。"
+    static func give(_ built: TribeBuilt) -> String {
+        "送 \(built.canGive) 份\(goods(built))過去"
     }
 
-    static func siteSpoken(_ line: TribeLine) -> String {
-        "\(siteTitle)\(siteName(line))，\(siteAmount(line))"
+    static func giveNone(_ built: TribeBuilt) -> String {
+        "\(goods(built))用完了，用「\(built.tagName)」專注就有"
     }
 
-    static func allDone(_ line: TribeLine) -> String {
-        "\(line.tagName)的三棟都蓋好了。換個標籤，會蓋別的。"
+    /// 還沒送過任何一份的工地，就不寫退回幾份。
+    static func drop(_ built: TribeBuilt) -> String {
+        built.paid > 0 ? "不蓋了，\(built.paid) 份全部退回" : "不蓋了"
     }
 
-    /// 蓋滿之後那顆鈕：「石斧蓋好了」。
-    static func finish(_ line: TribeLine) -> String {
-        "\(building(line))蓋好了"
+    static func tearDown(_ built: TribeBuilt) -> String {
+        "拆掉，\(built.paid) 份全部退回"
     }
 
-    private static func building(_ line: TribeLine) -> String {
-        WordsTribe.buildingName(line.god, tier: line.tier)
+    static func madeOf(_ built: TribeBuilt) -> String {
+        let time = Words.duration(Double(built.cost))
+        return "\(built.cost) 份\(goods(built))蓋的，是你用「\(built.tagName)」專注 \(time)換來的。"
     }
 
-    // MARK: 休息畫面那張卡
+    static func godLine(_ god: TribeGod) -> String {
+        "\(WordsTribe.godName(god))管這一棟。"
+    }
 
-    /// 剛收下的這顆做了什麼。raised：這次休息裡已經去村子把它蓋好了。
-    static func rise(_ step: TribeStep, raised: Bool) -> String {
-        let line = step.line
-        if raised {
-            return finish(line)
+    // MARK: 動作之後那句話
+
+    static func built(_ done: TribeDone) -> String {
+        "\(thing(done.built))蓋好了"
+    }
+
+    static func begun(_ done: TribeDone) -> String {
+        "\(thing(done.built))動工了，先送了 \(done.moved) 份"
+    }
+
+    static func raised(_ done: TribeDone) -> String {
+        "送了 \(done.moved) 份，\(thing(done.built))又高了一點"
+    }
+
+    /// 沒有退回任何一份（還沒送過的工地）就只講拿掉了。
+    static func refunded(_ done: TribeDone) -> String {
+        guard done.moved > 0 else { return "\(thing(done.built))拿掉了" }
+        return "\(done.moved) 份\(goods(done.built))退回倉庫"
+    }
+
+    // MARK: 物資列與讀屏
+
+    /// 膠囊上的字：「石頭 120」。
+    static func stockChip(_ stock: TribeStock) -> String {
+        "\(WordsTribe.goodsName(stock.goods)) \(stock.balance)"
+    }
+
+    static func stockSpoken(_ stock: TribeStock) -> String {
+        let name = WordsTribe.goodsName(stock.goods)
+        guard stock.balance > 0 else { return "\(name)用完了，\(stock.tagName)" }
+        return "\(name) \(stock.balance) 份，\(stock.tagName)"
+    }
+
+    /// 一塊地念什麼。還沒開的一排只有一個讀屏元件，所以念第幾排。
+    static func plotSpoken(_ state: TribePlotState, index: Int) -> String {
+        let row = index / TribeRule.gridColumns + 1
+        switch state {
+        case .empty:
+            return "空地，第 \(row) 排第 \(index % TribeRule.gridColumns + 1) 塊"
+        case let .site(built):
+            return "\(thing(built))，\(halfway)，\(amount(built))"
+        case let .done(built):
+            return thing(built)
+        case let .locked(era):
+            return "第 \(row) 排，\(WordsTribe.eraName(era))才會開墾"
         }
-        if step.isFirst {
-            return fireLit
-        }
-        let head = "\(line.tagName) \(Words.duration(step.minutes))"
-        if line.next == .done {
-            return "\(head)，三棟都蓋好了"
-        }
-        if line.next == .canBuild {
-            return "\(head)，\(building(line))\(full)"
-        }
-        return step.gain > 0 ? "\(head)，\(building(line))又蓋高了一點" : "\(head)，\(dayFull)"
+    }
+
+    static func eraChipSpoken(_ era: TribeEra) -> String {
+        "\(diary)，\(WordsTribe.eraName(era))"
+    }
+
+    private static func thing(_ built: TribeBuilt) -> String {
+        WordsTribe.thingName(built.god, tier: built.tier)
+    }
+
+    private static func goods(_ built: TribeBuilt) -> String {
+        WordsTribe.goodsName(built.goods)
     }
 
     // MARK: 日記

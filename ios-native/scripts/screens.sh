@@ -70,22 +70,36 @@ shots=(
   "32-update-offer    idle   update-offer   day  light"
   "33-update-new      idle   update-new     day  light"
   "34-update-offer-dark idle update-offer   day  dark"
-  # 村子頁（遊戲層「神之意志」）：從主畫面右上角那顆小圓鈕打開的一整頁
-  "35-tribe  idle  tribe  day  light"
-  "36-tribe-dark  idle  tribe  day  dark"
-  # 蓋了幾棟、到青銅時代的村子，工作那條第三棟蓋滿了
-  "37-tribe-bronze      tribe  tribe      day  light"
-  "38-tribe-bronze-dark tribe  tribe      day  dark"
+  # 部落（遊戲層「神之意志」，12-22 起首頁整頁就是部落）。01、02、13 是沒有火的空部落、有火有物資還沒蓋的。
+  # 蓋了幾樣、一個工地、農耕時代開三排（make_state 的 tribe-v2 直接寫 tribe.v2.json）
+  "35-tribe-built       tribe-v2  home  day  light"
+  "36-tribe-built-dark  tribe-v2  home  day  dark"
+  # 舊存檔（tribe.v1.json）升級後自動擺好、青銅時代開四排
+  "37-tribe-bronze      tribe  home  day  light"
+  "38-tribe-bronze-dark tribe  home  day  dark"
+  # 右上角時代鈕打開的日記半頁
   "39-tribe-diary       tribe  tribe-diary  day  light"
-  # 還沒收過番茄：沒有火。只收過一顆：休息畫面那張卡講點起營火、村子有火和剛動工的農田
-  "40-tribe-empty       empty       tribe  day  light"
+  # 點地開的半頁三種：空地的選單、蓋到一半、蓋好的
+  "40-tribe-menu        tribe-v2  tribe-plot-3  day  light"
+  # 只收過一顆：休息畫面那張卡講部落點起了營火
   "41-rest-first        rest-first  home   day  light"
-  "42-tribe-first       rest-first  tribe  day  light"
+  "42-tribe-site        tribe-v2  tribe-plot-1  day  light"
   "43-rest-dark         rest        home   day  dark"
+  "44-tribe-done        tribe-v2  tribe-plot-0  day  light"
+  # 村民定格在舉手那一格、地上有光點
+  "45-tribe-worship     tribe-v2  tribe-worship  day  light"
+  # 休息時從那張卡打開的整頁部落
+  "46-tribe-cover       rest  tribe-cover  day  light"
+  # 設定裡把部落關掉：首頁沒有場景、物資列、時代鈕（這一張前後會改開關再還原，見下面）
+  "47-home-plain        idle  home  day  light"
 )
 
 for shot in "${shots[@]}"; do
   read -r name scenario page rack look <<<"$shot"
+  # 部落的開關存在 UserDefaults（tribe.isOn）：只有這一張關掉，拍完刪掉還原成預設的開
+  if [[ "$name" == "47-home-plain" ]]; then
+    xcrun simctl spawn "$UDID" defaults write "$BUNDLE" tribe.isOn -bool NO
+  fi
   if [[ "$scenario" == user-* ]]; then
     # 假使用者：順便把這一份該出現的字（標準答案）跟截圖放在一起
     python3 "$HERE/make_users.py" "${scenario#user-}" "$WORK/$name" >/dev/null
@@ -101,6 +115,9 @@ for shot in "${shots[@]}"; do
   sleep 6
   xcrun simctl io "$UDID" screenshot "$OUT/$name.png" >/dev/null
   xcrun simctl terminate "$UDID" "$BUNDLE" || true
+  if [[ "$name" == "47-home-plain" ]]; then
+    xcrun simctl spawn "$UDID" defaults delete "$BUNDLE" tribe.isOn || true
+  fi
   echo "截好 $name"
 done
 xcrun simctl ui "$UDID" appearance light

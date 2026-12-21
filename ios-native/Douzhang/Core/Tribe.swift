@@ -1,27 +1,30 @@
 import Foundation
 
-/// 遊戲層「神之意志」的規則：時代、每條線的神力與建築、精怪、神諭、部落史。
-/// 純函式，只讀不寫；全部從收下的番茄重新算，所以同步、匯入、換手機之後自然是對的。
+/// 遊戲層「神之意志」的規則：時代、每個標籤的物資與地塊、精怪、神諭、部落史。
+/// 純函式，只讀不寫；物資與時代全部從收下的番茄重新算，所以同步、匯入、換手機之後自然是對的。
+/// 只有「蓋在哪塊地、投了幾份」算不出來，那是 TribeBook 記的。
 enum Tribe {
-    /// built＝每條線蓋了幾棟、builtAt＝每一棟蓋好的時刻（都是 TribeBook 記的）。
-    static func snapshot(
-        _ state: AppState,
-        built: [String: Int],
-        builtAt: [String: [Millis]] = [:],
-        now: Millis
-    ) -> TribeSnapshot {
+    /// plots 是 TribeBook.plots（已清理過）。
+    static func snapshot(_ state: AppState, plots: [Int: TribePlot], now: Millis) -> TribeSnapshot {
         let beans = sortedBeans(state)
         let total = beans.reduce(0.0) { $0 + minutes($1) }
         let era = TribeRule.era(minutes: total)
-        let power = powerByType(state)
+        let stocks = TribeLand.stocks(state, plots: plots)
+        let land = TribeLand.states(state, plots: plots, stocks: stocks, era: era)
         return TribeSnapshot(
             era: era,
             totalHours: total / TribeRule.minutesPerHour,
             hoursToNextEra: hoursToNext(era, minutes: total),
-            lines: lines(state, power: power, built: built),
+            hasFire: !beans.isEmpty,
+            stocks: stocks,
+            plots: land,
+            offers: TribeLand.offers(stocks: stocks, plots: plots),
+            openRows: TribeRule.openRows(era),
+            folk: TribeLand.folk(land),
+            lastGain: lastGain(state),
             spirits: spirits(state),
             oracle: oracle(state, now: now),
-            history: history(state, beans: beans, builtAt: builtAt)
+            history: history(state, beans: beans, plots: plots)
         )
     }
 
@@ -45,36 +48,6 @@ enum Tribe {
     static func hoursToNext(_ era: TribeEra, minutes: Double) -> Double? {
         guard let next = era.next else { return nil }
         return max(0, TribeRule.eraMinutes(next) - minutes) / TribeRule.minutesPerHour
-    }
-
-    // MARK: 每條線
-
-    /// 只列現在設定裡有的標籤，照設定的順序。
-    static func lines(
-        _ state: AppState,
-        power: [String: Double],
-        built: [String: Int]
-    ) -> [TribeLine] {
-        state.settings.types.map { type in
-            let have = power[type.id] ?? 0
-            let done = min(max(built[type.id] ?? 0, 0), TribeRule.tiers)
-            return TribeLine(
-                id: type.id,
-                god: TribeRule.god(type.id),
-                tagName: type.name,
-                color: type.color,
-                power: have,
-                built: done,
-                next: next(power: have, built: done)
-            )
-        }
-    }
-
-    /// 下一棟現在怎樣。
-    static func next(power: Double, built: Int) -> TribeNext {
-        guard built < TribeRule.tiers else { return .done }
-        let cost = TribeRule.buildCosts[built]
-        return power < cost ? .needPower(cost - power) : .canBuild
     }
 
     // MARK: 精怪

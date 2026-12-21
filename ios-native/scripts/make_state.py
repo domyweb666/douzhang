@@ -1,7 +1,8 @@
 """造一份番茄帳的狀態檔，給模擬器截圖走查用。用法：python3 make_state.py <情境> <輸出資料夾>
 
 情境：idle 待機、focus 計時中（走了三成多，綠）、focus-late 計時中（走了八成多，橘黃）、rest 休息、rest-first 只收過一顆的休息、bell 響了、
-tribe 待機、部落到了青銅時代（多三十八天紀錄，另寫一份部落存檔）、empty 全新安裝（不寫檔）。
+tribe 待機、部落到了青銅時代（多三十八天紀錄，另寫一份舊格式的部落存檔 tribe.v1.json，順便驗升級）、
+tribe-v2 待機、部落到了農耕時代（多十天紀錄，另寫一份擺好地塊的 tribe.v2.json）、empty 全新安裝（不寫檔）。
 格式跟 app 存的一樣（Core/StateEncoding.swift）。時刻用現在往回推，所以每次造出來的都是「今天」。
 """
 import json
@@ -98,6 +99,36 @@ if scenario == "tribe":
         "seenCards": [], "seenOracleWeek": "",
     }
     (out / "tribe.v1.json").write_text(json.dumps(saved), encoding="utf-8")
+
+# 部落擺好幾樣的樣子：十三到二十二天前每天 160 分，加上前面的一共三十幾小時，到農耕時代（開三排）。
+# 物資夠付下面擺的，還有剩：工作的石頭還能再送、空地的選單有東西可以蓋
+if scenario == "tribe-v2":
+    for back in range(13, 23):
+        base = now - back * DAY - 8 * HOUR
+        for index, (length, type_id) in enumerate([(30, "t1"), (50, "t2"), (50, "t2"), (30, "t3")]):
+            add(base + index * 65 * MIN, length, type_id)
+
+    def plot(type_id, tier, paid, back, done=True):
+        made = {"typeId": type_id, "tier": tier, "paid": paid, "startedAt": now - back * DAY}
+        if done:
+            made["doneAt"] = now - back * DAY
+        return made
+
+    # 格式照 App/TribeBook.swift 的 TribeSaved（規格 3.1.1），鍵名一個字都不能不一樣，不然整份被當成空的。
+    # 鍵是第幾塊地（一排六塊）：0 工作第 1 棟蓋好、1 工作第 2 棟付了 120、2 閱讀的小東西、
+    # 6 與 7（第二排）是 t1 的小東西與第 1 棟。大房子一棟 300、小東西 50（Core/TribeRule.swift）
+    saved = {
+        "v": 2,
+        "plots": {
+            "0": plot("t2", 1, 300, 10),
+            "1": plot("t2", 2, 120, 2, done=False),
+            "2": plot("t3", 0, 50, 6),
+            "6": plot("t1", 0, 50, 5),
+            "7": plot("t1", 1, 300, 4),
+        },
+        "seenCards": [], "seenOracleWeek": "",
+    }
+    (out / "tribe.v2.json").write_text(json.dumps(saved), encoding="utf-8")
 
 if scenario == "rest-first":
     days.clear()

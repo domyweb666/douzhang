@@ -105,43 +105,78 @@ extension Tokens {
 
         // MARK: 尺寸（單位：格）
 
-        /// 一棟建築最多幾格見方；場景橫的至少切成幾格（一格對到整數個螢幕像素，不夠整除的多出幾格）
+        /// 一樣東西最多幾格見方；場景橫的至少切成幾格（一格對到整數個螢幕像素，不夠整除的多出幾格）
         static let spriteSide = 16
         static let sceneColumns = 120
-        /// 場景寬是高的幾倍
-        static let sceneAspect: CGFloat = 1.78
-        /// 兩棟之間空幾格；左右各留幾格給精怪與儀式
-        static let plotGap = 2
-        static let edgeColumns = 18
-        /// 建築最多排幾排：原本的大小、縮小之後
-        static let rowsFull = 2
-        static let rowsShrunk = 3
-        /// 排三排時，排與排的距離至少要建築高的幾成（不到就只排兩排、再縮小）
-        static let rowKeep = 0.75
-        /// 從上往下數，在場景高的幾成：地平線、後排建築的腳、前排的腳、只有一排時的腳、
-        /// 精怪的腳、最前面村民與營火的腳
-        static let horizon = 0.4
-        static let backLine = 0.68
-        static let frontLine = 0.95
-        static let soloLine = 0.84
-        static let spiritLine = 0.66
-        static let propLine = 0.98
+        /// 地面原本幾格高：地面比這個高時格子貼著底邊，多的空在地平線與第一排中間
+        static let fieldRows = 104
+        /// 一塊地幾格寬、幾格高；地面上緣到第一排的腳幾格
+        static let plotWide = 19
+        static let plotTall = 20
+        static let plotTop = 25
+        /// 地平線往上最多畫到幾格（太陽、雲、樹）：再上面留給時間與按鈕的字
+        static let skylineRows = 40
         /// 地平線上的樹、石頭、牆往地面裡踩幾格；地平線上方那條淡色幾格高
         static let horizonSink = 2
         static let hazeRows = 3
-        /// 太陽離上緣幾格、在寬的幾成；雲的底在第幾格
-        static let sunTop = 4
+        /// 太陽在寬的幾成；太陽、雲的底離地平線幾格
         static let sunShare = 0.84
-        static let cloudLine = 12
-        /// 最前面的村民、營火離左右邊幾格
-        static let cornerInset = 1
+        static let sunLift = 16
+        static let cloudLift = 28
+        /// 精怪與儀式：離左右邊幾格、腳往地面裡踩幾格（站在地平線與第一排中間）
+        static let spiritInset = 1
+        static let spiritSink = 8
+        /// 最前面那一排的營火與村民，腳離底邊幾格
+        static let frontFoot = 4
         /// 地上的小點：每隔幾列一排、大約每幾格一個
         static let speckStep = 3
         static let speckEvery = 29
 
+        // MARK: 地塊上的記號
+
+        /// 空地的小「＋」、還沒開墾的那塊淡色：同一個顏色，淡的程度不一樣
+        static let mark = TintPair(0x2B2329, 0xF2E8DA)
+        static let markOpacity = 0.28
+        static let lockedOpacity = 0.08
+        /// 「＋」一筆幾格長、中心離那一排的腳幾格；還沒開墾的那塊幾格高
+        static let markArm = 3
+        static let markLift = 7
+        static let lockedRows = 15
+        /// 半頁開著的那一塊外面那圈框
+        static let pick = TintPair(0xFFF6E0, 0xFFF6E0)
+        static let pickOpacity = 0.9
+
         // MARK: 動態
 
-        /// 營火閃、精怪上下浮，一拍多久（秒）。只有兩格，不補間；減少動態時整幅不動
-        static let beat = 0.6
+        /// 營火閃、精怪上下浮、村民走一步，一拍多久（秒）。不補間；減少動態時整幅不動
+        static let walkBeat = 0.42
+        /// 村民來回一趟大約幾秒；每多一個人慢幾成、起點錯開幾成
+        static let walkLap = 140.0
+        static let walkSpread = 0.17
+        static let walkPhase = 0.37
+        /// 再疊一個比較快的來回（一趟是 walkLap 的幾成、佔幾成），走起來才不會像節拍器
+        static let walkQuick = 0.29
+        static let walkMix = 0.3
+
+        // MARK: 崇拜（給物資之後村民朝那塊地拜）
+
+        /// 崇拜中一拍多久（秒）
+        static let riteBeat = 0.13
+        /// 走過去、走回來各幾秒
+        static let riteGather = 0.3
+        /// 舉手、彎腰來回幾次，一共幾秒
+        static let riteBows = 3
+        static let riteTime = 1.6
+        /// 減少動態：原地舉手停幾秒
+        static let riteStill = 1.0
+        /// 只送了一部分：最近的幾個人拜
+        static let riteFew = 2
+        /// 拜的人左右排開，一個人佔橫的幾成
+        static let riteGap = 0.085
+        /// 光點幾顆、最多飄幾格；起點離那一排的腳幾格、單數顆再高幾格
+        static let sparkCount = 5
+        static let sparkRise = 12
+        static let sparkBase = 8
+        static let sparkStep = 4
     }
 }

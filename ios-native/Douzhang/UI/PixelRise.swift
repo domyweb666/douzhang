@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// 蓋到一半的一棟：由下往上蓋到 share（0 到 1），還沒蓋到的是淡灰剪影。
+/// 蓋到一半的一棟（半頁「蓋到一半」用）：由下往上蓋到 share（0 到 1），還沒蓋到的是淡灰剪影。
 /// 高度對到整列像素。share 帶著動畫變，房子就長高。純裝飾，讀屏略過（旁邊有字）。
 struct PixelRise: View {
-    var line: TribeLine
+    var god: TribeGod
+    var tier: Int
+    var color: TomatoColor
     var share: Double
     var size: CGFloat
 
@@ -19,12 +21,12 @@ struct PixelRise: View {
     }
 
     private func icon(built: Bool) -> some View {
-        PixelIcon(god: line.god, tier: line.tier, color: line.color, built: built, size: size)
+        PixelIcon(god: god, tier: tier, color: color, built: built, size: size)
     }
 
     /// 從方塊底邊算起露出多高：圖下面的留白加上蓋好的那幾列
     private var raised: CGFloat {
-        let sprite = PixelArt.building(line.god, tier: line.tier)
+        let sprite = PixelArt.thing(god, tier: tier)
         let rows = sprite.rowsUp(share)
         guard rows > 0 else { return 0 }
         let spot = PixelIcon.spot(

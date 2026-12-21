@@ -1,16 +1,16 @@
 import Foundation
 
-/// 部落史：收下的番茄、到了新時代、蓋好的建築，排成一條一條，新的在前。
+/// 部落史：收下的番茄、到了新時代、蓋好的東西，排成一條一條，新的在前。
 extension Tribe {
     /// beans 要照收下時刻排好（sortedBeans）。
     static func history(
         _ state: AppState,
         beans: [Bean],
-        builtAt: [String: [Millis]]
+        plots: [Int: TribePlot]
     ) -> [TribeEvent] {
         // 最後只留 historyMax 條，番茄只要翻最近那幾顆
         let gifts = beans.suffix(TribeRule.historyMax).map { gift(state, $0) }
-        let events = gifts + eraEvents(beans) + builtEvents(state, builtAt)
+        let events = gifts + eraEvents(beans) + builtEvents(state, plots)
         // 同一刻的照放進來的順序：時代排在讓它到達的那顆後面，倒過來就在那顆上面
         let sorted = events.stableSorted { $0.time }
         return Array(sorted.reversed().prefix(TribeRule.historyMax))
@@ -20,7 +20,7 @@ extension Tribe {
         let type = owner(state, bean)
         let made = TribeGift(
             time: bean.keptAt,
-            key: bean.id.isEmpty ? Store.recordId(bean.keptAt) : bean.id,
+            key: key(of: bean),
             typeId: type.id,
             god: TribeRule.god(type.id),
             tagName: type.name,
@@ -47,21 +47,20 @@ extension Tribe {
         return events
     }
 
-    /// 蓋好的每一棟。標籤後來刪掉了也照寫（名字照刪掉時留下的）。
-    static func builtEvents(_ state: AppState, _ builtAt: [String: [Millis]]) -> [TribeEvent] {
-        builtAt.keys.sorted().flatMap { typeId -> [TribeEvent] in
-            let type = Machine.typeOf(state, typeId)
-            let times = Array((builtAt[typeId] ?? []).prefix(TribeRule.tiers))
-            return times.indices.map { index in
-                let raise = TribeRaise(
-                    time: times[index],
-                    typeId: typeId,
-                    god: TribeRule.god(typeId),
-                    tagName: type.name,
-                    tier: index + 1
-                )
-                return TribeEvent.built(raise)
-            }
+    /// 地上蓋好的每一樣，時刻是付滿那一刻；還在蓋的不寫，拆掉就沒有那一條。
+    /// 標籤後來刪掉了也照寫（名字照刪掉時留下的）。照地塊的順序翻，同一刻的先後才固定。
+    static func builtEvents(_ state: AppState, _ plots: [Int: TribePlot]) -> [TribeEvent] {
+        plots.keys.sorted().compactMap { index -> TribeEvent? in
+            guard let plot = plots[index], let time = plot.doneAt else { return nil }
+            let raise = TribeRaise(
+                time: time,
+                typeId: plot.typeId,
+                god: TribeRule.god(plot.typeId),
+                tagName: Machine.typeOf(state, plot.typeId).name,
+                tier: plot.tier,
+                plot: index
+            )
+            return .built(raise)
         }
     }
 }

@@ -4,6 +4,13 @@ import XCTest
 /// 遊戲層的假資料：十一月的番茄。2026-11-02、09、16、23 是週一。
 enum TribeSample {
     static let now = Moment.local(2026, 11, 18, 12)
+    /// 一天排幾分鐘：不碰每日上限，幾分鐘就是幾份
+    private static let dayLen = 300
+
+    /// 一個標籤累計的神力（還沒取整數）。
+    struct PowerLine {
+        var power: Double
+    }
 
     /// 一天裡的幾顆，放在 11 月的某一天。
     static func oneDay(_ beans: [Bean], day: Int = 3) -> AppState {
@@ -23,12 +30,72 @@ enum TribeSample {
         return state
     }
 
-    static func shot(_ state: AppState, built: [String: Int] = [:]) -> TribeSnapshot {
-        Tribe.snapshot(state, built: built, now: now)
+    /// 每個標籤累計剛好這麼多份：從 11 月 1 日排起，一天一顆、只放一個標籤。
+    static func have(_ amounts: [String: Int]) -> AppState {
+        var state = Store.blank()
+        var day = 1
+        for typeId in amounts.keys.sorted() {
+            var left = amounts[typeId] ?? 0
+            while left > 0 {
+                let len = min(left, dayLen)
+                state.days[Sample.key(day)] = November.day(
+                    November.bean(day, 8, 0, len: Double(len), typeId: typeId)
+                )
+                left -= len
+                day += 1
+            }
+        }
+        return state
     }
 
-    static func line(_ state: AppState, _ typeId: String, built: Int = 0) -> TribeLine? {
-        shot(state, built: [typeId: built]).lines.first { $0.id == typeId }
+    static func shot(_ state: AppState, plots: [Int: TribePlot] = [:]) -> TribeSnapshot {
+        Tribe.snapshot(state, plots: plots, now: now)
+    }
+
+    /// 現在設定裡有的標籤才有；刪掉的回 nil。
+    static func line(_ state: AppState, _ typeId: String) -> PowerLine? {
+        guard state.settings.types.contains(where: { $0.id == typeId }) else { return nil }
+        return PowerLine(power: Tribe.powerByType(state)[typeId] ?? 0)
+    }
+
+    /// 地上的一樣東西；paid 不給就是付滿的。
+    static func plot(_ typeId: String, tier: Int, paid: Int? = nil) -> TribePlot {
+        let cost = TribeRule.cost(tier: tier) ?? 0
+        let amount = paid ?? cost
+        return TribePlot(
+            typeId: typeId,
+            tier: tier,
+            paid: amount,
+            startedAt: now,
+            doneAt: amount >= cost ? now : nil
+        )
+    }
+
+    /// 選單上的一列。動工只認標籤與第幾棟，其他欄位照現在的清單重查，所以隨便填。
+    static func offer(_ typeId: String, tier: Int) -> TribeOffer {
+        let god = TribeRule.god(typeId)
+        return TribeOffer(
+            typeId: typeId,
+            god: god,
+            goods: TribeRule.goods(god),
+            tagName: "",
+            color: .red,
+            tier: tier,
+            cost: TribeRule.cost(tier: tier) ?? 0,
+            balance: 0,
+            canStart: true
+        )
+    }
+
+    /// 那塊地上的東西；空地、還沒開的回 nil。
+    static func built(_ state: TribePlotState) -> TribeBuilt? {
+        if case let .site(built) = state {
+            return built
+        }
+        if case let .done(built) = state {
+            return built
+        }
+        return nil
     }
 }
 
@@ -99,8 +166,8 @@ final class TribePowerTests: XCTestCase {
     }
 }
 
-/// 時代看總專注時數；每條線的下一棟四種狀態；自訂標籤是無名之神。
-final class TribeLineTests: XCTestCase {
+/// 時代看總專注時數；預設標籤照編號對神職，自訂標籤是無名之神。
+final class TribeEraTests: XCTestCase {
     func test時代門檻零二十八十小時() {
         // 每天 300 分：4 天剛好 20 小時、16 天剛好 80 小時
         var almost = TribeSample.daily(3, len: 300)
@@ -121,7 +188,7 @@ final class TribeLineTests: XCTestCase {
         let shot = TribeSample.shot(Store.blank())
         XCTAssertEqual(shot.era, .stone)
         XCTAssertEqual(shot.totalHours, 0)
-        XCTAssertEqual(shot.lines.map(\.id), ["t1", "t2", "t3", "t4", "t5"])
+        XCTAssertEqual(shot.stocks.map(\.id), ["t1", "t2", "t3", "t4", "t5"])
         XCTAssertTrue(shot.history.isEmpty)
         XCTAssertNil(shot.oracle)
     }
@@ -132,53 +199,15 @@ final class TribeLineTests: XCTestCase {
         XCTAssertEqual(TribeSample.line(state, "t1")?.power, 480)
     }
 
-    func test差神力() {
-        let state = TribeSample.daily(1, len: 100)
-        XCTAssertEqual(TribeSample.line(state, "t1")?.next, .needPower(200))
-        XCTAssertEqual(TribeSample.line(state, "t2")?.next, .needPower(300))
-    }
-
-    func test可以蓋() {
-        XCTAssertEqual(TribeSample.line(TribeSample.daily(1, len: 300), "t1")?.next, .canBuild)
-        // 第二棟：神力到 1200 時總時數一定也到 20 小時了
-        let second = TribeSample.line(TribeSample.daily(4, len: 300), "t1", built: 1)
-        XCTAssertEqual(second?.next, .canBuild)
-        XCTAssertEqual(second?.built, 1)
-    }
-
-    func test第三棟不等時代() {
-        // 12 天 × 300 分＝3600 分、60 小時：還沒到青銅時代，分鐘夠了就能蓋
-        let state = TribeSample.daily(12, len: 300)
-        XCTAssertEqual(TribeSample.line(state, "t1", built: 2)?.next, .canBuild)
-        XCTAssertEqual(TribeSample.line(state, "t1", built: 1)?.next, .canBuild)
-    }
-
-    func test蓋完() {
-        let line = TribeSample.line(Store.blank(), "t1", built: 3)
-        XCTAssertEqual(line?.next, .done)
-        // 檔裡的數字超過三棟也只算三棟
-        XCTAssertEqual(TribeSample.line(Store.blank(), "t1", built: 9)?.built, 3)
-    }
-
     func test預設標籤照編號對神職自訂標籤是無名之神() {
         var state = TribeSample.oneDay([November.bean(3, 9, 0, len: 30, typeId: "c1")])
         state.settings.types[1].name = "上班"
         state.settings.types.append(TagType(id: "c1", name: "畫畫", len: 30, color: .blue))
-        let lines = TribeSample.shot(state).lines
-        XCTAssertEqual(lines.map(\.god), [.earth, .forge, .wisdom, .stars, .strength, .nameless])
-        XCTAssertEqual(lines[1].tagName, "上班")
-        XCTAssertEqual(lines.last?.tagName, "畫畫")
-        XCTAssertEqual(lines.last?.color, .blue)
-        XCTAssertEqual(lines.last?.power, 30)
-    }
-
-    func test刪掉的標籤不列出來神力也不併進別條線() {
-        var state = TribeSample.oneDay([November.bean(3, 9, 0, len: 30, typeId: "t5")])
-        let gone = state.settings.types.removeLast()
-        state.settings.removedTypes = [RemovedTag(type: gone, removedAt: TribeSample.now)]
-        let shot = TribeSample.shot(state)
-        XCTAssertEqual(shot.lines.map(\.id), ["t1", "t2", "t3", "t4"])
-        XCTAssertEqual(shot.lines.map(\.power), [0, 0, 0, 0])
-        XCTAssertEqual(shot.totalHours, 0.5, accuracy: 0.0001)
+        let stocks = TribeSample.shot(state).stocks
+        XCTAssertEqual(stocks.map(\.god), [.earth, .forge, .wisdom, .stars, .strength, .nameless])
+        XCTAssertEqual(stocks[1].tagName, "上班")
+        XCTAssertEqual(stocks.last?.tagName, "畫畫")
+        XCTAssertEqual(stocks.last?.color, .blue)
+        XCTAssertEqual(stocks.last?.earned, 30)
     }
 }

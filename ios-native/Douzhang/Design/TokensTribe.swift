@@ -1,20 +1,35 @@
 import CoreGraphics
 
-/// 村子頁（遊戲層「神之意志」）自己的尺寸。顏色、字級、間距、圓角照舊用 Tokens 其他代號；
-/// 像素圖的色盤與格數在 TokensTribeArt.swift。
+/// 部落（遊戲層「神之意志」）畫面自己的尺寸。顏色、字級、間距、圓角照舊用 Tokens 其他代號；
+/// 像素圖的色盤、格數、走動與崇拜的數字在 TokensTribeArt.swift。
 extension Tokens {
     enum TribePage {
-        /// 待機與休息畫面右上角進村子那顆小圓鈕（最小點擊範圍那麼大）
-        static let door = Tokens.Shape.tapMin
-        /// 「正在蓋」與休息畫面那張卡上的小圖多大：16 格的圖，三倍螢幕上一格剛好 9 個像素
+        /// 半頁選單與休息畫面那張卡上的小圖多大：16 格的圖，三倍螢幕上一格剛好 9 個像素
         static let icon: CGFloat = 48
-        /// 點「正在蓋」看到的大圖，小圖的兩倍
+        /// 半頁「蓋到一半」「蓋好的」那張大圖，小圖的兩倍
         static let iconLarge = icon * 2
         /// 進度條多粗
         static let bar: CGFloat = 8
-        /// 進休息不到這麼久（毫秒）才演房子長高；從別頁回來不重演
-        static let riseWindowMs = 3000.0
+        /// 收下不到這麼久（毫秒）才講「進倉庫了」、才演休息卡的小圖；從別頁回來不重演
+        static let gainWindowMs = 3000.0
         /// 「發生過的事」左邊日期那一欄多寬（跟著字級放大）
         static let dateColumn: CGFloat = 68
+        /// 開始鈕那塊（含物資列）的下緣到地平線
+        static let skyGap = Tokens.Layout.group
+        /// 物資膠囊前面那個標籤色的小方塊：多大、圓角
+        static let chipDot: CGFloat = 9
+        static let chipDotRadius: CGFloat = 2
+        /// 物資列最多幾個、一排幾個
+        static let chipMax = 6
+        static let chipPerRow = 3
+        /// 數字跳一下：放大到幾倍、停多久（秒）再縮回去
+        static let chipBump: CGFloat = 1.25
+        static let chipBumpHold = 0.18
+        /// 最上面那句話留多久（秒）
+        static let toastSeconds = 2.0
+        /// 拜的訊號留多久（秒）就收掉，比拜完久：之後才出現的場景不會把舊的那一次再演一遍
+        static let worshipKeep = 5.0
+        /// 整頁部落：畫面太矮時，地平線最高到整頁高的幾成（上面要放關閉鈕與物資列）
+        static let coverSky: CGFloat = 0.3
     }
 }

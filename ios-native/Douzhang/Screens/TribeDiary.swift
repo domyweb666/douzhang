@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// 村子的日記：從村子頁左上推進來。一共專注多久、精怪與建議卡、神諭、發生過的事。
+/// 部落的日記：主畫面右上角的時代鈕打開的半頁（HomeTribe 包一層 NavigationStack），自己帶標題與關閉鈕。
+/// 一共專注多久、精怪與建議卡、神諭、發生過的事。
 struct TribeDiary: View {
     var snapshot: TribeSnapshot
     var book: TribeBook
+    @Environment(\.dismiss) private var dismiss
     /// 開著哪一張建議卡
     @State private var advice: TribeSpirit?
     /// 這次打開時，神諭是還沒看過的那一週
@@ -33,6 +35,12 @@ struct TribeDiary: View {
         .background(Tokens.Colors.background.ignoresSafeArea())
         .navigationTitle(WordsTribeUI.diary)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(Words.close) { dismiss() }
+                    .tint(Tokens.Colors.accentText)
+            }
+        }
         .onAppear(perform: noteOracle)
         .sheet(item: $advice) { spirit in
             TribeAdvice(kind: spirit.kind)

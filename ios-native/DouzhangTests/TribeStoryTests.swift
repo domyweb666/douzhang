@@ -155,7 +155,7 @@ final class TribeHistoryTests: XCTestCase {
         XCTAssertEqual(history.count, 5)
         XCTAssertEqual(history[0], .era(.farming, time: crossing))
         XCTAssertEqual(history[1].time, crossing)
-        XCTAssertEqual(WordsTribe.history(history[0]), "村子進了農耕時代")
+        XCTAssertEqual(WordsTribe.history(history[0]), "部落進了農耕時代")
     }
 
     func test一顆跨過兩個門檻兩個時代都寫() {
@@ -164,25 +164,62 @@ final class TribeHistoryTests: XCTestCase {
         XCTAssertEqual(eras.map(\.id), ["era-2", "era-1"])
     }
 
+    /// 地上蓋好的一樣：付滿的那一刻就是寫進部落史的時刻。
+    private func done(_ typeId: String, _ tier: Int, at time: Millis) -> TribePlot {
+        var plot = TribeSample.plot(typeId, tier: tier)
+        plot.doneAt = time
+        return plot
+    }
+
     func test蓋好的建築照時刻排進去() {
         let state = TribeSample.daily(2, len: 300)
         let between = Moment.local(2026, 11, 1, 20)
         let after = Moment.local(2026, 11, 5, 9)
-        let shot = Tribe.snapshot(
-            state,
-            built: ["t1": 2],
-            builtAt: ["t1": [between, after]],
-            now: TribeSample.now
-        )
-        XCTAssertEqual(shot.history.map(\.id).first, "built-t1-2")
-        XCTAssertEqual(shot.history.map(\.id)[2], "built-t1-1")
+        let plots = [0: done("t1", 1, at: between), 1: done("t1", 2, at: after)]
+        let shot = TribeSample.shot(state, plots: plots)
+        XCTAssertEqual(shot.history.count, 4)
+        XCTAssertEqual(shot.history.map(\.id).first, "built-1-t1-2")
+        XCTAssertEqual(shot.history.map(\.id)[2], "built-0-t1-1")
         guard case let .built(raise) = shot.history[2] else {
             return XCTFail("第三條該是蓋好的那一棟")
         }
         XCTAssertEqual(raise.god, .earth)
         XCTAssertEqual(raise.tier, 1)
+        XCTAssertEqual(raise.plot, 0)
         XCTAssertEqual(raise.time, between)
         XCTAssertEqual(WordsTribe.history(shot.history[2]), "農田蓋好了")
         XCTAssertEqual(WordsTribe.history(shot.history[0]), "水井蓋好了")
+    }
+
+    func test小東西也會寫還在蓋的不寫拆掉就沒有() {
+        let state = TribeSample.daily(1, len: 300)
+        let later = Moment.local(2026, 11, 5, 9)
+        var plots = [
+            5: done("t2", 0, at: later),
+            6: done("t2", 0, at: later),
+            7: TribeSample.plot("t1", tier: 1, paid: 120),
+        ]
+        let history = TribeSample.shot(state, plots: plots).history
+        // 同一刻的照地塊的順序放，新的在前所以後面那塊在上面
+        XCTAssertEqual(Array(history.map(\.id).prefix(2)), ["built-6-t2-0", "built-5-t2-0"])
+        XCTAssertEqual(history.count, 3)
+        XCTAssertEqual(WordsTribe.history(history[0]), "石堆蓋好了")
+        plots[6] = nil
+        let fewer = TribeSample.shot(state, plots: plots).history
+        XCTAssertEqual(fewer.map(\.id).first, "built-5-t2-0")
+        XCTAssertEqual(fewer.count, 2)
+    }
+
+    func test標籤刪掉了蓋好的照寫() {
+        var state = TribeSample.daily(1, len: 300, typeId: "t5")
+        let gone = state.settings.types.removeLast()
+        state.settings.removedTypes = [RemovedTag(type: gone, removedAt: TribeSample.now)]
+        let plots = [0: done("t5", 1, at: Moment.local(2026, 11, 5, 9))]
+        let first = TribeSample.shot(state, plots: plots).history.first
+        guard case let .built(raise)? = first else {
+            return XCTFail("第一條該是蓋好的那一棟")
+        }
+        XCTAssertEqual(raise.tagName, "運動")
+        XCTAssertEqual(WordsTribe.history(.built(raise)), "狩獵場蓋好了")
     }
 }

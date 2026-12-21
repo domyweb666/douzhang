@@ -170,18 +170,12 @@ struct SettingsScreen: View {
 
     // MARK: 手感、開發
 
-    private var feel: some View {
-        SettingsSection(title: Words.feel) {
-            SettingsToggle(
-                icon: "gyroscope",
-                label: Words.tiltRow,
-                isOn: model.state.settings.tilt
-            ) { isOn in
-                model.update { $0.tilt = isOn }
-            }
-            // 遊戲層：關掉後主畫面那顆進村子的小圓鈕、休息畫面那張卡就不畫，蓋過的留著
-            if let tribe {
-                SettingsDivider()
+    /// 只剩部落的開關（傾斜那一列 12-22 跟著番茄堆從首頁拿下來，設定值留著沒動）。
+    /// 遊戲層：關掉後主畫面沒有部落的場景、物資列、時代鈕，休息畫面那張卡也不畫；蓋過的留著。
+    /// 整區包在裡面：沒有那本小本子時不會剩一個空的區。
+    @ViewBuilder private var feel: some View {
+        if let tribe {
+            SettingsSection(title: Words.feel) {
                 SettingsToggle(icon: "tent", label: WordsTribeUI.title, isOn: tribe.isOn) { isOn in
                     tribe.isOn = isOn
                 }

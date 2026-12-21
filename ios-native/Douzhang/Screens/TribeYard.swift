@@ -1,0 +1,68 @@
+import SwiftUI
+
+/// 半頁開著的那一塊地。sheet(item:) 要一個有 id 的東西；用 item 開，收起來時內容還是那一塊。
+struct TribePick: Identifiable {
+    var id: Int
+}
+
+/// 部落的場景加上點地的半頁：待機那頁的背景、休息時開的整頁部落用的是同一個。
+/// 給多大畫多大，自己不管安全區；地面從 horizonY 開始（這個 View 自己的座標）。
+/// 點地、動工、送物資都交給 TribeDesk，這裡只把它算好的東西交給像素圖（PixelField）。
+/// 蓋好的那一下輕震一次，一個動作最多這一次；收下番茄那一下的震照舊由 RootView 發。
+/// 最上面那句話不在這裡畫：這一層鋪到安全區外面，那句話由 HomeTribe 與 TribeScreen 疊在安全區裡。
+struct TribeYard: View {
+    var horizonY: CGFloat
+    /// 這一頁現在看不到（滑到別頁、被整頁部落蓋住）：停掉走動
+    var paused: Bool
+    /// 整頁部落蓋在上面時，底下那一個是 false：半頁只有一份（TribeDesk.picked），
+    /// 兩個場景同時活著不能各開各的、也不能各震各的
+    var presents = true
+    @Environment(TribeDesk.self) private var desk
+
+    var body: some View {
+        ZStack {
+            if let shot = desk.snapshot {
+                field(shot)
+            }
+        }
+        .sheet(item: pick) { item in
+            TribePlotSheet(plot: item.id).environment(desk)
+        }
+        .haptic(.impact(weight: .light), trigger: desk.finished) { _ in presents }
+    }
+
+    private var pick: Binding<TribePick?> {
+        Binding(
+            get: { presents ? desk.picked.map { TribePick(id: $0) } : nil },
+            set: { next in
+                if next == nil, presents {
+                    desk.picked = nil
+                }
+            }
+        )
+    }
+
+    /// 還在出沒的精怪與學會的儀式分開給，跟舊場景一樣站在地平線兩邊。
+    private func field(_ shot: TribeSnapshot) -> some View {
+        PixelField(
+            era: shot.era,
+            plots: shot.plots,
+            folk: shot.folk,
+            hasFire: shot.hasFire,
+            spirits: shot.spirits.filter { !$0.learned && $0.count >= 1 }.map(\.kind),
+            learned: shot.spirits.filter(\.learned).map(\.kind),
+            horizonY: horizonY,
+            picked: presents ? desk.picked : nil,
+            worship: desk.worship,
+            paused: paused,
+            label: { index in TribeYard.spoken(shot, index) },
+            onTap: { index in desk.tap(index) }
+        )
+    }
+
+    /// 讀屏念那塊地的字。
+    private static func spoken(_ shot: TribeSnapshot, _ index: Int) -> String {
+        guard shot.plots.indices.contains(index) else { return "" }
+        return WordsTribeUI.plotSpoken(shot.plots[index], index: index)
+    }
+}
