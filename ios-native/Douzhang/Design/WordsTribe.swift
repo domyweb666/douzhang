@@ -1,6 +1,6 @@
 import Foundation
 
-/// 遊戲層「神之意志」的用詞：神職、建築、時代、精怪、建議卡、部落史與神諭的句子。
+/// 遊戲層「神之意志」的用詞：神職、建築、時代、精怪、建議卡、村子發生過的事與神諭的句子。
 /// 按鈕與標題在 WordsTribeUI.swift。只講看得到的事，不催、不評價、不跟上週比。
 enum WordsTribe {
     // MARK: 神職、時代、建築
@@ -14,11 +14,6 @@ enum WordsTribe {
         case .earth: "大地之神"
         case .nameless: "無名之神"
         }
-    }
-
-    /// 句子裡怎麼叫這位神。無名之神不只一位，後面帶標籤名才分得出來。
-    static func godLabel(_ god: TribeGod, tagName: String) -> String {
-        god == .nameless ? "\(godName(god))（\(tagName)）" : godName(god)
     }
 
     static func eraName(_ era: TribeEra) -> String {
@@ -47,7 +42,7 @@ enum WordsTribe {
         return names.indices.contains(tier - 1) ? names[tier - 1] : ""
     }
 
-    // MARK: 時代與每條線的狀態
+    // MARK: 時代
 
     /// 離下一個時代還多久。
     static func eraAhead(_ next: TribeEra, hours: Double) -> String {
@@ -56,21 +51,6 @@ enum WordsTribe {
 
     /// 已經是最後一個時代：不寫還差多少。
     static let eraLast = "之後還有更多時代"
-
-    /// 神力寫整數，不到 1 的零頭不算。
-    static func power(_ value: Double) -> String {
-        "\(Int(value)) 神力"
-    }
-
-    /// 下一棟現在怎樣。差的神力往上取整，才不會寫「還差 0」。
-    static func nextLabel(_ next: TribeNext) -> String {
-        switch next {
-        case .canBuild: "可以蓋了"
-        case let .needPower(lack): "還差 \(Int(lack.rounded(.up))) 神力"
-        case let .needEra(era): "等\(eraName(era))"
-        case .done: "三棟都蓋好了"
-        }
-    }
 
     // MARK: 精怪與建議卡
 
@@ -122,19 +102,18 @@ enum WordsTribe {
         }
     }
 
-    // MARK: 部落史
+    // MARK: 發生過的事
 
-    /// 部落史的一條。收下的那顆有寫在做什麼才帶那一句。
+    /// 發生過的一件事。收下的那顆有寫在做什麼才帶那一句。
     static func history(_ event: TribeEvent) -> String {
         switch event {
         case let .bean(gift):
-            let head = godLabel(gift.god, tagName: gift.tagName)
-            let line = "\(head)收到 \(Words.duration(gift.minutes))"
+            let line = "\(gift.tagName) \(Words.duration(gift.minutes))"
             return gift.doing.isEmpty ? line : "\(line)：\(gift.doing)"
         case let .era(era, _):
-            return "部落進了\(eraName(era))"
+            return "村子進了\(eraName(era))"
         case let .built(raise):
-            return "部落有了\(buildingName(raise.god, tier: raise.tier))"
+            return "\(buildingName(raise.god, tier: raise.tier))蓋好了"
         }
     }
 
@@ -155,16 +134,15 @@ enum WordsTribe {
         Words.weekOf(oracle.weekKey)
     }
 
-    /// 神諭的句子，一句一件事：專注多久與最常在哪個時段、哪位神收到最多。
+    /// 神諭的句子，一句一件事：專注多久與最常在哪個時段、哪個標籤最多。
     static func oracleLines(_ oracle: TribeOracle) -> [String] {
         var first = "你專注了 \(Words.duration(oracle.minutes))"
         if let part = oracle.bestPart {
             first += "，最常在\(partName(part))"
         }
         var lines = [first + "。"]
-        if let god = oracle.topGod {
-            let name = godLabel(god, tagName: oracle.topTagName ?? "")
-            lines.append("\(name)收到最多。")
+        if let name = oracle.topTagName {
+            lines.append("\(name)花的時間最多。")
         }
         return lines
     }

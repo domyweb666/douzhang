@@ -132,15 +132,15 @@ final class PixelArtTests: XCTestCase {
     func test讀屏念的那句沒有的東西不念() {
         XCTAssertEqual(
             PixelWords.scene(era: .stone, buildings: 0, spirits: [], learned: []),
-            "石器時代的部落"
+            "石器時代的村子"
         )
         XCTAssertEqual(
             PixelWords.scene(era: .farming, buildings: 3, spirits: [.chatter], learned: [.knocker]),
-            "農耕時代的部落，3 棟建築，村裡有守門人，村子邊有嘰喳鳥"
+            "農耕時代的村子，3 棟建築，裡面有守門人，旁邊有嘰喳鳥"
         )
         XCTAssertEqual(
             PixelWords.scene(era: .bronze, buildings: 1, spirits: [.chatter], learned: [.chatter]),
-            "青銅時代的部落，1 棟建築，村裡有念頭樹洞"
+            "青銅時代的村子，1 棟建築，裡面有念頭樹洞"
         )
     }
 }

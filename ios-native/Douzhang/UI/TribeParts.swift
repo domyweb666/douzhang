@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// 部落頁的卡（這個檔還有精怪、神諭、部落史；每條線在 TribeLines.swift）。
-/// 這張是現在的時代，下面一行離下一個時代還多久；已經是最後一個就寫中性的那一句，不寫還差多少。
-struct TribeEraCard: View {
+/// 日記裡的卡（這個檔還有精怪、神諭、發生過的事；村子頁那一張在 TribeSiteCard.swift）。
+/// 這張是一共專注多久，下面一行離下一個時代還多久；已經是最後一個就寫中性的那一句，不寫還差多少。
+struct TribeTotalCard: View {
     var snapshot: TribeSnapshot
 
     private var ahead: String {
@@ -15,7 +15,7 @@ struct TribeEraCard: View {
     var body: some View {
         SettingsSection {
             VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
-                Text(WordsTribe.eraName(snapshot.era))
+                Text(WordsTribeUI.total(hours: snapshot.totalHours))
                     .font(Tokens.Fonts.section)
                     .foregroundStyle(Tokens.Colors.textPrimary)
                 Text(ahead)
@@ -132,7 +132,7 @@ struct TribeOracleCard: View {
     }
 }
 
-/// 部落史：新的在上，一條一列，前面是日期。還沒有任何一條時一句中性的話。
+/// 發生過的事：新的在上，一條一列，前面是日期。還沒有任何一條時一句中性的話。
 struct TribeHistory: View {
     var events: [TribeEvent]
     @ScaledMetric(relativeTo: .footnote) private var dateWidth = Tokens.TribePage.dateColumn

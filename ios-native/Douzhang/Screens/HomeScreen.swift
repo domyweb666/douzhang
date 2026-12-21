@@ -19,11 +19,13 @@ struct HomeScreen: View {
     @State private var sheet: HomeSheet?
     /// 開著改長度的整頁刻度尺
     @State private var dialing = false
+    /// 開著村子那一整頁
+    @State private var inVillage = false
 
     var body: some View {
         content
-            // 右上角進部落的小圓鈕：只有待機與休息、設定裡部落開著才畫（TribeDoor 自己判斷）
-            .overlay(alignment: .topTrailing) { TribeDoor() }
+            // 右上角進村子的小圓鈕：只有待機與休息、設定裡村子開著才畫（TribeDoor 自己判斷）
+            .overlay(alignment: .topTrailing) { TribeDoor(open: $inVillage) }
             // 手感層：作廢的番茄變回種子、記下的紙條飛進口袋、拖著放開的那顆接著掉。只是畫，不擋操作
             .modifier(HomeFeel(sheetOpen: sheet != nil))
             .sheet(item: $sheet) { which in sheetBody(which) }
@@ -62,6 +64,8 @@ struct HomeScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, Tokens.Space.m)
                 RestRing(run: run)
+                TribeRiseCard(run: run) { inVillage = true }
+                    .padding(.bottom, Tokens.Layout.group)
                 BigButton(label: Words.backFromRestButton) { model.backFromRest() }
                 bottomRoom
             }

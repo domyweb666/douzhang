@@ -66,7 +66,7 @@ final class TribeBook {
     }
 
     /// 在這條線蓋下一棟，記下時刻。三棟都蓋了就不動。
-    /// 神力夠不夠、時代到了沒，這裡不知道：畫面只在那條線是 canBuild 時叫（或用下面那個）。
+    /// 分鐘夠不夠，這裡不知道：畫面只在那條線是 canBuild 時叫（或用下面那個）。
     func build(_ typeId: String, now: Millis) {
         let times = builtAt[typeId] ?? []
         guard times.count < TribeRule.tiers else { return }

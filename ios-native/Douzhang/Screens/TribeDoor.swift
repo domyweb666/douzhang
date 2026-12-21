@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// 進部落的小圓鈕：待機與休息畫面右上角一顆（HomeScreen 疊上去的）。
-/// 設定裡把部落關掉就不畫；計時中不畫（鈴響是另一頁，本來就沒有這顆）。
-/// 點了開部落那一整頁；開著的時候開始計時了（例如從卡片上的開始鈕），那一頁跟著收掉。
+/// 進村子的小圓鈕：待機與休息畫面右上角一顆（HomeScreen 疊上去的）。
+/// 設定裡把村子關掉就不畫；計時中不畫（鈴響是另一頁，本來就沒有這顆）。
+/// 點了開村子那一整頁（休息畫面那張卡也開同一頁，所以開關由 HomeScreen 拿著）；開著的時候開始計時了（例如從卡片上的開始鈕），那一頁跟著收掉。
 struct TribeDoor: View {
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
-    @State private var open = false
+    @Binding var open: Bool
 
     /// 只有待機與休息進得去
     private var canEnter: Bool {

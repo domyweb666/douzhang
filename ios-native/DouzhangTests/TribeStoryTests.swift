@@ -107,7 +107,7 @@ final class TribeOracleTests: XCTestCase {
         XCTAssertEqual(oracle.bestPart, .night)
         XCTAssertEqual(oracle.topGod, .nameless)
         XCTAssertEqual(oracle.topTagName, "畫畫")
-        XCTAssertEqual(WordsTribe.oracleLines(oracle).last, "無名之神（畫畫）收到最多。")
+        XCTAssertEqual(WordsTribe.oracleLines(oracle).last, "畫畫花的時間最多。")
     }
 
     func test時段的界線() {
@@ -135,8 +135,8 @@ final class TribeHistoryTests: XCTestCase {
         XCTAssertEqual(first.doing, "")
         XCTAssertEqual(second.god, .forge)
         XCTAssertEqual(second.time, early.keptAt)
-        XCTAssertEqual(WordsTribe.history(history[0]), "智慧之神收到 1 小時")
-        XCTAssertEqual(WordsTribe.history(history[1]), "鍛造之神收到 25 分：寫第三節")
+        XCTAssertEqual(WordsTribe.history(history[0]), "閱讀 1 小時")
+        XCTAssertEqual(WordsTribe.history(history[1]), "工作 25 分：寫第三節")
     }
 
     func test最多三十條留最新的() {
@@ -155,7 +155,7 @@ final class TribeHistoryTests: XCTestCase {
         XCTAssertEqual(history.count, 5)
         XCTAssertEqual(history[0], .era(.farming, time: crossing))
         XCTAssertEqual(history[1].time, crossing)
-        XCTAssertEqual(WordsTribe.history(history[0]), "部落進了農耕時代")
+        XCTAssertEqual(WordsTribe.history(history[0]), "村子進了農耕時代")
     }
 
     func test一顆跨過兩個門檻兩個時代都寫() {
@@ -182,7 +182,7 @@ final class TribeHistoryTests: XCTestCase {
         XCTAssertEqual(raise.god, .earth)
         XCTAssertEqual(raise.tier, 1)
         XCTAssertEqual(raise.time, between)
-        XCTAssertEqual(WordsTribe.history(shot.history[2]), "部落有了農田")
-        XCTAssertEqual(WordsTribe.history(shot.history[0]), "部落有了水井")
+        XCTAssertEqual(WordsTribe.history(shot.history[2]), "農田蓋好了")
+        XCTAssertEqual(WordsTribe.history(shot.history[0]), "水井蓋好了")
     }
 }

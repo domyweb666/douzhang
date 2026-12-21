@@ -29,11 +29,10 @@ enum DayPart: String, CaseIterable {
     case dawn, morning, afternoon, evening, night
 }
 
-/// 一條線的下一棟現在怎樣：可以蓋、還差多少神力、等哪個時代、三棟都蓋完。
+/// 一條線的下一棟現在怎樣：蓋滿了、還差幾分鐘、三棟都蓋完。時代只換風景，不擋蓋房子（12-22）。
 enum TribeNext: Equatable {
     case canBuild
     case needPower(Double)
-    case needEra(TribeEra)
     case done
 }
 
@@ -113,7 +112,7 @@ enum TribeEvent: Equatable, Identifiable {
     }
 }
 
-/// 部落頁要的全部，每次都從紀錄重新算。
+/// 村子頁與日記要的全部，每次都從紀錄重新算。
 struct TribeSnapshot: Equatable {
     var era: TribeEra
     var totalHours: Double

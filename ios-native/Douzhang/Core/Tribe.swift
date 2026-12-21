@@ -18,7 +18,7 @@ enum Tribe {
             era: era,
             totalHours: total / TribeRule.minutesPerHour,
             hoursToNextEra: hoursToNext(era, minutes: total),
-            lines: lines(state, power: power, built: built, era: era),
+            lines: lines(state, power: power, built: built),
             spirits: spirits(state),
             oracle: oracle(state, now: now),
             history: history(state, beans: beans, builtAt: builtAt)
@@ -53,8 +53,7 @@ enum Tribe {
     static func lines(
         _ state: AppState,
         power: [String: Double],
-        built: [String: Int],
-        era: TribeEra
+        built: [String: Int]
     ) -> [TribeLine] {
         state.settings.types.map { type in
             let have = power[type.id] ?? 0
@@ -66,23 +65,16 @@ enum Tribe {
                 color: type.color,
                 power: have,
                 built: done,
-                next: next(power: have, built: done, era: era)
+                next: next(power: have, built: done)
             )
         }
     }
 
-    /// 下一棟現在怎樣。神力不夠先講神力；神力夠了、時代還沒到才講等時代。
-    static func next(power: Double, built: Int, era: TribeEra) -> TribeNext {
+    /// 下一棟現在怎樣。
+    static func next(power: Double, built: Int) -> TribeNext {
         guard built < TribeRule.tiers else { return .done }
         let cost = TribeRule.buildCosts[built]
-        if power < cost {
-            return .needPower(cost - power)
-        }
-        // 第 n 棟要第 n 個時代：已經蓋了幾棟，剛好就是那個時代的編號
-        if let needed = TribeEra(rawValue: built), needed > era {
-            return .needEra(needed)
-        }
-        return .canBuild
+        return power < cost ? .needPower(cost - power) : .canBuild
     }
 
     // MARK: 精怪

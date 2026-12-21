@@ -1,6 +1,6 @@
 """造一份番茄帳的狀態檔，給模擬器截圖走查用。用法：python3 make_state.py <情境> <輸出資料夾>
 
-情境：idle 待機、focus 計時中（走了三成多，綠）、focus-late 計時中（走了八成多，橘黃）、rest 休息、bell 響了、
+情境：idle 待機、focus 計時中（走了三成多，綠）、focus-late 計時中（走了八成多，橘黃）、rest 休息、rest-first 只收過一顆的休息、bell 響了、
 tribe 待機、部落到了青銅時代（多三十八天紀錄，另寫一份部落存檔）、empty 全新安裝（不寫檔）。
 格式跟 app 存的一樣（Core/StateEncoding.swift）。時刻用現在往回推，所以每次造出來的都是「今天」。
 """
@@ -99,6 +99,10 @@ if scenario == "tribe":
     }
     (out / "tribe.v1.json").write_text(json.dumps(saved), encoding="utf-8")
 
+if scenario == "rest-first":
+    days.clear()
+    add(now - 26 * MIN, 25, "t1")
+
 current = None
 if scenario == "focus":
     current = {
@@ -121,7 +125,7 @@ elif scenario == "bell":
         # 多行的專注筆記：收據上只露前三行
         "draft": "第一節改完了。\n開頭那段太長，砍掉一半。\n例子換成上週那個客戶的。\n下次從第二節的圖開始。",
     }
-elif scenario == "rest":
+elif scenario in ("rest", "rest-first"):
     current = {
         "phase": "rest", "typeId": "t1", "len": 25, "restStart": now - 1 * MIN,
         "endAt": now + 4 * MIN, "long": False, "msg": "收下了，這顆是完整的。",

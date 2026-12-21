@@ -43,6 +43,7 @@ struct PixelScenePainter {
     var buildings: [PixelBuilding]
     var spirits: [TribeSpiritKind]
     var learned: [TribeSpiritKind]
+    var hasFire: Bool
     var dark: Bool
     var displayScale: CGFloat
     var beat: Int
@@ -150,12 +151,18 @@ struct PixelScenePainter {
             let sprite = PixelArt.building(item.god, tier: item.tier)
             // 比 16 格窄的圖在自己的位子裡置中
             let inset = (Art.spriteSide - sprite.width) * plot.unit / 2
-            let spot = PixelSpot(
+            var spot = PixelSpot(
                 x: plot.x + inset,
                 y: plot.bottom - sprite.height * plot.unit,
                 unit: plot.unit
             )
-            stage.stamp(sprite, &context, at: spot, inks: .building(item.color, dark: dark))
+            // 還在蓋的：先一層淡灰剪影，再由下往上蓋到幾成
+            if item.share < 1 {
+                stage.stamp(sprite, &context, at: spot, inks: .ghost(dark: dark))
+            }
+            let done = sprite.lower(item.share)
+            spot.y = plot.bottom - done.height * plot.unit
+            stage.stamp(done, &context, at: spot, inks: .building(item.color, dark: dark))
         }
     }
 
@@ -191,6 +198,7 @@ struct PixelScenePainter {
             stage.stamp(villager, &context, col: col, bottom: foot)
             col += villager.width + 1
         }
+        guard hasFire else { return }
         let moving = beat % 2 == 1 ? decor.cornerAlt : nil
         let corner = moving ?? decor.corner
         let right = grid.cols - Art.cornerInset - corner.width

@@ -146,10 +146,10 @@ final class TribeLineTests: XCTestCase {
         XCTAssertEqual(second?.built, 1)
     }
 
-    func test等時代() {
-        // 12 天 × 300 分＝3600 神力、60 小時：第三棟神力夠了，青銅要 80 小時
+    func test第三棟不等時代() {
+        // 12 天 × 300 分＝3600 分、60 小時：還沒到青銅時代，分鐘夠了就能蓋
         let state = TribeSample.daily(12, len: 300)
-        XCTAssertEqual(TribeSample.line(state, "t1", built: 2)?.next, .needEra(.bronze))
+        XCTAssertEqual(TribeSample.line(state, "t1", built: 2)?.next, .canBuild)
         XCTAssertEqual(TribeSample.line(state, "t1", built: 1)?.next, .canBuild)
     }
 

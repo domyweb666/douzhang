@@ -179,7 +179,7 @@ struct SettingsScreen: View {
             ) { isOn in
                 model.update { $0.tilt = isOn }
             }
-            // 遊戲層：關掉後主畫面那顆進部落的小圓鈕就不畫，蓋過的留著
+            // 遊戲層：關掉後主畫面那顆進村子的小圓鈕、休息畫面那張卡就不畫，蓋過的留著
             if let tribe {
                 SettingsDivider()
                 SettingsToggle(icon: "tent", label: WordsTribeUI.title, isOn: tribe.isOn) { isOn in

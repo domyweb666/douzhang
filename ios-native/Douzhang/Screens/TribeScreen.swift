@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 部落（遊戲層「神之意志」）：一整頁往下捲，右上關閉。從待機與休息畫面右上角那顆小圓鈕打開（TribeDoor）。
-/// 由上到下：像素場景 → 現在的時代 → 每個標籤一條線（三棟、可以蓋的有一顆鈕）→ 精怪 → 神諭 → 部落史。
+/// 村子（遊戲層「神之意志」）：一幅場景、一張「正在蓋」、底下一顆鈕，左上進日記、右上關閉。
+/// 從待機與休息畫面右上角那顆小圓鈕（TribeDoor）或休息畫面那張卡（TribeRiseCard）打開。
 /// 內容全部從收下的番茄算（Tribe.snapshot），會掃整份紀錄：只在打開、紀錄變了、蓋了一棟時算一次，
 /// 存在 snapshot 裡，不在每次重畫時算。
 struct TribeScreen: View {
@@ -9,26 +9,27 @@ struct TribeScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var snapshot: TribeSnapshot?
-    /// 開著哪一張建議卡
-    @State private var advice: TribeSpirit?
-    /// 這次打開時，神諭是還沒看過的那一週
-    @State private var oracleIsNew = false
+    /// 開著看詳細的那一棟
+    @State private var detail: TribeLine?
+    /// 推進日記了。截圖走查可以一打開就在日記
+    @State private var diary = LaunchOptions.tribeDiary
     /// 蓋了幾棟：數字變了就輕震一下
     @State private var raised = 0
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            ZStack {
+                Tokens.Colors.background.ignoresSafeArea()
                 if let snapshot {
-                    page(snapshot)
+                    village(snapshot)
                 }
             }
-            // 只給截圖走查捲到精怪與神諭用，正式 build 一律從最上面開始
-            .defaultScrollAnchor(LaunchOptions.tribeEnd ? UnitPoint(x: 0.5, y: 0.55) : nil)
-            .background(Tokens.Colors.background.ignoresSafeArea())
-            .navigationTitle(WordsTribeUI.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(WordsTribeUI.diary) { diary = true }
+                        .tint(Tokens.Colors.accentText)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(Words.close) { dismiss() }
                         .tint(Tokens.Colors.accentText)
@@ -36,39 +37,74 @@ struct TribeScreen: View {
             }
         }
         .onChange(of: model.state, initial: true) { _, _ in refresh() }
-        .sheet(item: $advice) { spirit in
-            TribeAdvice(kind: spirit.kind)
+        .sheet(item: $detail) { line in
+            TribeSiteSheet(line: line)
         }
         .haptic(.impact(weight: .light), trigger: raised)
     }
 
-    private func page(_ snap: TribeSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Layout.section) {
-            scene(snap)
-            TribeEraCard(snapshot: snap)
-            TribeLines(lines: snap.lines, onBuild: build)
-            TribeSpiritCards(
-                spirits: snap.spirits,
-                isNew: { !book.hasSeenCard($0) },
-                onOpen: openAdvice
-            )
-            if let oracle = snap.oracle {
-                TribeOracleCard(oracle: oracle, isNew: oracleIsNew)
-            }
-            TribeHistory(events: snap.history)
+    /// 現在用的標籤：休息中是剛收下那顆的，待機是首頁選著的那個
+    private var typeId: String {
+        if model.phase == .rest, let run = model.state.restRun {
+            return run.typeId
         }
-        .padding(.horizontal, Tokens.Layout.screenMargin)
-        .padding(.top, Tokens.Space.s)
-        .padding(.bottom, Tokens.Space.section)
-        .background(PromptTouches())
+        return model.state.settings.typeId
     }
 
-    /// 最上面那幅：蓋好的每一棟照線的順序排，還在出沒的精怪與學會的儀式分開給。
-    private func scene(_ snap: TribeSnapshot) -> some View {
-        let buildings = snap.lines.flatMap { line in
-            (0 ..< line.built).map { index in
+    private func village(_ snap: TribeSnapshot) -> some View {
+        let site = snap.hasFire ? snap.site(typeId: typeId) : nil
+        return VStack(spacing: Tokens.Layout.group) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Tokens.Layout.group) {
+                    scene(snap, site: site)
+                    if let site {
+                        TribeSiteCard(line: site) { detail = site }
+                    } else {
+                        TribeNote(text: WordsTribeUI.noFire)
+                    }
+                }
+                .padding(.top, Tokens.Space.s)
+                .background(PromptTouches())
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            mainButton(site)
+        }
+        .padding(.horizontal, Tokens.Layout.screenMargin)
+        .padding(.bottom, Tokens.Layout.group)
+        .navigationTitle(WordsTribe.eraName(snap.era))
+        .navigationDestination(isPresented: $diary) {
+            TribeDiary(snapshot: snap, book: book)
+        }
+    }
+
+    /// 蓋滿了是「○○蓋好了」，其他時候都是開始下一顆。
+    @ViewBuilder
+    private func mainButton(_ site: TribeLine?) -> some View {
+        if let site, site.next == .canBuild {
+            BigButton(label: WordsTribeUI.finish(site)) { build(site) }
+        } else {
+            BigButton(label: site == nil ? WordsTribeUI.startFirst : WordsTribeUI.startNext) {
+                start()
+            }
+        }
+    }
+
+    /// 最上面那幅：蓋好的每一棟照線的順序排，正在蓋的那一棟接在自己那條線後面；
+    /// 還在出沒的精怪與學會的儀式分開給。
+    private func scene(_ snap: TribeSnapshot, site: TribeLine?) -> some View {
+        let buildings = snap.lines.flatMap { line -> [PixelBuilding] in
+            var list = (0 ..< line.built).map { index in
                 PixelBuilding(god: line.god, tier: index + 1, color: line.color)
             }
+            if line.id == site?.id, line.next != .done {
+                list.append(PixelBuilding(
+                    god: line.god,
+                    tier: line.tier,
+                    color: line.color,
+                    share: line.share
+                ))
+            }
+            return list
         }
         let wandering = snap.spirits.filter { !$0.learned && $0.count >= 1 }.map(\.kind)
         let learned = snap.spirits.filter(\.learned).map(\.kind)
@@ -76,12 +112,12 @@ struct TribeScreen: View {
             era: snap.era,
             buildings: buildings,
             spirits: wandering,
-            learned: learned
+            learned: learned,
+            hasFire: snap.hasFire
         )
         .clipShape(RoundedRectangle(cornerRadius: Tokens.Shape.radiusCard))
     }
 
-    /// 重新算一次。第一次算好時順便記下神諭是不是新的，然後當作看過。
     private func refresh() {
         let next = Tribe.snapshot(
             model.state,
@@ -89,16 +125,12 @@ struct TribeScreen: View {
             builtAt: book.builtAt,
             now: TimeText.nowMillis()
         )
-        if snapshot == nil, let oracle = next.oracle {
-            oracleIsNew = book.isOracleNew(oracle)
-            book.markOracleSeen(oracle.weekKey)
-        }
         if next != snapshot {
             snapshot = next
         }
     }
 
-    /// 蓋下一棟：帶著動畫換（減少動態開著就直接換），震一下。不能蓋的線按了不動。
+    /// 蓋滿的這一棟算蓋好：帶著動畫換成下一棟（減少動態開著就直接換），震一下。
     private func build(_ line: TribeLine) {
         guard line.next == .canBuild else { return }
         Feel.change {
@@ -108,22 +140,12 @@ struct TribeScreen: View {
         raised += 1
     }
 
-    private func openAdvice(_ spirit: TribeSpirit) {
-        advice = spirit
-        book.markCardSeen(spirit.kind)
-    }
-}
-
-/// 建議卡的全文：半頁，標題是那個儀式的名字。
-struct TribeAdvice: View {
-    var kind: TribeSpiritKind
-
-    var body: some View {
-        SheetCard(title: WordsTribe.cardTitle(kind)) {
-            Text(WordsTribe.cardBody(kind))
-                .font(Tokens.Fonts.body)
-                .foregroundStyle(Tokens.Colors.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+    /// 開始一顆同標籤的。休息中就先結束休息；計時一開始這一頁會自己收掉（TribeDoor）。
+    private func start() {
+        let chosen = typeId
+        if model.phase == .rest {
+            model.backFromRest()
         }
+        model.start(typeId: chosen)
     }
 }

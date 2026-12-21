@@ -70,13 +70,18 @@ shots=(
   "32-update-offer    idle   update-offer   day  light"
   "33-update-new      idle   update-new     day  light"
   "34-update-offer-dark idle update-offer   day  dark"
-  # 部落頁（遊戲層「神之意志」）：從主畫面右上角那顆小圓鈕打開的一整頁
+  # 村子頁（遊戲層「神之意志」）：從主畫面右上角那顆小圓鈕打開的一整頁
   "35-tribe  idle  tribe  day  light"
   "36-tribe-dark  idle  tribe  day  dark"
-  # 蓋了幾棟、到青銅時代的部落；-end 捲到精怪、神諭、部落史那一段
+  # 蓋了幾棟、到青銅時代的村子，工作那條第三棟蓋滿了
   "37-tribe-bronze      tribe  tribe      day  light"
   "38-tribe-bronze-dark tribe  tribe      day  dark"
-  "39-tribe-bronze-end  tribe  tribe-end  day  light"
+  "39-tribe-diary       tribe  tribe-diary  day  light"
+  # 還沒收過番茄：沒有火。只收過一顆：休息畫面那張卡講點起營火、村子有火和剛動工的農田
+  "40-tribe-empty       empty       tribe  day  light"
+  "41-rest-first        rest-first  home   day  light"
+  "42-tribe-first       rest-first  tribe  day  light"
+  "43-rest-dark         rest        home   day  dark"
 )
 
 for shot in "${shots[@]}"; do

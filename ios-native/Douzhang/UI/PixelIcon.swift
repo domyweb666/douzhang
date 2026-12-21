@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 單一棟建築的小圖：部落頁每條線上三棟各一個。built 是 false 時畫成淡灰的剪影。
+/// 單一棟建築的小圖：「正在蓋」與休息畫面那張卡用（PixelRise 疊兩張）。built 是 false 時畫成淡灰的剪影。
 /// 圖在 size 見方裡置中，一格對到整數個螢幕像素。純裝飾，讀屏略過（旁邊有字）。
 struct PixelIcon: View {
     var god: TribeGod
