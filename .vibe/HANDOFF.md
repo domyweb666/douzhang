@@ -1,6 +1,8 @@
 # Handoff：QC-0008 與效能前三項在 1.0.0 (106) 上 TestFlight 了，等多米真機驗
 
-> 2026-11-28（最新）：多米 11/27 給七項（icon、番茄架方塊改標籤名＋展開在做什麼與筆記、「寫一句給自己」改「專注筆記」可寫 2000 字、鈴響震動、番茄堆一週一堆、番茄動畫不順、鎖定畫面＋動態島）。全做在分支 `feat-20261127-seven`（從 `feat-20261126-four` 長出，worktree `.claude/worktrees/four`），已推、CI 編譯＋測試過。1.0.0 (108) 已上 TestFlight（tag `tfn-8`，下一個 `tfn-9`），手機沒驗。真機驗收在操作清單最上面 S1–S18 與代決。番茄動畫有 DEBUG 量測（Console 篩 org.domyweb.douzhang 的 jar 分類）；手感要真機看，不對先量再改。Live Activity 截圖在 `.vibe/seven/截圖/`。
+> **2026-12-22 村子第一批「看得懂」（最新，從這裡接）**：分支 `feat-20261222-village`（worktree `E:/豆帳/.claude/worktrees/update-feel`，從 feat-20261220-tribe 開），已推。多米看不懂遊戲層，規劃頁在 `.vibe/update-feel-1220/V-村子規劃/index.html`，多米說「做第一批」。做了：休息畫面卡片看到房子長高（TribeRiseCard）、村子頁剩場景＋一張「正在蓋」＋一顆鈕、單位改分鐘、第一顆點營火、神諭與歷史搬進日記（TribeDiary）、第三棟不等青銅時代、「部落」改叫「村子」。CI run 50897672910 全綠（格式、lint、編譯、測試、截圖；arm64 機器排不到，用暫時分支改 macos-15-intel＋DEVELOPER_DIR 指 Xcode 26 跑的，22 分鐘，那條分支已刪）。驗收表與代決在同資料夾 `V-村子第一批驗收.md`（V1–V12），截圖在 `V-截圖/`。**手機沒驗、沒打 TestFlight**（下一個 tag tfn-17，多米說才打；打包機器排不到就照上面改 Intel）。第二批：點房子看到哪些番茄蓋的、精怪走進村子；第三批：更多時代、正式圖。跟 `support-chat` 還沒合。
+
+> 2026-11-28：多米 11/27 給七項（icon、番茄架方塊改標籤名＋展開在做什麼與筆記、「寫一句給自己」改「專注筆記」可寫 2000 字、鈴響震動、番茄堆一週一堆、番茄動畫不順、鎖定畫面＋動態島）。全做在分支 `feat-20261127-seven`（從 `feat-20261126-four` 長出，worktree `.claude/worktrees/four`），已推、CI 編譯＋測試過。1.0.0 (108) 已上 TestFlight（tag `tfn-8`，下一個 `tfn-9`），手機沒驗。真機驗收在操作清單最上面 S1–S18 與代決。番茄動畫有 DEBUG 量測（Console 篩 org.domyweb.douzhang 的 jar 分類）；手感要真機看，不對先量再改。Live Activity 截圖在 `.vibe/seven/截圖/`。
 
 > 2026-11-26：多米說「先出一版testflight」，分支已推、tag `tfn-6` run 45743704312 全綠，**1.0.0 (106) 已上傳**。下一個 tag `tfn-7`。v1.1 分支還沒合進 QC-0008 與效能這兩個 commit。
 
