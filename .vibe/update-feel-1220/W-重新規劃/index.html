@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>番茄小丸子重新規劃：首頁換成部落</title>
+<meta name="claude:search" content="番茄小丸子的重新規劃頁。首頁的番茄堆拿掉，換成原始部落：專注的時間變成物資送給部落蓋房子。上面三支可以點的手機比較首頁三種排法，下面是物資規則、拿掉與留下的東西、施工分批、要多米決定的三件事。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#f3d9b5,#3a2f25);--grass:light-dark(#c9a877,#4a3b2a);--bg:light-dark(#ffffff,#17181c);--ink:light-dark(#2b2329,#f3efe9);--soft:light-dark(#655b62,#b9b2b0);--line:light-dark(#dedad4,#3a3a40);--red:light-dark(#c9301f,#ff8a73);--dirt:light-dark(#f6efe2,#24201c);--pick:light-dark(#4b334f,#d9bfe0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.in{max-width:1160px;margin:auto;padding:0 20px}
+h1{font-size:clamp(30px,5.4vw,52px);line-height:1.15;font-weight:900;margin:0 0 18px}
+h2{font-size:clamp(26px,3.4vw,34px);line-height:1.25;font-weight:900;margin:0 0 20px}
+h3{font-size:20px;margin:0 0 6px}p{margin:0 0 14px;max-width:38em}
+header{background:linear-gradient(var(--sky) 0 70%,var(--grass) 70%);padding:48px 0 72px}
+header p{font-size:20px;font-weight:500}
+section{padding:64px 0}section.dirt{background:var(--dirt)}
+button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 28px;align-items:center}
+.ctl button{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700}
+.ctl button[aria-pressed=true]{border-color:var(--pick);background:var(--pick);color:var(--bg)}
+.ctl span{color:var(--soft);margin-right:4px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 28px;align-items:start}
+.opt{display:flex;flex-direction:column;gap:14px}
+.opt ul{margin:0;padding-left:1.2em;color:var(--soft)}.opt li{margin-bottom:4px}
+.tagline{display:inline-block;font-size:14px;font-weight:700;padding:2px 12px;border-radius:14px;background:var(--pick);color:var(--bg);margin-left:8px;vertical-align:middle}
+/* 手機：固定淺色，跟 app 一樣 */
+.phone{color-scheme:light;background:#f6f3ec;color:#2b2329;border:9px solid #1d191c;border-radius:44px;width:100%;max-width:330px;aspect-ratio:330/640;margin:0 auto;overflow:hidden;position:relative;line-height:1.4}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center}
+.phone small{font-size:13px;color:#6c6268}
+.doing{margin-top:11%;font-size:15px;color:#6c6268}
+.clock{font-size:60px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:2%}
+.trio{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:6%;position:relative;z-index:2}
+.rnd{width:54px;height:54px;border-radius:50%;background:#ebe6de;display:grid;place-items:center;font-size:13px;font-weight:700;color:#4b334f}
+.start{width:112px;height:112px;border-radius:50%;border:0;background:#4b334f;color:#fff;font-weight:700;font-size:17px;line-height:1.3}
+canvas{image-rendering:pixelated;display:block;width:100%;height:auto}
+.land{margin-top:auto;width:100%;position:relative}
+.strip{position:absolute;left:10px;right:10px;top:8px;background:rgba(255,255,255,.92);border-radius:14px;padding:8px 12px;font-size:14px}
+.strip b{font-weight:700}
+.bar{height:8px;border-radius:4px;background:#e8e2d8;overflow:hidden;margin:5px 0 3px}.bar i{display:block;height:100%;background:var(--c,#f04438);transition:width .5s}
+.full canvas{position:absolute;inset:0;height:100%}.full .strip{top:auto;bottom:176px}
+.full .doing,.full .clock,.full .trio{position:relative;z-index:2}
+.cardrow{margin:auto 14px 18px;align-self:stretch;background:#fff;border-radius:16px;padding:12px 14px;font-size:14px}
+.say{position:absolute;left:14px;right:14px;top:10px;z-index:5;background:#2b2329;color:#fff;border-radius:14px;padding:8px 12px;font-size:14px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+.say.on{opacity:1}
+.crate{position:absolute;left:50%;top:44%;width:14px;height:14px;margin-left:-7px;border-radius:3px;background:var(--c,#999);border:2px solid #2b2329;z-index:4;opacity:0}
+.crate.go{animation:carry .7s ease-in forwards}
+@keyframes carry{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(var(--to,200px))}}
+@media(prefers-reduced-motion:reduce){.crate.go{animation:none}.bar i{transition:none}}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;vertical-align:top;padding:13px 16px 13px 0;border-top:1px solid var(--line)}th{font-weight:700}
+td:first-child{font-weight:700;white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}
+ul.plain{list-style:none;margin:0;padding:0}ul.plain>li{padding:14px 0;border-top:1px solid var(--line)}ul.plain p{margin:0;color:var(--soft)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}.steps p{font-size:16px;color:var(--soft)}
+.steps small{font-weight:700;color:var(--red)}
+.ask{background:#4b334f;color:#fff}.ask p,.ask li{color:#eee3ef}.ask ol{padding-left:1.3em;max-width:40em}.ask li{margin-bottom:18px}.ask b{color:#fff}
+@media(max-width:900px){.three,.two{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:1fr 1fr}section{padding:48px 0}}
+@media(max-width:600px){.stack tr{display:block;padding:12px 0;border-top:1px solid var(--line)}.stack td,.stack th{display:block;border:0;padding:2px 0;white-space:normal}.stack thead{display:none}.steps{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class="in">
+<h1>你專注，部落就收到物資</h1>
+<p>首頁的番茄堆整個拿掉，那塊地給部落。專注 25 分鐘，部落收到 25 份物資，房子就往上蓋。</p>
+<p>這頁是 12 月 22 日的重新規劃。下面有三件事要你選，選完我才動工。</p>
+</div></header>
+
+<section><div class="in">
+<h2>首頁三種排法，三支手機都可以點</h2>
+<p>按中間的大圓鈕等於「專注完、收下這顆」，原型直接跳過計時。三支手機共用同一份進度，可以對著比。</p>
+<div class="ctl" id="tags"><span>這顆的標籤</span></div>
+<div class="three">
+ <div class="opt"><div class="phone" id="pA"></div>
+  <div><h3>A　部落在腳下<span class="tagline">我推薦</span></h3>
+  <ul><li>部落接手番茄堆原本那塊地，時間和開始鈕的位置不用動</li><li>每次打開都看得到房子蓋到哪</li><li>收下時物資從圓鈕往下送，跟以前番茄往下掉是同一個方向</li><li>場景只有半頁高，房子多了要左右排</li></ul></div></div>
+ <div class="opt"><div class="phone" id="pB"></div>
+  <div><h3>B　部落鋪滿整頁</h3>
+  <ul><li>最像遊戲，天空很大，之後做天色變化有地方放</li><li>時間疊在圖上，深色主題和五種番茄色都要重新配，字要另外處理才看得清楚</li><li>首頁整個重排，工最多</li></ul></div></div>
+ <div class="opt"><div class="phone" id="pC"></div>
+  <div><h3>C　首頁留白，部落在隔壁</h3>
+  <ul><li>首頁最乾淨，只多一張「正在蓋」</li><li>部落還是要點進去才看得到，跟你說「看不懂」的那一版差不多</li><li>番茄堆拿掉後，首頁下半是空的</li></ul></div></div>
+</div>
+<div class="ctl" style="margin-top:28px"><button id="ff">快轉 10 小時</button><button id="rs">從第一天重來</button></div>
+</div></section>
+
+<section class="dirt"><div class="in">
+<h2>物資怎麼算，三種做法</h2>
+<table class="stack"><thead><tr><th>做法</th><th>規則</th><th>好處</th><th>代價</th></tr></thead><tbody>
+<tr><td>甲　各標籤各一種<br>自動送<span class="tagline">我推薦</span></td><td>工作換石頭、閱讀換顏料、學習換木頭、運動換獸皮、一般換穀子。1 分鐘 1 份，直接送去那個標籤正在蓋的房子</td><td>你選哪個標籤，部落就往哪長。物資是從番茄紀錄算出來的，換手機、同步、匯入之後都還在</td><td>你不用決定蓋什麼，少一點「我在經營」的感覺</td></tr>
+<tr><td>乙　先進倉庫<br>你來分</td><td>物資先存著，休息時自己決定給哪一棟</td><td>有選擇，像在養一個部落</td><td>要多存一份「物資花在哪」，得放進備份和同步。計時與存檔那幾個檔原本說好不碰，這個做法要碰。分錯了也要有辦法反悔</td></tr>
+<tr><td>丙　只有一種物資</td><td>不分標籤，全部算同一種</td><td>規則最少</td><td>部落長什麼樣跟你把時間花在哪沒有關係了，五位神也用不上</td></tr>
+</tbody></table>
+<p style="margin-top:20px">上面三支手機是照甲做的。物資的名字是我先取的，你可以換。</p>
+</div></section>
+
+<section><div class="in">
+<h2>拿掉什麼，留下什麼</h2>
+<div class="two">
+<div><h3>拿掉</h3><ul class="plain">
+<li>首頁的番茄堆<p>連同碰撞聲、掛藤、每週一清空。程式大約 2,400 行，測試大約 2,100 行。</p></li>
+<li>設定裡「傾斜手機，番茄跟著滾」那一列<p>備份檔裡那個欄位留著不動，舊備份照樣讀得進來。</p></li>
+<li>商店上講罐子的字和圖<p>中英文描述、推廣文字、審查備註、第 2 張截圖，全部要重寫重拍。</p></li>
+</ul></div>
+<div><h3>留下</h3><ul class="plain">
+<li>番茄本人<p>計時圈裡那顆會慢慢變紅的番茄、鈴響時往下拖收下、按開始那聲「咚」，都不動。app 還是叫番茄小丸子。</p></li>
+<li>番茄架、分析、成就貼紙、五色番茄、主題、白噪音<p>這些都沒有靠番茄堆，查過了。</p></li>
+<li>部落現有的規則<p>三個時代 0／20／80 小時，三棟 300／900／2400 分鐘，標籤各蓋各的，一天超過 10 小時的不算。部落可以在設定關掉，關掉後首頁那塊地收起來。</p></li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="dirt"><div class="in">
+<h2>部落變主角以後，有一件事要補</h2>
+<p>現在「蓋好了幾棟」只記在這支手機，不進備份也不進同步。換手機或重裝，房子會變回工地，要再按一次才蓋好。部落只是小帳篷的時候這還能忍，放上首頁就不行。</p>
+<p>我打算改成用算的：物資夠了房子就是蓋好的，手機只記「你看過蓋好的那一下了沒」。這樣換手機房子都在，存檔那幾個檔也不用碰。</p>
+</div></section>
+
+<section><div class="in">
+<h2>分四批做，每批都能單獨試</h2>
+<div class="steps">
+<div><small>第一批</small><h3>首頁換主角</h3><p>部落放上首頁、收下時物資送過去、番茄堆從首頁拿下來、設定拿掉傾斜那一列。做完打一版給你在手機上試。</p></div>
+<div><small>第二批</small><h3>拆乾淨</h3><p>你試過說可以，才把番茄堆的程式和測試刪掉。蓋了幾棟改成用算的。這批之前想反悔都還接得回去。</p></div>
+<div><small>第三批</small><h3>有感情</h3><p>點房子看到是哪幾顆番茄蓋的，記過念頭或有人找，小鳥小鬼自己走進部落。這是原本排的第二批。</p></div>
+<div><small>第四批</small><h3>看得久，換門面</h3><p>第四、第五個時代，正式的圖，商店的描述和截圖重做。</p></div>
+</div>
+<p style="margin-top:28px">昨天寫完的那一批（收下後房子長高、單位改分鐘、第一顆點營火、日記）全部用得上，A 和 B 都是把它從休息畫面搬到首頁。</p>
+</div></section>
+
+<section class="ask"><div class="in">
+<h2>要你決定三件事</h2>
+<ol>
+<li><b>首頁用哪一種。</b>我推薦 A。位置跟番茄堆一樣，工最少，你要的「以部落為主」也做到了。</li>
+<li><b>物資怎麼算。</b>我推薦甲。乙比較好玩，但要動存檔和同步，選乙的話第一批會多出一大塊，也要你另外點頭讓我碰那幾個檔。</li>
+<li><b>1.0 要不要照原樣送審。</b>備好的送審版本 1.0.0 (115) 首頁是番茄堆，商店第 2 張截圖和描述也在賣罐子。我推薦先不送，等第一批你試過，用新首頁當 1.0 上架，商店素材只做一次。另一條路是 1.0 照送，部落當下一版，素材到時再重做一輪。</li>
+</ol>
+<p>還有一件小的我先照你的話改了：第一批我把「部落」都改叫「村子」，你這次講的是「原始部落」，我會改回「部落」。想留「村子」跟我說一聲。</p>
+</div></section>
+
+<script>{
+const SP={"axe": [".GG.......bb....", "GggG......bb....", "GgggGGGGGTbb....", "GggggggggTbb....", "GggggggggTbb....", "GgggGGGGGTbb....", "GggG......bb....", ".GG.......bb....", "..........bb....", "..........bb....", "....BBBBBBbbBB..", "...BbbbbbbbbbbB.", "...BbBbbbBbbBbB.", "...BbBbbbBbbBbB.", "..LBBBBBBBBBBBBL"], "kiln": [".........gg.....", "........g..g....", ".........g......", "......BBBB......", "....BBccccBB....", "...BccccccccB...", "..BTTTTTTTTTTB..", "..BccccccccccB..", ".BcccckkkkccccB.", ".BccckoffokcccB.", ".BccckofrfokccB.", ".BccckrooorkccB.", ".BccckrrrrrkccB.", ".BBBBBBBBBBBBBB."], "workshop": ["...........gg...", "..........g.gg..", "...........GG...", ".......T...GG...", "......TTT..GG...", ".....TTTTT.GG...", "....TTTTTTTGG...", "...TTTTTTTTTTT..", "..TTTTTTTTTTTTT.", ".tttttttttttttt.", "..bbbbbbbbbbbb..", "..bbwwbbbooobb..", "..bbwwbbbofobb..", "..bbbbbbbofobb..", "..bbbbbbbooobb..", "..BBBBBBBBBBBB.."], "mural": [".....GGGGGG.....", "...GGggggggGG...", "..GggggggggggG..", ".GggTgggggTgggG.", ".GgTTTggggTTggG.", "GgggTgnnnngTgggG", "GgggggnnnnnggggG", "GggggnnnnnnngggG", "GggggnnnnnnngggG", "GggggnnnnnnngggG", "GGGGGnnnnnnnGGGG"], "knots": [".bb..........bb.", ".BBBBBBBBBBBBBB.", ".bb.yy.yy.yy.bb.", ".bb.TT.yy.yy.bb.", ".bb.yy.TT.yy.bb.", ".bb.yy.yy.TT.bb.", ".bb.TT.yy.yy.bb.", ".bb.yy.TT.yy.bb.", ".bb.yy.yy.TT.bb.", ".bb....yy.yy.bb.", ".bb.......yy.bb.", ".bb..........bb.", "lbbl........lbbl"], "tablet": ["....GGGGGGGG....", "...GTTTTTTTTG...", "...GggggggggG...", "...GgkkgkkkgG...", "...GggggggggG...", "...GgkkkgkkgG...", "...GggggggggG...", "...GgkgkkkkgG...", "...GggggggggG...", "...GgkkkkgkgG...", "...GggggggggG...", "..GGGGGGGGGGGG..", ".GggggggggggggG.", ".GGGGGGGGGGGGGG."], "sunstone": ["......gggg......", ".....ggggGG.....", ".....ggTTgG.....", ".....gTTTTG.....", ".....ggTTgG.....", ".....gggggG.....", ".gg..gggggG..gg.", "gggG.gggggG.gggG", "gggG.gggggG.gggG", "gggG.gggggG.gggG", "gggG.gggggG.gggG", "GGGGlGGGGGGlGGGG"], "abacus": [".BBBBBBBBBBBBBB.", ".BccccccccccccB.", ".BTTYTTYYYYTTYB.", ".BccccccccccccB.", ".BTTYYYYTTYTTYB.", ".BccccccccccccB.", ".BTTYTTYTTYYYYB.", ".BccccccccccccB.", ".BBBBBBBBBBBBBB.", "..BB........BB..", "..BB........BB..", ".BBB........BBB."], "observatory": ["............f...", "...........fff..", "......TTTT..f...", "....TTTTTTTT....", "...TTTTTkkTTT...", "...TTTTTkkTTT...", "..tttttttttttt..", "...gggggggggG...", "...ggwggggggG...", "...ggwggggggG...", "...gggggggggG...", "...ggggnnnggG...", "...ggggnnnggG...", "..GGGGGnnnGGGG.."], "range": ["......cccc......", "....ccTTTTcc....", "...cTTccccTTc...", "...cTccTTccTc...", "..cTTcTrrTcTTc..", "..cTTcTrrTcTTc..", "...cTccTTccTc...", "...cTTccccTTc...", "....ccTTTTcc....", "......cccc......", "......b..b......", ".....bb..bb.....", "....bb....bb....", "...bb......bb..."], "stable": ["..TTTTTTTTTTTT..", ".TTTTTTTTTTTTTT.", "tttttttttttttttt", ".bbbbbbbbbbbbbb.", ".bnnnnnnnbbbbbb.", ".bnnBBnnnbbyybb.", ".bnBBBBknbyyyyb.", ".bnBBwBBnbyyyyb.", ".bnnBBBnnbbbbbb.", ".bBBBBBBBbbbbbb.", ".bBbBbBbBbbbbbb.", ".bBBBBBBBbbbbbb.", ".BBBBBBBBBBBBBB."], "arena": ["..TT.........TT.", "..TT.........TT.", "..k..........k..", "..k.cccccccc.k..", ".cccccccccccccc.", "cccccccccccccccc", "cnncnncnncnncnnc", "cnncnncnncnncnnc", "cccccccccccccccc", "gggggggggggggggg", "cnncnncnncnncnnc", "cnncnncnncnncnnc", "cnncnncnncnncnnc", "GGGGGGGGGGGGGGGG"], "field": ["............TT..", "............TTT.", "............b...", ".l...l...l..b...", "lLl.lLl.lLl.b.l.", "BBBBBBBBBBBBBBBB", "bbbbbbbbbbbbbbbb", ".l...l...l...l..", "lLl.lLl.lLl.lLl.", "BBBBBBBBBBBBBBBB", "bbbbbbbbbbbbbbbb"], "well": ["....TTTTTTTT....", "...TTTTTTTTTT...", "..tttttttttttt..", "...b........b...", "...b....k...b...", "...b....k...b...", "...b...BBB..b...", "...b...BBB..b...", "..GGGGGGGGGGGG..", "..gggGgggGgggG..", "..gGgggGgggGgg..", "..gggGgggGgggG..", "..gGgggGgggGgg..", "..GGGGGGGGGGGG.."], "barn": ["......TTTT......", "....TTTTTTTT....", "..TTTTTTTTTTTT..", ".TTTTTTTTTTTTTT.", "tttttttttttttttt", ".cccccccccccccc.", ".cccccBBBBccccc.", ".ccccBnnnnBcccc.", ".ccccBnnnnBcccc.", ".ccccBnnnnBcccc.", ".ccccBnnnnBcyyc.", ".ccccBnnnnByyyy.", ".GGGGGGGGGGGGGG."], "hut": [".......yy.......", "......yyyy......", ".....yyYyyy.....", "....yyyyyYyy....", "...yYyyyyyyyy...", "..yyyyyYyyyyYy..", ".YYYYYYYYYYYYYY.", "...bbbTTTTbbb...", "...bbbTttTbbb...", "...bbbTttTbbb...", "...BBBTttTBBB..."], "longhouse": ["..TTTTTTTTTTTT..", ".TTTTTTTTTTTTTT.", "TTTTTTTTTTTTTTTT", "tttttttttttttttt", ".bbbbbbbbbbbbbb.", ".bwwbbbnnbbbwwb.", ".bwwbbbnnbbbwwb.", ".bbbbbbnnbbbbbb.", ".BBBBBBnnBBBBBB."], "stonehouse": ["..........GG....", "..........GG....", "......TT..GG....", "....TTTTTTGG....", "...TTTTTTTTTT...", "..TTTTTTTTTTTT..", ".tttttttttttttt.", "..gggGgggGgggG..", "..gGgggGgggGgg..", "..ggwwgGnnnggG..", "..gGwwggnnnGgg..", "..gggGggnnngGg..", "..GGGGGGnnnGGG.."], "tree": ["...llllll...", "..llllllll..", ".llLlllllll.", "llllllLlllll", "lLllllllllLl", "llllLlllllll", ".llllllLlll.", "..LLLLLLLL..", ".....BB.....", ".....BB.....", "....BBBB...."], "bareTree": ["..B....B..", "..B...B...", "B..B..B..B", ".B.BB.B.B.", "..B.BBB...", "...BBB....", "....BB....", "....BB....", "....BB....", "...BBBB..."], "rock": ["...ggg....", "..gggggG..", ".ggggggGG.", "gggggggGGG", "ggggggGGGG", "GGGGGGGGGG"], "campfire": ["....f.....", "....ff....", "...fof....", "...oofo...", "..oorofo..", "..orrroo..", ".BorrrroB.", "BBBrrrBBBB", ".BBBBBBBB."], "campfireAlt": [".....f....", "....ff....", "....fof...", "...ofoo...", "..oforoo..", "..oorrro..", ".BorrrroB.", "BBBrrrBBBB", ".BBBBBBBB."], "fence": ["b...b...", "b...b...", "bbbbbbbb", "b...b...", "bbbbbbbb", "B...B..."], "wheat": ["y.y.y.y.y.y.y.y.", "yYyYyYyYyYyYyYyY", "YlYlYlYlYlYlYlYl", "lLlLlLlLlLlLlLlL", "BBBBBBBBBBBBBBBB"], "wall": ["gg..gg..", "gg..gg..", "gggggggg", "gggGgggG", "gGgggGgg", "gggGgggG", "GGGGGGGG"], "flag": ["k.....", "krrrrr", "krrrr.", "krrrrr", "k.....", "k.....", "k.....", "k.....", "k.....", "k....."], "standard": ["m.......", "krrrrrr.", "krmmrrrr", "krmmrrr.", "krrrrrrr", "krrrrr..", "k.......", "k.......", "k.......", "k.......", "k.......", "GGG.....", "GGGG...."], "sun": ["..ffff..", ".ffffff.", "ffffffff", "ffffffff", "ffffffff", "ffffffff", ".ffffff.", "..ffff.."], "cloud": ["....wwww......", "..wwwwwwww.ww.", ".wwwwwwwwwwwww", "wwwwwwwwwwwwww", ".wwwwwwwwwwww."], "chatter": ["............k.", "....uuuu...k..", "...uuuuuu.....", "..uukuuuuoo.k.", "..uuuuuuuo....", ".Uuuuwwwuu....", "UUuuwwwwuu....", "UUuuwwwwuu....", ".Uuuuwwuuu....", "...uuuuuu.....", "....o..o......", "...oo.oo......"], "knocker": ["..P......P....", "..PP....PP....", "..pppppppp....", ".pppppppppp...", ".ppkppppkpp...", ".ppkppppkpp.pp", ".ppppwwpppp.pp", "..ppppppppPPp.", "..pppppppp....", "..PppppppP....", "...pp..pp.....", "..PPP..PPP...."], "hollow": [".....llllll.....", "...llllllllll...", "..llLllllllLll..", ".llllllLlllllll.", ".lLlllllllLllll.", ".lllllLlllllLll.", "..llllllllllll..", "...LLBBBBBBLL...", ".....BbbbbB.....", ".....BbnnbB.....", "....BbnnnnbB....", "....BbnwwnbB....", "....BbnnnnbB....", "....BbbnnbbB....", "...BBbbbbbbBB...", "..BBBBBBBBBBBB.."], "gatekeeper": ["...........g..", "..........ggg.", "...GGGG....b..", "..GGGGGG...b..", "..ssssss...b..", "..skssks...b..", "..ssssss...b..", ".rrrrrrrrssb..", "GGGGrrrrr..b..", "GggGrrrrr..b..", "GggGrrrrr..b..", "GGGGrrrrr..b..", "..BB..BB...b..", "..BB..BB...b..", ".BBB..BBB..b.."], "villager": ["..nnnn..", ".nnnnnn.", ".ssssss.", ".skssks.", ".ssssss.", ".yyyyyy.", "syyyyyys", ".yyyyyy.", ".bb..bb.", ".BB..BB."], "farmer": ["..oooo..", ".oooooo.", ".ssssss.", ".skssks.", ".ssssss.", ".llllll.", "sllllls.", ".llllll.", ".bb..bb.", ".BB..BB."]},PAL={"k": "#2B2329", "w": "#FFFFFF", "c": "#E9D8B8", "g": "#B9B2A6", "G": "#7F786E", "b": "#B5824F", "B": "#7A5231", "y": "#E8C96A", "Y": "#C39A3E", "l": "#8CC25A", "L": "#4E8B3A", "r": "#E8542E", "o": "#F29E38", "f": "#FFD95A", "s": "#F2C9A0", "u": "#7CC4E8", "U": "#3E7CB1", "n": "#4A3A2C", "p": "#A98BE0", "P": "#6F54A8", "m": "#D09A4A", "T": "#F04438", "t": "#A8322B"};
+const TAGS=[["工作","forge","#e58bb8","石頭",["石斧","窯","工坊"]],["閱讀","wisdom","#f2803a","顏料",["壁畫","結繩記事","文字石板"]],["學習","stars","#f5b81c","木頭",["曆法石","算數板","觀星台"]],["一般","earth","#f04438","穀子",["農田","水井","倉庫"]],["運動","strength","#6fae4e","獸皮",["狩獵場","馬廄","競技場"]]];
+const ART={forge:["axe","kiln","workshop"],wisdom:["mural","knots","tablet"],stars:["sunstone","abacus","observatory"],earth:["field","well","barn"],strength:["range","stable","arena"]};
+const COST=[300,900,2400],$=i=>document.getElementById(i);
+const fresh=()=>({min:[0,0,0,0,0],tag:0,n:0});let s=fresh();
+const total=()=>s.min.reduce((a,b)=>a+b,0),era=()=>total()>=4800?2:total()>=1200?1:0;
+// 蓋了幾棟用算的：物資夠了就是蓋好
+const built=i=>{let m=s.min[i],k=0;while(k<3&&m>=COST[k]){m-=COST[k];k++}return k};
+const site=i=>{const k=built(i);if(k>2)return null;const have=s.min[i]-COST.slice(0,k).reduce((a,b)=>a+b,0);return{have,cost:COST[k],name:TAGS[i][4][k],art:ART[TAGS[i][1]][k]}};
+function sprite(c,name,x,y,tint,part=1){const r=SP[name];if(!r)return;const cut=Math.round(r.length*(1-part));r.forEach((l,j)=>[...l].forEach((k,i)=>{if(k==="."||!PAL[k])return;c.fillStyle=j<cut?"rgba(90,90,100,.22)":(k==="T"||k==="t")&&tint?tint:PAL[k];c.fillRect(x+i,y+j,1,1);if(j>=cut&&k==="t"&&tint){c.fillStyle="rgba(43,35,41,.28)";c.fillRect(x+i,y+j,1,1)}}))}
+// H：畫布高；sky：天空高。地面固定 62 高
+function scene(cv,H){const sky=H-62;cv.width=120;cv.height=H;const c=cv.getContext("2d"),e=era(),L=[["#f3d9b5","#c9a877","#b08f60"],["#a9d6ea","#9cc873","#7fb05a"],["#8fc7ee","#a8c97a","#8aae60"]][e];
+c.fillStyle=L[0];c.fillRect(0,0,120,sky);c.fillStyle=L[1];c.fillRect(0,sky,120,62);c.fillStyle=L[2];c.fillRect(0,sky,120,1);
+sprite(c,"sun",100,Math.max(3,sky-27));if(e){sprite(c,"cloud",14,Math.max(2,sky-25));sprite(c,"cloud",60,Math.max(4,sky-22));const t=e>1?"wall":"fence";for(let x=0;x<120;x+=8)sprite(c,t,x,sky+1-SP[t].length+1)}
+(e?["tree","tree"]:["bareTree","rock"]).forEach((n,i)=>sprite(c,n,[4,78][i],sky+2-SP[n].length));
+const b=[];TAGS.forEach((t,i)=>{for(let k=0;k<built(i);k++)b.push([ART[t[1]][k],t[2],1])});const now=site(s.tag);if(now&&now.have)b.push([now.art,TAGS[s.tag][2],now.have/now.cost]);
+b.slice(-12).forEach((q,i)=>{const row=Math.floor(i/6),col=i%6;sprite(c,q[0],3+col*19,sky+21+row*18-SP[q[0]].length,q[1],q[2])});
+if(s.n){sprite(c,"campfire",102,H-22);sprite(c,"villager",88,H-24)}else sprite(c,"villager",56,H-30);if(e)sprite(c,"farmer",74,H-24)}
+const strip=()=>{const t=TAGS[s.tag],b=site(s.tag);if(!s.n)return `這裡還沒有火。收下第一顆，部落就點得起來。`;if(!b)return `${t[0]}的三棟都蓋好了。換個標籤，會蓋別的。`;return `<small>正在蓋</small> <b>${b.name}</b><div class="bar" style="--c:${t[2]}"><i style="width:${b.have/b.cost*100}%"></i></div><small>${t[3]} ${b.have}／${b.cost}</small>`};
+const top=`<div class="say" aria-live="polite"></div><i class="crate"></i><span class="doing">寫第三章</span><div class="clock">25:00</div>`;
+const trio=()=>`<div class="trio"><span class="rnd">聲音</span><button class="start" data-keep>專注完<br>收下</button><span class="rnd">${TAGS[s.tag][0]}</span></div>`;
+const P={pA:()=>`<div class="scr">${top}${trio()}<div class="land"><canvas data-h="124" role="img" aria-label="部落的像素畫，在首頁下半"></canvas><div class="strip">${strip()}</div></div></div>`,
+pB:()=>`<div class="scr full"><canvas data-h="233" role="img" aria-label="部落的像素畫，鋪滿首頁"></canvas>${top}${trio()}<div class="land"><div class="strip">${strip()}</div></div></div>`,
+pC:()=>`<div class="scr">${top}${trio()}<div class="cardrow">${strip()}${s.n?`<div style="text-align:right;color:#4b334f;font-weight:700;margin-top:4px">去部落 ›</div>`:""}</div></div>`};
+const TO={pA:"230px",pB:"300px",pC:"250px"};
+function draw(){for(const id in P){$(id).innerHTML=P[id]();const cv=$(id).querySelector("canvas");if(cv)scene(cv,+cv.dataset.h)}
+$("tags").querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",i===s.tag))}
+function keep(){const t=TAGS[s.tag],was=built(s.tag),first=!s.n,b0=site(s.tag);s.min[s.tag]+=25;s.n++;draw();
+const msg=first?"部落點起了營火":built(s.tag)>was?`${b0.name}蓋好了`:b0?`${t[3]} +25，搬去蓋${b0.name}`:`${t[3]} +25`;
+for(const id in P){const p=$(id),c=p.querySelector(".crate"),y=p.querySelector(".say");c.style.setProperty("--c",t[2]);c.style.setProperty("--to",TO[id]);c.classList.add("go");y.textContent=msg;y.classList.add("on")}
+clearTimeout(keep.t);keep.t=setTimeout(()=>document.querySelectorAll(".say").forEach(y=>y.classList.remove("on")),1800)}
+TAGS.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t[0];b.onclick=()=>{s.tag=i;draw()};$("tags").append(b)});
+document.addEventListener("click",e=>{if(e.target.closest("[data-keep]"))keep()});
+$("ff").onclick=()=>{[300,90,120,60,30].forEach((m,i)=>s.min[i]+=m);s.n+=24;draw()};
+$("rs").onclick=()=>{s=fresh();draw()};draw()}
+</script></body></html>
