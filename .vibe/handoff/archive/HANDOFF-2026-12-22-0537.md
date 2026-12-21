@@ -53,7 +53,7 @@
 
 1. 在 worktree 跑 `git status` 和 `git log -3`，確認在 `feat-20261222-village`、沒有別的 session 動過
 2. 問多米一句：要不要打 TestFlight
-3. **說要**：先看 `testflight-native.yml` 怎麼取 build 號，再把 `tfn-17` 打在這條分支最新的 commit，tag 單獨推。這個 build 沒有支援對話，要先跟多米講
+3. **說要**：先看 `testflight-native.yml` 怎麼取 build 號，再把 `tfn-17` 打在 `a4bf23e`，tag 單獨推。它後面的交接 commit 帶 `[skip ci]`，打在那上面不會跑打包。這個 build 沒有支援對話，要先跟多米講
 4. **驗完說可以**：做第二批，點房子看到是哪些番茄蓋的、精怪自己走進村子。第三批是更多時代與正式圖
 5. **驗完說動畫不順**：先看 `TribeRiseCard.rise()`，等待用 `Tokens.Motion.pageSettle`、曲線用 `Tokens.Motion.celebrate`。同一個問題修第二次還沒好就先量再改
 
