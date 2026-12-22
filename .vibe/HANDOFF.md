@@ -1,88 +1,59 @@
-# Handoff：番茄小丸子部落第二批已上 TestFlight 1.1.0 (119)；第三批多米說做、方向問完、還沒動工
+# Handoff：番茄小丸子部落第三批寫完、CI 全綠、沒打包；等多米決定打不打 TestFlight、送不送審
 
 > 產出時間：2026-12-22
-> 工作位置：`E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`（已推，程式是 82371c4）
-> 上一份交接（部落第一批）在 `.vibe/handoff/archive/HANDOFF-2026-12-22-部落第一批.md`
+> 工作位置：`E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`（已推，程式是 f75da64）
+> 上一份交接（部落第二批）在 `.vibe/handoff/archive/HANDOFF-2026-12-22-部落第二批.md`
 
 ## ✅ 這次完成了什麼
 
-多米 12-22 試過 1.1.0 (118) 說「好玩，做第二批」，接著說「我要你一次做完，我最後再測試」。動存檔那條線、刪番茄堆這兩件開工前跟他講過，他回的就是「好玩，做第二批」。
+多米 12-22 試過 1.1.0 (119) 說「好玩，做第三批」，四個方向都選了推薦的。四件事都做完：
 
-五項合成 commit 46abd26，再加一個修正 82371c4（計時中的地面改矮，時間才不會壓在房子上）：
+- **兩個新時代**：鐵器 200 小時、城邦 500 小時，各多開一排地（6 欄 6 排、36 塊）。每條線多第 4、5 棟（4800、9600 份）。村民上限 8。畫面排數跟著時代（4、4、5、6、6），地面總高度不變，沒到青銅的人版面跟以前一樣。
+- **像素圖全部重畫**（還是程式畫的）：30 棟建築、小東西、四種村民（走路會換腳）、精怪兩格動作、五個時代的佈景。色盤多 13 色。右下角那樣東西（麥田、大旗、鐵砧、噴泉）以前沒人畫，這次畫出來了。
+- **支援對話合進來**（merge 63037ce，只有本檔衝突）；新功能頁 `WhatsNewNotes.swift` 填了 1.1.0 四條。
+- **上架準備**：`.aso` 的中英描述、推廣文字、審查備註、`asc-fields.json` 照部落版重寫（version 1.1.0、build 空著）；新送審稿 `.aso/1.1-送審稿.md`；截圖計畫 `.aso/截圖/1.1-截圖計畫.md`；安全標準補支援對話一組。**後台一個字都沒動。**
 
-- **擺法進備份與 iCloud 同步**：匯出檔多一欄 `tribe`；匯入前的自動備份也帶；雲端每台一個 `編號/tribe.json`。合併是逐塊地後改的贏，拆掉留記號。番茄那條線只加十幾行。
-- **番茄堆程式刪掉**：44 個檔。聲音搬到 `FeelSounds`、`AudioMode`，番茄大小搬到 `BeanSize`。存檔欄位 `settings.tilt` 留著。
-- **點房子看是哪幾顆番茄蓋的**：半頁多一區，最多 5 列。
-- **精怪走進部落**：還在出沒的在地面上來回走，點了開說明；學會的儀式照舊站地平線旁。
-- **計時中後面也是部落**：不能點，太陽照進度升起，天空從清晨色變回平常。
+舊擺法不會壞：地塊編號 0...23、tier 0...3、`tribe.json` 的 `formatVersion = 1` 意思都沒變，只多收 24...35 與 tier 4、5；有來回與合併的測試（`TribeOldSaveTests`）。番茄那條線（`Core/State*`、`Sync*`、`Machine*`）一行都沒改。
 
-## 🟢 第三批：多米已經說做，還沒動工
+## 🚧 還沒做完／等多米
 
-多米 12-22 試過 1.1.0 (119) 說「好玩，做第三批」。上一個會話上下文快滿，只問完四個方向就交接，**程式一行都還沒寫**。多米的工作方式：照計畫一路做到完，最後一次交給他測；主對話當調度，工作拆給子代理。
-
-多米選的（四題都選了推薦的）：
-1. **正式的圖**：繼續用程式畫的像素圖，重畫得更精緻。不生圖檔。
-2. **第四、第五個時代**：鐵器時代 200 小時、城邦時代 500 小時，地面各多開一排（現在 6 欄 4 排，石器 2、農耕 3、青銅 4）。
-3. **第一次上架送部落版**：備好的 1.0.0 (115) 作廢。商店圖文（`.aso` 的中英描述、推廣文字、審查備註）與截圖照部落重做。**真的按送審之前要再跟多米確認一次**（發布上架是他說一定要停下來問的事）。
-4. **支援對話一起合**：把 `support-chat` 分支（1.1.0 (116)，tfn-15）合進這一支。上次試算沒衝突是番茄堆刪掉之前，要重對。合完 `WhatsNewNotes.swift` 要填。
-
-動工前要先想清楚、寫進第三批規格的：
-- 多兩排地之後格子怎麼排：現在 `TribeRule.gridRows = 4`、`plotCount = 24`、`rowsAtEra = [2, 3, 4]`，地面 `fieldRows = 104` 格高。6 排放不放得下、要不要縮一塊地的高度，先算再定。`TribeWire` 讀檔的鍵範圍、`TribeLand.clean`、`PixelRoam.lane` 都跟 `plotCount` 有關。**已經存在手機與 iCloud 的擺法（index 0...23）不能壞。**
-- 新時代的天空色（含清晨色 `dawnSky`、`dawnHaze`）、地平線上的東西、每位神第 4、5 棟要不要加（現在大房子 3 棟 300／900／2400）。這是我還沒問多米的，照「好玩優先」先提一版寫進代決。
-- 像素圖重畫的範圍：18 棟房子、6 樣小東西、村民與姿勢、精怪、場景。`PixelArtTests` 會查每行一樣寬、色盤、寬度上限。
-- 送審相關先讀記憶裡的上架經驗（`E:\茄記\上架經驗總整理.md`、`E:\豆鍵\.aso\上架經驗.md`）：Apple 2.1 要錄影、iPad、權限關掉的畫面、F3 飛航重開與 N10 iCloud 兩台真機沒走過不准送審（安全標準）。
-- 商店文案是給人讀的稿，要先讀 `~/.claude/skills/domi-longform-to-notion/references/anti-ai-voice.md`。
-
-## 🚧 還沒做完／待決定
-
-- **CI 全綠**：兩輪都一次過，見最下面。
-- **已上 TestFlight**：多米說「打 TestFlight」。`tfn-18` 打在 82371c4，run 50962869321 全過，上傳的是 1.1.0 (119)。下一個 tag `tfn-19`。
-- **真機一條都沒驗**：第一批 W1–W21 與第二批 X1–X22，表在 `.vibe/update-feel-1220/X-部落第二批驗收.md`。
-- **截圖看過了**：48、49、50（計時中，時間在天空上看得清楚；部落比待機小一號，圓鈕壓在地塊上）、51（兩隻精怪在地上）、44（來源那一區）、02（待機沒變）。
-- **圓鈕那排要不要加底**：計時中最下面那排壓在地面上，先沒加，看截圖與真機。
-- 物資膠囊壓到太陽與雲、1.0 上架先擱著、跟 `support-chat` 沒合、`WhatsNewNotes.swift` 是空的：跟上一份一樣。
+- **沒打 TestFlight**：下一個 tag `tfn-19`，要打在不帶 `[skip ci]` 的 commit 上（f75da64 可以），單獨推。打完把 build 號填進 `.aso/build_fields.py` 的 `BUILD` 與送審稿第三節再重跑。
+- **沒送審**。送審前一定要過的在 `.aso/1.1-送審稿.md` 第五節：F3 飛航重開、N10 iCloud 兩台真機、支援對話真機送一則、「作廢這顆」會不會卡死、iPad 跑一次、審查錄影重錄（舊的是番茄堆）等十項。
+- **真機一條都沒驗**：Y1–Y20 在 `.vibe/update-feel-1220/Y-部落第三批驗收.md`，加上第一、二批的 W、X。
+- **商店截圖還沒合成**：CI 截圖有了（run 50978116881 的附件，只留幾天；五張存在 `Y-截圖/`）。照截圖計畫最後一節跑 `.aso/截圖/make_screenshots.py`，`raw/` 要先放進對應的 CI 截圖。
+- **多米要在網頁做的**：App 隱私標籤重答（四項：客戶支援、照片或影片、其他使用者內容、其他診斷資料）；後台那筆 1.0.0 改成 1.1.0；選副標。
+- **官網 repo（沒碰）**：`privacy.astro`、`support.astro` 還寫沒有伺服器、不收集資料；`support-apps.ts` 白名單要有 `fanqiezhang`，沒有的話支援對話按傳送會回 422。
+- **需多米決定**：審查員一分鐘內蓋不了東西（最便宜 50 份＝專注 50 分鐘）。現在是備註講明加影片。另外兩條路：官網放示範備份檔讓審查員匯入，或第一顆番茄多送 50 份。
 
 ## 📌 關鍵決策
 
-多米定的：好玩優先、不怕重做；第二批一次做完再測。
+多米定的：圖用程式重畫、200 與 500 小時、第一次上架送部落版、支援對話一起合。
+我代決、可以推翻的十三條在驗收表最下面。最可能被推翻的：城邦太擠（第 5 棟 20 格高、一排 13 格）、第 4、5 棟的價錢、新功能頁的四條字、商店副標。
 
-我代決、可以推翻的（全文在驗收表最下面，十條）：合併規則逐塊後改的贏；舊備份沒有擺法就留現在的；`tilt` 欄位留著；app 打開就預載「咚」；來源用先進先出推算；精怪走的路線與速度；清晨色不做全黑；圓鈕先不加底。
+## 📂 最重要的檔案
 
-## 📂 下個會話最重要的檔案
+- `.vibe/update-feel-1220/Y-部落第三批規格.md`、`Y-部落第三批驗收.md`、`Y-截圖/`
+- `.vibe/update-feel-1220/Y-工具/sprite_sheet.py`：本機把像素圖畫成 PNG 看，不用等 CI（`python … out.png [--dark] [--only 檔名片段] [--zoom 8]`）
+- 規則：`ios-native/Douzhang/Core/TribeRule.swift`、`TribeLandRows.swift`
+- 圖：`UI/PixelArt*.swift`（一位神一個檔）、`Design/TokensTribeArt.swift`（色盤）、`TokensTribeLooks.swift`（天地色）
+- 場景：`UI/PixelFieldLayout.swift`（`rows`、`pitch`）、`PixelFolk.swift`、`Design/TokensTribeField.swift`
+- 上架：`.aso/1.1-送審稿.md`、`.aso/截圖/1.1-截圖計畫.md`、`.vibe/安全標準.md`
 
-路徑都從 worktree 算起。
+## ⏭️ 下一步
 
-- `.vibe/安全標準.md`：必讀，這次補了 S3、I8、I11、N3、N9
-- `.vibe/update-feel-1220/X-部落第二批規格.md`：五項的規格，第 1 節是存檔同步的設計
-- `.vibe/update-feel-1220/X-部落第二批驗收.md`：真機驗收表、已知問題、代決
-- 存檔同步：`ios-native/Douzhang/Core/TribeJoin.swift`、`TribeWire.swift`、`TribeSheet.swift`、`SyncFiles.swift`，`App/TribeBook+Share.swift`、`BackupTribe.swift`、`CloudLink+Land.swift`、`CloudLink+Transfer.swift`
-- 畫面：`Screens/HomeTribeDawn.swift`、`TribeYard.swift`、`HomeTribe.swift`，`UI/TribeSourceList.swift`
-- 像素圖：`UI/PixelRoam.swift`、`PixelDawn.swift`、`PixelFieldSky.swift`
-
-## ⏭️ 下一步從哪繼續
-
-1. `git status`、`git log -3`，確認在 `feat-20261222-village`、程式最上面是 82371c4
-2. 等多米在手機上試 1.1.0 (119)
-3. 多米測完說哪裡不順，先對驗收表的編號；同一個問題修第二次還沒好就先量再改
-4. 第三批：第四、第五個時代，正式的圖，商店圖文重做，送審
+1. `git status`、`git log -3`，確認在 `feat-20261222-village`
+2. 多米說打 TestFlight → 推 `tfn-19`（打在 f75da64 或之後不帶 `[skip ci]` 的程式 commit），看 `testflight-native.yml` 的 run
+3. 多米真機試：對驗收表編號；同一個問題修第二次沒好先量再改
+4. 多米說送審 → 先過送審稿第五節十項，再照第六節當天清單。**送審要多米明講**
 
 ## ⚠️ 會踩到的
 
-- 本機編不了 Swift，全靠 GitHub。arm64 機器「not acquired by Runner」就重跑，或開暫用分支改 `macos-15-intel`（做法在上一份交接）
-- 這批沒把握會不會編過的地方：`DouzhangApp.swift` 的 `.onAppear { _ = FeelSounds.shared }`（actor 隔離報錯就改 `.task`）；`HeftTests` 只在一條測試方法上掛 `@MainActor`；`PixelFieldSky.swift` 跨檔 extension 裡的 `private`；`TribeSheet: Sendable`（不過就補 `extension TribePlot: Sendable {}`）；`CloudLink+Transfer.swift` 的 `pull()` 約 37 行、extension 約 195 行，都貼著上限
-- 測試可能紅的：`CloudTribeTests`（靠假雲端的時序）、`TribeBookShareTests`「存不進去」那條、`TribeDeskTests` 的「哪幾顆番茄蓋的直接問規則層」（預期 `amount == [50]`）、`TribeJoinLawsTests`（隨機）
-- tag 要打在不帶 `[skip ci]` 的 commit 上，單獨推
-- 改檔不要用 heredoc 的 python（Git Bash 會吃反斜線），這次有兩個子代理犯了，結果有檢查過
-
-## 🗑️ 別再重新討論
-
-- 合併規則為什麼不用「整份比誰新」：新手機晚開同步、先蓋一個小東西，會把舊手機整個部落蓋掉
-- `Tokens.Home.pileShare`、`pileMin`、`HomeIdleStack` 名字裡的 pile 沒改：還在排首頁，改名要動測試，沒必要
+- arm64 機器「not acquired by Runner」：這次第二輪就遇到，`gh run rerun` 一次就分到
+- 六個子代理各改各的檔、合成一個 commit，第一輪格式、lint、編譯都過，只紅四條「拿 30 當範圍外」的舊測試
+- 有兩個子代理要跑 Bash 時卡在權限提示，要多米按
+- `gh run view --log-failed` 的輸出很長，用 grep `error:` 篩
 
 ## CI 結果
 
-兩輪都全綠（格式、lint、編譯、單元測試、截圖）：
-- run 50952451273（46abd26）：958 條測試 0 紅
-- run 50957987911（82371c4）：全綠
-
-TestFlight：run 50962869321（tfn-18，82371c4）全過，上傳 1.1.0 (119)。這個 build 沒有支援對話，新功能頁是空的。真機沒驗。
+- run 50973703638（11b0171）：格式、lint、編譯過，測試紅四條（舊測試的例子）
+- run 50978116881（f75da64）：全綠，994 條測試 0 紅、2 條跳過（購買整合測試），截圖 77 張
