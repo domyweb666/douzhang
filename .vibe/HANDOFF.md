@@ -1,82 +1,71 @@
-# Handoff：番茄小丸子改成以部落為主，第一批「能玩」寫完、CI 全綠、已打 tfn-17
+# Handoff：番茄小丸子部落第二批五項寫完、CI 全綠、還沒打 TestFlight
 
 > 產出時間：2026-12-22
-> 工作位置：`E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`（已推，程式是 7d128bf）
-> 上一份交接（村子第一批「看得懂」）在 `.vibe/handoff/archive/HANDOFF-2026-12-22-0537-村子第一批.md`
+> 工作位置：`E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`（已推，程式是 82371c4）
+> 上一份交接（部落第一批）在 `.vibe/handoff/archive/HANDOFF-2026-12-22-部落第一批.md`
 
 ## ✅ 這次完成了什麼
 
-多米 12-22 說：把最開始的點子（番茄放首頁可以晃）打掉，完全以新玩法為主，專注的時間換成物資給原始部落。又說「不要怕動工或重做，一切以好玩為主」。玩過原型後說「對，動工」，中途追加「給物資後要有被崇拜的動畫」，最後說「跑完綠了就打 TestFlight」。
+多米 12-22 試過 1.1.0 (118) 說「好玩，做第二批」，接著說「我要你一次做完，我最後再測試」。動存檔那條線、刪番茄堆這兩件開工前跟他講過，他回的就是「好玩，做第二批」。
 
-- 首頁待機整頁是部落，時間與開始鈕浮在天空；番茄堆從首頁拿下來
-- 每個標籤一種物資（穀子、石頭、顏料、木頭、獸皮，自訂標籤是陶土），1 分鐘 1 份，進倉庫
-- 地面 6 欄 4 排，石器開 2 排、農耕 3 排、青銅 4 排
-- 點空地選要蓋什麼；大房子可以先付一部分；點工地送物資；點蓋好的可以拆掉全退
-- 六種小東西各 50 份；村民隨蓋好的東西變多、會走動
-- 給物資後村民朝天空拜：蓋好時全村拜加輕震，只送一部分時一兩個拜
-- 「村子」全部改回「部落」；設定拿掉「傾斜手機」那一列
-- 舊資料（v1 蓋了幾棟）會自動擺到最前面的地上
-- 格式、lint、編譯、單元測試、截圖在 arm64 全綠（run 50932702671）
-- 打了 `tfn-17`（在 7d128bf），TestFlight 打包 run 50939991682，預計是 1.1.0 (118)。**結果見本檔最下面「打包結果」**
+五項合成 commit 46abd26，再加一個修正 82371c4（計時中的地面改矮，時間才不會壓在房子上）：
+
+- **擺法進備份與 iCloud 同步**：匯出檔多一欄 `tribe`；匯入前的自動備份也帶；雲端每台一個 `編號/tribe.json`。合併是逐塊地後改的贏，拆掉留記號。番茄那條線只加十幾行。
+- **番茄堆程式刪掉**：44 個檔。聲音搬到 `FeelSounds`、`AudioMode`，番茄大小搬到 `BeanSize`。存檔欄位 `settings.tilt` 留著。
+- **點房子看是哪幾顆番茄蓋的**：半頁多一區，最多 5 列。
+- **精怪走進部落**：還在出沒的在地面上來回走，點了開說明；學會的儀式照舊站地平線旁。
+- **計時中後面也是部落**：不能點，太陽照進度升起，天空從清晨色變回平常。
 
 ## 🚧 還沒做完／待決定
 
-- **真機一條都沒驗**：W1–W21，在 `.vibe/update-feel-1220/W-部落第一批驗收.md`。手感（點地到半頁出現、村民拜的節奏）只有多米的手機看得出來
-- **物資膠囊壓到太陽與雲**：截圖看得到，沒修，等多米試過一起調
-- **擺法只存本機**：`tribe.v2.json` 不進備份、不進同步。多米說好玩才做，會動到 State／Sync 那條線，動之前要再跟多米講一次
-- **番茄堆程式還在**：`Jar*`、14 個 Jar 測試、`settings.tilt`、`AppModel` 的 jarScene 等都沒刪，只是首頁不掛。多米試過說可以才刪；刪之前先拆 `JarSounds`（白噪音、咚、試聽共用）、`BellPull.swift:88`、`TokensPages.swift:100`
-- **1.0 上架**：先擱著。備好的 1.0.0 (115) 首頁是番茄堆，`.aso` 的中英描述、推廣文字、審查備註、第 2 張截圖都在講罐子，要全部重做。這是我的建議，多米沒有明講同意「不送」，只說好玩優先
-- **跟 `support-chat` 沒合**、**`WhatsNewNotes.swift` 是空的**：跟上一份交接一樣
+- **CI 全綠**：兩輪都一次過，見最下面。
+- **沒打 TestFlight**：多米這次沒說要打，已經問他了。他說打才打 `tfn-18`（打在 82371c4，不帶 `[skip ci]` 的那個）。
+- **真機一條都沒驗**：第一批 W1–W21 與第二批 X1–X22，表在 `.vibe/update-feel-1220/X-部落第二批驗收.md`。
+- **截圖看過了**：48、49、50（計時中，時間在天空上看得清楚；部落比待機小一號，圓鈕壓在地塊上）、51（兩隻精怪在地上）、44（來源那一區）、02（待機沒變）。
+- **圓鈕那排要不要加底**：計時中最下面那排壓在地面上，先沒加，看截圖與真機。
+- 物資膠囊壓到太陽與雲、1.0 上架先擱著、跟 `support-chat` 沒合、`WhatsNewNotes.swift` 是空的：跟上一份一樣。
 
 ## 📌 關鍵決策
 
-多米定的：
-- 番茄堆打掉，以部落為主；好玩優先，不怕重做
-- 原型（`W-重新規劃/play.html`）的玩法：整頁部落、物資進倉庫自己花、自己選位置、拆掉全退
-- 給物資後村民要拜
-- 沿用的數字：時代 0／20／80 小時，大房子 300／900／2400
+多米定的：好玩優先、不怕重做；第二批一次做完再測。
 
-我代決、可以推翻的（全文在規格第 7 節與驗收表最下面）：
-- 小東西 50 份；村民數是 1 加蓋好的東西數除以 2，最多 6
-- 休息卡點了開整頁部落而且可以蓋；日記入口是右上角時代鈕
-- 拜的觸發是動工與送物資；收下番茄、拆掉不拜
-- 擺法第一版只存本機；番茄堆程式第二批才刪
+我代決、可以推翻的（全文在驗收表最下面，十條）：合併規則逐塊後改的贏；舊備份沒有擺法就留現在的；`tilt` 欄位留著；app 打開就預載「咚」；來源用先進先出推算；精怪走的路線與速度；清晨色不做全黑；圓鈕先不加底。
 
 ## 📂 下個會話最重要的檔案
 
 路徑都從 worktree 算起。
 
-- `.vibe/安全標準.md`：**下一個會話必讀**
-- `.vibe/規矩檔.md`：動工前必讀（講 douzhang/、Expo 的部分是舊版，不適用 ios-native）
-- `.vibe/update-feel-1220/W-部落第一批規格.md`：型別、檔案分工、算法、風險表
-- `.vibe/update-feel-1220/W-部落第一批驗收.md`：真機驗收表與已知問題
-- `.vibe/update-feel-1220/W-重新規劃/play.html`：多米認可的可玩原型；同資料夾 `index.html` 是第一版比較頁（已被原型取代）
-- `.vibe/update-feel-1220/W-截圖/`：這批的截圖總覽
-- 程式入口：`ios-native/Douzhang/Screens/HomeTribe.swift`、`TribeYard.swift`、`TribeDesk.swift`，`Core/TribeLand*.swift`，`UI/PixelField*.swift`、`PixelFolk.swift`
+- `.vibe/安全標準.md`：必讀，這次補了 S3、I8、I11、N3、N9
+- `.vibe/update-feel-1220/X-部落第二批規格.md`：五項的規格，第 1 節是存檔同步的設計
+- `.vibe/update-feel-1220/X-部落第二批驗收.md`：真機驗收表、已知問題、代決
+- 存檔同步：`ios-native/Douzhang/Core/TribeJoin.swift`、`TribeWire.swift`、`TribeSheet.swift`、`SyncFiles.swift`，`App/TribeBook+Share.swift`、`BackupTribe.swift`、`CloudLink+Land.swift`、`CloudLink+Transfer.swift`
+- 畫面：`Screens/HomeTribeDawn.swift`、`TribeYard.swift`、`HomeTribe.swift`，`UI/TribeSourceList.swift`
+- 像素圖：`UI/PixelRoam.swift`、`PixelDawn.swift`、`PixelFieldSky.swift`
 
 ## ⏭️ 下一步從哪繼續
 
-1. 跑 `git status`、`git log -3`，確認在 `feat-20261222-village`、沒有別的 session 動過
-2. 看本檔最下面的打包結果；沒寫成功就 `gh run view 50939991682`
-3. 等多米在手機上試。他說哪裡不順，先對驗收表的編號，同一個問題修第二次還沒好就先量再改
-4. **他說好玩**，做第二批：擺法進備份與同步（先跟多米確認要動存檔那條線）、刪番茄堆程式、點房子看是哪幾顆番茄蓋的、精怪走進部落、計時中天色變亮
-5. 第三批：第四、第五個時代，正式的圖，商店圖文重做，送審
-6. 下一個打包 tag 是 `tfn-18`
+1. `git status`、`git log -3`，確認在 `feat-20261222-village`、程式最上面是 82371c4
+2. 看多米要不要打 `tfn-18`；要就 `git tag tfn-18 82371c4`、單獨推 tag
+3. 多米測完說哪裡不順，先對驗收表的編號；同一個問題修第二次還沒好就先量再改
+4. 第三批：第四、第五個時代，正式的圖，商店圖文重做，送審
 
 ## ⚠️ 會踩到的
 
-- 本機是 Windows，編不了 Swift，全靠推分支跑 GitHub。這次的做法：先寫規格，三個子代理各改各的檔，合成一個 commit 推，第一輪只紅格式
-- arm64 機器「not acquired by Runner」就重跑；同時開暫用分支改 `macos-15-intel`（加一步設 `DEVELOPER_DIR` 指到 `/Applications/Xcode_26*.app/Contents/Developer`、逾時 90 分鐘）一起跑，用完刪分支。這次暫用分支 `ci-intel-village` 已刪
-- Intel 機器慢，截圖走查裡「啟動後自己再開一層」的那幾張會拍不到（半頁還沒滑上來）。`screens.sh` 現在會多存一張 `.early.png`；arm64 上兩張都正常
-- SwiftFormat 會把連續兩個 body 相同的 `guard` 合併，寫的時候就合好
+- 本機編不了 Swift，全靠 GitHub。arm64 機器「not acquired by Runner」就重跑，或開暫用分支改 `macos-15-intel`（做法在上一份交接）
+- 這批沒把握會不會編過的地方：`DouzhangApp.swift` 的 `.onAppear { _ = FeelSounds.shared }`（actor 隔離報錯就改 `.task`）；`HeftTests` 只在一條測試方法上掛 `@MainActor`；`PixelFieldSky.swift` 跨檔 extension 裡的 `private`；`TribeSheet: Sendable`（不過就補 `extension TribePlot: Sendable {}`）；`CloudLink+Transfer.swift` 的 `pull()` 約 37 行、extension 約 195 行，都貼著上限
+- 測試可能紅的：`CloudTribeTests`（靠假雲端的時序）、`TribeBookShareTests`「存不進去」那條、`TribeDeskTests` 的「哪幾顆番茄蓋的直接問規則層」（預期 `amount == [50]`）、`TribeJoinLawsTests`（隨機）
 - tag 要打在不帶 `[skip ci]` 的 commit 上，單獨推
-- `Core/State*.swift`、`Sync*.swift`、`Machine*.swift`、`App/AppModel*.swift` 這次一行都沒改
+- 改檔不要用 heredoc 的 python（Git Bash 會吃反斜線），這次有兩個子代理犯了，結果有檢查過
 
 ## 🗑️ 別再重新討論
 
-- 首頁排法（半頁、整頁、留白三選一）與物資規則（自動送、進倉庫、單一種）已經比過，多米選了整頁加進倉庫
-- 半頁在第一輪截圖沒出現的事查完了，是慢機器的截圖時機，不是 bug
+- 合併規則為什麼不用「整份比誰新」：新手機晚開同步、先蓋一個小東西，會把舊手機整個部落蓋掉
+- `Tokens.Home.pileShare`、`pileMin`、`HomeIdleStack` 名字裡的 pile 沒改：還在排首頁，改名要動測試，沒必要
 
-## 打包結果
+## CI 結果
 
-成功。run 50939991682 全部步驟過，上傳的是 **1.1.0 (118)**（tfn-17，程式 7d128bf）。Apple 那邊處理完才會出現在 TestFlight，通常十幾分鐘。這個 build 沒有支援對話，新功能頁是空的。真機沒驗。
+兩輪都全綠（格式、lint、編譯、單元測試、截圖）：
+- run 50952451273（46abd26）：958 條測試 0 紅
+- run 50957987911（82371c4）：全綠
+
+沒打包、沒上 TestFlight、真機沒驗。
