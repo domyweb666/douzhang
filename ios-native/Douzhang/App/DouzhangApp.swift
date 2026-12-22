@@ -25,6 +25,8 @@ struct DouzhangApp: App {
                     await model.run()
                 }
                 .task { shop.start() }
+                // 支援對話有沒有新回覆問一次（還沒送過訊息就不連網）
+                .task { await SupportChatSetup.refreshUnread() }
                 // 外觀設在視窗上，所以等畫面出來才套
                 .onAppear { Appearance.stored.apply() }
                 // 音檔先讀好：第一次「咚」、第一次試聽音量才響得出來（原本是番茄堆順便讀的）
@@ -35,6 +37,7 @@ struct DouzhangApp: App {
             case .active:
                 model.becameActive()
                 Task { await shop.refresh() }
+                Task { await SupportChatSetup.refreshUnread() }
             case .background:
                 // 存檔在背景寫：進背景就可能被系統收掉，還沒落地的當場寫完
                 model.flushSaves()

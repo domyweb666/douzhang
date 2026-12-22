@@ -7,6 +7,8 @@ excluded:
   - DerivedData
   # 從 domy-design 複製來的代號檔，由它的 build-swift 產生、不手改
   - Douzhang/Design/DomyTokens.swift
+  # 支援對話：從豆鍵複製來的整包（各款 app 共用同一份，不手改），行長與數值寫法照豆鍵的規矩
+  - Douzhang/SupportChat
 
 opt_in_rules:
   - cyclomatic_complexity
