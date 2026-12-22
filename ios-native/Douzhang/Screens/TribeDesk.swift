@@ -24,6 +24,8 @@ final class TribeDesk {
     private(set) var snapshot: TribeSnapshot?
     /// 半頁開著的那一塊
     var picked: Int?
+    /// 開著哪隻精怪的說明半頁
+    var met: TribeSpiritKind?
     private(set) var toast: TribeToast?
     private(set) var worship: PixelWorship?
     /// 蓋好幾次了：數字變了輕震一下
@@ -89,9 +91,10 @@ final class TribeDesk {
         say(WordsTribeUI.gainFull(gain))
     }
 
-    /// 開始計時、響了、部落關掉：半頁與那句話都收掉。
+    /// 開始計時、響了、部落關掉：半頁（地塊的、精怪的）與那句話都收掉。
     func closeAll() {
         picked = nil
+        met = nil
         fading?.cancel()
         fading = nil
         if toast != nil {

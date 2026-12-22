@@ -86,7 +86,9 @@ struct SettingsData: View {
 
     private func preview(_ incoming: AppState) -> String {
         let current = model.unreadable ? nil : BeanTally(model.state)
-        return Words.importPreview(BeanTally(incoming), current: current)
+        let line = Words.importPreview(BeanTally(incoming), current: current)
+        // 匯入檔帶了部落的擺法：多講一句，按了換掉連擺法一起換
+        return model.tribe?.held == nil ? line : line + Words.importTribeToo
     }
 
     private var lastBackup: String? {

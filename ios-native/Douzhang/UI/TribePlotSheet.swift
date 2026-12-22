@@ -25,8 +25,8 @@ struct TribePlotSheet: View {
         if let shot, shot.plots.indices.contains(plot) {
             switch shot.plots[plot] {
             case .empty: TribeMenu(shot: shot)
-            case let .site(built): TribeSiteBody(built: built)
-            case let .done(built): TribeDoneBody(built: built)
+            case let .site(built): TribeSiteBody(built: built, plot: plot)
+            case let .done(built): TribeDoneBody(built: built, plot: plot)
             // 還沒開的地不會開半頁（TribeDesk.tap 只出那句話）
             case .locked: EmptyView()
             }
@@ -124,6 +124,7 @@ struct TribeMenu: View {
 /// 不蓋了會全部退回、可以再蓋，所以不另外跳確認框。
 struct TribeSiteBody: View {
     var built: TribeBuilt
+    var plot: Int
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(TribeDesk.self) private var desk
@@ -153,6 +154,7 @@ struct TribeSiteBody: View {
                 ) {
                     give()
                 }
+                TribePlotSources(plot: plot, tagName: built.tagName)
                 TextButton(label: WordsTribeUI.drop(built), tone: .secondary) { clear() }
                     .frame(maxWidth: .infinity)
             }
@@ -170,10 +172,32 @@ struct TribeSiteBody: View {
     }
 }
 
+/// 「這幾顆番茄蓋的」那一區（TribeSourceList）要的資料：半頁打開時算一次留著。
+/// 動工、送、拆成功後半頁滑下去的那一下不重算，才不會先閃掉（跟 TribePlotSheet.held 同一個理由）。
+struct TribePlotSources: View {
+    var plot: Int
+    var tagName: String
+    @Environment(AppModel.self) private var model
+    @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TribeDesk.self) private var desk
+    @State private var held: [TribeSource]?
+
+    var body: some View {
+        TribeSourceList(sources: held ?? found, tagName: tagName)
+            .onAppear { held = found }
+    }
+
+    private var found: [TribeSource] {
+        guard let book else { return [] }
+        return desk.sources(at: plot, state: model.state, book: book)
+    }
+}
+
 /// 蓋好的：是用什麼換來的、哪位神管（小東西沒有神那一句），下面一顆文字鈕拆掉。
 /// 拆掉會全部退回、可以再蓋，所以不另外跳確認框。後面還有更高的一棟時，按了只出一句話。
 struct TribeDoneBody: View {
     var built: TribeBuilt
+    var plot: Int
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(TribeDesk.self) private var desk
@@ -199,6 +223,7 @@ struct TribeDoneBody: View {
                         .foregroundStyle(Tokens.Colors.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                TribePlotSources(plot: plot, tagName: built.tagName)
                 TextButton(label: WordsTribeUI.tearDown(built), tone: .secondary) { clear() }
                     .frame(maxWidth: .infinity)
             }

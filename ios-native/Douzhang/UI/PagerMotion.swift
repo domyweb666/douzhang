@@ -1,15 +1,13 @@
 import Observation
 import SwiftUI
 
-/// 左右滑的三頁現在停在哪一頁：滑動一開始就是空的，停下來才有值。番茄堆照這個凍結與恢復。
+/// 左右滑的三頁現在停在哪一頁：滑動一開始就是空的，停下來才有值。部落的走動、番茄架照這個停與動。
 /// 不看 model.page：它在手指還在動、過半的那一刻就換了，
 /// 那時開關感測器、起停動畫會卡在手上（2026-11-24 錄影）。
 @MainActor
 @Observable
 final class PagerMotion {
     private(set) var rest: Page? = .home
-    /// 分頁列在螢幕上的框：番茄堆拿來擋番茄。12-13 分頁列拿掉後沒人送框（一直是 nil，等於不擋）；
-    var tabBar: CGRect?
     /// 設定推進下一頁（番茄工作法）了：左右滑換頁先鎖住，左緣滑回只剩返回這一個意思，不跟換頁搶。
     /// 離開設定那頁（程式換頁）就收回來，設定的 NavigationStack 跟著退回第一層。
     var pushed = false
@@ -56,7 +54,7 @@ final class PagerMotion {
         meter.start()
     }
 
-    /// 還沒有值就當主畫面：三頁一開始停的那頁，番茄堆才不會一直凍著。
+    /// 還沒有值就當主畫面：三頁一開始停的那頁，主畫面才不會一直停著。
     private func finish(at page: Page?) {
         settling = nil
         meter.stop()

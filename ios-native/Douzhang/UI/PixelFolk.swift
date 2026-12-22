@@ -147,7 +147,7 @@ enum PixelFolk {
     }
 }
 
-/// 場景會動的那一層：兩邊的精怪或儀式、營火、走動的村民、崇拜時的光點。
+/// 場景會動的那一層：兩邊的儀式、走動的精怪、營火、走動的村民、崇拜時的光點。
 /// time 是這一格的時刻（秒）；不動的時候給同一個數字就會畫出同一張。
 struct PixelFolkPainter {
     var folk: Int
@@ -157,6 +157,8 @@ struct PixelFolkPainter {
     var rite: PixelRite?
     var still: Bool
     var time: Double
+    /// 精怪走到哪用的時刻（秒）：停著的時候 PixelField 給固定的 roamRest，跟點擊判斷同一個
+    var roamTime: Double
     var dark: Bool
     var grid: PixelFieldGrid
 
@@ -187,7 +189,8 @@ struct PixelFolkPainter {
         drawSparks(&context, stage: stage)
     }
 
-    /// 學會了畫儀式；還在出沒畫精怪（單數拍浮起一格，兩隻錯開）；都不是就不畫
+    /// 學會了畫儀式，站在地平線兩邊不動；還在出沒的在兩排地中間來回走
+    /// （單數拍浮起一格，兩隻錯開）；都不是就不畫
     private func drawSpirit(
         _ kind: TribeSpiritKind,
         left: Bool,
@@ -195,17 +198,17 @@ struct PixelFolkPainter {
         _ context: inout GraphicsContext,
         stage: PixelStage
     ) {
-        var sprite: PixelSprite?
-        var lift = 0
         if learned.contains(kind) {
-            sprite = PixelArt.ritual(kind)
-        } else if spirits.contains(kind) {
-            sprite = PixelArt.spirit(kind)
-            lift = (beat + (left ? 0 : 1)) % 2
+            guard let sprite = PixelArt.ritual(kind) else { return }
+            let col = left ? Art.spiritInset : grid.cols - Art.spiritInset - sprite.width
+            let foot = grid.horizonPx + Art.spiritSink * grid.unit
+            stage.stamp(sprite, &context, col: col, foot: foot)
+            return
         }
-        guard let sprite else { return }
-        let col = left ? Art.spiritInset : grid.cols - Art.spiritInset - sprite.width
-        let foot = grid.horizonPx + (Art.spiritSink - lift) * grid.unit
+        guard spirits.contains(kind), let sprite = PixelArt.spirit(kind) else { return }
+        let lift = (beat + PixelRoam.lane(kind)) % 2
+        let col = grid.roamCol(kind, time: roamTime)
+        let foot = grid.roamFoot(kind) - lift * grid.unit
         stage.stamp(sprite, &context, col: col, foot: foot)
     }
 

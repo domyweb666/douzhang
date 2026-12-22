@@ -1,0 +1,54 @@
+import SwiftUI
+
+/// 計時中主畫面後面的部落：跟待機是同一個場景、地平線盡量在同一個高度，按下開始時場景不跳。
+/// 太陽照進度從地平線下面升上來，天色從清晨色變成平常的天空色。不能點、不開半頁、讀屏略過。
+/// 進度跟中間那一圈（FocusRing）同一個算法；每 dawnBeat 秒算一次、量化成 dawnSteps 階，
+/// 階數沒變場景就不重畫。延長（endAt 變了）自然跟著算。部落關掉就不畫。
+/// 往外撐掉頁面的內距與安全區（HomeTribeBack 的做法）；frame 是計時中那一頁內容的框。
+struct HomeTribeDawn: View {
+    var run: FocusRun
+    var frame: Anchor<CGRect>?
+    @Environment(AppModel.self) private var model
+    @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(PagerMotion.self) private var pager: PagerMotion?
+
+    private var away: Bool {
+        guard let pager else { return model.page != .home }
+        return pager.rest != .home
+    }
+
+    var body: some View {
+        if let book, book.isOn, let frame {
+            GeometryReader { proxy in
+                let horizonY = HomeTribeDawn.horizon(proxy[frame])
+                TimelineView(.periodic(from: .now, by: Tokens.TribePage.dawnBeat)) { _ in
+                    TribeYard(
+                        horizonY: horizonY,
+                        paused: away,
+                        dawn: HomeTribeDawn.stepped(
+                            Grow.progress(.focus(run), now: TimeText.nowMillis())
+                        ),
+                        locked: true
+                    )
+                }
+            }
+            .padding(.horizontal, -Tokens.Layout.screenMargin)
+            .ignoresSafeArea(edges: .vertical)
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// 地平線放多高：內容的框最下面留 pileShare（最少 pileMin）給地面，跟待機那頁同一個分法
+    /// （HomeIdleStack.pileRoom 想要的那個高），再往下 skyGap。
+    static func horizon(_ box: CGRect) -> CGFloat {
+        let room = max(Tokens.Home.pileMin, box.height * Tokens.Home.pileShare)
+        return box.maxY - room + Tokens.TribePage.skyGap
+    }
+
+    /// 進度量化成 dawnSteps 階（往下取）：0 還是 0、1 還是 1。
+    static func stepped(_ progress: Double) -> Double {
+        let steps = Tokens.TribePage.dawnSteps
+        let safe = progress.isFinite ? min(max(progress, 0), 1) : 1
+        return (safe * steps).rounded(.down) / steps
+    }
+}

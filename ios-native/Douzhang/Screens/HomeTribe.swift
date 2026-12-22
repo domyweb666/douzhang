@@ -13,7 +13,9 @@ struct TribeSkylineKey: PreferenceKey {
 /// 首頁上跟部落有關的那一層：右上角的時代鈕（點了開日記半頁）、最上面那句話、休息時開的整頁部落，
 /// 還有什麼時候重算（紀錄、標籤、地塊、開關變了）。部落的場景本身在待機那頁的背景（HomeTribeBack）。
 /// 設定裡把部落關掉，這一層什麼都不畫。開始計時、響了：半頁、日記、整頁全部收掉。
-/// 地塊的半頁掛在 TribeYard、日記掛在時代鈕、整頁掛在這裡，各在不同的 View 上才不會互相擋。
+/// 地塊的半頁掛在 TribeYard、日記掛在時代鈕、整頁掛在這裡、精怪的說明掛在後面一塊看不見的底上，
+/// 各在不同的 View 上才不會互相擋。計時中後面的場景在 HomeTribeDawn（HomeScreen 掛的），
+/// 所以紀錄變了照樣重算（refresh 不看現在是哪一態）；時代鈕與那句話計時中照舊不顯示。
 struct HomeTribe: ViewModifier {
     var desk: TribeDesk
     /// 整頁部落開著（休息畫面那張卡打開的，所以開關由 HomeScreen 拿著）
@@ -36,9 +38,12 @@ struct HomeTribe: ViewModifier {
             .overlay(alignment: .top) {
                 TribeToastLine(toast: model.phase == .idle && !cover ? desk.toast : nil)
             }
+            .background { spiritHost }
             .fullScreenCover(isPresented: $cover) {
                 TribeScreen().environment(desk)
             }
+            // 整頁部落開或關：說明半頁跟著收，不會關掉整頁之後在首頁再跳出來一次
+            .onChange(of: cover) { _, _ in desk.met = nil }
             .onChange(of: model.state.days, initial: true) { _, _ in refresh() }
             .onChange(of: model.state.settings.types) { _, _ in refresh() }
             .onChange(of: book?.plots) { _, _ in refresh() }
@@ -60,6 +65,14 @@ struct HomeTribe: ViewModifier {
             }
         }
         .sheet(isPresented: $diary) { diarySheet }
+    }
+
+    /// 點精怪開的說明半頁掛在這裡。整頁部落開著時由整頁自己開（TribeScreen）。
+    private var spiritHost: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .modifier(TribeMeetSheet(desk: desk, presents: !cover))
     }
 
     @ViewBuilder private var diarySheet: some View {

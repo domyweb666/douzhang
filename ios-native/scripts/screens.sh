@@ -92,6 +92,14 @@ shots=(
   "46-tribe-cover       rest  tribe-cover  day  light"
   # 設定裡把部落關掉：首頁沒有場景、物資列、時代鈕（這一張前後會改開關再還原，見下面）
   "47-home-plain        idle  home  day  light"
+  # 計時中後面也是部落、天色跟著進度變亮（12-22 第二批）：剛開始太陽剛冒頭、清晨色；快到點太陽快到位。
+  # 看時間與標籤壓在天空上、最下面那排圓鈕的小字壓在地面上清不清楚
+  "48-focus-dawn        tribe-dawn  home  day  light"
+  "49-focus-noon        tribe-noon  home  day  light"
+  "50-focus-dawn-dark   tribe-dawn  home  day  dark"
+  # 兩隻精怪都還在出沒：在兩排地中間走，不擋字
+  "51-tribe-spirits     tribe-spirits  home  day  light"
+  # 半頁「這幾顆番茄蓋的」那一區看 44-tribe-done（蓋好的）與 42-tribe-site（蓋到一半），不另外拍
 )
 
 for shot in "${shots[@]}"; do

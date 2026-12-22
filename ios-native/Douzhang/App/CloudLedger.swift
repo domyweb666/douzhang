@@ -22,13 +22,18 @@ struct CloudLedger: Codable, Equatable {
     /// 有人把雲端的刪了：整個空了，或這台放過的少了標籤檔、少了兩個以上。
     /// 別台選「也刪掉」時這台剛好在離線改，清單會剩那一個改過的，光看空不空會漏掉。
     /// 只少一個月份檔算意外，補寫就好。
+    /// 部落的擺法檔不算在「少了」裡：有沒有它，番茄這邊的判斷都一樣；它不見了一樣補寫。
     func isGone(_ files: [CloudFile]) -> Bool {
         if seen, files.isEmpty {
             return true
         }
         let there = Set(files.map(\.path))
-        let lost = sent.keys.filter { !there.contains($0) }
+        let lost = sent.keys.filter { !there.contains($0) && !CloudLedger.isTribe($0) }
         return lost.count > 1 || lost.contains(CloudLedger.tagsPath(device))
+    }
+
+    private static func isTribe(_ path: String) -> Bool {
+        SyncFiles.locate(path)?.isTribe ?? false
     }
 
     /// 傳過番茄，不只標籤。

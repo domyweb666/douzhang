@@ -10,6 +10,10 @@ extension Params {
     static let cloudVoidMinutes = 0 ... 525_600
     /// 讀雲端檔收的時刻：1970 到 2096 年的毫秒
     static let cloudTimes = 0.0 ... 4e12
+    /// 別台的部落擺法檔最大多少位元組：24 塊地寫滿約 3 KB，超過的不讀
+    static let cloudTribeBytes = 64 * 1024
+    /// 擺法檔裡標籤編號最多幾個字
+    static let cloudTribeIdChars = 64
 
     // MARK: 搬檔案（App/Cloud*）
 

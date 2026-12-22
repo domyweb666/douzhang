@@ -60,7 +60,45 @@ struct TribeDiary: View {
     }
 }
 
-/// 建議卡的全文：半頁，標題是那個儀式的名字。
+/// 說明開著的那一隻精怪。sheet(item:) 要一個有 id 的東西（TribePick 的做法）。
+struct TribeMet: Identifiable {
+    var id: TribeSpiritKind
+}
+
+/// 在場景上點到還在出沒的精怪開的說明半頁：跟日記裡點卡片開的是同一張（TribeAdvice），
+/// 開了也照同一條路記成看過。開著哪一隻只有一份（TribeDesk.met）；
+/// 整頁部落蓋在上面時，底下那一個 presents 是 false，不會兩邊各開各的。
+/// 掛在自己沒有別的半頁的 View 上（地塊的半頁在 TribeYard、日記在時代鈕）。
+struct TribeMeetSheet: ViewModifier {
+    var desk: TribeDesk
+    var presents = true
+    @Environment(TribeBook.self) private var book: TribeBook?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: met) { item in
+                TribeAdvice(kind: item.id)
+            }
+            .onChange(of: desk.met) { _, kind in
+                if let kind, presents {
+                    book?.markCardSeen(kind)
+                }
+            }
+    }
+
+    private var met: Binding<TribeMet?> {
+        Binding(
+            get: { presents ? desk.met.map { TribeMet(id: $0) } : nil },
+            set: { next in
+                if next == nil, presents {
+                    desk.met = nil
+                }
+            }
+        )
+    }
+}
+
+/// 建議卡的全文：半頁，標題是那個儀式的名字。日記裡點卡片、場景上點精怪開的都是這一張。
 struct TribeAdvice: View {
     var kind: TribeSpiritKind
 

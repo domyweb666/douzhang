@@ -149,7 +149,7 @@ struct FocusRing: View {
         // 還沒落到就離開這一頁（馬上結束、轉去聚焦模式）：不響
         guard !Task.isCancelled else { return }
         let settings = model.state.settings
-        JarSounds.shared.thud(volume: settings.ambience == .off ? settings.soundVolume : 0)
+        FeelSounds.shared.thud(volume: settings.ambience == .off ? settings.soundVolume : 0)
     }
 }
 

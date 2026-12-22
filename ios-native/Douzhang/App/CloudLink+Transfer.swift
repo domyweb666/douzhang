@@ -28,7 +28,8 @@ extension CloudLink {
             let (remotes, fresh) = await CloudLink.remotes(found, own: book.device)
             guard isCurrent(turn) else { return }
             copies.add(fresh)
-            guard await join(remotes, turn: turn) else { return }
+            guard await join(remotes.filter { !$0.isLandOnly }, turn: turn) else { return }
+            tribe?.take(remotes.compactMap(\.land))
             var next = book
             next.identity = identity
             next.seen = book.seen || !files.isEmpty
@@ -133,10 +134,12 @@ extension CloudLink {
     func push() async {
         let turn = generation
         guard ready, let state = host?.cloudState, let book = ledger else { return }
+        let sheet = tribe?.cloudSheet
         do {
             guard let identity = try await account(turn),
                   let files = try await list(book, identity: identity, turn: turn) else { return }
             let parcels = await CloudLink.parcels(state, device: book.device)
+                + landParcels(sheet, device: book.device)
             let there = Set(files.map(\.path))
             guard isCurrent(turn) else { return }
             if book.sent.isEmpty {
@@ -154,7 +157,7 @@ extension CloudLink {
                 keep(next)
             }
             guard isCurrent(turn) else { return }
-            sentContent = CloudContent(state)
+            sentContent = CloudContent(state, land: sheet)
         } catch {
             failed("push", error, turn)
         }

@@ -18,7 +18,7 @@ extension AppModel {
         let folder = FileManager.default.temporaryDirectory
         let now = TimeText.nowMillis()
         guard let text = savedText(),
-              let url = BackupFiles.writeExport(text, now: now, into: folder)
+              let url = BackupFiles.writeExport(withTribe(text), now: now, into: folder)
         else {
             backupProblem = .exportFailed
             return
@@ -38,6 +38,8 @@ extension AppModel {
     /// 讀得懂之後先把現在存著的原文自動備份一份，備份不成就不匯；都好了才問要不要換掉。
     func importPicked(_ result: Result<URL, Error>) {
         backupProblem = nil
+        // 上一次選的檔帶的部落擺法不留到這一次
+        tribe?.dropHeld()
         guard case let .success(url) = result else { return }
         switch BackupFiles.readImport(url) {
         case let .failure(problem):
@@ -45,6 +47,8 @@ extension AppModel {
         case let .success(imported):
             if backUpCurrent() {
                 pendingImport = imported
+                // 檔裡帶的部落擺法先拿著，按了「換掉」才換；沒帶就是 nil，現有的擺法留著
+                tribe?.hold(BackupFiles.readTribe(url))
             }
         }
     }
@@ -71,7 +75,7 @@ extension AppModel {
         }
         guard let raw else { return true }
         let now = TimeText.nowMillis()
-        guard backups.autoBackup(raw, now: now) else { return false }
+        guard backups.autoBackup(withTribe(raw), now: now) else { return false }
         lastBackup = now
         return true
     }
@@ -80,10 +84,12 @@ extension AppModel {
     func confirmImport(_ imported: AppState) {
         pendingImport = nil
         wiped = false
-        jarSeen = nil
         replaceAll(Machine.settle(imported, now: TimeText.nowMillis(), zone: Store.zoneNow()))
+        tribe?.adoptHeld(now: TimeText.nowMillis())
     }
 
+    /// 拿著的部落擺法不在這裡丟：確認框收掉時系統會先叫到這裡、才輪到「換掉」那顆鈕，
+    /// 在這裡丟的話按了換掉也換不到。下一次選檔（importPicked）才丟。
     func cancelImport() {
         pendingImport = nil
     }
@@ -102,7 +108,6 @@ extension AppModel {
         backupProblem = removed ? nil : .backupsLeft
         wiped = true
         achievements.reset()
-        jarSeen = nil
         pulses.removed += 1
         UserDefaults.standard.removeObject(forKey: Appearance.storageKey)
         Appearance.system.apply()

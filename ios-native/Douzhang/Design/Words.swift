@@ -118,7 +118,6 @@ enum Words {
     static let notifOff = "沒開"
     static let soundRow = "聲音"
     static let feel = "手感"
-    static let tiltRow = "傾斜手機，番茄跟著滾"
     static let devSection = "開發"
     static let testModeRow = "測試模式"
 
@@ -138,6 +137,8 @@ enum Words {
     static let backupsLeft = "資料清掉了，但自動備份檔沒刪乾淨，再按一次清除試試"
     static let importConfirm = "用這份換掉現在的番茄、標籤和設定？"
     static let importConfirmOk = "換掉現在的資料"
+    /// 匯入確認框的內文最後多這一句：匯入檔帶了部落的擺法時才有
+    static let importTribeToo = "部落的擺法也會換成這份的。"
     static let cancel = "取消"
     static let wipeTitle = "清除所有番茄、番茄串和設定後就找不回來了"
     static let wipeExportFirst = "先匯出資料"
@@ -176,8 +177,6 @@ enum Words {
     /// 改這顆的字改過又下滑時的問句：兩顆鈕，沒有說明句、不用紅字（12-09 定 P01 方向甲）
     static let discardEdits = "放棄修改"
     static let keepEditing = "繼續改"
-    /// 番茄堆一週一堆（週一清空）的讀屏名字
-    static let weekBeans = "這週的番茄"
 
     /// 收下後那幾句，輪替、不連續重複。可愛的話只准由這裡說。
     static let restLines = [

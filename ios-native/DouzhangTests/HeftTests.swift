@@ -126,4 +126,21 @@ final class HeftTests: XCTestCase {
         XCTAssertEqual(Heft.jotted(run), 3)
         XCTAssertEqual(Heft.jotted(nil), 0)
     }
+
+    // MARK: 放手的那顆
+
+    @MainActor
+    func test放手的那顆只拿得到一次() {
+        let toss = Toss(
+            x: 120,
+            y: 300,
+            size: 56,
+            speed: 600,
+            tint: TagTint(color: .red),
+            heldAt: 100
+        )
+        FeelCues.shared.hold(toss)
+        XCTAssertNotNil(FeelCues.shared.take(now: 100.5))
+        XCTAssertNil(FeelCues.shared.take(now: 100.5))
+    }
 }

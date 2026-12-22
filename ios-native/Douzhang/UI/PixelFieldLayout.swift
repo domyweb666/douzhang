@@ -112,6 +112,32 @@ struct PixelFieldGrid: Equatable {
         return min(1, max(0, mid / Double(room)))
     }
 
+    /// 走動的精怪左邊在第幾格。左右各留 spiritTouch 格：點得到的框才不會跑出畫面
+    func roamCol(_ kind: TribeSpiritKind, time: Double) -> Int {
+        let width = PixelArt.spirit(kind)?.width ?? 0
+        let room = max(0, cols - width - Art.spiritTouch * 2)
+        // share 一定在 0...1（NaN 也擋掉了），乘出來不會超過 room
+        let share = PixelRoam.share(kind, time: time)
+        return Art.spiritTouch + Int((Double(room) * share).rounded())
+    }
+
+    /// 走動的精怪腳踩在第幾個螢幕像素：那一排的腳再往下幾格，站在兩排中間
+    func roamFoot(_ kind: TribeSpiritKind) -> Int {
+        foot(row: PixelRoam.lane(kind)) + Art.roamDrop * unit
+    }
+
+    /// 精怪此刻的框（點，PixelField 的座標），比圖本身往外多 Art.spiritTouch 格，手指才點得到
+    func frame(of kind: TribeSpiritKind, time: Double) -> CGRect {
+        guard let sprite = PixelArt.spirit(kind) else { return .zero }
+        let reach = Art.spiritTouch
+        return rect(
+            x: (roamCol(kind, time: time) - reach) * unit,
+            y: roamFoot(kind) - (sprite.height + reach) * unit,
+            cols: sprite.width + reach * 2,
+            rows: sprite.height + reach * 2
+        )
+    }
+
     /// 一張圖左邊在第 col 格、腳踩在第 foot 個螢幕像素，左上角在哪
     func spot(col: Int, foot: Int, sprite: PixelSprite) -> PixelSpot {
         PixelSpot(x: col * unit, y: foot - sprite.height * unit, unit: unit)

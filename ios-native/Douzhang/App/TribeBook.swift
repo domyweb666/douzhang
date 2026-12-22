@@ -2,53 +2,11 @@ import Foundation
 import Observation
 import os
 
-/// 遊戲層存在手機上的那一點點（第二版）：每塊地上蓋了什麼、看過的建議卡、看過的那一週神諭。
-/// 少了哪一欄都讀得進來（當成空的），之後加欄位舊檔不會壞。檔裡的版本欄叫 v。
-struct TribeSaved: Codable, Equatable {
-    var version = 2
-    var plots: [Int: TribePlot] = [:]
-    var seenCards: [String] = []
-    var seenOracleWeek = ""
-
-    enum CodingKeys: String, CodingKey {
-        case version = "v"
-        case plots, seenCards, seenOracleWeek
-    }
-}
-
-extension TribeSaved {
-    init(from decoder: Decoder) throws {
-        let box = try decoder.container(keyedBy: CodingKeys.self)
-        version = try box.decodeIfPresent(Int.self, forKey: .version) ?? 2
-        plots = try box.decodeIfPresent([Int: TribePlot].self, forKey: .plots) ?? [:]
-        seenCards = try box.decodeIfPresent([String].self, forKey: .seenCards) ?? []
-        seenOracleWeek = try box.decodeIfPresent(String.self, forKey: .seenOracleWeek) ?? ""
-    }
-}
-
-/// 第一版的檔（tribe.v1.json）：每條線每一棟蓋好的時刻。只在升級時讀一次，不再寫。
-struct TribeSavedOld: Decodable, Equatable {
-    var builtAt: [String: [Millis]] = [:]
-    var seenCards: [String] = []
-    var seenOracleWeek = ""
-
-    enum CodingKeys: String, CodingKey {
-        case builtAt, seenCards, seenOracleWeek
-    }
-}
-
-extension TribeSavedOld {
-    init(from decoder: Decoder) throws {
-        let box = try decoder.container(keyedBy: CodingKeys.self)
-        builtAt = try box.decodeIfPresent([String: [Millis]].self, forKey: .builtAt) ?? [:]
-        seenCards = try box.decodeIfPresent([String].self, forKey: .seenCards) ?? []
-        seenOracleWeek = try box.decodeIfPresent(String.self, forKey: .seenOracleWeek) ?? ""
-    }
-}
-
 /// 部落的小本子。物資、時代、精怪、部落史都是從番茄算的（Tribe.snapshot），這裡只記算不出來的：
-/// 哪塊地蓋了什麼、投了幾份。存成 Application Support 裡一個小 JSON：不進備份檔、不進同步，
-/// 跟狀態檔無關。讀不懂就當空的；換手機或重裝後地上是空的，物資都還在，可以再蓋。
+/// 哪塊地蓋了什麼、投了幾份。存成 Application Support 裡一個小 JSON（格式在 TribeSaved.swift），
+/// 跟狀態檔是兩個檔。讀不懂就當空的，物資都還在，可以再蓋。
+/// 地塊的擺法會跟著備份檔與 iCloud 同步走（2026-12-22；+Share、BackupTribe、CloudLink+Land）；
+/// 看過的建議卡、神諭與開關只留在這支手機。
 /// folder 傳 nil 就只放在記憶體；defaults 傳 nil 開關就不存（測試用）。
 @MainActor
 @Observable
@@ -60,6 +18,14 @@ final class TribeBook {
 
     /// 清理過的地塊。畫面看到它變了就重算 snapshot
     private(set) var plots: [Int: TribePlot] = [:]
+    /// 每塊地最後一次動的時刻（整毫秒）。拆掉的也留著：別台才知道是拆了，不是還沒收到
+    private(set) var marks: [Int: Millis] = [:]
+    /// 匯入檔帶來、等使用者按「換掉」的地塊；沒有是 nil
+    var held: [Int: TribePlot]?
+    /// 上一次存檔有沒有存進去。沒存進去的不傳到 iCloud
+    private(set) var isSaved = true
+    /// 每次存檔之後叫：同步的接頭看要不要傳
+    @ObservationIgnored var onChange: (() -> Void)?
     /// 看過的建議卡
     private(set) var seenCards: Set<TribeSpiritKind> = []
     /// 看過的那一週神諭（那週週一的日期鍵）；還沒看過任何一週是空字串
@@ -108,35 +74,58 @@ final class TribeBook {
     ) -> Result<TribeDone, TribeFail> {
         let snapshot = Tribe.snapshot(state, plots: plots, now: now)
         let result = TribeLand.start(offer, at: plot, plots: plots, snapshot: snapshot, now: now)
-        return keep(result)
+        return keep(result, now: now)
     }
 
     /// 送物資到工地。
     @discardableResult
     func give(at plot: Int, state: AppState, now: Millis) -> Result<TribeDone, TribeFail> {
         let snapshot = Tribe.snapshot(state, plots: plots, now: now)
-        return keep(TribeLand.give(at: plot, plots: plots, snapshot: snapshot, now: now))
+        return keep(TribeLand.give(at: plot, plots: plots, snapshot: snapshot, now: now), now: now)
     }
 
     /// 拆掉蓋好的、放棄在蓋的。
     @discardableResult
     func clear(at plot: Int, state: AppState, now: Millis) -> Result<TribeDone, TribeFail> {
         let snapshot = Tribe.snapshot(state, plots: plots, now: now)
-        return keep(TribeLand.clear(at: plot, plots: plots, snapshot: snapshot))
+        return keep(TribeLand.clear(at: plot, plots: plots, snapshot: snapshot), now: now)
     }
 
-    /// 成功才換掉地塊並存檔；失敗什麼都不動。
+    /// 成功才換掉地塊、記下這塊地動過的時刻並存檔；失敗什麼都不動。
     private func keep(
-        _ result: Result<(plots: [Int: TribePlot], done: TribeDone), TribeFail>
+        _ result: Result<(plots: [Int: TribePlot], done: TribeDone), TribeFail>,
+        now: Millis
     ) -> Result<TribeDone, TribeFail> {
         switch result {
         case let .success(moved):
+            let plot = moved.done.plot
             plots = moved.plots
+            marks[plot] = TribeJoin.stamp(now, after: marks[plot])
             save()
             return .success(moved.done)
         case let .failure(fail):
             return .failure(fail)
         }
+    }
+
+    // MARK: 帶出門的擺法
+
+    /// 地塊與每塊地最後一次動的時刻。
+    var sheet: TribeSheet {
+        TribeSheet(plots: plots, marks: marks)
+    }
+
+    /// 要傳到 iCloud 的那一份；上一次沒存進去就是 nil（不傳）。
+    var cloudSheet: TribeSheet? {
+        isSaved ? sheet : nil
+    }
+
+    /// 整份擺法換掉並存檔：同步合進來的、匯入的（TribeBook+Share）。
+    func adopt(_ next: TribeSheet) {
+        let tidy = TribeJoin.settled(next)
+        plots = tidy.plots
+        marks = tidy.marks
+        save()
     }
 
     // MARK: 看過的
@@ -164,18 +153,24 @@ final class TribeBook {
         save()
     }
 
-    /// 清除所有資料時一起清掉：地塊、看過的都清，存一份空的新版。開關不動。
+    /// 清除所有資料時一起清掉：地塊、動過的時刻、等著換上的、看過的都清，存一份空的新版。開關不動。
     /// 第一版的檔也刪：留著的話舊資料還在手機上（安全標準 P5）。
     func reset() {
         apply(TribeSaved())
+        held = nil
         save()
         removeOldFile()
     }
 
     // MARK: 讀寫
 
+    /// 加時刻這一欄之前存的檔，地塊沒有時刻：只在記憶體補上，不因此寫檔。
     private func apply(_ saved: TribeSaved) {
-        plots = TribeLand.clean(saved.plots)
+        let range = 0 ..< TribeRule.plotCount
+        var read = TribeSheet(plots: TribeLand.clean(saved.plots))
+        read.marks = saved.marks.filter { range.contains($0.key) }
+        plots = read.plots
+        marks = TribeJoin.filled(read).marks
         seenCards = Set(saved.seenCards.compactMap { TribeSpiritKind(rawValue: $0) })
         seenOracleWeek = saved.seenOracleWeek
     }
@@ -183,6 +178,7 @@ final class TribeBook {
     private var saved: TribeSaved {
         var made = TribeSaved()
         made.plots = plots
+        made.marks = marks
         made.seenCards = seenCards.map(\.rawValue).sorted()
         made.seenOracleWeek = seenOracleWeek
         return made
@@ -211,14 +207,17 @@ final class TribeBook {
         return try? JSONDecoder().decode(kind, from: data)
     }
 
-    /// 寫不進去只記一行：這一次蓋的還在記憶體裡，下次再寫。
+    /// 寫不進去只記一行：這一次蓋的還在記憶體裡，下次再寫。寫完（不管成不成）告訴同步的接頭。
     private func save() {
+        defer { onChange?() }
         guard let folder else { return }
         let url = folder.appendingPathComponent(TribeBook.fileName)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try JSONEncoder().encode(saved).write(to: url, options: .atomic)
+            isSaved = true
         } catch {
+            isSaved = false
             let kind = String(describing: type(of: error))
             TribeBook.log.error("tribe book not saved: \(kind, privacy: .public)")
         }

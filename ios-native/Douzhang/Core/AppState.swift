@@ -58,6 +58,7 @@ struct AppSettings: Equatable {
     var soundVolume: Double
     /// 開發期的測試模式；正式 build 一律關
     var demo: Bool
+    /// 傾斜手機番茄跟著滾的開關：番茄堆拿掉後畫面已經沒有它，為了舊檔與備份留著、照樣讀寫
     var tilt: Bool
     var restShort: RestShort
     var restLongEvery: Int

@@ -33,12 +33,12 @@ struct BellTomatoSlot: ViewModifier {
 }
 
 /// 有重量的收下（手感層 12-20）：鈴響頁那顆番茄可以往下拖。拖的時候有重量（往下只跟八成半、用彈簧跟手所以落後一點，
-/// 左右與往上越拉越緊），越往下越接近它在番茄堆裡的大小；放開過了門檻就收下，沒過彈回原位。
+/// 左右與往上越拉越緊），越往下越接近它照長度算的大小（BeanSize）；放開過了門檻就收下，沒過彈回原位。
 /// 掛在收據那一塊上，浮著的番茄畫在捲動區外面：不會被收據裁掉，也不跟捲動搶手勢。
 /// 「點收下」那顆鈕完全沒動；這一層讀屏略過，減少動態時整層不掛（不做位移動畫）。拖的途中不震，收下那一下照原本的。
 struct BellPull: ViewModifier {
     var tint: TagTint
-    /// 這顆多長：算它在番茄堆裡多大
+    /// 這顆多長：算它照長度該多大
     var minutes: Double
     var onKeep: () -> Void
 
@@ -83,9 +83,9 @@ struct BellPull: ViewModifier {
         }
     }
 
-    /// 往下拉了幾成，就往番茄堆裡的大小靠幾成。
+    /// 往下拉了幾成，就往照長度算的大小靠幾成。
     private func shrink(_ home: CGRect) -> CGFloat {
-        let piled = JarWorld(tuning: .standard).radiusFor(minutes: minutes) * 2
+        let piled = BeanSize.radius(minutes: minutes) * 2
         let share = home.width > 0 ? min(1, CGFloat(piled) / home.width) : 1
         let done = Heft.progress(pulled: Double(pull.height), rule: Tokens.Heft.pull)
         return 1 - (1 - share) * CGFloat(done)

@@ -49,6 +49,8 @@ struct TribeScreen: View {
         .padding(.top, Tokens.Space.m)
         // 字再放大，物資列會蓋到地上
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        // 在這一頁點到精怪：說明半頁由這一頁開（地塊的半頁在 TribeYard，不掛在同一個 View 上）
+        .modifier(TribeMeetSheet(desk: desk))
     }
 
     /// 地平線放多高：地面照原本的高度貼著底；畫面太矮放不下，天空至少留整頁的 coverSky。

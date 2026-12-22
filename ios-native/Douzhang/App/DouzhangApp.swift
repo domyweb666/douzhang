@@ -19,10 +19,16 @@ struct DouzhangApp: App {
                 .environment(shop)
                 .environment(updates)
                 .environment(tribe)
-                .task { await model.run() }
+                .task {
+                    // 先接上部落的小本子再讀檔：第一趟同步、匯出、自動備份就帶著擺法
+                    model.attach(tribe)
+                    await model.run()
+                }
                 .task { shop.start() }
                 // 外觀設在視窗上，所以等畫面出來才套
                 .onAppear { Appearance.stored.apply() }
+                // 音檔先讀好：第一次「咚」、第一次試聽音量才響得出來（原本是番茄堆順便讀的）
+                .onAppear { _ = FeelSounds.shared }
         }
         .onChange(of: scenePhase) { _, next in
             switch next {

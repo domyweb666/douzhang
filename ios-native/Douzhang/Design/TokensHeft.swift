@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// 手感層（12-20）的數字：番茄落桌、最後一段脈動、拖著番茄收下、咕咚、種子、紙條。
+/// 手感層（12-20）的數字：番茄落桌、最後一段脈動、拖著番茄收下、種子、紙條。
 /// 曲線在 Tokens.Motion（heft、fly，其餘沿用 change、transition、celebrate）；這裡只有距離、比例、秒數。
 /// 都還沒在真機上調過。
 extension Tokens {
@@ -44,19 +44,10 @@ extension Tokens {
         static let hintFrom: CGFloat = 12
         /// 沒過門檻彈回去大約多久（秒）：之後換回收據上原本那顆
         static let settleTime = 0.5
-        /// 放手的速度（pt/秒）帶進番茄堆時夾在這之間；放手超過這麼久（秒）才輪到番茄堆就照常掛藤
+        /// 放手的速度（pt/秒）夾在這之間；放手超過這麼久（秒）才有人接就不接了（FeelCues.take）
         static let tossMin = 200.0
         static let tossMax = 1400.0
         static let tossFresh = 1.0
-
-        // MARK: 咕咚
-
-        /// 「咕」是原本的啵，隔這麼久（秒）接「咚」；咚的音量是啵的幾成
-        static let gulpGap = 0.09
-        static let gulpVolume = 0.22
-        /// 落地那顆把多近的擠開（兩顆半徑和的幾倍）、最快推多快（pt/秒）
-        static let squeezeReach = 1.6
-        static let squeezeSpeed = 170.0
 
         // MARK: 種子與紙條
 

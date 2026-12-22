@@ -10,34 +10,12 @@ extension AppModel: CloudHost {
     /// 換上跟別台合好的整份。不 settle、不震：進行中那顆與偏好是原樣，合併不碰。
     /// 當場寫完：合完接著就傳（CloudLink.take 看 cloudState），存不進去要在那之前就知道。
     func takeCloud(_ merged: AppState) {
-        jarSeen = jarSeenAfter(merged)
         commit(merged)
         flushSaves()
     }
 
     func backUpForCloud() -> Bool {
         backUpSaved()
-    }
-}
-
-/// 合併時的番茄堆：別台來的當成早就看過、直接躺好；這台自己收的那顆照樣從上面掉下來。
-extension AppModel {
-    /// 番茄堆照這個順序放：這週的照時間排，這台最近收的那顆排最後（番茄堆只掉最後一顆）。
-    /// 同一週換日清單不變，番茄堆不重新安置；跨到下週一清單變空，番茄堆跟著清空。
-    var jarBeans: [Bean] {
-        JarWeek.beans(state, todayKey: todayKey, fresh: jarFresh)
-    }
-
-    /// 合完之後「上次看到幾顆」：扣掉這台收了、還沒掉下來的。
-    /// 待機而且都掉完了是 nil，番茄堆當場照新的躺好。
-    private func jarSeenAfter(_ merged: AppState) -> Int? {
-        let before = JarWeek.count(state, todayKey: todayKey)
-        let after = JarWeek.count(merged, todayKey: todayKey)
-        let unseen = max(0, before - (jarSeen ?? before))
-        if phase == .idle, unseen == 0 {
-            return nil
-        }
-        return max(0, after - unseen)
     }
 }
 

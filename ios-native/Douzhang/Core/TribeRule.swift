@@ -27,6 +27,9 @@ enum TribeRule {
     static let spiritPerDay = 2
     static let spiritNeed = 10
     static let historyMax = 30
+    /// 點房子看是哪幾顆番茄蓋的：一顆用在這一樣上不到幾份就不列、畫面最多列幾顆
+    static let sourceMin = 0.5
+    static let sourceShown = 5
 
     /// 預設標籤是哪位神：照 Words.presetTags 的順序（一般、工作、閱讀、學習、運動）。
     /// 用編號對，名字使用者可能改過。

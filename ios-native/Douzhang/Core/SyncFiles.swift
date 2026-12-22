@@ -17,22 +17,29 @@ enum SyncFiles {
         var days: [String: DayRecord] = [:]
         var types: [TagType] = []
         var removed: [RemovedTag] = []
+        /// 那台的部落擺法（tribe.json）；沒有、讀不懂是 nil。番茄的合併不看它
+        var land: TribeSheet?
     }
 
-    /// 認得的路徑。month 是 nil 就是標籤檔。
+    /// 認得的路徑。month 是 nil 就是標籤檔，isTribe 是部落的擺法檔。
     struct Place: Equatable {
         var device: String
         var month: String?
+        var isTribe = false
     }
 
     // MARK: 路徑
 
-    /// 只認「編號／YYYY-MM.json」與「編號／tags.json」，其他一律 nil（CWE-22：不拿外來的字當路徑用）。
+    /// 只認「編號／YYYY-MM.json」「編號／tags.json」「編號／tribe.json」，
+    /// 其他一律 nil（CWE-22：不拿外來的字當路徑用）。
     static func locate(_ path: String) -> Place? {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false).map { String($0) }
         guard parts.count == 2, isDevice(parts[0]) else { return nil }
         if parts[1] == tagsFile {
             return Place(device: parts[0], month: nil)
+        }
+        if parts[1] == TribeWire.fileName {
+            return Place(device: parts[0], month: nil, isTribe: true)
         }
         guard parts[1].hasSuffix(fileEnding) else { return nil }
         let month = String(parts[1].dropLast(fileEnding.count))
@@ -116,11 +123,16 @@ enum SyncFiles {
         joined(files.compactMap { piece($0.key, $0.value, except: own) })
     }
 
-    /// 一個檔讀出來的那一份：只有那個月的日子，或只有標籤。跳過的檔是 nil。
+    /// 一個檔讀出來的那一份：只有那個月的日子、只有標籤，或只有部落的擺法。跳過的檔是 nil。
     /// 拆成一檔一份，沒改過的檔下一趟才能直接拿上次讀出來的，不用再解析一次。
     static func piece(_ path: String, _ data: Data, except own: String) -> Remote? {
-        guard let place = locate(path), place.device.uppercased() != own.uppercased(),
-              let object = readable(data) else { return nil }
+        guard let place = locate(path),
+              place.device.uppercased() != own.uppercased() else { return nil }
+        // 擺法檔有自己的版本與大小上限，要在 readable 之前分出去：不然會被當成標籤檔讀
+        if place.isTribe {
+            return TribeWire.sheet(data).map { Remote(device: place.device, land: $0) }
+        }
+        guard let object = readable(data) else { return nil }
         var remote = Remote(device: place.device)
         if let month = place.month {
             remote.days = readDays(object["days"], month: month)
@@ -142,6 +154,7 @@ enum SyncFiles {
             remote.days.merge(piece.days) { first, _ in first }
             remote.types += piece.types
             remote.removed += piece.removed
+            remote.land = remote.land ?? piece.land
             found[piece.device] = remote
         }
         return found.values.sorted { $0.device < $1.device }

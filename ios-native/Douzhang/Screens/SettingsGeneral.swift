@@ -31,7 +31,7 @@ struct SettingsGeneral: View {
         }
     }
 
-    /// 聲音：番茄掉進堆裡的啵、碰撞的嗒、到點通知的聲音。以前是開關，現在是音量軸，拉到最左＝關。
+    /// 聲音：按開始番茄落桌的咚、到點通知的聲音。以前是開關，現在是音量軸，拉到最左＝關。
     /// 放手時啵一聲給人聽聽看多大。到點通知是系統的聲音，大小跟手機音量走，這裡只管響不響。
     private var soundRow: some View {
         let volume = model.state.settings.soundVolume
@@ -43,7 +43,7 @@ struct SettingsGeneral: View {
             )
             VolumeSlider(value: volume, a11yLabel: Words.soundVolumeA11y) { next in
                 model.update { $0.soundVolume = next }
-                JarSounds.shared.sample(volume: next)
+                FeelSounds.shared.sample(volume: next)
             }
             .padding(.bottom, Tokens.Space.s)
         }

@@ -10,6 +10,8 @@ struct TribePick: Identifiable {
 /// 點地、動工、送物資都交給 TribeDesk，這裡只把它算好的東西交給像素圖（PixelField）。
 /// 蓋好的那一下輕震一次，一個動作最多這一次；收下番茄那一下的震照舊由 RootView 發。
 /// 最上面那句話不在這裡畫：這一層鋪到安全區外面，那句話由 HomeTribe 與 TribeScreen 疊在安全區裡。
+/// 點到還在出沒的精怪也交給 TribeDesk（meet）；牠的說明半頁一樣由 HomeTribe 與 TribeScreen 掛。
+/// 計時中後面那一個（HomeTribeDawn）是 locked：只看不能點，天色照 dawn 走。
 struct TribeYard: View {
     var horizonY: CGFloat
     /// 這一頁現在看不到（滑到別頁、被整頁部落蓋住）：停掉走動
@@ -17,7 +19,16 @@ struct TribeYard: View {
     /// 整頁部落蓋在上面時，底下那一個是 false：半頁只有一份（TribeDesk.picked），
     /// 兩個場景同時活著不能各開各的、也不能各震各的
     var presents = true
+    /// 計時中的進度 0...1：太陽升到幾成、天色亮到幾成。nil＝平常
+    var dawn: Double?
+    /// 計時中後面那一個是 true：不收點擊、不開半頁、不震、不拜
+    var locked = false
     @Environment(TribeDesk.self) private var desk
+
+    /// 這一個場景開不開半頁、收不收點擊、震不震
+    private var active: Bool {
+        presents && !locked
+    }
 
     var body: some View {
         ZStack {
@@ -28,23 +39,25 @@ struct TribeYard: View {
         .sheet(item: pick) { item in
             TribePlotSheet(plot: item.id).environment(desk)
         }
-        .haptic(.impact(weight: .light), trigger: desk.finished) { _ in presents }
+        .haptic(.impact(weight: .light), trigger: desk.finished) { _ in active }
+        .allowsHitTesting(!locked)
     }
 
     private var pick: Binding<TribePick?> {
         Binding(
-            get: { presents ? desk.picked.map { TribePick(id: $0) } : nil },
+            get: { active ? desk.picked.map { TribePick(id: $0) } : nil },
             set: { next in
-                if next == nil, presents {
+                if next == nil, active {
                     desk.picked = nil
                 }
             }
         )
     }
 
-    /// 還在出沒的精怪與學會的儀式分開給，跟舊場景一樣站在地平線兩邊。
+    /// 還在出沒的精怪（在地上走、點得到）與學會的儀式（站在地平線兩邊）分開給。
+    /// 像素圖新加的欄位都有預設值，建好再一個一個給：不管它們排在第幾個都對得上。
     private func field(_ shot: TribeSnapshot) -> some View {
-        PixelField(
+        var scene = PixelField(
             era: shot.era,
             plots: shot.plots,
             folk: shot.folk,
@@ -52,12 +65,18 @@ struct TribeYard: View {
             spirits: shot.spirits.filter { !$0.learned && $0.count >= 1 }.map(\.kind),
             learned: shot.spirits.filter(\.learned).map(\.kind),
             horizonY: horizonY,
-            picked: presents ? desk.picked : nil,
-            worship: desk.worship,
+            picked: active ? desk.picked : nil,
+            worship: locked ? nil : desk.worship,
             paused: paused,
             label: { index in TribeYard.spoken(shot, index) },
             onTap: { index in desk.tap(index) }
         )
+        scene.dawn = dawn
+        scene.spiritLabel = { kind in WordsTribeUI.spiritSpoken(kind) }
+        if active {
+            scene.onSpirit = { kind in desk.meet(kind) }
+        }
+        return scene
     }
 
     /// 讀屏念那塊地的字。

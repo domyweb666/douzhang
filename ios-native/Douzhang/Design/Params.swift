@@ -30,9 +30,11 @@ enum Params {
     static let celebrateTomatoes = 12
     /// 那排從第幾顆起寫總數：第 8 顆起番茄折成兩行，「今天」下面剛好有空位
     static let todayTotalFrom = 8
-    /// 番茄堆：每秒不到這麼多幀、連續這麼多秒，就退成靜止版
-    static let jarLowFps = 40
-    static let jarLowFpsSeconds = 3
+    /// 番茄大小：25 分鐘那顆半徑多少（pt）；別的長度是它的幾倍，最小、最大夾在這之間（Core/BeanSize.swift）
+    static let beanRadius = 28.0
+    static let beanRefMinutes = 25.0
+    static let beanSizeMin = 0.5
+    static let beanSizeMax = 1.9
     /// 匯入檔大小上限 5 MB
     static let importMaxBytes = 5 * 1024 * 1024
 
@@ -110,7 +112,7 @@ enum Params {
         } ?? .mid
     }
 
-    /// 番茄堆聲音的預設大小（0–1）：就是改成音量軸以前開著的那個大小
+    /// 聲音的預設大小（0–1）：就是改成音量軸以前開著的那個大小
     static let soundVolumeDefault = 1.0
     /// 音量滑桿一格多少（0–1）
     static let volumeStep = 0.05

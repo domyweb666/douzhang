@@ -18,10 +18,3 @@ enum Moment {
         return date.timeIntervalSince1970 * Params.msPerSecond
     }
 }
-
-extension JarBean {
-    /// 番茄堆的測試只在乎顏色：原色那一階
-    init(len: Double, color: TomatoColor) {
-        self.init(len: len, tint: TagTint(color: color))
-    }
-}

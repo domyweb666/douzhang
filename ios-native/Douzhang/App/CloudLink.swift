@@ -25,6 +25,8 @@ final class CloudLink {
     var problem: CloudProblem?
 
     @ObservationIgnored weak var host: CloudHost?
+    /// 部落的小本子：接了，擺法才跟著同步；沒接就只有番茄與標籤（+Land）
+    @ObservationIgnored weak var tribe: TribeBook?
     @ObservationIgnored let drive: CloudDrive
     @ObservationIgnored let ledgerFile: CloudLedgerFile
     @ObservationIgnored var ledger: CloudLedger?
@@ -146,7 +148,7 @@ final class CloudLink {
 
     private var hasNews: Bool {
         guard allowed, ready, let state = host?.cloudState else { return false }
-        return sentContent != CloudContent(state)
+        return sentContent != CloudContent(state, land: tribe?.cloudSheet)
     }
 
     /// 打開、關掉都從頭來：之前停下來問的、出過的狀況不算了。

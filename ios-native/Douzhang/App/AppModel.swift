@@ -45,12 +45,6 @@ final class AppModel {
     /// 待機點大時間改的長度：只算下一顆，不改標籤原本的長度（多米 12-10：「換時間不該改掉原有的預設時間，
     /// 因為一個可能是例外」）。開始那一顆就用掉、清掉；不存檔，關掉 app 就回標籤的長度
     var onceLen: OnceLen?
-    /// 番茄堆上次看到幾顆：鈴響時番茄堆不在畫面上，回來時要知道哪顆是新的
-    var jarSeen: Int?
-    /// 這台最近收下的那顆的編號：番茄堆把它排最後，從上面掉下來的才是它
-    var jarFresh: String?
-    /// 番茄堆的現場：主畫面在鈴響、聚焦模式時整個拆掉，放這裡回待機才不用重建、重新安置（效能審查甲3）
-    @ObservationIgnored var jarScene: JarScene?
     /// 收下、拿掉東西各數一次：RootView 看到數字變了就震一下
     var pulses = Pulses()
 

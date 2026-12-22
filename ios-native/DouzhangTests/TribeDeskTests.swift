@@ -153,6 +153,60 @@ final class TribeDeskTests: XCTestCase {
         XCTAssertNil(desk.toast)
     }
 
+    func test點到精怪記下是哪一隻全部收掉時清掉() {
+        let desk = makeDesk(worked(60), book: makeBook())
+        XCTAssertNil(desk.met)
+        desk.meet(.chatter)
+        XCTAssertEqual(desk.met, .chatter)
+        desk.meet(.knocker)
+        XCTAssertEqual(desk.met, .knocker)
+        desk.closeAll()
+        XCTAssertNil(desk.met)
+    }
+
+    func test哪幾顆番茄蓋的直接問規則層() throws {
+        let record = worked(60)
+        let book = makeBook()
+        let desk = makeDesk(record, book: book)
+        // 空地：沒有來源
+        XCTAssertTrue(desk.sources(at: 0, state: record, book: book).isEmpty)
+        desk.tap(0)
+        try desk.start(offer(desk, tier: 0), state: record, book: book, now: now)
+        let found = desk.sources(at: 0, state: record, book: book)
+        XCTAssertEqual(found, TribeLand.sources(record, plots: book.plots, at: 0))
+        // 一顆 60 分的番茄蓋了 50 份的小東西
+        XCTAssertEqual(found.map(\.amount), [TribeRule.smallCost])
+        XCTAssertTrue(desk.sources(at: 1, state: record, book: book).isEmpty)
+    }
+
+    func test計時中的天色分階往下取頭尾不變() {
+        let steps = Tokens.TribePage.dawnSteps
+        XCTAssertEqual(HomeTribeDawn.stepped(0), 0)
+        XCTAssertEqual(HomeTribeDawn.stepped(1), 1)
+        XCTAssertEqual(HomeTribeDawn.stepped(0.5 / steps), 0)
+        XCTAssertEqual(HomeTribeDawn.stepped(1.5 / steps), 1 / steps, accuracy: 1e-9)
+        // 超出範圍夾住；算不出來當作到點
+        XCTAssertEqual(HomeTribeDawn.stepped(-1), 0)
+        XCTAssertEqual(HomeTribeDawn.stepped(2), 1)
+        XCTAssertEqual(HomeTribeDawn.stepped(.nan), 1)
+    }
+
+    func test計時中的地平線跟待機同一個分法() {
+        let tall = CGRect(x: 0, y: 50, width: 400, height: 800)
+        XCTAssertEqual(
+            HomeTribeDawn.horizon(tall),
+            850 - 800 * Tokens.Home.pileShare + Tokens.TribePage.skyGap,
+            accuracy: 1e-9
+        )
+        // 很矮的畫面：地面最少留 pileMin
+        let short = CGRect(x: 0, y: 0, width: 400, height: 100)
+        XCTAssertEqual(
+            HomeTribeDawn.horizon(short),
+            100 - Tokens.Home.pileMin + Tokens.TribePage.skyGap,
+            accuracy: 1e-9
+        )
+    }
+
     func test物資列只列拿過的選著的排第一個一排三個() {
         let stocks = (1 ... 8).map { index in
             TribeStock(

@@ -82,8 +82,6 @@ enum Tokens {
         /// 番茄左上那道亮面與兩頰
         static let tomatoShine = 0.6
         static let tomatoCheek = 0.3
-        /// 靜止版點番茄，最亮的時候往白色靠多少
-        static let tapGlow = 0.45
     }
 
     enum Shape {
@@ -147,31 +145,7 @@ enum Tokens {
         /// 完成的那一瞬間：熟了的那顆彈一下，從 celebrateFrom 這麼小彈出來
         static let celebrate = Animation.bouncy(duration: 0.5)
         static let celebrateFrom: CGFloat = 0.6
-        /// 靜止版點番茄：那顆亮起來、淡回去各多久（秒）
-        static let glowRise = DomyTokens.Motion.pressDuration
-        static let glowFall = DomyTokens.Motion.transition
         static let pressScale = DomyTokens.Motion.pressScale
-        /// 收下這顆 → 番茄掉進來：等多久才掉（秒）
-        static let dropDelay = 0.18
-        /// 傾斜：重力乘多少、每一幀往新方向靠多少、每幀分幾個子步、一幀最長算多久
-        static let tiltScale = 115.0
-        /// 感測器給的重力單位是 g：乘上每個 g 多少 m/s² 再乘 tiltScale
-        static let tiltPerG = 9.80665 * tiltScale
-        /// 睡著時，重力要偏掉這麼多才醒來（大約傾斜一兩度）
-        static let tiltWake = 25.0
-        /// 睡著時感測器一秒讀幾次（醒著 JarTuning.tiltRate 次）。12 次加平滑，慢慢斜的醒來最多晚 134ms，15 次晚 104ms
-        static let restRate = 15.0
-        /// 睡著時讀數平滑，每讀一次往新讀數靠幾成：手抖壓到一半上下，一下子斜 5° 第一個讀數就醒
-        static let restSmooth = 0.55
-        /// 每顆一幀移動不到這麼多（pt、弧度）、連續這麼多幀，就當作都躺好了
-        static let quietDistance = 0.5
-        static let quietAngle = 0.01
-        static let quietFrames = 30
-        /// 卡在原地抖的：之後連續這麼多個半秒，平均位置都沒離開第一個半秒的平均 quietDrift，也算躺好
-        static let shakeHalves = 2
-        static let tiltSmooth = 0.4
-        static let substeps = 2
-        static let frameMax = 0.033
         /// 換頁之後多久算停穩（秒）：感測器等停穩才開關；iOS 17 沒有捲動開始、結束的通知，也等這麼久
         static let pageSettle = 0.5
         /// 進度環從正上方開始走
@@ -180,20 +154,6 @@ enum Tokens {
         static let heft = Animation.interactiveSpring(response: 0.32, dampingFraction: 0.7)
         static let flyTime = 0.42
         static let fly = Animation.easeIn(duration: flyTime)
-    }
-
-    enum Sound {
-        /// 碰撞速度超過這個才出聲；兩聲最少隔這麼久；音量＝速度 ÷ hitVolDiv，最大 hitVolMax
-        static let hitThreshold = 380.0
-        static let hitGap = 0.09
-        static let hitVolDiv = 5000.0
-        static let hitVolMax = 0.1
-        /// 「嗒」排隊排到比這一撞晚這麼久（秒）就不播：對不上畫面，比沒有更怪
-        static let hitLate = 0.1
-        /// 碰撞的輕震：剛過門檻震 hitTapMin，撞到 hitTapFull 這麼快震滿。音量撞到 500 就滿了，
-        /// 跟著音量走每一下會幾乎一樣大；整疊掉回底、從上面掉到底大約是 1000 上下
-        static let hitTapMin = 0.35
-        static let hitTapFull = 1100.0
     }
 
     /// 角色色：只准畫番茄、番茄串、葉子；不當文字色、不當按鈕色。葉子、藤、墨色淺深色同一組。
@@ -213,7 +173,7 @@ enum Tokens {
         static let onBodyLight = RGB(hex: 0xFFFFFF)
         static let onBodyDark = RGB(hex: 0x1D1D1F)
 
-        /// 鮮豔那組：主頁的番茄堆、選色那排、鈴響頁、設定裡的標籤、動態島、分析頁
+        /// 鮮豔那組：選色那排、鈴響頁、設定裡的標籤、動態島、分析頁
         static let tints = TomatoTints.vibrant
         /// 低飽和那組：番茄架的月曆、時間軸、當天清單
         static let muted = TomatoTints.muted
@@ -255,7 +215,7 @@ extension Tokens {
         static let rowPadV = Space.m
         /// 最後一張卡到頁尾的總距離
         static let footerTop = DomyTokens.Space.s12
-        /// 三頁最底下留的空：最後一筆、番茄堆上面的開始鈕不貼著安全區下緣。
+        /// 三頁最底下留的空：最後一筆、開始鈕不貼著安全區下緣。
         /// 原本要讓出懸浮分頁列（64＋上下 28），12-13 分頁列拿掉後收成一個區塊間距；
         /// 同一天加過的三個小圓點後來也拿掉了，底下不用再讓位
         static let bottomClear = Space.section

@@ -14,7 +14,7 @@ enum HomeSheet: Identifiable, Hashable {
 /// 背景音、開始、標籤、物資列浮在天空上，下面是可以點的地。
 /// 計時中與休息是「番茄就是時鐘」：左上標籤，中間一圈進度環圍著那顆番茄，時間在環下面。
 /// 計時中點畫面空白處就記一筆、點左上膠囊改在做什麼、右上結束；下面一排背景音、記一筆、聚焦。
-/// 計時中沒有部落；休息有一張卡講這顆換到什麼，點了開整頁部落。
+/// 計時中後面也是部落，只看不能點，天色跟著進度變亮；休息有一張卡講這顆換到什麼，點了開整頁部落。
 struct HomeScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Purchases.self) private var shop
@@ -58,6 +58,11 @@ struct HomeScreen: View {
                     sheet = .note
                 }
                 focusActions(run)
+            }
+            // 計時中後面也是部落：把這一頁的框送給背景算地平線（待機那頁的做法），部落關掉就不畫
+            .anchorPreference(key: TribeSkylineKey.self, value: .bounds) { $0 }
+            .backgroundPreferenceValue(TribeSkylineKey.self) { frame in
+                HomeTribeDawn(run: run, frame: frame)
             }
         } else if let run = state.restRun, model.phase == .rest {
             VStack(spacing: .zero) {

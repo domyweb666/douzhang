@@ -35,7 +35,7 @@ struct PixelStage {
     }
 }
 
-/// 場景不會動的那一層：天與地 → 地平線上的東西 → 24 塊地 → 選著的那一塊的框。
+/// 場景不會動的那一層：天、太陽、地 → 地平線上的東西 → 24 塊地 → 選著的那一塊的框。
 /// 會動的（精怪、營火、村民、光點）在 PixelFolkPainter，疊在這一層上面，
 /// 這樣村民每走一步只重畫他們那一層。
 struct PixelFieldPainter {
@@ -44,76 +44,21 @@ struct PixelFieldPainter {
     var picked: Int?
     var dark: Bool
     var grid: PixelFieldGrid
+    /// 計時中的進度 0...1（已經夾好的）：太陽升到幾成、天色亮到幾成。1＝平常
+    var dawn = 1.0
 
     func draw(_ context: inout GraphicsContext, size: CGSize) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
         let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
-        drawBackdrop(&context, size: size, stage: stage)
+        // 天空 → 太陽與雲 → 地面（PixelFieldSky.swift）：還在地平線下面的太陽被地面蓋住
+        drawHeaven(&context, size: size, stage: stage)
         drawSky(&context, stage: stage)
+        drawEarth(&context, size: size, stage: stage)
         drawHorizon(&context, stage: stage)
         for index in 0 ..< min(plots.count, TribeRule.plotCount) {
             drawPlot(index, plots[index], &context, stage: stage)
         }
         drawPicked(&context)
-    }
-
-    private func fill(_ context: inout GraphicsContext, _ pair: TintPair, _ rect: CGRect) {
-        context.fill(Path(rect), with: .color(pair.rgb(dark: dark).color))
-    }
-
-    /// 天空、地平線上方那條淡色、地面、地面最上緣、地上的小點
-    private func drawBackdrop(_ context: inout GraphicsContext, size: CGSize, stage: PixelStage) {
-        let look = Art.look(era)
-        let cell = stage.cell
-        let wide = size.width
-        let horizon = CGFloat(grid.horizonPx) / grid.scale
-        let haze = min(horizon, CGFloat(Art.hazeRows) * cell)
-        fill(&context, look.sky, CGRect(x: 0, y: 0, width: wide, height: horizon))
-        fill(&context, look.haze, CGRect(x: 0, y: horizon - haze, width: wide, height: haze))
-        fill(
-            &context,
-            look.ground,
-            CGRect(x: 0, y: horizon, width: wide, height: max(0, size.height - horizon))
-        )
-        fill(&context, look.ridge, CGRect(x: 0, y: horizon, width: wide, height: cell))
-        let dots = specks(stage: stage, width: look.speckWidth)
-        context.fill(dots, with: .color(look.speck.rgb(dark: dark).color))
-    }
-
-    /// 地上的小點：位置照格子算，每次都一樣，不用亂數
-    private func specks(stage: PixelStage, width: Int) -> Path {
-        var path = Path()
-        let cell = stage.cell
-        let top = CGFloat(grid.horizonPx) / grid.scale
-        let rows = (grid.heightPx - grid.horizonPx) / grid.unit
-        let last = grid.cols - width
-        for row in stride(from: Art.speckStep, to: rows, by: Art.speckStep) {
-            for col in 0 ..< max(0, last) where (col * 7 + row * 13) % Art.speckEvery == 0 {
-                path.addRect(CGRect(
-                    x: CGFloat(col) * cell,
-                    y: top + CGFloat(row) * cell,
-                    width: CGFloat(width) * cell,
-                    height: cell
-                ))
-            }
-        }
-        return path
-    }
-
-    /// 太陽與雲：貼著地平線，再上面留給時間與按鈕的字
-    private func drawSky(_ context: inout GraphicsContext, stage: PixelStage) {
-        let sun = PixelArtScenery.sun
-        stage.stamp(
-            sun,
-            &context,
-            col: grid.col(Art.sunShare, width: sun.width),
-            foot: grid.horizonPx - Art.sunLift * grid.unit
-        )
-        let cloud = PixelArtScenery.cloud
-        let foot = grid.horizonPx - Art.cloudLift * grid.unit
-        for share in PixelArtScenery.decor(era).clouds {
-            stage.stamp(cloud, &context, col: grid.col(share, width: cloud.width), foot: foot)
-        }
     }
 
     /// 地平線上：鋪滿的柵欄或石牆，再來是遠處的樹、石頭、旗子

@@ -4,6 +4,9 @@ import CoreGraphics
 struct TribeArtLook: Equatable {
     let sky: TintPair
     let haze: TintPair
+    /// 計時剛開始的天空與那一條：比平常暗一點、暖一點，照進度變回平常的顏色
+    let dawnSky: TintPair
+    let dawnHaze: TintPair
     let ground: TintPair
     let ridge: TintPair
     let speck: TintPair
@@ -72,6 +75,8 @@ extension Tokens {
         static let stoneLook = TribeArtLook(
             sky: TintPair(0xF3D9B5, 0x3B2F3A),
             haze: TintPair(0xF8E6C8, 0x4A3A40),
+            dawnSky: TintPair(0xE8C4A8, 0x2A2230),
+            dawnHaze: TintPair(0xF1D3B0, 0x3A2C36),
             ground: TintPair(0xC9A877, 0x5C4A38),
             ridge: TintPair(0xB08F60, 0x4A3B2C),
             speck: TintPair(0xA88759, 0x6E5942),
@@ -80,6 +85,8 @@ extension Tokens {
         static let farmingLook = TribeArtLook(
             sky: TintPair(0xA9D6EA, 0x22364A),
             haze: TintPair(0xCDE8F2, 0x2E4A5E),
+            dawnSky: TintPair(0xE3C9B8, 0x1E2838),
+            dawnHaze: TintPair(0xF0D8C0, 0x2C3848),
             ground: TintPair(0x9CC873, 0x3E5A34),
             ridge: TintPair(0x7FB05A, 0x314A2A),
             speck: TintPair(0x86B862, 0x4C6C40),
@@ -88,6 +95,8 @@ extension Tokens {
         static let bronzeLook = TribeArtLook(
             sky: TintPair(0x8FC7EE, 0x1C2C48),
             haze: TintPair(0xBFE0F5, 0x2A4060),
+            dawnSky: TintPair(0xDDC3BC, 0x182238),
+            dawnHaze: TintPair(0xEED6C4, 0x283450),
             ground: TintPair(0xA8C97A, 0x40583A),
             ridge: TintPair(0x8AAE60, 0x33482E),
             speck: TintPair(0xD8C9A0, 0x6A6450),
@@ -123,9 +132,13 @@ extension Tokens {
         static let sunShare = 0.84
         static let sunLift = 16
         static let cloudLift = 28
-        /// 精怪與儀式：離左右邊幾格、腳往地面裡踩幾格（站在地平線與第一排中間）
+        /// 學會的儀式：離左右邊幾格、腳往地面裡踩幾格（站在地平線與第一排中間）
         static let spiritInset = 1
         static let spiritSink = 8
+        /// 還在出沒的精怪走在兩排地中間：腳比上面那一排的腳再低幾格
+        static let roamDrop = 3
+        /// 精怪點得到的框比圖往外多幾格（走的時候左右也各留這麼多）
+        static let spiritTouch = 3
         /// 最前面那一排的營火與村民，腳離底邊幾格
         static let frontFoot = 4
         /// 地上的小點：每隔幾列一排、大約每幾格一個
@@ -157,6 +170,11 @@ extension Tokens {
         /// 再疊一個比較快的來回（一趟是 walkLap 的幾成、佔幾成），走起來才不會像節拍器
         static let walkQuick = 0.29
         static let walkMix = 0.3
+        /// 精怪左右來回一趟幾秒；第二隻慢幾成、起點也錯開幾成
+        static let roamLap = 90.0
+        static let roamSpread = 0.31
+        /// 停著的時候（看不到、減少動態、進背景）精怪固定在這一刻的位置：畫的與點的用同一個
+        static let roamRest = 12.0
 
         // MARK: 崇拜（給物資之後村民朝那塊地拜）
 
