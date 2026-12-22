@@ -113,6 +113,15 @@ for shot in "${shots[@]}"; do
     SIMCTL_CHILD_DOUZHANG_RACK="$rack" \
     xcrun simctl launch "$UDID" "$BUNDLE" >/dev/null
   sleep 6
+  # 打開後還要自己再開一層的（半頁、整頁、推進去的頁）：雲端模擬器慢的時候 6 秒還沒開完，
+  # 12-22 那一輪 25、27、33、39、40、42 都拍到「還沒開」。先留一張 6 秒的（.early.png）再多等一次才拍正式的：
+  # early 沒開、正式的有開＝只是慢；兩張都沒開＝真的開不了，要回頭查 app
+  case "$page" in
+    tribe-* | theme | rhythm | full | update-* | settings-data)
+      xcrun simctl io "$UDID" screenshot "$OUT/$name.early.png" >/dev/null
+      sleep 6
+      ;;
+  esac
   xcrun simctl io "$UDID" screenshot "$OUT/$name.png" >/dev/null
   xcrun simctl terminate "$UDID" "$BUNDLE" || true
   if [[ "$name" == "47-home-plain" ]]; then

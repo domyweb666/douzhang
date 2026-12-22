@@ -82,8 +82,8 @@ final class TribeDesk {
 
     /// 剛收下的那顆：收下不到 gainWindowMs 而且這顆還沒講過，就出那句話、那種物資跳一下。不拜。
     func greet(now: Millis) {
-        guard let gain = snapshot?.lastGain, gain.key != greeted else { return }
-        guard now - gain.time < Tokens.TribePage.gainWindowMs else { return }
+        guard let gain = snapshot?.lastGain, gain.key != greeted,
+              now - gain.time < Tokens.TribePage.gainWindowMs else { return }
         greeted = gain.key
         nudge(gain.typeId)
         say(WordsTribeUI.gainFull(gain))

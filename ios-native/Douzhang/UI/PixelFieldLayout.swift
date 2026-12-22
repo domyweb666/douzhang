@@ -93,8 +93,8 @@ struct PixelFieldGrid: Equatable {
         let tall = CGFloat(Art.plotTall * unit)
         let across = (point.x * scale - CGFloat(edge * unit)) / wide
         let down = (point.y * scale - CGFloat(top)) / tall
-        guard across >= 0, across < CGFloat(TribeRule.gridColumns) else { return nil }
-        guard down >= 0, down < CGFloat(TribeRule.gridRows) else { return nil }
+        guard across >= 0, across < CGFloat(TribeRule.gridColumns), down >= 0,
+              down < CGFloat(TribeRule.gridRows) else { return nil }
         return Int(down) * TribeRule.gridColumns + Int(across)
     }
 
