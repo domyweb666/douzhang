@@ -16,7 +16,7 @@ from asc_api import (ASC, ASCError, CONTACT_KEYS, HERE, IAP_PRODUCT_ID, NOTES_MA
                      editable_version, find_app, find_iap, iap_versions, load_fields, versions)
 
 WEB_STEPS = """網頁手動送（Apple 文件寫的第一個內購送法）：
-  1. App Store Connect › 番茄小丸子 › iOS App 1.0.0
+  1. App Store Connect › 番茄小丸子 › iOS App 1.1.0（草稿原本叫 1.0.0，12-22 起改送 1.1.0）
   2. 往下到「App 內購買項目和訂閱」→ 勾「番茄小丸子完整版」
   3. 右上「新增以供審查」→「提交至 App 審查」"""
 

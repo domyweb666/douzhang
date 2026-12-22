@@ -1,5 +1,7 @@
 # ASO 線交接（子代理 2026-12-15，上下文滿了先停）
 
+> **2026-12-22：下面的草稿是 1.0.0 番茄堆版，罐子、傾斜手機、「沒有伺服器」那幾句都作廢。** 現行的字在 04、04-英國英文、05、`1.1-送審稿.md`、`截圖/1.1-截圖計畫.md`。這份留著看當初的研究與格式規則（程式碼區塊的順序、名稱與關鍵字的取捨）。
+
 ## 做完
 - `E:\豆帳\.claude\worktrees\release\.aso\01-意圖清單-暫定.md`（品牌實搜、40 個詞、三個發現、疑慮清單 8 條、空位 3 條）。沒 commit。
 - 原始資料：本資料夾 `aso-search-data/`（每個詞一個 json、`summary-zh.txt`、`summary-2.txt`、`summary-3.txt`、`competitors.json`＝20 個對手的名稱/評分/首發/更新/副標/描述前 600 字）。工具 `aso-tools/`（search.py、subtitle2.py、count.py、doubts.py；用 `python -I`，輸出已 reconfigure utf-8）。
