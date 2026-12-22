@@ -15,7 +15,7 @@
 - 出門探險第一版（c4b9538），接著照規格第 11 節改完兩件事，兩個子代理都已停。
 - **隨機**：發現編號 `river-1`…`river-8`，出發時抽好寫進 `orders`；工具與深淺全刪；半頁是三個地點加「讓他們自己挑」；紀念物 13 樣。
 - **番茄拿掉**：標籤換成像素小旗（`UI/FlagView.swift`），約 45 處文字重寫，成就貼紙 17 張重拼，鎖定畫面卡片也換。內部型別名、存檔欄位、成就 id 沒動。
-- 名字只剩 `Words.appName` 與 `project.yml`（app、擴充各一行）；`Full.storekit` 的測試商品名改名時一起換。
+- **名字定了：部落出門了**（多米 12-23）。`Words.appName`、`project.yml` 兩行、測試商品都換好。**icon 還是番茄那張**，要先做幾款給多米挑。App Store Connect 後台的名稱沒動，商標沒查。
 
 比較可能編不過或紅的地方：`TripPlan.draw`（`??` 右邊用 inout 亂數）、`TripBook` 兩個 `depart`、`TripBookTests` 在 `map` 裡建 `@MainActor` 物件、`TripSheetView` 的 `AnyLayout`、`TripWatch` 的 `onChange(of:initial:)`、`WordsOldThemeTests` 靠 `#filePath` 在模擬器讀原始檔、`TripBookShellTests` 用真的時鐘、`FlagView` 三個 init 互叫。
 
@@ -28,7 +28,7 @@
 1. 看最新一次 iOS Native CI 的結果（`gh run list --branch feat-20261222-village`）。寫這份時 GitHub 的 arm64 機器排很久。
 2. 修到全綠。arm64 排不到機器的處理方式見上一份交接。
 3. 看截圖修版面。先看：城邦擺滿 6 樣會不會跟城牆擠在一起、休息頁卡片高度（場景 66、70）、擺東西後地面矮了約一成。
-4. 名字給多米挑，挑好再換 `Words.appName`、`project.yml`、icon。台灣 App Store 搜不到同名的：出門部落、部落出門了、遠行部落、慢慢部落、等他們回來。我推薦「部落出門了」。只用搜尋查過，沒查商標，也還沒問多米。
+4. icon 做三款左右的部落版給多米挑（像素風，跟旗子、營火同一套圖），放成比較頁；挑好才換。
 5. 寫 Z 驗收表（規格 8.2 照第 11 節改），更新這份。
 6. **不打包、不送審、不推 main**，等多米開口。下一個 tag 是 tfn-21。
 

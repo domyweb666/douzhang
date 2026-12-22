@@ -11,9 +11,6 @@ final class WordsOldThemeTests: XCTestCase {
         var text: String
     }
 
-    /// 等改名：app 名字還沒定，全專案只准這一行有舊名字。改名之後把這個例外刪掉
-    private let nameLine = "static let appName = "
-
     private var root: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
@@ -35,7 +32,7 @@ final class WordsOldThemeTests: XCTestCase {
             let url = base.appendingPathComponent(name)
             let text = try String(contentsOf: url, encoding: .utf8)
             for (index, line) in text.components(separatedBy: "\n").enumerated() {
-                let words = line.contains(nameLine) ? "" : quoted(line)
+                let words = quoted(line)
                 guard !words.isEmpty else { continue }
                 found.append(Line(file: name, number: index + 1, text: words))
             }

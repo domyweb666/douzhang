@@ -11,12 +11,12 @@
       "localizations" : [
         {
           "description" : "iCloud 同步、計時中擋住其他 app、聚焦模式",
-          "displayName" : "番茄帳完整版",
+          "displayName" : "部落出門了完整版",
           "locale" : "zh_TW"
         }
       ],
       "productID" : "org.domyweb.douzhang.full",
-      "referenceName" : "番茄帳完整版",
+      "referenceName" : "部落出門了完整版",
       "type" : "NonConsumable"
     }
   ],

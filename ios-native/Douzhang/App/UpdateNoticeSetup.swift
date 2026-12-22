@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 更新提示模組（UpdateNotice 資料夾）在番茄小丸子的這一份設定與接法。
+/// 更新提示模組（UpdateNotice 資料夾）在部落出門了的這一份設定與接法。
 /// 模組本身不認得這個 app；app 的名字、顏色、字、什麼時候不要打擾，都從這裡給。
 extension UpdateNoticeConfig {
     static let douzhang = UpdateNoticeConfig(

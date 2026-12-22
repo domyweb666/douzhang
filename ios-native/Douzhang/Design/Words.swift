@@ -4,7 +4,7 @@ import Foundation
 /// 要新詞先加進詞彙表再加這裡。按鈕名一律動詞帶對象。帶數字的句子在 WordsFormat.swift。
 enum Words {
     /// app 名字只寫在這裡與 project.yml 的 CFBundleDisplayName；別處一律引用，改名才只要換一次
-    static let appName = "番茄小丸子"
+    static let appName = "部落出門了"
 
     // MARK: 核心
 
