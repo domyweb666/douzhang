@@ -4,7 +4,7 @@
 
 ## 1. 大家都要守
 
-- 工作位置 `E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`。**不 commit、不 push、不切分支、不 stash、不動別的 worktree**，由調度的人統一做。
+- 工作位置 `E:/豆帳/.claude/worktrees/mist`，分支 `feat-20261223-mist`。`update-feel` 那個資料夾在修舊版的編譯，不要動。**不 commit、不 push、不切分支、不 stash、不動別的 worktree**，由調度的人統一做。
 - 只改自己那組的檔（第 7 節）。別組的東西照這份的名字直接用，不要自己補一份。名字不夠用就在回報裡講。
 - 本機是 Windows，編不了 Swift。寫完逐行讀一次型別、參數標籤、`Sendable`、`@MainActor`。
 - 先讀 `W-部落第一批規格.md` 第 6 節的坑，與 `ios-native/.swiftlint.yml`。SwiftFormat `--lint`、SwiftLint `--strict`：檔 ≤300 行、函式 ≤40 行、型別 ≤200 行、一行 ≤100 字、識別字 ≥3 字（id、x、y、z 例外）、多行集合結尾要逗號、不准 force unwrap、不准寫死數值與中文字在畫面檔。`Int(Double)` 走 `TribeRule.whole`。

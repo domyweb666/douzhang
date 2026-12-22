@@ -1,6 +1,6 @@
 import Foundation
 
-/// 村民出門去的地方。順序就是出門半頁、見聞錄排的先後。
+/// 找得到東西的三種地形。順序就是發現編號排的先後。
 enum TripPlace: String, CaseIterable, Sendable {
     case river, forest, mountain
 }
@@ -31,35 +31,26 @@ extension TripFind {
     }
 }
 
-/// 回答提問得到的紀念物，跟發現一樣可以擺出來。rawValue 寫進存檔，定了就不能改。
+/// 回答提問得到的紀念物。rawValue 寫進存檔，定了就不能改。
 enum TripKeep: String, CaseIterable, Sendable {
-    case blade, jar, carving, drum, bone, chick, feather, basket, headband, cane, seat
-    case riverFlag, mountainFlag
+    case blade, jar, feather, cane, riverFlag, mountainFlag
 }
 
-/// 可以擺在部落裡的一樣：發現或紀念物。
+/// 手上的一樣東西，都可以拿來湊。
 enum TripItem: Hashable, Identifiable, Sendable {
+    /// 營火，一開始就有
+    case fire
     case find(TripFind)
     case keep(TripKeep)
-
-    private static let keepHead = "keep-"
+    case made(MixKind)
 
     var id: String {
         switch self {
+        case .fire: "fire"
         case let .find(find): find.id
-        case let .keep(keep): TripItem.keepHead + keep.rawValue
+        case let .keep(keep): "keep-\(keep.rawValue)"
+        case let .made(kind): "mix-\(kind.rawValue)"
         }
-    }
-
-    init?(id: String) {
-        if let find = TripFind(id: id) {
-            self = .find(find)
-            return
-        }
-        guard id.hasPrefix(TripItem.keepHead) else { return nil }
-        let name = String(id.dropFirst(TripItem.keepHead.count))
-        guard let keep = TripKeep(rawValue: name) else { return nil }
-        self = .keep(keep)
     }
 }
 
@@ -68,7 +59,7 @@ enum TripPerk: Equatable, Sendable {
     /// 部落多一個人
     case folk
     case keep(TripKeep)
-    /// 見聞錄裡這個地點沒看過的格子，寫出名字
+    /// 這種地形固定的發現，不管多遠都看得到動靜
     case hint(TripPlace)
     /// 日記多一段，數字是題號
     case tale(Int)
@@ -80,70 +71,86 @@ struct TripAnswer: Equatable, Sendable {
     var at: Millis
 }
 
-/// 要存、要帶出門的：同步、備份、手機上的檔都是這一份。發現不在這裡，發現是從番茄算的。
+/// 一趟出發時排好的。收下時照實際分鐘走前面幾步，延長、重開 app、換手機結果都一樣。
+struct TripOrder: Equatable, Sendable {
+    /// 1...5 步，一步 1...2 格（第二格是順水多走的）
+    var legs: [[LandSpot]]
+    /// 這趟抽到的。收下之前畫面不准講
+    var gift: TripFind?
+    /// 出發時有沒有石輪
+    var wheel = false
+}
+
+/// 要存、要帶出門的：同步、備份、手機上的檔都是這一份。
+/// 走開哪些格、帶回什麼不在這裡，那些是從番茄算的。
 struct TripSheet: Equatable, Sendable {
-    /// 番茄編號（FocusRun.id，收下後就是 Bean.id，作廢是 VoidEntry.id）→ 發現編號。
-    /// 出發那一刻就抽好寫進來，重開 app、換手機都不會變；收下之前畫面不准講抽到什麼
-    var orders: [String: String] = [:]
+    /// 還沒出過門是 nil
+    var land: LandSeed?
+    /// 番茄編號（FocusRun.id，收下後就是 Bean.id，作廢是 VoidEntry.id）→ 那趟
+    var orders: [String: TripOrder] = [:]
     /// 題號（1 起）→ 答案
     var answers: [Int: TripAnswer] = [:]
-    /// 擺出來的（TripItem.id，照順序）與最後一次動的時刻（整毫秒，沒動過是 0）
-    var shelf: [String] = []
-    var shelfAt: Millis = 0
+    /// 湊成的時刻。鍵是 MixKind.rawValue；不認得的（比自己新的版本）留著不丟
+    var mixes: [String: Millis] = [:]
 
     var isEmpty: Bool {
-        orders.isEmpty && answers.isEmpty && shelf.isEmpty && shelfAt == 0
+        land == nil && orders.isEmpty && answers.isEmpty && mixes.isEmpty
     }
 }
 
-/// 一顆收下之後，那一趟怎麼樣。
+/// 收下之後那一趟怎麼樣。
 enum TripEnd: Equatable, Sendable {
-    /// 帶回一樣沒看過的
-    case found(TripFind)
-    /// 還沒走到：還差幾分鐘、在這個地點第幾次紮營（1 起）。抽到哪一樣不講
-    case camped(TripPlace, left: Double, times: Int)
-    /// 走熟了，沒有新東西：times 是第幾次（1 起）
-    case familiar(TripPlace, times: Int)
+    /// 照順序走開的格子。空的＝走的都是另一台走過的
+    case walked([LandStop])
+    /// 不到十分鐘，在門口紮營：留到下一趟的分鐘
+    case camped(minutes: Double)
 }
 
-/// 最後收下的那顆。key 是那顆的編號；end 是 nil＝那顆沒有出門（以前的番茄、當時部落關著）。
+/// 最後收下的那顆。end 是 nil＝那顆沒有出門（以前的番茄、部落關著、地圖走完了）。
 struct TripLast: Equatable, Sendable {
     var key: String
     var time: Millis
     var end: TripEnd?
 }
 
-/// 下一趟。只講去哪、還要走多久，不講會帶什麼：那要出發時才抽。
-struct TripNext: Equatable, Sendable {
-    /// nil＝讓村民自己挑，出發時才抽地點
-    var place: TripPlace?
-    /// 有走到一半的：還要走幾分鐘
-    var left: Double?
-}
-
-/// 出門這件事畫面要的全部，每次都從番茄、出門紀錄與地塊重新算。
-/// 還沒帶回來的（正在路上、走到一半）抽到哪一樣不在這裡面。
-struct TripSnapshot: Equatable, Sendable {
-    /// 帶回來的：哪一刻（那顆收下的時刻）
-    var found: [TripFind: Millis]
-    /// 部落幾個人，不設上限（畫面最多畫 TribeRule.folkMax 個）
-    var people: Int
-    /// 有的紀念物，照拿到的先後
-    var keeps: [TripKeep]
-    var hints: Set<TripPlace>
-    /// 日記多出來的段落：題號與時刻，照先後
-    var tales: [TripTale]
-    /// 現在等著問的題號；沒有是 nil
-    var ask: Int?
-    /// 最後收下的那顆；一顆都沒有是 nil
-    var last: TripLast?
-    /// 哪些地點還有東西可帶、哪些走到一半
-    var roads: TripRoads
-    /// 下一趟去哪。哪裡都沒有東西可帶是 nil
-    var next: TripNext?
-}
-
 struct TripTale: Equatable, Sendable {
     var ask: Int
     var time: Millis
+}
+
+/// 地圖這件事畫面要的全部，每次都從番茄、出門紀錄與地塊重新算。
+/// 正在路上的那趟會去哪、抽到什麼不在這裡面。
+struct TripSnapshot: Equatable, Sendable {
+    var map: LandMap
+    /// 走開的格子，不含家
+    var open: [LandSpot: LandStop]
+    /// 跟走開的格子（含家）相鄰、還沒開的
+    var edge: Set<LandSpot>
+    /// 現在看得到的動靜
+    var signs: [LandSpot: LandSign]
+    /// 走了幾趟（收下、有走格的）
+    var trips: Int
+    /// 最後走到哪；還沒出過門是家
+    var stand: LandSpot
+    /// 使用者選的那格；走到了、已經開了就是 nil
+    var target: LandSpot?
+    /// 有選的話，下一趟的第一格與總共還要走幾格
+    var next: LandSpot?
+    var far: Int?
+    /// 地圖全部走完了
+    var isDone: Bool
+    /// 帶回來的：哪一刻
+    var found: [TripFind: Millis]
+    var made: [MixKind: Millis]
+    /// 手上有的，營火在最前，照拿到的先後
+    var items: [TripItem]
+    /// 最後一趟之後才到手的（那趟帶回來的、之後回答與湊到的）
+    var fresh: Set<TripItem>
+    /// 部落幾個人，不設上限（畫面最多畫 TribeRule.folkMax 個）
+    var people: Int
+    /// 日記多出來的段落，照先後
+    var tales: [TripTale]
+    /// 現在等著問的題號；沒有是 nil
+    var ask: Int?
+    var last: TripLast?
 }
