@@ -72,7 +72,7 @@ enum LivePlan {
             kept: kept,
             // 卡片只收一個色碼：用淺色模式那個值（深色底上也看得出來），同色分深淺照這個標籤那一階
             tint: hex(Tokens.Tomato.body(state.tint(of: type), dark: false)),
-            leaf: hex(Tokens.Tomato.leaf),
+            leaf: hex(Tokens.Flag.pole),
             words: LiveWords(
                 ripe: Words.liveRipe,
                 resting: Words.liveResting,

@@ -79,9 +79,6 @@ enum Tokens {
 
     enum Opacity {
         static let pressed = DomyTokens.Motion.pressedOpacity
-        /// 番茄左上那道亮面與兩頰
-        static let tomatoShine = 0.6
-        static let tomatoCheek = 0.3
     }
 
     enum Shape {
@@ -99,17 +96,17 @@ enum Tokens {
         /// 浮起來的提示（成就）的影子
         static let tabShadow = DomyTokens.Elevation.level2
         static let tabIconLine: CGFloat = 2
-        /// 番茄串上的小圓點
+        /// 那天收據上一片小三角旗多大
         static let podDot: CGFloat = 12
         /// 收據半頁可捲區最高
         static let sheetScrollMax: CGFloat = 420
         static let blockIcon: CGFloat = 16
         static let colorSwatch: CGFloat = 36
         static let selectRing: CGFloat = 2
-        /// 刻度尺那頁的番茄；鈴響收據「今天」那排的小番茄（剛收的這顆也一樣大）
+        /// 刻度尺那頁的旗子；鈴響收據「今天」那排的小旗（剛收的這面也一樣大）
         static let celebrateTomato: CGFloat = 132
         static let celebrateDot: CGFloat = 26
-        /// 進度環：最大直徑、多粗、全熟那顆佔環直徑幾成、環最多佔中間那塊高度幾成
+        /// 進度環：最大直徑、多粗、走完時那面旗佔環直徑幾成、環最多佔中間那塊高度幾成
         static let ringSize: CGFloat = 264
         static let ringStroke: CGFloat = 10
         static let ringTomato: CGFloat = 0.62
@@ -150,24 +147,21 @@ enum Tokens {
         static let pageSettle = 0.5
         /// 進度環從正上方開始走
         static let ringStart = -90.0
-        /// 手感層（12-20）：拖番茄時跟手的彈簧，落後一點才有重量；放開往下掉、種子與紙條飛走多久（秒）
+        /// 手感層（12-20）：拖旗子時跟手的彈簧，落後一點才有重量；放開往下掉、收起來的旗與紙條飛走多久（秒）
         static let heft = Animation.interactiveSpring(response: 0.32, dampingFraction: 0.7)
         static let flyTime = 0.42
         static let fly = Animation.easeIn(duration: flyTime)
     }
 
-    /// 角色色：只准畫番茄、番茄串、葉子；不當文字色、不當按鈕色。葉子、藤、墨色淺深色同一組。
+    /// 標籤的角色色：只准畫旗子、紀錄的方塊與進度環；不當文字色、不當按鈕色。綠環、墨色淺深色同一組。
     /// 五色番茄（標籤色）12-15 起不跟主題換，分鮮豔、低飽和兩組：色碼在 TomatoTints.swift。
     enum Tomato {
-        /// 休息時那顆還沒長的小青番茄（計時中的番茄固定綠黃紅，見 TomatoRipening.swift）
+        /// 休息時那面淡綠的小旗（計時中的旗子固定綠黃紅，見 TomatoRipening.swift）
         static let unripe = RGB(hex: 0x9CC25A)
         static let vine = RGB(hex: 0x4E8B3A)
-        static let leaf = RGB(hex: 0x6FAE52)
         static let ink = RGB(hex: 0x2B2329)
         static let shine = RGB(hex: 0xFFFFFF)
-        /// 作廢時番茄變回的那顆種子（手感層 12-20）
-        static let seed = RGB(hex: 0xD9B36C)
-        /// 番茄串小圓點的框（作廢的空心圈）：紅番茄往描邊墨色靠這麼多
+        /// 那天收據上作廢那片空心旗的框：紅色往描邊墨色靠這麼多
         static let podShadeMix = 0.3
         /// 番茄架實心方塊上的字：白字或深字，照填色挑對比高的（TagShades.swift 的 onBody）。
         static let onBodyLight = RGB(hex: 0xFFFFFF)
@@ -178,7 +172,7 @@ enum Tokens {
         /// 低飽和那組：番茄架的月曆、時間軸、當天清單
         static let muted = TomatoTints.muted
 
-        /// 番茄串的小圓點：紅番茄
+        /// 那天收據上的一串小三角旗：紅色
         static var pod: Color {
             tints.color(.red)
         }

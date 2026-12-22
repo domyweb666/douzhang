@@ -77,13 +77,8 @@ struct TripLog {
 
 /// 照先後一筆一筆走：路程加到哪、帶回了什麼、每一顆怎麼樣。
 struct TripWalk {
-    /// 同一條路＝同一個地點帶同一樣工具，不分近處深處
-    private struct Road: Hashable {
-        var place: TripPlace
-        var tool: TripTool
-    }
-
     private(set) var found: [TripFind: Millis] = [:]
+    /// 走到一半的：走了幾分鐘。已經帶回來的不列
     private(set) var walked: [TripFind: Double] = [:]
     /// 收下的每一顆那一趟怎麼樣，鍵是番茄編號
     private(set) var ends: [String: TripEnd] = [:]
@@ -91,7 +86,8 @@ struct TripWalk {
     private(set) var familiar: [TripPlace: Int] = [:]
     /// 最後一顆有出門、收下的
     private(set) var lastKept: Millis?
-    private var camps: [Road: Int] = [:]
+    /// 每個地點紮營幾次
+    private var camps: [TripPlace: Int] = [:]
 
     init(_ steps: [TripStep]) {
         for step in steps {
@@ -119,11 +115,11 @@ struct TripWalk {
             walked[find] = gone
         }
         guard step.isKept else { return }
-        let left = TripRule.minutes(find) - gone
+        let left = TripRule.minutes(find.place) - gone
         if left > 0 {
-            let road = Road(place: find.place, tool: find.tool)
-            camps[road, default: 0] += 1
-            ends[step.key] = .camped(find, left: left, times: camps[road, default: 0])
+            camps[find.place, default: 0] += 1
+            let times = camps[find.place, default: 0]
+            ends[step.key] = .camped(find.place, left: left, times: times)
         } else {
             found[find] = step.time
             walked[find] = nil

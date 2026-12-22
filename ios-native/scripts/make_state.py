@@ -9,7 +9,8 @@ tribe-iron 待機、部落到了鐵器時代（約 230 小時，開五排，五�
 tribe-city 待機、部落到了城邦時代（約 520 小時，開六排，蓋了八成、三棟第 5 棟、多一個自訂標籤）、
 tribe-city-focus 同 tribe-city 的部落，計時中走了一半、
 trip-* 出門探險，部落同 tribe-v2（trip-city、trip-book-full 同 tribe-city），另寫一份 trips.v1.json：
-  trip-half 選的那條走到一半（膠囊帶還要走多久）、有第 1 題等著問，trip-deep 選了深處、去得了，
+  trip-half 選的那條走到一半（膠囊帶還要走多久）、有第 1 題等著問，
+  trip-short 選了山上、人不夠多，trip-auto 讓他們自己挑，
   trip-focus 計時中走了一半，trip-found／trip-camp／trip-known 休息：帶回新東西／紮營／走熟了，
   trip-reply 休息、帶回新東西、輪到第 4 題，trip-book-half 見聞錄看了一半、trip-book-full 全滿，
   trip-city 城邦擺滿 6 樣，
@@ -117,7 +118,7 @@ if scenario == "tribe":
 # trip-*（除了城邦那兩個）也用同一份
 TRIP_CITY = ("trip-city", "trip-book-full")
 TRIP_V2 = (
-    "trip-half", "trip-deep", "trip-focus", "trip-found", "trip-camp", "trip-known",
+    "trip-half", "trip-short", "trip-auto", "trip-focus", "trip-found", "trip-camp", "trip-known",
     "trip-reply", "trip-book-half",
 )
 TRIBE_V2 = ("tribe-v2", "tribe-spirits", "tribe-dawn", "tribe-noon") + TRIP_V2
@@ -154,6 +155,9 @@ if scenario in TRIBE_V2:
         },
         "seenCards": [], "seenOracleWeek": "",
     }
+    if scenario == "trip-short":
+        # 只留兩樣小東西：部落兩個人，山上後四樣要四個人
+        saved["plots"] = {key: saved["plots"][key] for key in ("2", "6")}
     (out / "tribe.v2.json").write_text(json.dumps(saved), encoding="utf-8")
 
 # 部落第三批：鐵器（200 小時起）、城邦（500 小時起）。時代看的是總專注分鐘（Core/TribeRule.swift 的 eraHours），
@@ -215,15 +219,14 @@ if scenario == "rest-first":
 
 # 出門探險：把收下的番茄照先後對上去處，走夠路程就換下一樣（Core/TripWalk.swift 同一個算法），
 # 另寫一份 trips.v1.json（App/TripSaved.swift）。番茄沒寫編號，app 讀進來會用 r＋開始時刻當編號
-NEAR = {"river": 15, "forest": 25, "mountain": 50}
-TOOLS = ["bare", "torch", "blade", "jar"]
-NEAR_ALL = [f"{place}-{tool}-1" for place in NEAR for tool in TOOLS]
-DEEP_ALL = [f"{place}-{tool}-2" for place in NEAR for tool in TOOLS]
+# 每個地點八樣（river-1 到 river-8），路程只看地點；後四樣要部落人夠多才抽得到
+MINUTES = {"river": 15, "forest": 25, "mountain": 50}
+NEAR_ALL = [f"{place}-{number}" for place in MINUTES for number in range(1, 5)]
+FAR_ALL = [f"{place}-{number}" for place in MINUTES for number in range(5, 9)]
 
 
 def walk_minutes(find):
-    place, _, depth = find.split("-")
-    return NEAR[place] * int(depth)
+    return MINUTES[find.split("-")[0]]
 
 
 def answers(count, picks):
@@ -242,16 +245,12 @@ if scenario in TRIP_V2 + TRIP_CITY:
     kept = sorted((b for d in days.values() for b in d["beans"]), key=lambda b: b["t"])
     keys = {b["start"]: f"r{b['start']}" for b in kept}
     plan = {
-        "trip-half": ["river-bare-1"],
-        "trip-deep": ["river-bare-1", "river-torch-1"],
-        "trip-focus": ["river-bare-1"],
-        "trip-found": ["river-bare-1"],
-        "trip-camp": ["river-bare-1"],
-        "trip-known": ["river-bare-1"],
-        "trip-reply": ["river-bare-1", "forest-bare-1"],
-        # 近處全部，河邊與森林的深處各一樣
-        "trip-book-half": NEAR_ALL + ["river-bare-2", "forest-bare-2"],
-    }.get(scenario, NEAR_ALL + DEEP_ALL)
+        "trip-reply": ["river-1", "forest-1"],
+        # 前四樣全部，河邊與森林的後四樣各一樣
+        "trip-book-half": NEAR_ALL + ["river-5", "forest-5"],
+        "trip-city": NEAR_ALL + FAR_ALL,
+        "trip-book-full": NEAR_ALL + FAR_ALL,
+    }.get(scenario, ["river-1"])
     orders, line = {}, list(kept[:-1] if is_rest else kept)
     for find in plan:
         gone = 0
@@ -259,18 +258,21 @@ if scenario in TRIP_V2 + TRIP_CITY:
             step = line.pop(0)
             orders[keys[step["start"]]] = find
             gone += step["len"] + step["flow"]
-    # 最後一顆去哪：近處的森林 25 分剛好走到、山上 50 分走了一半、已經帶回來的那條
+    # 最後一顆去哪：森林 25 分剛好走到、山上 50 分走了一半、已經帶回來的那樣
     ending = {
-        "trip-found": "forest-torch-1", "trip-reply": "forest-torch-1",
-        "trip-camp": "mountain-torch-1", "trip-known": "river-bare-1",
-        "trip-half": "mountain-torch-1",
+        "trip-found": "forest-2", "trip-reply": "forest-2",
+        "trip-camp": "mountain-2", "trip-known": "river-1", "trip-half": "mountain-2",
     }.get(scenario)
     if ending:
         last = kept[-1] if is_rest else next(b for b in line if b["len"] < walk_minutes(ending))
         orders[keys[last["start"]]] = ending
+    if scenario == "trip-focus":
+        # 計時中的那一顆出發時就抽好了；編號照 app 讀進來的寫法，跟下面 current 的開始時刻對上
+        orders[f"r{int(now - 12.5 * MIN)}"] = "forest-2"
+    # 上次選的地點；沒寫就是讓他們自己挑
     chosen = {
-        "trip-half": "mountain-torch-1", "trip-deep": "river-bare-2", "trip-focus": "forest-torch-1",
-        "trip-camp": "mountain-torch-1",
+        "trip-half": "mountain", "trip-short": "mountain", "trip-camp": "mountain",
+        "trip-focus": "forest",
     }.get(scenario, "")
     # 第 4 題選「做一面鼓」：六樣裡要有紀念物
     answered = {
@@ -280,11 +282,10 @@ if scenario in TRIP_V2 + TRIP_CITY:
         "trip-book-full": answers(12, {2: 1, 4: 1, 6: 1, 8: 1, 9: 1}),
     }.get(scenario, {})
     shelf = {
-        "trip-deep": ["river-bare-1"],
-        "trip-focus": ["river-bare-1"],
+        "trip-short": ["river-1"],
+        "trip-focus": ["river-1"],
         "trip-city": [
-            "forest-blade-1", "river-torch-2", "keep-drum", "mountain-bare-2",
-            "forest-bare-1", "keep-riverFlag",
+            "forest-3", "river-6", "keep-drum", "mountain-5", "forest-1", "keep-riverFlag",
         ],
     }.get(scenario, [])
     seen = [] if scenario.startswith("trip-book") else plan
@@ -343,7 +344,7 @@ elif scenario == "bell":
 elif scenario in ("rest", "rest-first", "trip-found", "trip-camp", "trip-known", "trip-reply"):
     current = {
         "phase": "rest", "typeId": "t1", "len": 25, "restStart": now - 1 * MIN,
-        "endAt": now + 4 * MIN, "long": False, "msg": "收下了，這顆是完整的。",
+        "endAt": now + 4 * MIN, "long": False, "msg": "收下了，這趟是完整的。",
     }
 
 names = ["專注", "工作", "閱讀", "學習", "運動"]

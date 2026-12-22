@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 收據上那顆番茄的框，往上送給拖曳那一層（BellPull）。
-struct BellTomatoKey: PreferenceKey {
+/// 收據上那面旗的框，往上送給拖曳那一層（BellPull）。
+struct BellFlagKey: PreferenceKey {
     static let defaultValue: Anchor<CGRect>? = nil
 
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
@@ -9,32 +9,32 @@ struct BellTomatoKey: PreferenceKey {
     }
 }
 
-private struct TomatoLiftedKey: EnvironmentKey {
+private struct FlagLiftedKey: EnvironmentKey {
     static let defaultValue = false
 }
 
 extension EnvironmentValues {
-    /// 收據上那顆番茄被拿起來了：原位那顆先藏起來，畫面上是浮在最上層的那一顆
-    var tomatoLifted: Bool {
-        get { self[TomatoLiftedKey.self] }
-        set { self[TomatoLiftedKey.self] = newValue }
+    /// 收據上那面旗被拿起來了：原位那面先藏起來，畫面上是浮在最上層的那一面
+    var flagLifted: Bool {
+        get { self[FlagLiftedKey.self] }
+        set { self[FlagLiftedKey.self] = newValue }
     }
 }
 
-/// 掛在收據那顆番茄上：回報自己的框；被拿起來時藏起來（位子留著，收據不會動）。
-struct BellTomatoSlot: ViewModifier {
-    @Environment(\.tomatoLifted) private var lifted
+/// 掛在收據那面旗上：回報自己的框；被拿起來時藏起來（位子留著，收據不會動）。
+struct BellFlagSlot: ViewModifier {
+    @Environment(\.flagLifted) private var lifted
 
     func body(content: Content) -> some View {
         content
             .opacity(lifted ? 0 : 1)
-            .anchorPreference(key: BellTomatoKey.self, value: .bounds) { $0 }
+            .anchorPreference(key: BellFlagKey.self, value: .bounds) { $0 }
     }
 }
 
-/// 有重量的收下（手感層 12-20）：鈴響頁那顆番茄可以往下拖。拖的時候有重量（往下只跟八成半、用彈簧跟手所以落後一點，
+/// 有重量的收下（手感層 12-20）：鈴響頁那面旗可以往下拖。拖的時候有重量（往下只跟八成半、用彈簧跟手所以落後一點，
 /// 左右與往上越拉越緊），越往下越接近它照長度算的大小（BeanSize）；放開過了門檻就收下，沒過彈回原位。
-/// 掛在收據那一塊上，浮著的番茄畫在捲動區外面：不會被收據裁掉，也不跟捲動搶手勢。
+/// 掛在收據那一塊上，浮著的旗子畫在捲動區外面：不會被收據裁掉，也不跟捲動搶手勢。
 /// 「點收下」那顆鈕完全沒動；這一層讀屏略過，減少動態時整層不掛（不做位移動畫）。拖的途中不震，收下那一下照原本的。
 struct BellPull: ViewModifier {
     var tint: TagTint
@@ -45,13 +45,13 @@ struct BellPull: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lifted = false
     @State private var dragging = false
-    /// 番茄離開原位多遠（已經算過重量）
+    /// 旗子離開原位多遠（已經算過重量）
     @State private var pull = CGSize.zero
 
     func body(content: Content) -> some View {
         content
-            .environment(\.tomatoLifted, lifted)
-            .overlayPreferenceValue(BellTomatoKey.self) { anchor in
+            .environment(\.flagLifted, lifted)
+            .overlayPreferenceValue(BellFlagKey.self) { anchor in
                 GeometryReader { proxy in
                     if let anchor, !reduceMotion {
                         layer(home: proxy[anchor], area: proxy.frame(in: .global))
@@ -61,13 +61,13 @@ struct BellPull: ViewModifier {
             }
     }
 
-    /// home 是番茄原位（這一塊的座標），area 是這一塊在螢幕上的框。
-    /// 收據捲上去、番茄不在這一塊裡時不給拖：看不到的東西不該抓得到。
+    /// home 是旗子原位（這一塊的座標），area 是這一塊在螢幕上的框。
+    /// 收據捲上去、旗子不在這一塊裡時不給拖：看不到的東西不該抓得到。
     @ViewBuilder
     private func layer(home: CGRect, area: CGRect) -> some View {
         if CGRect(origin: .zero, size: area.size).contains(home) {
             if lifted {
-                TomatoView(tint: tint, size: home.width)
+                FlagView(tint: tint, size: home.width)
                     .scaleEffect(shrink(home))
                     .position(x: home.midX + pull.width, y: home.midY + pull.height)
                     .animation(Tokens.Motion.heft, value: pull)
@@ -76,7 +76,7 @@ struct BellPull: ViewModifier {
             Color.clear
                 .frame(width: home.width, height: home.height)
                 .contentShape(Circle())
-                // 手勢先掛、再擺位置：能抓的只有番茄那一圈，不是整塊收據
+                // 手勢先掛、再擺位置：能抓的只有旗子那一圈，不是整塊收據
                 .gesture(drag(home: home, area: area))
                 .position(x: home.midX, y: home.midY)
             hint(area.size)
@@ -117,7 +117,7 @@ struct BellPull: ViewModifier {
             }
     }
 
-    /// 過了門檻：當場收下（狀態立刻改，這一頁跟著換掉），放手的那顆交給下一個畫面接著往下掉。
+    /// 過了門檻：當場收下（狀態立刻改，這一頁跟著換掉），放手的那面交給下一個畫面接著往下掉。
     private func release(home: CGRect, area: CGRect, speed: Double) {
         let toss = Toss(
             x: Double(area.minX + home.midX + pull.width),
@@ -131,7 +131,7 @@ struct BellPull: ViewModifier {
         onKeep()
     }
 
-    /// 沒過門檻：彈回原位，停穩了換回收據上原本那顆。
+    /// 沒過門檻：彈回原位，停穩了換回收據上原本那面。
     private func settle() {
         pull = .zero
         Task {

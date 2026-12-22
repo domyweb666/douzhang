@@ -20,18 +20,18 @@ final class RhythmDotsTests: XCTestCase {
     func test照我設的最下面那行跟著長休息的設定() {
         XCTAssertEqual(
             Words.restFooter(settings(.auto)),
-            "到點會響。第 4 顆做完那次休 15 分，再從頭數。"
+            "到點會響。第 4 趟做完那次休 15 分，再從頭數。"
         )
         XCTAssertEqual(
             Words.restFooter(settings(.auto, every: 3, minutes: 30)),
-            "到點會響。第 3 顆做完那次休 30 分，再從頭數。"
+            "到點會響。第 3 趟做完那次休 30 分，再從頭數。"
         )
     }
 
     func test長休息關著不寫第幾顆() {
         XCTAssertEqual(
             Words.restFooter(settings(.auto, every: 0)),
-            "到點會響。長休息關著，每顆做完都休短休息。"
+            "到點會響。長休息關著，每趟做完都休短休息。"
         )
     }
 

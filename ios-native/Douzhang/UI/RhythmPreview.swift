@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 番茄工作法頁最上面那張示意圖（12-15 多米選比較稿 B「番茄串」，做法照蒜日子的月曆樣式頁）：
-/// 一排番茄，中間夾休息的膠囊，跟著選的那種休息與現在的設定換；右下一行灰字「範例」。只是樣子，點不到。
+/// 專注節奏頁最上面那張示意圖（12-15 多米選比較稿 B，做法照蒜日子的月曆樣式頁）：
+/// 一排旗子，中間夾休息的膠囊，跟著選的那種休息與現在的設定換；右下一行灰字「範例」。只是樣子，點不到。
 /// 畫什麼由 RhythmSample 算（數字就是真的會休的分鐘）；排不下（長休息每 5 顆、字級放大）換小一號那排。
 struct RhythmPreview: View {
     var settings: AppSettings
@@ -38,7 +38,7 @@ struct RhythmPreview: View {
         .accessibilityLabel(Words.rhythmSampleA11y(steps))
     }
 
-    /// 一排：番茄、膠囊、番茄、膠囊……多的寬度平均分在中間。
+    /// 一排：旗子、膠囊、旗子、膠囊……多的寬度平均分在中間。
     private func chain(_ steps: [RhythmStep], compact: Bool) -> some View {
         let shortest = steps.map(\.focus).min() ?? len
         return HStack(spacing: .zero) {
@@ -46,7 +46,7 @@ struct RhythmPreview: View {
                 if entry.offset > 0 {
                     Spacer(minLength: Tokens.RhythmChain.gap)
                 }
-                bean(entry.element, shortest: shortest, compact: compact)
+                flag(entry.element, shortest: shortest, compact: compact)
                 if entry.element.after != .end {
                     Spacer(minLength: Tokens.RhythmChain.gap)
                     pill(entry.element.after, compact: compact)
@@ -55,15 +55,15 @@ struct RhythmPreview: View {
         }
     }
 
-    /// 一顆番茄，下面寫做幾分。
-    private func bean(_ step: RhythmStep, shortest: Double, compact: Bool) -> some View {
+    /// 一面旗，下面寫做幾分。
+    private func flag(_ step: RhythmStep, shortest: Double, compact: Bool) -> some View {
         let size = Tokens.RhythmChain.size(
             minutes: step.focus,
             shortest: shortest,
             compact: compact
         )
         return VStack(spacing: Tokens.Layout.tight) {
-            TomatoView(color: .red, size: size)
+            FlagView(color: .red, size: size)
             Text(Words.minutes(Int(step.focus)))
                 .font(Tokens.Fonts.tab)
                 .foregroundStyle(Tokens.Colors.textSecondary)
@@ -71,7 +71,7 @@ struct RhythmPreview: View {
         }
     }
 
-    /// 番茄後面那顆膠囊：短休息淡底、長休息主色底、不計時虛線框。
+    /// 旗子後面那顆膠囊：短休息淡底、長休息主色底、不計時虛線框。
     @ViewBuilder
     private func pill(_ gap: RhythmGap, compact: Bool) -> some View {
         switch gap {

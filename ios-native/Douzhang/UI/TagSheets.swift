@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 五顆番茄並排選色（紅、黃、橘、綠、粉，鮮豔那組），選中的那顆外面一圈主色。
+/// 五面旗並排選色（紅、黃、橘、綠、粉，鮮豔那組），選中的那面外面一圈主色。
 /// 舊的紫、藍顯示成粉、綠，選中的圈照顯示的那色畫；沒點就不改存的值。
 struct TomatoColorRow: View {
     var value: TomatoColor
@@ -13,7 +13,7 @@ struct TomatoColorRow: View {
                 Button {
                     onChange(color)
                 } label: {
-                    TomatoView(color: color, size: Tokens.Shape.colorSwatch)
+                    FlagView(color: color, size: Tokens.Shape.colorSwatch)
                         .frame(width: Tokens.Shape.tapPrimary, height: Tokens.Shape.tapPrimary)
                         .background(isOn ? Tokens.Colors.soft : .clear, in: Circle())
                         .overlay {
@@ -34,7 +34,7 @@ struct TomatoColorRow: View {
     }
 }
 
-/// 一個標籤的編輯：改名、番茄色、滾輪選長度、最下面刪除（只剩一個時沒有）。
+/// 一個標籤的編輯：改名、標籤色、滾輪選長度、最下面刪除（只剩一個時沒有）。
 /// 改了立刻存，「好」只是關。
 /// 主畫面的標籤半頁與設定頁共用。
 struct TagEditor: View {
@@ -100,7 +100,7 @@ struct TagEditor: View {
     }
 }
 
-/// 標籤格裡的一格：小番茄、名字、長度。選中的有主色框與淡底。
+/// 標籤格裡的一格：小旗、名字、長度。選中的有主色框與淡底。
 struct TagCell: View {
     var type: TagType
     /// 這個標籤畫成什麼色（同色分深淺，AppState.tint）
@@ -111,7 +111,7 @@ struct TagCell: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Tokens.Space.s) {
-                TomatoView(tint: tint, size: Tokens.Shape.colorSwatch)
+                FlagView(tint: tint, size: Tokens.Shape.colorSwatch)
                 VStack(alignment: .leading, spacing: .zero) {
                     Text(type.name)
                         .font(Tokens.Fonts.bodyStrong)
@@ -151,7 +151,7 @@ struct TagCellChrome: ViewModifier {
     }
 }
 
-/// 「這顆要做」：兩欄排開，點一個標籤就換成它並關掉。
+/// 「這趟要做」：兩欄排開，點一個標籤就換成它並關掉。
 /// 點「＋ 新標籤」：加一個、同一張半頁換成它的編輯，按好之後選中它。
 struct TagPickSheet: View {
     @Environment(AppModel.self) private var model

@@ -32,6 +32,11 @@ final class TripBookShellTests: XCTestCase {
         shell.model.sendOff(trips, tribe: tribe())
         let id = try XCTUnwrap(shell.model.state.focusRun?.id)
         XCTAssertEqual(trips.sheet.orders.keys.sorted(), [id])
+        let drawn = trips.sheet
+        for _ in 0 ..< 20 {
+            shell.model.sendOff(trips, tribe: tribe())
+        }
+        XCTAssertEqual(trips.sheet, drawn)
         shell.model.stopEarly()
         shell.model.sendOff(trips, tribe: tribe())
         XCTAssertEqual(trips.sheet.orders.keys.sorted(), [id])

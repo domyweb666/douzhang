@@ -18,9 +18,9 @@ extension Words {
         value == value.rounded() ? String(Int(value)) : String(value)
     }
 
-    /// 待機大時間改過長度時，下面那行：只這一顆，標籤平常多長。
+    /// 待機大時間改過長度時，下面那行：只這一趟，標籤平常多長。
     static func onceLenNote(_ usual: Double) -> String {
-        "只這一顆，平常 \(typeLen(usual))"
+        "只這一趟，平常 \(typeLen(usual))"
     }
 
     /// 一顆多長：不到一分鐘的只有開發期的測試顆，寫秒。
@@ -52,7 +52,7 @@ extension Words {
     }
 
     static func todayKept(_ count: Int) -> String {
-        "今天收了 \(count) 顆"
+        "今天收了 \(count) 趟"
     }
 
     static func rangAgo(_ minutes: Int) -> String {
@@ -63,14 +63,14 @@ extension Words {
         "聚焦模式，剩 \(time)。點兩下顯示按鈕"
     }
 
-    /// 選色那排讀屏念的名字（12-15 番茄五色，照色票的角色名）
+    /// 選色那排讀屏念的名字（12-15 五色，照色票的順序）
     static func tomatoColorName(_ color: TomatoColor) -> String {
         switch color.tone {
-        case .red: "紅番茄"
-        case .yellow: "黃番茄"
-        case .orange: "橘番茄"
-        case .green: "綠番茄"
-        case .pink: "粉番茄"
+        case .red: "紅色"
+        case .yellow: "黃色"
+        case .orange: "橘色"
+        case .green: "綠色"
+        case .pink: "粉色"
         }
     }
 
@@ -79,11 +79,11 @@ extension Words {
     }
 
     static func restLongEvery(_ every: Int) -> String {
-        "每 \(every) 顆"
+        "每 \(every) 趟"
     }
 
     static func restLongValue(_ every: Int, _ minutes: Int) -> String {
-        "每 \(every) 顆・\(minutes) 分"
+        "每 \(every) 趟・\(minutes) 分"
     }
 
     static func shieldAppsCount(_ count: Int) -> String {
@@ -108,10 +108,10 @@ extension Words {
     }
 
     static func beansCount(_ count: Int) -> String {
-        "\(count) 顆"
+        "\(count) 趟"
     }
 
-    /// 鈴響收據「今天」下面的總數：番茄還排一行時不寫。
+    /// 鈴響收據「今天」下面的總數：旗子還排一行時不寫。
     static func todayTotal(_ count: Int) -> String? {
         count >= Params.todayTotalFrom ? beansCount(count) : nil
     }
@@ -127,7 +127,7 @@ extension Words {
     }
 
     static func daySumLine(_ beans: Int, _ minutes: Double) -> String {
-        "\(beans) 顆・\(duration(minutes))"
+        "\(beans) 趟・\(duration(minutes))"
     }
 
     static func blockTitle(_ name: String, len: Double, flow: Double) -> String {

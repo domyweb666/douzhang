@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 聚焦模式：計時中橫放的整頁時鐘。黑底、分與秒兩個大數字，中間那顆在長的番茄就是冒號，
+/// 聚焦模式：計時中橫放的整頁時鐘。黑底、分與秒兩個大數字，中間那面慢慢變大的旗就是冒號，
 /// 下面一行在做什麼（沒填就是標籤名）。淺色深色都是這一組。
 /// 平常只有時鐘；點一下畫面，那一行收起來換成一排按鈕，過幾秒自己換回來。
 /// 背景音、記一筆與結束都要打字或選，橫向時放不下也會被鍵盤蓋掉，所以按了先回直向的主畫面再開那張半頁。
@@ -149,12 +149,12 @@ struct ZenFace<Below: View>: View {
         let insets = proxy.safeAreaInsets
         let screen = proxy.size.width + insets.leading + insets.trailing
         return ZenClock(parts: parts, screen: screen, width: proxy.size.width) { size in
-            GrowingTomato(run: run, fill: ripeness, size: size, now: model.now)
+            GrowingFlag(run: run, fill: ripeness, size: size, now: model.now)
         }
     }
 
-    /// 番茄的顏色：固定綠→黃→紅，跟標籤無關（TomatoRipening.swift）。
-    private var ripeness: Color {
-        Tokens.Tomato.ripening(Grow.progress(.focus(run), now: model.now))
+    /// 旗子的顏色：固定綠→黃→紅，跟標籤無關（TomatoRipening.swift）。
+    private var ripeness: RGB {
+        Tokens.Tomato.ripeningRGB(Grow.progress(.focus(run), now: model.now))
     }
 }

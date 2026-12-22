@@ -63,7 +63,7 @@ struct TripAskBody: View {
     private func perks(_ pick: Int) -> [TripPerk] {
         guard let options = TripAsk.question(ask)?.options,
               options.indices.contains(pick) else { return [] }
-        return options[pick].map { $0.settled(answers) }
+        return options[pick]
     }
 
     // MARK: 還沒選
@@ -151,7 +151,7 @@ struct TripAskBody: View {
         switch perk {
         case let .keep(keep): WordsTrip.line(.keep(keep))
         case let .tale(ask): WordsTrip.tale(ask)
-        case .tool, .spareTool, .folk, .hint: nil
+        case .folk, .hint: nil
         }
     }
 

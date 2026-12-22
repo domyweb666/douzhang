@@ -186,7 +186,7 @@ final class PixelTouchTests: XCTestCase {
     }
 
     private let log = Log()
-    private let dog = TripItem.find(TripFind(place: .forest, tool: .bare, depth: 1))
+    private let dog = TripItem.find(TripFind(place: .forest, number: 1))
     private let grid = PixelFieldGrid(
         size: CGSize(width: 393, height: 874),
         horizonY: 562,

@@ -24,7 +24,10 @@ final class TripWordsTests: XCTestCase {
             }
         }
         list += tales.map { WordsTrip.tale($0) }
-        list += [WordsTrip.fresh, WordsTrip.known, WordsTrip.peopleShort(1)]
+        list += [WordsTrip.known, WordsTrip.allKnown, WordsTrip.nearKnown]
+        list += [WordsTrip.anyPlace, WordsTrip.anyNote, WordsTrip.swap]
+        list += [WordsTrip.peopleShort(1), WordsTrip.unseen(1), WordsTrip.halfway(1)]
+        list += [WordsTrip.resume(TripNext(place: .river, left: 1))]
         list += [WordsTrip.keepsEmpty, WordsTrip.shelfFull, WordsTrip.askSpoken]
         return list
     }
@@ -38,7 +41,7 @@ final class TripWordsTests: XCTestCase {
 
     func test名字與句子齊全不重複() {
         XCTAssertEqual(TripFind.all.count, 24)
-        XCTAssertEqual(items.count, 35)
+        XCTAssertEqual(items.count, 37)
         let names = items.map { WordsTrip.name($0) }
         let lines = items.map { WordsTrip.line($0) }
         XCTAssertFalse(names.contains(""))
@@ -48,7 +51,7 @@ final class TripWordsTests: XCTestCase {
     }
 
     func test名字句子圖對得上() {
-        let tree = TripFind(place: .forest, tool: .blade, depth: 1)
+        let tree = TripFind(place: .forest, number: 3)
         XCTAssertEqual(WordsTrip.name(tree), "老果樹")
         XCTAssertEqual(WordsTrip.line(tree), "砍開藤蔓才看到它，還在結果子。")
         // 每一樣一張圖，沒有兩樣共用，也沒有退回紮營那張
@@ -99,15 +102,6 @@ final class TripWordsTests: XCTestCase {
         }
     }
 
-    func test剩下那樣工具寫出真的那一樣() {
-        let blade = [1: TripAnswer(pick: 0, at: 1)]
-        let jar = [1: TripAnswer(pick: 1, at: 1)]
-        XCTAssertEqual(TripPerk.spareTool.settled(blade), .tool(.jar))
-        XCTAssertEqual(TripPerk.spareTool.settled(jar), .tool(.blade))
-        XCTAssertEqual(WordsTrip.gain(.tool(.jar)), "多了水罐")
-        XCTAssertEqual(TripPerk.folk.settled(blade), .folk)
-    }
-
     func test紮營四句走熟兩句輪流() {
         for place in TripPlace.allCases {
             let camps = (1 ... 4).map { WordsTrip.camp(place, times: $0) }
@@ -121,16 +115,16 @@ final class TripWordsTests: XCTestCase {
     }
 
     func test膠囊的字() {
-        let near = TripFind(place: .mountain, tool: .jar, depth: 1)
-        let deep = TripFind(place: .forest, tool: .torch, depth: 2)
-        XCTAssertEqual(WordsTrip.capsule(near, left: 24.2), "去山上・帶水罐，還要走 25 分鐘")
-        XCTAssertEqual(WordsTrip.capsule(deep, left: nil), "去森林深處・帶火把")
+        let mountain = TripNext(place: .mountain, left: 24.2)
+        XCTAssertEqual(WordsTrip.capsule(mountain), "去山上，還要走 25 分鐘")
+        XCTAssertEqual(WordsTrip.capsule(TripNext(place: .forest)), "去森林")
+        XCTAssertEqual(WordsTrip.capsule(TripNext()), "讓他們自己挑")
         // 作廢過頭的路剩 0 分：不寫 0
         XCTAssertEqual(WordsTrip.left(0), "還要走 1 分鐘")
     }
 
     func test不催人不出現禁字() {
-        let banned = ["失敗", "錯過", "你還沒", "快回來", "全部看完", "解鎖", "旅程", "村子"]
+        let banned = ["失敗", "錯過", "你還沒", "快回來", "全部看完", "解鎖", "旅程", "村子", "番茄"]
         for text in everything {
             XCTAssertFalse(text.isEmpty)
             for word in banned {

@@ -1,14 +1,14 @@
 import Foundation
 
-/// 番茄工作法頁最上面那張示意圖的字（12-15，比較稿 B 番茄串）。
+/// 專注節奏頁最上面那張示意圖的字（12-15，比較稿 B）。
 extension Words {
     /// 卡片裡最上面那行灰字：這張圖在畫什麼
     static func rhythmSampleHead(_ settings: AppSettings) -> String {
         switch settings.restMode {
         case .auto:
             settings.restLongEvery > 0
-                ? "\(settings.restLongEvery) 顆番茄走一輪"
-                : "每顆做完都休短休息"
+                ? "\(settings.restLongEvery) 趟走一輪"
+                : "每趟做完都休短休息"
         case .smart:
             "做越久，休越久"
         case .own:
@@ -18,7 +18,7 @@ extension Words {
 
     /// 卡片右下那行灰字（蒜日子月曆樣式頁的「範例行程」）
     static func rhythmSampleCaption(_ mode: RestMode, len: Double) -> String {
-        mode == .smart ? "範例：長短不一的三顆" : "範例：一顆 \(Int(len)) 分"
+        mode == .smart ? "範例：長短不一的三趟" : "範例：一趟 \(Int(len)) 分"
     }
 
     /// 休息膠囊上的字；排不下換小一號那排時只寫數字
@@ -40,7 +40,7 @@ extension Words {
             case let .rest(minutes, long):
                 return "\(did)\(long ? "長休息" : "休") \(minutes) 分"
             case .open:
-                return "\(did)，休息不倒數，按開始才接下一顆"
+                return "\(did)，休息不倒數，按開始才接下一趟"
             case .end:
                 return did
             }

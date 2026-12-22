@@ -1,6 +1,6 @@
 import Foundation
 
-/// 手感層（12-20）的字：鈴響頁把番茄往下拖時，收據下緣那一句。
+/// 手感層（12-20）的字：鈴響頁把旗子往下拖時，收據下緣那一句。
 extension Words {
     /// 還沒拖過門檻
     static let pullMore = "再往下一點"

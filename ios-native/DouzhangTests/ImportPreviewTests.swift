@@ -44,25 +44,25 @@ final class ImportPreviewTests: XCTestCase {
     func test兩邊都有番茄先講這份再講會換掉幾顆() {
         XCTAssertEqual(
             Words.importPreview(tally([3, 2]), current: tally([4])),
-            "這份有 2 天、5 顆；會換掉現在的 4 顆。"
+            "這份有 2 天、5 趟；會換掉現在的 4 趟。"
         )
     }
 
     func test沒有番茄的那一邊不寫零顆() {
         XCTAssertEqual(
             Words.importPreview(tally([3]), current: tally([])),
-            "這份有 1 天、3 顆；現在還沒有番茄。"
+            "這份有 1 天、3 趟；現在還沒有紀錄。"
         )
         XCTAssertEqual(
             Words.importPreview(tally([]), current: tally([4])),
-            "這份還沒有番茄；會換掉現在的 4 顆。"
+            "這份還沒有紀錄；會換掉現在的 4 趟。"
         )
     }
 
     func test現在存的讀不懂就說讀不懂() {
         XCTAssertEqual(
             Words.importPreview(tally([3]), current: nil),
-            "這份有 1 天、3 顆；現在存的那份讀不懂，會整份換掉。"
+            "這份有 1 天、3 趟；現在存的那份讀不懂，會整份換掉。"
         )
     }
 }

@@ -1,7 +1,7 @@
-# Handoff：村民出門探險第一批寫完、雲端還沒編過；多米又改了兩件事，兩個子代理正在改
+# Handoff：出門探險（隨機版）與拿掉番茄都寫完，雲端還沒編過
 
 > 產出時間：2026-12-23 凌晨
-> 工作位置：`E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`，已推到 c4b9538
+> 工作位置：`E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`，看 `git log -3` 最上面那個不帶 [skip ci] 的 commit
 > 上一份交接：`.vibe/handoff/archive/HANDOFF-2026-12-23-部落第三批.md`（1.1.0 (121)＝tfn-20 在 TestFlight，上架與送審的背景在那裡）
 
 ## 多米說過的話
@@ -10,27 +10,25 @@
 - 12-23：「我想要每趟帶來的東西有隨機性」「原有的番茄，可以全部拿掉，因為已經全部玩法改了，番茄用不到了」。
 - 問過之後他選的：出發前**只選地點，工具拿掉**；番茄**連 app 名字也換**（圖、文字、名字、icon）。以前的專注紀錄留著，部落的物資與房子是從那些紀錄算的。
 
-## 已經做完
+## 已經做完（都還沒編過，本機也跑不了 SwiftFormat、SwiftLint）
 
-- 第一版整批寫完並推上去：c4b9538。規則、存檔、同步、備份、35 張新像素圖、出門半頁、見聞卡、提問、見聞錄、走查場景 60–78、測試。
-- **雲端一次都還沒編過**：run 51142362462 推上去時在排隊。這一版會被下面的改動蓋掉，它的結果只用來抓編譯與格式錯誤。
-- 規格補了第 11 節（多米改的兩件事），蓋過前面衝突的地方。
+- 出門探險第一版（c4b9538），接著照規格第 11 節改完兩件事，兩個子代理都已停。
+- **隨機**：發現編號 `river-1`…`river-8`，出發時抽好寫進 `orders`；工具與深淺全刪；半頁是三個地點加「讓他們自己挑」；紀念物 13 樣。
+- **番茄拿掉**：標籤換成像素小旗（`UI/FlagView.swift`），約 45 處文字重寫，成就貼紙 17 張重拼，鎖定畫面卡片也換。內部型別名、存檔欄位、成就 id 沒動。
+- **名字定了：部落出門了**（多米 12-23）。`Words.appName`、`project.yml` 兩行、測試商品都換好。**icon 還是番茄那張**，要先做幾款給多米挑。App Store Connect 後台的名稱沒動，商標沒查。
 
-## 正在進行（寫這份時還在跑，改的檔都沒 commit）
+比較可能編不過或紅的地方：`TripPlan.draw`（`??` 右邊用 inout 亂數）、`TripBook` 兩個 `depart`、`TripBookTests` 在 `map` 裡建 `@MainActor` 物件、`TripSheetView` 的 `AnyLayout`、`TripWatch` 的 `onChange(of:initial:)`、`WordsOldThemeTests` 靠 `#filePath` 在模擬器讀原始檔、`TripBookShellTests` 用真的時鐘、`FlagView` 三個 init 互叫。
 
-兩個子代理是上一個對話開的，直接改同一個資料夾：
+## 要跟多米講的
 
-1. **改成隨機**（規格 11.1）：所有 `Trip*`、`PixelArtFinds*`／`Keeps`、`HomeTrip`、`HomeTribe*`、`TribeDesk`、`TribeDiary`、`TribeYard`、`LaunchOptions`、`screens.sh`、`make_state.py`、`sim_trips.py` 與對應測試。
-2. **拿掉番茄**（規格 11.2）：`TomatoView` 換成像素小旗，`Words*`（`WordsTrip*` 除外）、`HomeIdle`、設定、紀錄頁、成就、小工具與對應測試。
-
-**新對話先確認它們停了沒**：看 `git status` 與檔案修改時間，還在變就先別動這些檔。上一個對話若已關掉，子代理會跟著停，改到一半的地方照規格第 11 節接著寫完。
+- 改成隨機後看得更快：一般使用者（一天 5 趟 25 分）約 1.2 週看完 24 樣，重度不到三天，完全不蓋房子的人看到一半就停。上架前一定要有第二批。表在規格第 11.1 節最後。
 
 ## 下一步
 
-1. 兩邊都停了之後，合起來讀一遍 diff，確認 `Core/State*`、`Core/Machine*`、`SyncMerge/Tags/Join/Limits` 沒被動到。
-2. commit、推分支跑雲端檢查，修到全綠。arm64 排不到機器的處理方式見上一份交接。
+1. 看最新一次 iOS Native CI 的結果（`gh run list --branch feat-20261222-village`）。寫這份時 GitHub 的 arm64 機器排很久。
+2. 修到全綠。arm64 排不到機器的處理方式見上一份交接。
 3. 看截圖修版面。先看：城邦擺滿 6 樣會不會跟城牆擠在一起、休息頁卡片高度（場景 66、70）、擺東西後地面矮了約一成。
-4. 名字給多米挑，挑好再換 `Words.appName`、`project.yml`、icon。台灣 App Store 搜不到同名的：出門部落、部落出門了、遠行部落、慢慢部落、等他們回來。我推薦「部落出門了」。只用搜尋查過，沒查商標，也還沒問多米。
+4. icon 做三款左右的部落版給多米挑（像素風，跟旗子、營火同一套圖），放成比較頁；挑好才換。
 5. 寫 Z 驗收表（規格 8.2 照第 11 節改），更新這份。
 6. **不打包、不送審、不推 main**，等多米開口。下一個 tag 是 tfn-21。
 

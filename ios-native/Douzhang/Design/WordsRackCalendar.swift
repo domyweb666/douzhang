@@ -1,6 +1,6 @@
 import Foundation
 
-/// 番茄架行事曆的字（12-13 照抄蒜日子的版面）：標題列、左上選單、月檢視、當天面板、時間軸。
+/// 紀錄頁行事曆的字（12-13 照抄蒜日子的版面）：標題列、左上選單、月檢視、當天面板、時間軸。
 /// 「今天」鈕的箭頭與讀屏句照蒜日子 TodayOnScreen。
 extension Words {
     static let rackMenuA11y = "選單：切換檢視、分析"
@@ -66,9 +66,9 @@ extension Words {
         "週" + weekdayShort[DayKeys.weekdayIndex(key)]
     }
 
-    /// 攤開的週一格放不下的：「還有 2 顆」。
+    /// 攤開的週一格放不下的：「還有 2 趟」。
     static func rackMore(_ count: Int) -> String {
-        "還有 \(count) 顆"
+        "還有 \(count) 趟"
     }
 
     /// 時間軸左邊的整點「08:00」。
@@ -93,9 +93,9 @@ extension Words {
         return "第 \(minute) 分鐘" + why + note
     }
 
-    /// 月檢視一格讀屏念的：「12月11日 星期五，4 顆」。沒番茄不念數字。
+    /// 月檢視一格讀屏念的：「12月11日 星期五，4 趟」。沒紀錄不念數字。
     static func rackDayA11y(_ key: String, beans: Int) -> String {
-        dayTitle(key) + (beans > 0 ? "，\(beans) 顆" : "")
+        dayTitle(key) + (beans > 0 ? "，\(beans) 趟" : "")
     }
 
     /// 當天面板一列讀屏念的：「08:50，寫稿，25 分，年終回顧第二段，先把這段寫完」；

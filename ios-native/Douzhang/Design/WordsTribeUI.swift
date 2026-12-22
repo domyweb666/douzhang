@@ -7,16 +7,16 @@ enum WordsTribeUI {
     static let title = "部落"
     static let diary = "日記"
     static let goTribe = "去部落"
-    /// 還沒收過番茄就點地
-    static let needFire = "先收下第一顆番茄，部落才點得起火"
+    /// 還沒收過就點地
+    static let needFire = "先收下第一趟，部落才點得起火"
     static let menuTitle = "這塊地要蓋什麼"
     static let halfway = "蓋到一半"
     static let laterFirst = "要先拆後面那一棟"
     static let spiritsTitle = "精怪"
     static let oracleTitle = "神諭"
     static let historyTitle = "發生過的事"
-    /// 還沒收過番茄時，日記那張卡裡的一句
-    static let historyEmpty = "收下第一顆番茄，這裡就會有第一筆。"
+    /// 還沒收過時，日記那張卡裡的一句
+    static let historyEmpty = "收下第一趟，這裡就會有第一筆。"
     /// 學會儀式之後，卡片上那一行可以點的字
     static let cardOpen = "看建議"
     /// 還沒看過的神諭、建議卡旁邊的小字

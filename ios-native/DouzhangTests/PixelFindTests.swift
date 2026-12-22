@@ -1,7 +1,7 @@
 @testable import Douzhang
 import XCTest
 
-/// 出門探險的圖：24 樣發現、11 樣紀念物、3 個地點、紮營、人影與泡泡，格式對而且彼此不一樣。
+/// 出門探險的圖：24 樣發現、13 樣紀念物、3 個地點、紮營、人影與泡泡，格式對而且彼此不一樣。
 final class PixelFindTests: XCTestCase {
     private let art = Tokens.TribeArt.self
 
@@ -41,9 +41,9 @@ final class PixelFindTests: XCTestCase {
         }
     }
 
-    func test二十四樣發現十一樣紀念物都有圖而且沒有重複() {
+    func test二十四樣發現十三樣紀念物都有圖而且沒有重複() {
         XCTAssertEqual(finds.count, 24)
-        XCTAssertEqual(keeps.count, 11)
+        XCTAssertEqual(keeps.count, 13)
         for place in TripPlace.allCases {
             XCTAssertEqual(PixelArt.finds[place]?.count, 8, place.rawValue)
             XCTAssertNotNil(PixelArt.places[place], place.rawValue)
@@ -53,20 +53,22 @@ final class PixelFindTests: XCTestCase {
         }
         let places = TripPlace.allCases.map { PixelArt.place($0) }
         let pictures = finds + keeps + places + [PixelArt.camp()]
-        XCTAssertEqual(Set(pictures.map(\.rows)).count, 24 + 11 + 3 + 1)
+        XCTAssertEqual(Set(pictures.map(\.rows)).count, 24 + 13 + 3 + 1)
     }
 
     func test編號對到的是那張圖() {
         let table: [(String, PixelSprite)] = [
-            ("river-bare-1", PixelArtFindsRiver.berries),
-            ("river-torch-2", PixelArtFindsRiver.prow),
-            ("river-jar-2", PixelArtFindsRiver.catfish),
-            ("forest-bare-1", PixelArtFindsForest.dog),
-            ("forest-torch-1", PixelArtFindsForest.traveler),
-            ("forest-blade-1", PixelArtFindsForest.fruitTree),
-            ("mountain-bare-2", PixelArtFindsMountain.plume),
-            ("mountain-blade-1", PixelArtFindsMountain.blueStone),
-            ("mountain-jar-2", PixelArtFindsMountain.hotSpring),
+            ("river-1", PixelArtFindsRiver.berries),
+            ("river-6", PixelArtFindsRiver.prow),
+            ("river-8", PixelArtFindsRiver.catfish),
+            ("forest-1", PixelArtFindsForest.dog),
+            ("forest-2", PixelArtFindsForest.traveler),
+            ("forest-3", PixelArtFindsForest.fruitTree),
+            ("mountain-5", PixelArtFindsMountain.plume),
+            ("mountain-3", PixelArtFindsMountain.blueStone),
+            ("mountain-8", PixelArtFindsMountain.hotSpring),
+            ("keep-blade", PixelArtKeeps.blade),
+            ("keep-jar", PixelArtKeeps.jar),
             ("keep-chick", PixelArtKeeps.chick),
             ("keep-riverFlag", PixelArtKeeps.riverFlag),
         ]

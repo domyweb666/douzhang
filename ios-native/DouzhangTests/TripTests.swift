@@ -1,6 +1,23 @@
 @testable import Douzhang
 import XCTest
 
+/// 固定種子的骰子（跟 TribeJoinLawsTests 同一個算法）：壞了才重現得出來。
+struct TripDice: RandomNumberGenerator {
+    var seed: UInt64
+
+    mutating func next() -> UInt64 {
+        seed &+= 0x9E37_79B9_7F4A_7C15
+        var mix = seed
+        mix = (mix ^ (mix >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        mix = (mix ^ (mix >> 27)) &* 0x94D0_49BB_1331_11EB
+        return mix ^ (mix >> 31)
+    }
+
+    mutating func pick<Value>(_ list: [Value]) -> Value {
+        list[Int(next() % UInt64(list.count))]
+    }
+}
+
 /// 測試用的一串番茄：一顆接一顆往下排，順便記出門。
 struct TripTrail {
     static let day = Sample.key(3)
@@ -10,13 +27,19 @@ struct TripTrail {
     var state = Store.blank()
     var sheet = TripSheet()
     var plots: [Int: TribePlot] = [:]
-    var chosen: TripFind?
+    var chosen: TripPlace?
     var now = Moment.local(2026, 11, 3, 23)
     private(set) var time = TripTrail.begin
     private var count = 0
 
     var shot: TripSnapshot {
         Trip.snapshot(state, sheet: sheet, plots: plots, chosen: chosen, now: now)
+    }
+
+    /// 現在出發的話從這裡抽。
+    var plan: TripPlan {
+        let walk = TripWalk(TripLog(state, orders: sheet.orders).steps)
+        return TripPlan(walk, people: shot.people)
     }
 
     var end: TripEnd? {
@@ -40,11 +63,6 @@ struct TripTrail {
         state.days[TripTrail.day, default: DayRecord()].voids.append(entry)
     }
 
-    /// 兩樣工具都有：第 1 題選石刀，第 2 題選老人（人數不變）。
-    mutating func learnTools(at time: Millis = TripTrail.begin) {
-        sheet.answers = [1: TripAnswer(pick: 0, at: time), 2: TripAnswer(pick: 1, at: time)]
-    }
-
     /// 地上放這麼多個小東西。
     mutating func build(smalls: Int) {
         plots = [:]
@@ -64,17 +82,19 @@ struct TripTrail {
 
 /// 一趟怎麼走：路程、紮營、帶回來、作廢、走熟了。
 final class TripWalkTests: XCTestCase {
-    private let river = TripFind(place: .river, tool: .bare, depth: 1)
-    private let forest = TripFind(place: .forest, tool: .bare, depth: 1)
-    private let mountain = TripFind(place: .mountain, tool: .bare, depth: 1)
+    private let river = TripFind(place: .river, number: 1)
+    private let forest = TripFind(place: .forest, number: 1)
+    private let mountain = TripFind(place: .mountain, number: 1)
 
-    func test路程與深處要幾個人() {
-        let near = TripPlace.allCases.map { TripFind(place: $0, tool: .jar, depth: 1) }
-        let deep = TripPlace.allCases.map { TripFind(place: $0, tool: .jar, depth: 2) }
-        XCTAssertEqual(near.map { TripRule.minutes($0) }, [15, 25, 50])
-        XCTAssertEqual(deep.map { TripRule.minutes($0) }, [30, 50, 100])
-        XCTAssertEqual(near.map { TripRule.people(for: $0) }, [1, 1, 1])
-        XCTAssertEqual(deep.map { TripRule.people(for: $0) }, [2, 3, 4])
+    func test路程只看地點後四樣要人夠多() {
+        XCTAssertEqual(TripPlace.allCases.map { TripRule.minutes($0) }, [15, 25, 50])
+        for place in TripPlace.allCases {
+            let need = TripFind.numbers.map { number in
+                TripRule.people(for: TripFind(place: place, number: number))
+            }
+            let more = [TripPlace.river: 2, .forest: 3, .mountain: 4][place] ?? 0
+            XCTAssertEqual(need, [1, 1, 1, 1, more, more, more, more], place.rawValue)
+        }
     }
 
     func test森林二十五分發現山上要兩顆五十分一顆就到() {
@@ -83,12 +103,12 @@ final class TripWalkTests: XCTestCase {
         XCTAssertEqual(trail.end, .found(forest))
         XCTAssertEqual(trail.shot.found, [forest: trail.time])
         trail.keep(25, to: mountain)
-        XCTAssertEqual(trail.end, .camped(mountain, left: 25, times: 1))
-        XCTAssertEqual(trail.shot.walked, [mountain: 25])
+        XCTAssertEqual(trail.end, .camped(.mountain, left: 25, times: 1))
+        XCTAssertEqual(trail.shot.roads.left, [.mountain: 25])
         XCTAssertNil(trail.shot.found[mountain])
         trail.keep(25, to: mountain)
         XCTAssertEqual(trail.end, .found(mountain))
-        XCTAssertTrue(trail.shot.walked.isEmpty)
+        XCTAssertTrue(trail.shot.roads.left.isEmpty)
         var long = TripTrail()
         long.keep(50, to: mountain)
         XCTAssertEqual(long.end, .found(mountain))
@@ -99,9 +119,9 @@ final class TripWalkTests: XCTestCase {
         trail.keep(25, to: mountain)
         trail.keep(15, to: river)
         XCTAssertEqual(trail.end, .found(river))
-        XCTAssertEqual(trail.shot.walked, [mountain: 25])
+        XCTAssertEqual(trail.shot.roads.left, [.mountain: 25])
         trail.keep(20, to: mountain)
-        XCTAssertEqual(trail.end, .camped(mountain, left: 5, times: 2))
+        XCTAssertEqual(trail.end, .camped(.mountain, left: 5, times: 2))
         trail.keep(5, to: mountain)
         XCTAssertEqual(trail.end, .found(mountain))
     }
@@ -109,7 +129,7 @@ final class TripWalkTests: XCTestCase {
     func test作廢加路程不觸發發現也沒有物資() {
         var trail = TripTrail()
         trail.void(20, to: forest)
-        XCTAssertEqual(trail.shot.walked, [forest: 20])
+        XCTAssertEqual(trail.shot.roads.left, [.forest: 5])
         XCTAssertNil(trail.shot.last)
         XCTAssertNil(trail.shot.ask)
         XCTAssertEqual(TribeRule.whole(Tribe.powerByType(trail.state)["t1"] ?? 0), 0)
@@ -121,7 +141,7 @@ final class TripWalkTests: XCTestCase {
         var trail = TripTrail()
         trail.void(40, to: forest)
         XCTAssertTrue(trail.shot.found.isEmpty)
-        XCTAssertEqual(TripPlan.left(forest, trail.shot), 0)
+        XCTAssertEqual(trail.shot.roads.left, [.forest: 0])
         trail.keep(1, to: forest)
         XCTAssertEqual(trail.end, .found(forest))
     }
@@ -131,10 +151,9 @@ final class TripWalkTests: XCTestCase {
         var trail = TripTrail()
         trail.sheet.orders["r9"] = forest.id
         XCTAssertTrue(trail.shot.found.isEmpty)
-        XCTAssertTrue(trail.shot.walked.isEmpty)
+        XCTAssertTrue(trail.shot.roads.left.isEmpty)
         XCTAssertNil(trail.shot.last)
         XCTAssertNil(trail.shot.ask)
-        XCTAssertEqual(trail.shot.tools, [.bare])
     }
 
     func test延長的分鐘有算一顆很長也只有一個發現() {
@@ -143,15 +162,15 @@ final class TripWalkTests: XCTestCase {
         XCTAssertEqual(trail.end, .found(forest))
         trail.keep(90, to: river)
         XCTAssertEqual(trail.shot.found.count, 2)
-        XCTAssertTrue(trail.shot.walked.isEmpty)
+        XCTAssertTrue(trail.shot.roads.left.isEmpty)
     }
 
     func test壞掉的分鐘當沒走不當掉() {
         var trail = TripTrail()
         trail.keep(.nan, to: forest)
-        XCTAssertEqual(trail.end, .camped(forest, left: 25, times: 1))
+        XCTAssertEqual(trail.end, .camped(.forest, left: 25, times: 1))
         trail.keep(-9, to: forest)
-        XCTAssertTrue(trail.shot.walked.isEmpty)
+        XCTAssertTrue(trail.shot.roads.left.isEmpty)
         trail.keep(1e300, to: forest)
         XCTAssertEqual(trail.end, .found(forest))
     }
@@ -174,10 +193,10 @@ final class TripWalkTests: XCTestCase {
         XCTAssertEqual(trail.shot.last?.key, "r1001")
         XCTAssertNil(trail.end)
         XCTAssertTrue(trail.shot.found.isEmpty)
-        // 部落關著的那顆：計畫照樣有，只是那顆沒有見聞
-        XCTAssertEqual(trail.shot.plan, river)
+        // 部落關著的那顆：下一趟照樣有，只是那顆沒有見聞
+        XCTAssertEqual(trail.shot.next, TripNext())
         XCTAssertNil(trail.shot.ask)
-        trail.sheet.orders["r1001"] = "sea-bare-1"
+        trail.sheet.orders["r1001"] = "sea-1"
         XCTAssertNil(trail.end)
     }
 

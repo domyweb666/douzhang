@@ -20,17 +20,17 @@ extension Words {
     /// G-2：鈴響頁第二行。兩個數字一樣就只寫一個。
     static func usual(_ range: ClosedRange<Int>) -> String {
         range.lowerBound == range.upperBound
-            ? "你平常 \(range.lowerBound) 顆"
-            : "你平常 \(range.lowerBound) 到 \(range.upperBound) 顆"
+            ? "你平常 \(range.lowerBound) 趟"
+            : "你平常 \(range.lowerBound) 到 \(range.upperBound) 趟"
     }
 
     /// O-1：標籤編輯半頁，這個長度最近怎麼結束的。不到門檻就說還差幾顆。
     static func lengthLine(_ outcome: LengthOutcome, len: Double) -> String {
         let total = outcome.total
         if total < Params.Insight.lengthMin {
-            return "這個長度再 \(Params.Insight.lengthMin - total) 顆，這裡會列出它們怎麼結束的"
+            return "這個長度再 \(Params.Insight.lengthMin - total) 趟，這裡會列出它們怎麼結束的"
         }
-        let head = "\(number(len)) 分鐘，最近 \(total) 顆"
+        let head = "\(number(len)) 分鐘，最近 \(total) 趟"
         if outcome.onBell == total {
             return head + "都是響了就收"
         }
@@ -62,8 +62,8 @@ extension Words {
     static func voidedThisWeek(_ nth: Int, reason: String) -> String {
         let shown = voidReason(reason)
         return shown == voidReasons.last
-            ? "這週第 \(nth) 顆選「\(shown)」作廢。"
-            : "這週第 \(nth) 顆因為\(shown)作廢。"
+            ? "這週第 \(nth) 趟選「\(shown)」作廢。"
+            : "這週第 \(nth) 趟因為\(shown)作廢。"
     }
 
     /// 記一筆的種類在句子裡怎麼叫。
@@ -101,7 +101,7 @@ extension Words {
 
     /// D-7：作廢的計數。有選原因的不到門檻就不分原因；沒選的照實寫，不分攤給別的原因。
     static func voidSum(_ tally: JotTally) -> String {
-        let head = "作廢 \(tally.voids) 顆"
+        let head = "作廢 \(tally.voids) 趟"
         if tally.reasoned < Params.Insight.splitMin {
             return head + "。"
         }

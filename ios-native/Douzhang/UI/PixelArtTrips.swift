@@ -1,6 +1,6 @@
 /// 出門探險的圖總表：每一樣發現、紀念物、地點各是哪一張。
 extension PixelArt {
-    /// 每個地點八樣，照工具（空手、火把、石刀、水罐）排，同一樣工具先近處再深處
+    /// 每個地點八樣，照編號排
     static let finds: [TripPlace: [PixelSprite]] = [
         .river: PixelArtFindsRiver.all,
         .forest: PixelArtFindsForest.all,
@@ -8,6 +8,8 @@ extension PixelArt {
     ]
 
     static let keeps: [TripKeep: PixelSprite] = [
+        .blade: PixelArtKeeps.blade,
+        .jar: PixelArtKeeps.jar,
         .carving: PixelArtKeeps.carving,
         .drum: PixelArtKeeps.drum,
         .bone: PixelArtKeeps.bone,
@@ -30,8 +32,7 @@ extension PixelArt {
     /// 表上找不到的畫紮營那張，不當掉（測試查過每一樣都有）
     static func find(_ find: TripFind) -> PixelSprite {
         let line = finds[find.place] ?? []
-        let seat = TripTool.allCases.firstIndex(of: find.tool) ?? 0
-        let index = seat * TripFind.depths.count + find.depth - TripFind.depths.lowerBound
+        let index = find.number - TripFind.numbers.lowerBound
         return line.indices.contains(index) ? line[index] : camp()
     }
 

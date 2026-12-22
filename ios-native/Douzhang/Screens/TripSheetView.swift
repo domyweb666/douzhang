@@ -1,89 +1,56 @@
 import SwiftUI
 
-/// 出門半頁：去哪裡、帶什麼。按「就這樣」只記下來、收半頁，不開始計時。
-/// 不打開這一頁也沒關係，村民會自己挑一條沒走過的路。
+/// 出門半頁：只選去哪裡，或讓村民自己挑。按「就這樣」只記下來、收半頁，不開始計時。
+/// 會帶什麼回來出發時才抽，這裡只講還有幾樣沒看過。
 struct TripSheetView: View {
     @Environment(TribeDesk.self) private var desk
     @Environment(TripBook.self) private var trips: TripBook?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var place: TripPlace
-    @State private var tool: TripTool
-    @State private var goesDeep = true
+    /// 選的地點；nil＝讓他們自己挑
+    @State private var place: TripPlace?
 
-    init(start: TripFind) {
-        _place = State(initialValue: start.place)
-        _tool = State(initialValue: start.tool)
+    init(start: TripPlace?) {
+        _place = State(initialValue: start)
     }
 
     var body: some View {
         SheetCard(title: WordsTrip.sheetTitle) {
             if let shot = desk.trips {
                 VStack(alignment: .leading, spacing: Tokens.Layout.section) {
-                    places
-                    tools(shot)
+                    VStack(spacing: Tokens.Layout.item) {
+                        places
+                        anyButton
+                    }
                     status(shot)
-                    BigButton(label: WordsTrip.confirm) { confirm(shot) }
+                    BigButton(label: WordsTrip.confirm, action: confirm)
                 }
             }
         }
-        .haptic(.selection, trigger: near)
+        .haptic(.selection, trigger: place)
+    }
+
+    private func confirm() {
+        trips?.choose(place)
+        dismiss()
     }
 
     // MARK: 選
 
-    private var near: TripFind {
-        TripFind(place: place, tool: tool, depth: 1)
-    }
-
-    private var far: TripFind {
-        TripFind(place: place, tool: tool, depth: 2)
-    }
-
-    /// 現在選的是哪一樣：近處帶回來了、深處去得了、開關開著，才是深處。
-    private func target(_ shot: TripSnapshot) -> TripFind {
-        goesDeep && TripPlan.canGo(far, shot) ? far : near
-    }
-
-    private func confirm(_ shot: TripSnapshot) {
-        trips?.choose(target(shot))
-        dismiss()
-    }
-
-    // MARK: 畫面
-
     /// 字放很大時三個地點改成上下排。
     private var places: some View {
-        row {
+        let wide = HStackLayout(spacing: Tokens.Layout.item)
+        let stacked = VStackLayout(spacing: Tokens.Layout.item)
+        let arrange = typeSize.isAccessibilitySize ? AnyLayout(stacked) : AnyLayout(wide)
+        return arrange {
             ForEach(TripPlace.allCases, id: \.self) { option in
                 placeButton(option)
             }
         }
     }
 
-    private func tools(_ shot: TripSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Layout.item) {
-            Text(WordsTrip.toolTitle)
-                .font(Tokens.Fonts.title3)
-                .foregroundStyle(Tokens.Colors.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            row {
-                ForEach(shot.tools, id: \.self) { option in
-                    toolButton(option)
-                }
-            }
-        }
-    }
-
-    private func row(@ViewBuilder _ content: () -> some View) -> some View {
-        let wide = HStackLayout(spacing: Tokens.Layout.item)
-        let stacked = VStackLayout(spacing: Tokens.Layout.item)
-        let arrange = typeSize.isAccessibilitySize ? AnyLayout(stacked) : AnyLayout(wide)
-        return arrange { content() }
-    }
-
     private func placeButton(_ option: TripPlace) -> some View {
-        let minutes = TripRule.minutes(TripFind(place: option, tool: .bare, depth: 1))
+        let minutes = TripRule.minutes(option)
         let selected = option == place
         return Button {
             place = option
@@ -105,12 +72,12 @@ struct TripSheetView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private func toolButton(_ option: TripTool) -> some View {
-        let selected = option == tool
+    private var anyButton: some View {
+        let selected = place == nil
         return Button {
-            tool = option
+            place = nil
         } label: {
-            Text(WordsTrip.toolName(option))
+            Text(WordsTrip.anyPlace)
                 .font(Tokens.Fonts.chip)
                 .foregroundStyle(
                     selected ? Tokens.Colors.accentText : Tokens.Colors.textPrimary
@@ -121,18 +88,14 @@ struct TripSheetView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    /// 這條路走過沒有；去得了深處多一個開關，只差人數就講還差幾個。
+    // MARK: 狀態
+
+    /// 選的地點現在怎麼樣；人不夠多再加一行還差幾個。
     private func status(_ shot: TripSnapshot) -> some View {
-        let short = TripPlan.peopleShort(far, shot)
+        let short = TripSheetView.peopleShort(shot, place: place)
         return VStack(alignment: .leading, spacing: Tokens.Layout.item) {
-            note(statusLine(shot))
-            if TripPlan.canGo(far, shot) {
-                Toggle(WordsTrip.deep, isOn: $goesDeep)
-                    .font(Tokens.Fonts.body)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
-                    .tint(Tokens.Colors.accent)
-                    .frame(minHeight: Tokens.Shape.tapMin)
-            } else if short > 0 {
+            note(TripSheetView.line(shot, place: place))
+            if short > 0 {
                 note(WordsTrip.peopleShort(short))
             }
         }
@@ -145,19 +108,35 @@ struct TripSheetView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// 走熟的路選了也不會再去：直接講村民會改走哪一條，按下去才不會跟膠囊上的對不起來。
-    private func statusLine(_ shot: TripSnapshot) -> String {
-        let find = target(shot)
-        if shot.found[find] != nil {
-            return TripPlan.next(shot, chosen: find).map { WordsTrip.knownSwap($0) }
-                ?? WordsTrip.known
+    /// 選了地點就講那裡差幾個人；讓他們自己挑時，哪裡都去不了才講最少差幾個。
+    static func peopleShort(_ shot: TripSnapshot, place: TripPlace?) -> Int {
+        if let place {
+            return shot.peopleShort(place)
         }
-        guard shot.walked[find] != nil else { return WordsTrip.fresh }
-        return WordsTrip.halfway(TripPlan.left(find, shot))
+        guard shot.roads.open.isEmpty else { return 0 }
+        return TripPlace.allCases.map { shot.peopleShort($0) }.filter { $0 > 0 }.min() ?? 0
+    }
+
+    /// 選的地點暫時沒有新東西時，直接講他們會去別的地方，按下去才不會跟膠囊上的對不起來。
+    static func line(_ shot: TripSnapshot, place: TripPlace?) -> String {
+        let next = shot.roads.next(place)
+        guard let place else {
+            guard let next else {
+                let isAll = shot.found.count == TripFind.all.count
+                return isAll ? WordsTrip.allKnown : WordsTrip.nearKnown
+            }
+            return next.left == nil ? WordsTrip.anyNote : WordsTrip.resume(next)
+        }
+        let unseen = shot.unseen(place)
+        let rest = unseen > 0 ? WordsTrip.unseen(unseen) : WordsTrip.known
+        if let left = shot.roads.left[place] {
+            return "\(WordsTrip.halfway(left))。\(rest)"
+        }
+        return next == nil || next?.place == place ? rest : "\(rest)，\(WordsTrip.swap)"
     }
 }
 
-/// 待機時開始鈕下面那顆膠囊：下一趟去哪、帶什麼，點了開出門半頁。部落關掉、還沒算好就不畫。
+/// 待機時開始鈕下面那顆膠囊：下一趟去哪，點了開出門半頁。部落關掉、還沒算好就不畫。
 struct TripCapsule: View {
     @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(TribeDesk.self) private var desk: TribeDesk?
@@ -165,16 +144,16 @@ struct TripCapsule: View {
 
     var body: some View {
         if let book, book.isOn, let desk, let shot = desk.trips {
-            let place = shot.plan?.place ?? trips?.chosen?.place ?? .river
+            let stroll = trips?.chosen ?? .river
             Button {
                 desk.trip.panel = .plan
             } label: {
                 HStack(spacing: Tokens.Layout.item) {
                     PixelTripIcon(
-                        sprite: PixelArt.place(place),
+                        sprite: TripCapsule.sprite(shot, stroll: stroll),
                         size: Tokens.TripPage.capsuleIcon
                     )
-                    Text(TripCapsule.line(shot, place: place))
+                    Text(TripCapsule.line(shot, stroll: stroll))
                         .font(Tokens.Fonts.chip)
                         .foregroundStyle(Tokens.Colors.textPrimary)
                         .lineLimit(2)
@@ -191,9 +170,14 @@ struct TripCapsule: View {
         }
     }
 
-    static func line(_ shot: TripSnapshot, place: TripPlace) -> String {
-        guard let plan = shot.plan else { return WordsTrip.stroll(place) }
-        let left = shot.walked[plan] == nil ? nil : TripPlan.left(plan, shot)
-        return WordsTrip.capsule(plan, left: left)
+    /// 地點的小圖；讓村民自己挑時還不知道去哪，畫一個村民。
+    private static func sprite(_ shot: TripSnapshot, stroll: TripPlace) -> PixelSprite {
+        guard let next = shot.next else { return PixelArt.place(stroll) }
+        return next.place.map { PixelArt.place($0) } ?? PixelArtSpirits.villager
+    }
+
+    /// stroll 是哪裡都沒有新東西時去走走的地方。
+    static func line(_ shot: TripSnapshot, stroll: TripPlace) -> String {
+        shot.next.map { WordsTrip.capsule($0) } ?? WordsTrip.stroll(stroll)
     }
 }

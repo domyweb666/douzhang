@@ -2,13 +2,13 @@
 import XCTest
 
 /// 出門的小本子：哪顆去哪、回答、擺出來、看過，存成一個小檔，讀不懂當空的。
-/// 去哪的規則在 TripPlan 自己的測試，這裡只看有沒有照計畫記、什麼時候不記。
+/// 怎麼抽在 TripPlan 自己的測試，這裡只看什麼時候記、什麼時候不記。
 @MainActor
 final class TripBookTests: XCTestCase {
     private let suite = "TripBookTests-" + UUID().uuidString
     private let now = TripBookSample.now
-    private let berry = TripFind(place: .river, tool: .bare, depth: 1)
-    private let hound = TripFind(place: .forest, tool: .bare, depth: 1)
+    private let berry = TripFind(place: .river, number: 1)
+    private let hound = TripFind(place: .forest, number: 1)
 
     private var folder: URL {
         URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(suite)
@@ -34,7 +34,7 @@ final class TripBookTests: XCTestCase {
     }
 
     private func depart(_ book: TripBook, _ run: FocusRun, _ state: AppState = Store.blank()) {
-        book.depart(run, state: state, plots: [:], now: now)
+        book.depart(run, state: state, plots: [:])
     }
 
     // MARK: 出門
@@ -48,24 +48,44 @@ final class TripBookTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
     }
 
-    func test開始一顆照計畫記下來記過的不改() {
+    func test出發就抽好存起來再看到同一顆不重抽() {
         let first = book()
         depart(first, TripBookSample.run("r1"))
-        XCTAssertEqual(first.sheet.orders, ["r1": berry.id])
-        // 同一顆再看到一次（重開 app），途中換過要去哪：還是第一次記的
-        first.choose(hound)
-        depart(first, TripBookSample.run("r1"))
-        XCTAssertEqual(first.sheet.orders, ["r1": berry.id])
-        XCTAssertEqual(book().sheet, first.sheet)
+        let drawn = first.sheet
+        XCTAssertEqual(Array(drawn.orders.keys), ["r1"])
+        // 重開 app 再看到同一顆，途中還換過要去哪：還是出發時抽的那一樣
+        let again = book()
+        XCTAssertEqual(again.sheet, drawn)
+        for place in TripPlace.allCases {
+            again.choose(place)
+            depart(again, TripBookSample.run("r1"))
+        }
+        XCTAssertEqual(again.sheet, drawn)
     }
 
-    func test選過的優先只留在這支手機() {
+    func test同一個種子抽到同一樣() {
+        let made = (0 ..< 2).map { _ -> [String: String] in
+            let trips = TripBook(folder: nil)
+            var dice = TripDice(seed: 7)
+            for id in ["r1", "r2", "r3"] {
+                let run = TripBookSample.run(id)
+                trips.depart(run, state: Store.blank(), plots: [:], using: &dice)
+            }
+            return trips.sheet.orders
+        }
+        XCTAssertEqual(made[0].count, 3)
+        XCTAssertEqual(made[0], made[1])
+    }
+
+    func test選的地點只留在這支手機可以改回自己挑() {
         let first = book()
-        first.choose(hound)
+        first.choose(.forest)
         depart(first, TripBookSample.run("r1"))
-        XCTAssertEqual(first.sheet.orders, ["r1": hound.id])
-        XCTAssertEqual(book().chosen, hound)
-        XCTAssertEqual(first.cloudSheet, TripSheet(orders: ["r1": hound.id]))
+        XCTAssertEqual(first.sheet.orders["r1"]?.hasPrefix("forest-"), true)
+        XCTAssertEqual(book().chosen, .forest)
+        XCTAssertEqual(first.cloudSheet, TripSheet(orders: first.sheet.orders))
+        first.choose(nil)
+        XCTAssertNil(book().chosen)
     }
 
     func test測試顆與沒有編號的不記() {
@@ -100,10 +120,11 @@ final class TripBookTests: XCTestCase {
         depart(again, TripBookSample.run("r1"))
         XCTAssertTrue(again.sheet.isEmpty)
         depart(again, TripBookSample.run("r2"))
-        XCTAssertEqual(again.sheet.orders, ["r2": berry.id])
+        let drawn = again.sheet
+        XCTAssertEqual(Array(drawn.orders.keys), ["r2"])
         // 出了門才關部落：已經記的不動
         again.stay(TripBookSample.run("r2"))
-        XCTAssertEqual(again.sheet.orders, ["r2": berry.id])
+        XCTAssertEqual(again.sheet, drawn)
     }
 
     // MARK: 回答、擺出來、看過
@@ -176,22 +197,22 @@ final class TripBookTests: XCTestCase {
     func test讀得懂約好的格式不認得的編號只丟那一個() throws {
         let sheet = try XCTUnwrap(TripWire.text(TripSheet(orders: ["r1": berry.id])))
         try write("""
-        {"v":1,"sheet":\(sheet),"chosen":"forest-bare-1","seen":["river-bare-1","moon-bare-1"]}
+        {"v":1,"sheet":\(sheet),"chosen":"forest","seen":["river-1","moon-1"]}
         """)
         let loaded = book()
         XCTAssertEqual(loaded.sheet.orders, ["r1": berry.id])
-        XCTAssertEqual(loaded.chosen, hound)
+        XCTAssertEqual(loaded.chosen, .forest)
         XCTAssertEqual(loaded.seen, [berry])
     }
 
     func test壞檔與太新的檔當空的還能接著用() throws {
-        for text in ["{壞", "[]", "{}", #"{"v":2,"chosen":"river-bare-1"}"#, #"{"v":1,"sheet":7}"#] {
+        for text in ["{壞", "[]", "{}", #"{"v":2,"chosen":"river"}"#, #"{"v":1,"sheet":7}"#] {
             try write(text)
             let loaded = book()
             XCTAssertTrue(loaded.sheet.isEmpty, text)
             XCTAssertNil(loaded.chosen, text)
             depart(loaded, TripBookSample.run("r1"))
-            XCTAssertEqual(book().sheet.orders, ["r1": berry.id], text)
+            XCTAssertEqual(Array(book().sheet.orders.keys), ["r1"], text)
         }
     }
 
@@ -200,7 +221,7 @@ final class TripBookTests: XCTestCase {
         try Data("x".utf8).write(to: folder)
         let stuck = book()
         depart(stuck, TripBookSample.run("r1"))
-        XCTAssertEqual(stuck.sheet.orders, ["r1": berry.id])
+        XCTAssertEqual(Array(stuck.sheet.orders.keys), ["r1"])
         XCTAssertFalse(stuck.isSaved)
         XCTAssertNil(stuck.cloudSheet)
         try FileManager.default.removeItem(at: folder)

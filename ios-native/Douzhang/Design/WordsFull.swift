@@ -4,7 +4,7 @@ import VeggieKit
 /// 完整版的字：付費頁、設定頁購買區、買與恢復的每一種結果。
 /// 結果的第一句回答錢的狀態；不寫金額，價格只用 Apple 給的字。
 extension Words {
-    static let fullName = "番茄小丸子完整版"
+    static let fullName = "\(appName)完整版"
     static let priceReading = "正在讀價格"
     /// 還沒按購買就讀不到：沒有錢的事要回答，不提扣款
     static let priceUnread = "現在讀不到價格。"
@@ -83,7 +83,7 @@ extension Words {
     /// 5-5：上面那行是 zenEnter
     static let fullZenNote = "手機橫放，整頁大時鐘"
     /// 5-3：上面那行是 cloudRow
-    static let fullCloudNote = "開著同步，換手機番茄還在。要登入 iCloud"
+    static let fullCloudNote = "開著同步，換手機紀錄還在。要登入 iCloud"
     /// 5-4：上面那行是 shieldRow
     static let fullShieldNote = "要允許螢幕使用時間"
     /// 5-2：寫了就不能再向買過的人收這兩樣的錢

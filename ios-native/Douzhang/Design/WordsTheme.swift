@@ -10,7 +10,7 @@ extension Words {
         "離開這一頁就換回「\(back)」。"
     }
 
-    static let themePreviewA11y = "主題預覽：用範例畫的卡片、膠囊、按鈕與番茄，會跟著你點的主題換色"
+    static let themePreviewA11y = "主題預覽：用範例畫的卡片、膠囊、按鈕與旗子，會跟著你點的主題換色"
     /// 預覽卡片上的範例：在做什麼、長度；兩顆膠囊用預設標籤的前兩個；按鈕用「開始」
     static let themePreviewDoing = "寫第三節"
     static let themePreviewLen = "25 分"

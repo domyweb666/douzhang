@@ -1,35 +1,35 @@
-/// 回答提問得到的十一樣紀念物，尺寸跟發現一樣（最寬 16、最高 12 格）。
+/// 回答提問得到的十三樣紀念物，尺寸跟發現一樣（最寬 16、最高 12 格）。
 enum PixelArtKeeps {
-    /// 木刻小像：圓頭、抱著手，站在木座上
+    /// 木刻小像：一個小木人，瞇著眼，手抱在肚子上，站在木座上
     static let carving = PixelSprite([
-        "..kkkkkk..",
-        ".kbbbbbBk.",
-        "kbbbbbbbBk",
-        "kbkkbbkkBk",
-        "kbbbBbbbBk",
-        "kbbnnnnbBk",
-        ".kkbbbBkk.",
-        "kbkbbbBkBk",
-        "kbbkkkkbBk",
-        ".kbbbbbBk.",
-        "kkkkkkkkkk",
-        "kBBBBBBBBk",
+        "...kkkkkk...",
+        "..kBBBBBBk..",
+        "..kbbbbbBk..",
+        "..kbkbbkBk..",
+        "..kbbbbbBk..",
+        "..kbbnnbBk..",
+        "...kbbbBk...",
+        "..kkbbbBkk..",
+        ".kbkbbbBkBk.",
+        ".kbbkkkkbBk.",
+        "kkkkbbbBkkkk",
+        "kYYYYYYYYYBk",
     ])
 
-    /// 一面鼓：獸皮鼓面、紅色鼓身帶花紋，上面兩根包了頭的鼓棒
+    /// 一面鼓：高高的紅色鼓身，獸皮鼓面用黃繩拉緊，繩子在鼓身上交叉
     static let drum = PixelSprite([
-        ".kk........kk.",
-        "kcck......kcck",
-        "kcckk....kkcck",
-        ".kkbbk..kbbkk.",
-        "..kkkkkkkkkk..",
-        ".kccccccccSSk.",
-        "kcccccccccSSSk",
-        "kkkkkkkkkkkkkk",
-        "krycrrycrryRRk",
-        "kyrrycrrycrRyk",
-        "krrrrrrrrRRRRk",
-        ".kkkkkkkkkkkk.",
+        "...kkkkkkkk...",
+        ".kkcccccccckk.",
+        "kcccwwwccccSSk",
+        "kSccccccccSSSk",
+        "kkkSSSSSSSSkkk",
+        "kyrkkkkkkkkRyk",
+        "kryrryyrryrRyk",
+        "krryyrryyryRRk",
+        "krryyrryyryRRk",
+        "kryrryyrryrRyk",
+        ".kkrrrrrrRRkk.",
+        "...kkkkkkkk...",
     ])
 
     /// 刻紋骨片：一根骨頭，中間刻了一排痕
@@ -59,16 +59,20 @@ enum PixelArtKeeps {
         "..ko.ko...",
     ])
 
-    /// 森林鳥的羽毛：小、橫放、棕色（山上那根是直的、白的）
+    /// 森林鳥的羽毛：小、斜放、棕色，尖端深色帶一道白，下面露出一截羽管（山上那根是直的、白的）
     static let feather = PixelSprite([
-        "..........kkk.",
-        "......kkkkbbbk",
-        "...kkkbbbbbbBk",
-        "..kbbbbbkbccBk",
-        ".kbbbbccccBBk.",
-        "kkccccBBkBBk..",
-        ".kkBBBBBkkk...",
-        "...kkkkk......",
+        "..........kkkk.",
+        "........kknnnnk",
+        "......kkwnnncnk",
+        "....kkbbwnnck..",
+        "...kbbbbbwcwk..",
+        "..kbkbbbccBBk..",
+        "..kbbbccBBkk...",
+        "..kbccBBBk.....",
+        ".kkcBBkkk......",
+        ".kckkk.........",
+        "kck............",
+        "kk.............",
     ])
 
     /// 籃子：編好的空籃，兩邊有耳朵、沒有提把（野莓那只有提把）
@@ -161,8 +165,40 @@ enum PixelArtKeeps {
         ".kkk....kkk.",
     ])
 
+    /// 石刀：磨尖的灰石片，下面纏皮繩的短木柄（房子那把石斧是橫的斧頭劈在樹樁上）
+    static let blade = PixelSprite([
+        ".........kkk",
+        "........kaGk",
+        ".......kaaGk",
+        "......kaagGk",
+        ".....kaaggGk",
+        "....kaaggGk.",
+        "...kaaggGk..",
+        "..kcaggGk...",
+        ".kbckGGk....",
+        "kbbbckk.....",
+        "kbBBk.......",
+        ".kkk........",
+    ])
+
+    /// 水罐：細脖子、一邊有把手的藍灰罐子，罐口看得到水（陶罐是紅的、沒有把手）
+    static let jar = PixelSprite([
+        "..kkkkkk....",
+        ".kqwqqqQk...",
+        "..kiiiIkkk..",
+        "...kiIk..kk.",
+        "..kiiiIk..k.",
+        ".kiiiiiIk.k.",
+        "kiwiiiiiIkk.",
+        "kiwiiiiiIk..",
+        "kuUuUuUuUk..",
+        "kiiiiiiIIk..",
+        ".kiiiiIIk...",
+        "..kkkkkk....",
+    ])
+
     static let all: [PixelSprite] = [
-        carving, drum, bone, chick, feather, basket,
-        headband, cane, seat, riverFlag, mountainFlag,
+        blade, jar, carving, drum, bone, chick, feather, basket, headband, cane, seat,
+        riverFlag, mountainFlag,
     ]
 }

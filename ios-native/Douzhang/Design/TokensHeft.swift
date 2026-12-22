@@ -1,17 +1,17 @@
 import CoreGraphics
 
-/// 手感層（12-20）的數字：番茄落桌、最後一段脈動、拖著番茄收下、種子、紙條。
+/// 手感層（12-20）的數字：旗子落地、最後一段脈動、拖著旗子收下、收旗、紙條。
 /// 曲線在 Tokens.Motion（heft、fly，其餘沿用 change、transition、celebrate）；這裡只有距離、比例、秒數。
 /// 都還沒在真機上調過。
 extension Tokens {
     enum Heft {
-        // MARK: 番茄落桌
+        // MARK: 旗子落地
 
         /// 開始不到這麼久（毫秒）出現的那顆才算剛按開始：回前景、從聚焦模式回來不重演
         static let startWindowMs = 1500.0
         /// 從多高掉下來：環直徑的幾成
         static let dropFrom: CGFloat = 0.45
-        /// 開始掉到碰到桌面大約多久（秒）：「咚」和那一下震動等這麼久才出
+        /// 開始掉到碰到地面大約多久（秒）：「咚」和那一下震動等這麼久才出
         static let thudDelay = 0.16
         /// 「咚」：最低的那個碰撞音放慢到幾成速、音量是音量軸的幾成（碰撞音的檔本來就很大聲）
         static let thudRate: Float = 0.7
@@ -30,7 +30,7 @@ extension Tokens {
 
         // MARK: 有重量的收下
 
-        /// 往下跟八成半；左右、往上越拉越緊，最多 36、24；番茄往下 120 算收下；
+        /// 往下跟八成半；左右、往上越拉越緊，最多 36、24；旗子往下 120 算收下；
         /// 拉過門檻的四成再往下甩，估會到 200 也算
         static let pull = PullRule(
             follow: 0.85,
@@ -49,20 +49,17 @@ extension Tokens {
         static let tossMax = 1400.0
         static let tossFresh = 1.0
 
-        // MARK: 種子與紙條
+        // MARK: 收旗與紙條
 
-        /// 種子多大、歪幾度、描邊多粗；番茄縮到幾成時換成種子
-        static let seed = CGSize(width: 15, height: 21)
-        static let seedTilt = 18.0
-        static let seedLine: CGFloat = 2
-        static let seedShrink: CGFloat = 0.12
+        /// 作廢時旗子縮到幾成，再飛走
+        static let furlShrink: CGFloat = 0.2
         /// 紙條多大、摺起來剩幾成高、上面兩條線多長多粗
         static let slip = CGSize(width: 38, height: 30)
         static let slipFold: CGFloat = 0.5
         static let slipLine = CGSize(width: 20, height: 2)
         /// 紙條從主畫面多高的地方出現（由上往下幾成）：半頁收下去時不會被它蓋住
         static let slipFrom: CGFloat = 0.45
-        /// 變種子、摺紙條停多久才飛（秒）；飛到角落時縮到幾成
+        /// 縮旗子、摺紙條停多久才飛（秒）；飛到角落時縮到幾成
         static let foldTime = 0.28
         static let pocketScale: CGFloat = 0.5
     }

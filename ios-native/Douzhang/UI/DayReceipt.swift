@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 番茄串：一天收下的番茄排成一串小圓點，50 分的那顆比較長；作廢是空心圈，不靠顏色。
-struct PodRow: View {
+/// 一天收下的排成一串小三角旗，50 分的那趟比較寬；作廢是空心的，不靠顏色。
+struct BuntingRow: View {
     var items: [PodItem]
 
     var body: some View {
@@ -10,12 +10,12 @@ struct PodRow: View {
             ForEach(Array(items.enumerated()), id: \.offset) { entry in
                 let item = entry.element
                 if item.kind == .voided {
-                    Circle()
+                    BuntingFlag()
                         .stroke(Tokens.Tomato.podShade, lineWidth: Tokens.Shape.hairline)
                         .frame(width: dot, height: dot)
                         .accessibilityLabel(Words.voidA11y)
                 } else {
-                    Capsule()
+                    BuntingFlag()
                         .fill(Tokens.Tomato.pod)
                         .frame(
                             width: item.units > 1 ? dot * 2 + Tokens.Layout.tight : dot,
@@ -25,6 +25,23 @@ struct PodRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// 一片掛著的旗：方的，底下切一個三角缺口。
+struct BuntingFlag: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(
+            x: rect.midX,
+            y: rect.maxY - rect.height * Tokens.Flag.notch
+        ))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
 }
 
@@ -41,7 +58,7 @@ struct DaySheet: View {
         let rows = day.map(Receipt.rows) ?? []
         SheetCard(title: Words.dayReceiptTitle(dayKey)) {
             if let day {
-                PodRow(items: Receipt.podItems(day))
+                BuntingRow(items: Receipt.podItems(day))
             }
             VStack(alignment: .leading, spacing: .zero) {
                 if rows.isEmpty {
@@ -93,7 +110,7 @@ struct DaySheet: View {
     }
 
     /// 在做什麼（沒寫、也沒筆記就是「沒留話」），後面帶延長、記過幾筆的標記。
-    /// 50 分那顆不再寫「雙番茄」：一顆就是一顆（11-02 V4、12-09 定），番茄串上它照舊長一點。
+    /// 50 分那顆不再寫「雙番茄」：一顆就是一顆（11-02 V4、12-09 定），那串旗上它照舊寬一點。
     /// 筆記不放這一行：筆記可以很長，接在後面的標記會被「…」切掉。都沒有回空字串。
     private func beanLine(_ row: ReceiptRow) -> String {
         var marks: [String] = []

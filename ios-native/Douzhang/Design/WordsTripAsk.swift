@@ -56,9 +56,6 @@ extension WordsTrip {
 
     static func gain(_ perk: TripPerk) -> String {
         switch perk {
-        case let .tool(tool): "多了\(toolName(tool))"
-        // 畫面會先換成真的那一樣（TripPerk.settled）
-        case .spareTool: "多了剩下那樣工具"
         case .folk: "部落多一個人"
         case let .keep(keep): "多了\(name(.keep(keep)))"
         case let .hint(place): "見聞錄多了\(placeName(place))的線索"

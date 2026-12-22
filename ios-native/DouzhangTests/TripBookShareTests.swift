@@ -6,8 +6,8 @@ import XCTest
 final class TripBookShareTests: XCTestCase {
     private let suite = "TripBookShareTests-" + UUID().uuidString
     private let now = TripBookSample.now
-    private let berry = TripFind(place: .river, tool: .bare, depth: 1)
-    private let hound = TripFind(place: .forest, tool: .bare, depth: 1)
+    private let berry = TripFind(place: .river, number: 1)
+    private let hound = TripFind(place: .forest, number: 1)
 
     private var folder: URL {
         URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(suite)
@@ -28,7 +28,7 @@ final class TripBookShareTests: XCTestCase {
     }
 
     private func depart(_ book: TripBook, _ run: FocusRun) {
-        book.depart(run, state: Store.blank(), plots: [:], now: now)
+        book.depart(run, state: Store.blank(), plots: [:])
     }
 
     func test別台的有變才換才存() {
@@ -48,7 +48,7 @@ final class TripBookShareTests: XCTestCase {
 
     func test匯入是合進來不是換掉取消就不動() {
         let first = book()
-        depart(first, TripBookSample.run("r1"))
+        first.take([TripSheet(orders: ["r1": berry.id])])
         let incoming = TripSheet(orders: ["r9": hound.id])
         first.hold(incoming)
         XCTAssertEqual(first.sheet.orders, ["r1": berry.id])
@@ -67,7 +67,7 @@ final class TripBookShareTests: XCTestCase {
         let first = book()
         first.stay(TripBookSample.run("r0"))
         depart(first, TripBookSample.run("r1"))
-        first.choose(hound)
+        first.choose(.forest)
         first.markSeen(berry)
         first.hold(TripSheet(orders: ["r9": hound.id]))
         first.reset()

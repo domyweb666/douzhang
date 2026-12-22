@@ -30,7 +30,7 @@ App Store 有新版本時，在 app 裡跳一張可以關掉的提示；更新�
    - **測試開關那一區**：`UpdateNoticeConfig.showsTestTools` 是 true 才畫，三顆鈕分別叫 `simulateOffer()`、`simulateUpdated()`、`clearRecords()`。
 4. 把 `WhatsNewNotes.swift` 的內容清空，換成那個 app 的。
 
-番茄小丸子的接法在 `App/UpdateNoticeSetup.swift`、`Screens/SettingsUpdates.swift`。
+部落出門了的接法在 `App/UpdateNoticeSetup.swift`、`Screens/SettingsUpdates.swift`。
 
 ## 規矩
 

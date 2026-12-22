@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 付費頁的聚焦模式預覽：真的時鐘排版、真的番茄，資料寫死成範例。
-/// 一張不會動的圖：不跑計時、不看感測器、不轉方向，所以番茄用 TomatoView 照範例的進度縮。
+/// 付費頁的聚焦模式預覽：真的時鐘排版、真的旗子，資料寫死成範例。
+/// 一張不會動的圖：不跑計時、不看感測器、不轉方向，所以旗子用 FlagView 照範例的進度縮。
 struct FullPreview: View {
     var width: CGFloat
     var height: CGFloat
@@ -10,8 +10,8 @@ struct FullPreview: View {
         1 - Params.FullSample.leftMs / Params.FullSample.totalMs
     }
 
-    private var ripeness: Color {
-        Tokens.Tomato.ripening(progress)
+    private var ripeness: RGB {
+        Tokens.Tomato.ripeningRGB(progress)
     }
 
     var body: some View {
@@ -23,7 +23,7 @@ struct FullPreview: View {
                 width: width,
                 gap: Tokens.Layout.item
             ) { size in
-                TomatoView(fill: ripeness, size: size)
+                FlagView(fill: ripeness, size: size)
                     .scaleEffect(CGFloat(Grow.scale(progress)))
             }
             // 「範例」寫在這一行，不放角落：小手機或字放大時，角落的字會壓到數字

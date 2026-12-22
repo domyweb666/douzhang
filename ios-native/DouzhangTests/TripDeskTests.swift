@@ -5,7 +5,7 @@ import XCTest
 /// 擺了東西地平線讓多少、休息畫面怎麼分。小本子只放記憶體，不寫檔。
 @MainActor
 final class TripDeskTests: XCTestCase {
-    private let berry = TripFind(place: .river, tool: .bare, depth: 1)
+    private let berry = TripFind(place: .river, number: 1)
 
     /// 11 月 3 日早上八點一顆 25 分，編號 a1。
     private func record() -> AppState {
@@ -65,6 +65,34 @@ final class TripDeskTests: XCTestCase {
         XCTAssertEqual(trips.sheet.shelf, [berry.id])
         desk.trip.refresh(record(), book: trips, plots: [:], now: now)
         XCTAssertTrue(desk.trip.isShown(.find(berry)))
+    }
+
+    func test出門半頁的狀態與膠囊() {
+        let desk = makeDesk(makeTrips(order: berry))
+        guard var shot = desk.trips else { return XCTFail("沒有算出來") }
+        XCTAssertEqual(TripSheetView.line(shot, place: .river), "這裡還有 7 樣沒看過")
+        XCTAssertEqual(TripSheetView.peopleShort(shot, place: .river), 1)
+        XCTAssertEqual(TripSheetView.peopleShort(shot, place: nil), 0)
+        XCTAssertEqual(TripSheetView.line(shot, place: nil), WordsTrip.anyNote)
+        XCTAssertEqual(TripCapsule.line(shot, stroll: .river), "讓他們自己挑")
+        // 山上走到一半，河邊要等人變多
+        shot.roads = TripRoads(open: [.forest, .mountain], left: [.mountain: 25])
+        shot.next = shot.roads.next(.river)
+        XCTAssertEqual(TripCapsule.line(shot, stroll: .river), "去山上，還要走 25 分鐘")
+        XCTAssertEqual(
+            TripSheetView.line(shot, place: .river),
+            "這裡還有 7 樣沒看過，這趟他們會自己挑別的地方"
+        )
+        XCTAssertEqual(
+            TripSheetView.line(shot, place: .mountain),
+            "走到一半，還要 25 分鐘。這裡還有 8 樣沒看過"
+        )
+        // 哪裡都去不了
+        shot.roads = TripRoads()
+        shot.next = nil
+        XCTAssertEqual(TripCapsule.line(shot, stroll: .river), "去河邊走走")
+        XCTAssertEqual(TripSheetView.line(shot, place: nil), WordsTrip.nearKnown)
+        XCTAssertEqual(TripSheetView.peopleShort(shot, place: nil), 1)
     }
 
     func test全部收掉時出門的半頁也收() {

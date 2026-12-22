@@ -1,19 +1,12 @@
 import SwiftUI
 
 extension TripPerk {
-    /// 「剩下那樣工具」換成真的那一樣：看第 1 題選了哪個（跟 TripAsk.gains 同一條規則）。
-    func settled(_ answers: [Int: TripAnswer]) -> TripPerk {
-        guard self == .spareTool else { return self }
-        let first = TripAsk.gains(answers.filter { $0.key == TripAsk.all.first?.id })
-        return .tool(first.tools.contains(.blade) ? .jar : .blade)
-    }
-
     /// 選了之後那一行前面的小圖。
     var sprite: PixelSprite {
         switch self {
         case let .keep(keep): PixelArt.keep(keep)
         case let .hint(place): PixelArt.place(place)
-        case .tool, .spareTool, .folk, .tale: PixelArtSpirits.villager
+        case .folk, .tale: PixelArtSpirits.villager
         }
     }
 }
@@ -53,7 +46,7 @@ struct TripPillRow<Content: View>: View {
     }
 }
 
-/// 可以選的一塊（地點、工具）：選中的是淡主色底加外框。
+/// 可以選的一塊（地點、提問的選項）：選中的是淡主色底加外框。
 struct TripPickLook: ViewModifier {
     var selected: Bool
 
@@ -104,14 +97,9 @@ struct TripPanelHost: View {
     @ViewBuilder
     private func sheetBody(_ which: TripPanel) -> some View {
         switch which {
-        case .plan: TripSheetView(start: start)
+        case .plan: TripSheetView(start: trips?.chosen)
         case let .ask(ask): TripAskSheet(ask: ask)
         case let .item(item): TripItemSheet(item: item)
         }
-    }
-
-    /// 一打開停在下一趟要去的那條；沒有新的路就停在上次選的。
-    private var start: TripFind {
-        desk.trips?.plan ?? trips?.chosen ?? TripFind(place: .river, tool: .bare, depth: 1)
     }
 }

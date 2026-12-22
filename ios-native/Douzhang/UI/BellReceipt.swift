@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 鈴響頁那張收據：番茄壓在上緣、一半在外面，紙邊描一圈框。由上到下分三段，段與段之間一條虛線：
-/// 這顆（做了什麼、多長；下面一行小字是標籤與起訖）、今天那排小番茄、寫給自己的那句與計時中記的；
+/// 鈴響頁那張收據：旗子插在上緣、一半在外面，紙邊描一圈框。由上到下分三段，段與段之間一條虛線：
+/// 這顆（做了什麼、多長；下面一行小字是標籤與起訖）、今天那排小旗、寫給自己的那句與計時中記的；
 /// 下緣是撕下來的鋸齒（多米 12-10：「收據文字的排版區隔不太對勁」）。
 struct BellReceipt: View {
     var state: AppState
@@ -30,7 +30,7 @@ struct BellReceipt: View {
                 ReceiptPaper().stroke(Tokens.Colors.fieldBorder, lineWidth: Tokens.Bell.edge)
             }
             .padding(.top, Tokens.Bell.tomato / 2)
-            RipeTomato(tint: state.tint(of: type)).modifier(BellTomatoSlot())
+            BellFlag(tint: state.tint(of: type)).modifier(BellFlagSlot())
         }
         .frame(maxWidth: Tokens.Bell.receiptWidth)
     }
@@ -81,15 +81,15 @@ struct BellReceipt: View {
     }
 }
 
-/// 熟了的那顆：畫面出現的那一瞬間彈出來一下，只這一次，不擋操作。減少動態時只淡入。
-struct RipeTomato: View {
+/// 走完那趟的旗子：畫面出現的那一瞬間彈出來一下，只這一次，不擋操作。減少動態時只淡入。
+struct BellFlag: View {
     var tint: TagTint
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
 
     var body: some View {
-        TomatoView(tint: tint, size: Tokens.Bell.tomato)
+        FlagView(tint: tint, size: Tokens.Bell.tomato)
             .scaleEffect(shown || reduceMotion ? 1 : Tokens.Motion.celebrateFrom)
             .opacity(shown ? 1 : 0)
             .onAppear {
@@ -134,9 +134,9 @@ struct ReceiptLine: View {
 }
 
 /// 收據的「今天」那列：開始那天已經收下的，加上這一顆排在最後。看得到累積，不跟昨天比。
-/// 大小跟番茄堆一樣照分鐘：50 分那顆比 25 分的大，同一個標籤也一樣（多米 12-10）。
-/// 番茄排到第二行起，「今天」下面寫出總數；太多顆時只畫最後幾顆。讀屏念的數字照實。
-/// 有開始番茄的日子夠多之後，下面多一行「你平常 4 到 6 顆」；斷了一陣子回來的第一天不放。
+/// 大小照分鐘：50 分那面比 25 分的大，同一個標籤也一樣（多米 12-10）。
+/// 旗子排到第二行起，「今天」下面寫出總數；太多時只畫最後幾面。讀屏念的數字照實。
+/// 有開始過的日子夠多之後，下面多一行「你平常 4 到 6 趟」；斷了一陣子回來的第一天不放。
 struct TodayRow: View {
     var state: AppState
     var run: FocusRun
@@ -146,7 +146,7 @@ struct TodayRow: View {
         let kept = state.days[Machine.dayKey(of: run)]?.beans ?? []
         let total = Words.todayTotal(kept.count + 1)
         VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
-            // 只有「今天」時對齊那一行番茄的中線；下面有總數時兩邊都從上面排起
+            // 只有「今天」時對齊那一行旗子的中線；下面有總數時兩邊都從上面排起
             HStack(alignment: total == nil ? .center : .top, spacing: Tokens.Layout.group) {
                 VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                     Text(Words.today)
@@ -157,7 +157,7 @@ struct TodayRow: View {
                 .font(Tokens.Fonts.body)
                 .foregroundStyle(Tokens.Colors.textPrimary)
                 .fixedSize()
-                tomatoes(kept.stableSorted { $0.keptAt }.suffix(Params.celebrateTomatoes - 1))
+                flags(kept.stableSorted { $0.keptAt }.suffix(Params.celebrateTomatoes - 1))
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .accessibilityElement(children: .ignore)
@@ -171,22 +171,22 @@ struct TodayRow: View {
         }
     }
 
-    private func tomatoes(_ shown: ArraySlice<Bean>) -> some View {
+    private func flags(_ shown: ArraySlice<Bean>) -> some View {
         FlowRow(spacing: Tokens.Layout.tight) {
             ForEach(Array(shown.enumerated()), id: \.offset) { item in
-                TomatoView(
+                FlagView(
                     tint: state.tint(typeId: item.element.typeId),
                     size: Tokens.Bell.dot(minutes: item.element.len)
                 )
             }
-            TomatoView(tint: state.tint(of: type), size: Tokens.Bell.dot(minutes: run.len))
+            FlagView(tint: state.tint(of: type), size: Tokens.Bell.dot(minutes: run.len))
         }
     }
 }
 
 /// 專注筆記，寫在橫線上：沒寫是提示與一支筆，寫過就是筆記；點了開整頁的筆記本。至少兩條線。
 /// 筆記可以寫很長，這裡只露前幾行、結尾「…」，不把收據撐長；全文在筆記本裡看。
-/// 不在這一頁打字：鍵盤會蓋住收據。番茄架「改這顆的字」也用這一塊，跟鈴響頁同一本筆記本。
+/// 不在這一頁打字：鍵盤會蓋住收據。紀錄「改這趟的字」也用這一塊，跟鈴響頁同一本筆記本。
 struct NoteLines: View {
     var draft: String
     var action: () -> Void

@@ -1,21 +1,21 @@
 import SwiftUI
 
-/// 番茄就是時鐘：一圈進度環圍著那顆番茄，走完一圈就熟。
+/// 進度環圍著一面旗，走完一圈就到。
 /// 多大、什麼顏色由 Core/Grow.swift 算；這裡只畫。純裝飾，讀屏略過（剩多久在下面的時間）。
-struct RingTomato: View {
+struct RingFlag: View {
     /// 環的直徑
     var size: CGFloat
     /// 環走了幾成（0–1）
     var progress: Double
     /// 走過那段的顏色
     var ringColor: Color
-    /// 裡面那顆的顏色
-    var fill: Color
-    /// 裡面在長的是哪一顆；休息是 nil，畫一顆還沒長的
+    /// 裡面那面旗的顏色
+    var fill: RGB
+    /// 旗子跟著哪一趟變大；休息是 nil，畫一面小的
     var growing: FocusRun?
     /// 畫面時鐘
     var now: Millis
-    /// 番茄落桌（手感層 12-20）：0＝剛按開始、番茄還在上面、底圈還沒畫；1＝落好了。平常都是 1
+    /// 旗子落地（手感層 12-20）：0＝剛按開始、旗子還在上面、底圈還沒畫；1＝落好了。平常都是 1
     var arrive: CGFloat = 1
 
     var body: some View {
@@ -23,7 +23,7 @@ struct RingTomato: View {
         let line = StrokeStyle(lineWidth: Tokens.Shape.ringStroke, lineCap: .round)
         let full = size * Tokens.Shape.ringTomato
         ZStack {
-            // 底圈從蒂頭（正上方）展開一圈
+            // 底圈從正上方展開一圈
             Circle()
                 .trim(from: 0, to: arrive)
                 .stroke(Tokens.Colors.separator, lineWidth: Tokens.Shape.ringStroke)
@@ -34,8 +34,8 @@ struct RingTomato: View {
                 .stroke(ringColor, style: line)
                 .rotationEffect(.degrees(Tokens.Motion.ringStart))
             if let growing {
-                GrowingTomato(run: growing, fill: fill, size: full, now: now)
-                    // 作廢時種子從這裡出發：記下這顆在螢幕上的框
+                GrowingFlag(run: growing, fill: fill, size: full, now: now)
+                    // 作廢時旗子從這裡收走：記下它在螢幕上的框
                     .onGeometryChange(for: CGRect.self) { proxy in
                         proxy.frame(in: .global)
                     } action: { frame in
@@ -45,7 +45,7 @@ struct RingTomato: View {
                     .opacity(arrive)
                     .animation(Tokens.Motion.celebrate, value: arrive)
             } else {
-                TomatoView(fill: fill, size: full * CGFloat(Params.restTomatoScale))
+                FlagView(fill: fill, size: full * CGFloat(Params.restTomatoScale))
             }
         }
         .padding(Tokens.Shape.ringStroke / 2)
@@ -59,13 +59,13 @@ struct RingTomato: View {
 struct RingBlock<Below: View>: View {
     var progress: Double
     var ringColor: Color
-    var fill: Color
+    var fill: RGB
     var growing: FocusRun?
     var now: Millis
     var time: String
     /// 時間是往下數的（「我自己決定」的休息往上數）：數字換值時往哪邊滾
     var countsDown = true
-    /// 番茄落桌走到哪（RingTomato.arrive）
+    /// 旗子落地走到哪（RingFlag.arrive）
     var arrive: CGFloat = 1
     /// 下面的時間一定要看得到（休息畫面，卡片會把這一塊擠矮）：時間那一行多高。
     /// 環讓到剩下的高度，太小就不畫。nil＝照 ringRoom
@@ -77,7 +77,7 @@ struct RingBlock<Below: View>: View {
             let size = ringSize(proxy.size)
             VStack(spacing: .zero) {
                 if clockLine == nil || size >= Tokens.TripPage.ringLeast {
-                    RingTomato(
+                    RingFlag(
                         size: size,
                         progress: progress,
                         ringColor: ringColor,
@@ -107,7 +107,7 @@ struct RingBlock<Below: View>: View {
     }
 }
 
-/// 計時中：環和裡面那顆同一個顏色，固定綠→黃→紅、跟標籤無關（TomatoRipening.swift）；整塊點一下開記一筆。
+/// 計時中：環和裡面那面旗同一個顏色，固定綠→黃→紅、跟標籤無關（TomatoRipening.swift）；整塊點一下開記一筆。
 /// 時鐘自己讀：每一拍只重算這一塊，主畫面其他東西不跟著一秒算四次（效能審查乙1）。
 struct FocusRing: View {
     @Environment(AppModel.self) private var model
@@ -115,17 +115,17 @@ struct FocusRing: View {
     @Environment(\.scenePhase) private var scenePhase
     var run: FocusRun
     var onNote: () -> Void
-    /// 番茄落桌演過了（手感層 12-20）。只有剛按開始的那一顆要演，其他時候一出現就在桌上
+    /// 旗子落地演過了（手感層 12-20）。只有剛按開始的那一趟要演，其他時候一出現就在地上
     @State private var settled = false
 
     var body: some View {
         let now = model.now
         let progress = Grow.progress(.focus(run), now: now)
-        let ripe = Tokens.Tomato.ripening(progress)
+        let ripe = Tokens.Tomato.ripeningRGB(progress)
         Button(action: onNote) {
             RingBlock(
                 progress: progress,
-                ringColor: ripe,
+                ringColor: ripe.color,
                 fill: ripe,
                 growing: run,
                 now: now,
@@ -147,7 +147,7 @@ struct FocusRing: View {
         Heft.justStarted(run, now: now, windowMs: Tokens.Heft.startWindowMs)
     }
 
-    /// 按開始的瞬間：番茄落到桌上、底圈從蒂頭展開，碰到桌面那一下「咚」一聲、震一下。
+    /// 按開始的瞬間：旗子落到地上、底圈從正上方展開，碰到地面那一下「咚」一聲、震一下。
     /// 計時在按下那一刻就開始了，這裡只是疊上去的動畫，不擋任何操作。
     /// 減少動態時不演位移，聲音與震動照樣。背景音開著時不出聲：那時的音訊模式不看靜音鍵。
     private func land() async {
@@ -164,7 +164,7 @@ struct FocusRing: View {
     }
 }
 
-/// 休息：環是藤的綠、倒數休息；裡面一顆還沒長的小青番茄。
+/// 休息：環是深綠、倒數休息；裡面一面淡綠的小旗。
 /// 「我自己決定」的休息沒有終點，環不走、時間往上數。看資料不看設定：休息中改設定也不會卡住。
 /// 時鐘自己讀，理由同 FocusRing。
 struct RestRing: View {
@@ -189,7 +189,7 @@ struct RestRing: View {
         RingBlock(
             progress: progress,
             ringColor: Tokens.Tomato.vine.color,
-            fill: Tokens.Tomato.unripe.color,
+            fill: Tokens.Tomato.unripe,
             now: now,
             time: time,
             countsDown: run.endAt != nil,

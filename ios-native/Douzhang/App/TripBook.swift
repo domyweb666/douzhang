@@ -15,8 +15,8 @@ final class TripBook {
 
     /// 要帶出門的那一份。畫面看到它變了就重算 snapshot
     private(set) var sheet: TripSheet
-    /// 上次選的，只在這支手機
-    private(set) var chosen: TripFind?
+    /// 上次選的地點，只在這支手機。nil＝讓村民自己挑
+    private(set) var chosen: TripPlace?
     /// 看過的發現，只在這支手機
     private(set) var seen: Set<TripFind>
     /// 上一次存檔有沒有存進去。沒存進去的不傳到 iCloud
@@ -45,20 +45,35 @@ final class TripBook {
 
     // MARK: 出門
 
-    /// 換下一趟要去的。
-    func choose(_ find: TripFind) {
-        guard find != chosen else { return }
-        chosen = find
+    /// 換下一趟要去的地點；nil＝讓村民自己挑。
+    func choose(_ place: TripPlace?) {
+        guard place != chosen else { return }
+        chosen = place
         save()
     }
 
-    /// 這一顆去哪，照這一刻的計畫記下來。已經記過、全部看完、沒有可去的，都不動。
-    func depart(_ run: FocusRun, state: AppState, plots: [Int: TribePlot], now: Millis) {
-        guard isNew(run) else { return }
-        let shot = Trip.snapshot(state, sheet: sheet, plots: plots, chosen: chosen, now: now)
-        guard let plan = shot.plan else { return }
+    /// 這一顆會帶什麼回來，出發這一刻就抽好記下來。已經記過、沒有東西可帶的都不動。
+    func depart(_ run: FocusRun, state: AppState, plots: [Int: TribePlot]) {
+        var dice = SystemRandomNumberGenerator()
+        depart(run, state: state, plots: plots, using: &dice)
+    }
+
+    /// 亂數從外面給的那一個：測試用固定種子。
+    func depart(
+        _ run: FocusRun,
+        state: AppState,
+        plots: [Int: TribePlot],
+        using dice: inout some RandomNumberGenerator
+    ) {
+        guard isNew(run), let find = Trip.draw(
+            state,
+            sheet: sheet,
+            plots: plots,
+            chosen: chosen,
+            using: &dice
+        ) else { return }
         var next = sheet
-        next.orders[run.id] = plan.id
+        next.orders[run.id] = find.id
         sheet = TripJoin.settled(next)
         save()
     }
