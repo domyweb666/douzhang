@@ -18,8 +18,8 @@ art["boat"] = ["........k.......", ".......kak......", ".......kaak.....", "....
 art["lantern"] = ["...kkkk...", "..k....k..", "..kkkkkk..", ".kwuuuuuk.", ".kuuffuuk.", ".kufuuffk.", ".kuuffuUk.", ".kufuuuUk.", ".kuUUUUUk.", "..kkkkkk.."]
 art["jam"] = art["pot"]
 logic = (here / "logic.js").read_text(encoding="utf-8")
-used = set(re.findall(r"(\w+): \[\"", logic[logic.index("const THING"):logic.index("const START")])) | set(re.findall(r'^  \["\w+", "\w+", "(\w+)"', logic, re.M)) | {"tent", "hut", "stonehouse"}
-extra = ["campfireAlt", "tree", "pine", "rock", "place_mountain", "place_camp", "villager", "villagerStep", "farmer", "farmerStep", "smith", "smithStep", "scholar", "scholarStep", "flag"]
+used = set(re.findall(r"(\w+): \[\"", logic[logic.index("const THING"):logic.index("const START")])) | set(re.findall(r'^  \["\w+", "\w+", "(\w+)"', logic, re.M)) | {"tent"}
+extra = ["campfireAlt", "tree", "pine", "rock", "place_mountain", "villager", "villagerStep", "farmer", "farmerStep", "smith", "smithStep", "scholar", "scholarStep", "flag"]
 missing = [k for k in [*used, *extra] if k not in art]
 assert not missing, missing
 art = {k: art[k] for k in sorted({*used, *extra})}
