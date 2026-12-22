@@ -283,7 +283,8 @@ private extension SupportChatView {
             return
         }
         let waiting = thread.outgoing.filter { $0.clientID != delivered }.map(\.text)
-        draftBox.save(SupportChatDraftBox.pending(outgoing: waiting, draft: draft), for: conversationID)
+        let text = SupportChatDraftBox.pending(outgoing: waiting, draft: draft)
+        draftBox.save(text, for: conversationID)
     }
 
     /// 先撈一次，之後隔幾秒一次。task 被取消（離開畫面、app 不在前景）迴圈就停
