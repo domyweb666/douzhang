@@ -86,14 +86,14 @@ final class TribeDeskTests: XCTestCase {
         desk.give(state: record, book: book, now: now)
         XCTAssertEqual(desk.worship?.seq, 1)
         XCTAssertEqual(desk.picked, 0)
-        // 又專注了 40 分：送 40 份過去，還沒蓋好
-        let more = worked(100)
+        // 又專注了 30 分：送 30 份過去，還沒蓋好
+        let more = worked(90)
         desk.refresh(more, book: book, now: now)
         desk.give(state: more, book: book, now: now)
         XCTAssertEqual(desk.finished, 0)
         XCTAssertEqual(desk.worship, PixelWorship(plot: 0, full: false, seq: 2))
         XCTAssertNil(desk.picked)
-        XCTAssertEqual(desk.toast?.text, "送了 40 份，\(axe)又高了一點")
+        XCTAssertEqual(desk.toast?.text, "送了 30 份，\(axe)又高了一點")
     }
 
     func test拆掉不拜那種物資跳一下() throws {

@@ -7,8 +7,8 @@ import XCTest
 final class TribeBookShareTests: XCTestCase {
     private let suite = "TribeBookShareTests-" + UUID().uuidString
     private let now = TribeSample.now
-    /// 工作 120 份（夠動工第一棟）、閱讀 50 份（夠一個小東西）
-    private let state = TribeSample.have(["t2": 120, "t3": 50])
+    /// 工作 60 份（夠動工第一棟）、閱讀 50 份（夠一個小東西）
+    private let state = TribeSample.have(["t2": 60, "t3": 50])
     private let house = TribeSample.offer("t2", tier: 1)
 
     private var folder: URL {
@@ -58,7 +58,7 @@ final class TribeBookShareTests: XCTestCase {
 
     func test舊檔沒有時刻讀進來自動補而且不寫檔() throws {
         let text = """
-        {"v":2,"plots":{"3":{"typeId":"t2","tier":1,"paid":120,"startedAt":1000},
+        {"v":2,"plots":{"3":{"typeId":"t2","tier":1,"paid":60,"startedAt":1000},
         "4":{"typeId":"t3","tier":0,"paid":50,"startedAt":1000,"doneAt":2000}},
         "marks":{"4":5000,"9":7000,"40":1}}
         """
@@ -162,7 +162,7 @@ final class TribeBookShareTests: XCTestCase {
         let stuck = book()
         XCTAssertEqual(stuck.cloudSheet, TribeSheet())
         stuck.start(house, at: 0, state: state, now: now)
-        XCTAssertEqual(stuck.plots[0]?.paid, 120)
+        XCTAssertEqual(stuck.plots[0]?.paid, 60)
         XCTAssertFalse(stuck.isSaved)
         XCTAssertNil(stuck.cloudSheet)
         // 好了之後下一次存檔就交得出來

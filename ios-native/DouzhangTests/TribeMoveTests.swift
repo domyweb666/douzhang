@@ -105,14 +105,14 @@ final class TribeStartTests: XCTestCase {
     }
 
     func test大房子有多少先送多少() throws {
-        var yard = TribeYardSample(["t2": 120])
+        var yard = TribeYardSample(["t2": 60])
         let done = try yard.start("t2", tier: 1, at: 0).get()
         XCTAssertEqual(done.deed, .started)
         XCTAssertFalse(done.finished)
-        XCTAssertEqual(done.moved, 120)
-        XCTAssertEqual(done.built.paid, 120)
-        XCTAssertEqual(done.built.cost, 300)
-        XCTAssertEqual(done.built.share, 0.4, accuracy: 0.0001)
+        XCTAssertEqual(done.moved, 60)
+        XCTAssertEqual(done.built.paid, 60)
+        XCTAssertEqual(done.built.cost, 100)
+        XCTAssertEqual(done.built.share, 0.6, accuracy: 0.0001)
         XCTAssertEqual(yard.plots[0]?.startedAt, TribeSample.now)
         XCTAssertNil(yard.plots[0]?.doneAt)
         XCTAssertEqual(yard.shot.plots[0], .site(done.built))
@@ -122,10 +122,10 @@ final class TribeStartTests: XCTestCase {
     func test大房子物資夠就一次蓋好剩下的留在倉庫() throws {
         var yard = TribeYardSample(["t2": 500])
         let done = try yard.start("t2", tier: 1, at: 0).get()
-        XCTAssertEqual(done.moved, 300)
+        XCTAssertEqual(done.moved, 100)
         XCTAssertTrue(done.finished)
         XCTAssertEqual(yard.plots[0]?.doneAt, TribeSample.now)
-        XCTAssertEqual(yard.balance("t2"), 200)
+        XCTAssertEqual(yard.balance("t2"), 400)
     }
 
     func test小東西可以重複蓋很多個() throws {
@@ -205,21 +205,21 @@ final class TribeLateTests: XCTestCase {
 /// 送物資、拆掉、不蓋了。
 final class TribeGiveTests: XCTestCase {
     func test送到滿或送光() throws {
-        var yard = TribeYardSample(["t2": 120])
+        var yard = TribeYardSample(["t2": 40])
         _ = try yard.start("t2", tier: 1, at: 0).get()
-        // 又專注了 100 分：差 180，只有 100
-        yard.state = TribeSample.have(["t2": 220])
-        XCTAssertEqual(yard.built(0)?.canGive, 100)
+        // 又專注了 35 分：差 60，只有 35
+        yard.state = TribeSample.have(["t2": 75])
+        XCTAssertEqual(yard.built(0)?.canGive, 35)
         let part = try yard.give(at: 0).get()
         XCTAssertEqual(part.deed, .gave)
-        XCTAssertEqual(part.moved, 100)
+        XCTAssertEqual(part.moved, 35)
         XCTAssertFalse(part.finished)
-        XCTAssertEqual(part.built.paid, 220)
+        XCTAssertEqual(part.built.paid, 75)
         XCTAssertNil(yard.plots[0]?.doneAt)
-        // 再 200 分：差 80，送 80 就蓋好
-        yard.state = TribeSample.have(["t2": 420])
+        // 再 145 分：差 25，送 25 就蓋好
+        yard.state = TribeSample.have(["t2": 220])
         let last = try yard.give(at: 0).get()
-        XCTAssertEqual(last.moved, 80)
+        XCTAssertEqual(last.moved, 25)
         XCTAssertTrue(last.finished)
         XCTAssertTrue(last.built.isDone)
         XCTAssertEqual(yard.plots[0]?.doneAt, TribeSample.now)
@@ -241,27 +241,27 @@ final class TribeGiveTests: XCTestCase {
     }
 
     func test拆掉蓋好的全部退回() throws {
-        var yard = TribeYardSample(["t2": 300])
+        var yard = TribeYardSample(["t2": 100])
         let made = try yard.start("t2", tier: 1, at: 0).get()
         XCTAssertEqual(yard.balance("t2"), 0)
         let done = try yard.clear(at: 0).get()
         XCTAssertEqual(done.deed, .cleared)
-        XCTAssertEqual(done.moved, 300)
+        XCTAssertEqual(done.moved, 100)
         XCTAssertFalse(done.finished)
         // 帶的是拆掉之前的樣子
         XCTAssertEqual(done.built, made.built)
         XCTAssertTrue(yard.plots.isEmpty)
-        XCTAssertEqual(yard.balance("t2"), 300)
+        XCTAssertEqual(yard.balance("t2"), 100)
         XCTAssertEqual(yard.shot.plots[0], .empty)
     }
 
     func test不蓋了退回已經付的() throws {
-        var yard = TribeYardSample(["t2": 120])
+        var yard = TribeYardSample(["t2": 60])
         _ = try yard.start("t2", tier: 1, at: 0).get()
         let done = try yard.clear(at: 0).get()
-        XCTAssertEqual(done.moved, 120)
+        XCTAssertEqual(done.moved, 60)
         XCTAssertFalse(done.finished)
-        XCTAssertEqual(yard.balance("t2"), 120)
+        XCTAssertEqual(yard.balance("t2"), 60)
     }
 
     func test有後面一棟時要先拆後面的() throws {
@@ -272,7 +272,7 @@ final class TribeGiveTests: XCTestCase {
         XCTAssertEqual(yard.clear(at: 0), .failure(.laterFirst))
         XCTAssertEqual(yard.plots.count, 2)
         XCTAssertEqual(try yard.clear(at: 1).get().moved, 900)
-        XCTAssertEqual(try yard.clear(at: 0).get().moved, 300)
+        XCTAssertEqual(try yard.clear(at: 0).get().moved, 100)
         XCTAssertEqual(yard.balance("t2"), 1200)
     }
 

@@ -13,9 +13,16 @@ extension AppModel {
         book.onChange = { [weak self] in self?.cloud.saved() }
     }
 
-    /// 要匯出、要自動備份的字加上部落那一欄。沒接小本子、地上是空的、原文讀不懂：原文照舊。
-    func withTribe(_ text: String) -> String {
-        guard let tribe else { return text }
-        return BackupTribe.spliced(text, plots: tribe.plots)
+    /// 要匯出、要自動備份的字加上部落與出門紀錄那兩欄。
+    /// 哪一本沒接、是空的，或原文讀不懂，就不加那一欄。
+    func withBooks(_ text: String) -> String {
+        var next = text
+        if let tribe {
+            next = BackupTribe.spliced(next, plots: tribe.plots)
+        }
+        if let trips {
+            next = BackupTrips.spliced(next, sheet: trips.sheet)
+        }
+        return next
     }
 }

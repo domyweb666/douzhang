@@ -18,7 +18,7 @@ extension AppModel {
         let folder = FileManager.default.temporaryDirectory
         let now = TimeText.nowMillis()
         guard let text = savedText(),
-              let url = BackupFiles.writeExport(withTribe(text), now: now, into: folder)
+              let url = BackupFiles.writeExport(withBooks(text), now: now, into: folder)
         else {
             backupProblem = .exportFailed
             return
@@ -38,8 +38,9 @@ extension AppModel {
     /// 讀得懂之後先把現在存著的原文自動備份一份，備份不成就不匯；都好了才問要不要換掉。
     func importPicked(_ result: Result<URL, Error>) {
         backupProblem = nil
-        // 上一次選的檔帶的部落擺法不留到這一次
+        // 上一次選的檔帶的部落擺法與出門紀錄不留到這一次
         tribe?.dropHeld()
+        trips?.dropHeld()
         guard case let .success(url) = result else { return }
         switch BackupFiles.readImport(url) {
         case let .failure(problem):
@@ -49,6 +50,7 @@ extension AppModel {
                 pendingImport = imported
                 // 檔裡帶的部落擺法先拿著，按了「換掉」才換；沒帶就是 nil，現有的擺法留著
                 tribe?.hold(BackupFiles.readTribe(url))
+                trips?.hold(BackupFiles.readTrips(url))
             }
         }
     }
@@ -75,7 +77,7 @@ extension AppModel {
         }
         guard let raw else { return true }
         let now = TimeText.nowMillis()
-        guard backups.autoBackup(withTribe(raw), now: now) else { return false }
+        guard backups.autoBackup(withBooks(raw), now: now) else { return false }
         lastBackup = now
         return true
     }
@@ -86,6 +88,8 @@ extension AppModel {
         wiped = false
         replaceAll(Machine.settle(imported, now: TimeText.nowMillis(), zone: Store.zoneNow()))
         tribe?.adoptHeld(now: TimeText.nowMillis())
+        // 出門紀錄是合進來，不是換掉
+        trips?.adoptHeld(now: TimeText.nowMillis())
     }
 
     /// 拿著的部落擺法不在這裡丟：確認框收掉時系統會先叫到這裡、才輪到「換掉」那顆鈕，

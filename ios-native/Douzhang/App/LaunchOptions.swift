@@ -73,6 +73,21 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "tribe-cover"
     }
 
+    /// 出門探險的截圖走查停在哪裡（"trip-" 開頭的頁名）。跟用手點同一條路
+    enum TripShot: String {
+        /// 出門半頁、村民來問的半頁、第一樣擺出來的說明、見聞錄
+        case plan, ask, item, book
+        /// 休息：見聞卡收掉、停在提問卡；再替他選第二個，看得到什麼（只有這個會寫進走查用的存檔）
+        case restAsk = "rest-ask"
+        case restReply = "rest-reply"
+    }
+
+    static var tripShot: TripShot? {
+        let page = value("DOUZHANG_PAGE")
+        let head = "trip-"
+        return page.hasPrefix(head) ? TripShot(rawValue: String(page.dropFirst(head.count))) : nil
+    }
+
     /// 設定頁一打開就捲到「資料」那區（匯出、匯入、清除；上架截圖用）。只捲畫面，不碰資料與買了沒
     static var opensData: Bool {
         value("DOUZHANG_PAGE") == "settings-data"

@@ -35,6 +35,7 @@ struct TribePlotSheet: View {
 }
 
 /// 空地：現在蓋得起的每一樣一列，點了就在這塊地動工。蓋不起的不列，最下面一句講還有幾樣。
+/// 最上面是倉庫裡的物資：首頁的物資列 12-23 起換成出門膠囊，要看多少在這裡看。
 struct TribeMenu: View {
     var shot: TribeSnapshot
     @Environment(AppModel.self) private var model
@@ -46,6 +47,8 @@ struct TribeMenu: View {
         let waiting = shot.offers.count - ready.count
         SheetCard(title: WordsTribeUI.menuTitle) {
             VStack(alignment: .leading, spacing: .zero) {
+                TribeStockRow(stocks: shot.stocks)
+                    .padding(.bottom, Tokens.Layout.group)
                 if ready.isEmpty {
                     note(WordsTribeUI.menuShort)
                 }

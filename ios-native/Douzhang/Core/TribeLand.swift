@@ -127,15 +127,22 @@ enum TribeLand {
         tier > 0 && plots.values.contains { $0.typeId == typeId && $0.tier > tier }
     }
 
-    /// 幾個村民：只算蓋好的，在蓋的不算。
+    /// 畫面上幾個村民：只算蓋好的，在蓋的不算；最多 folkMax 個。
     static func folk(_ plots: [TribePlotState]) -> Int {
-        let done = plots.filter { state in
-            if case .done = state {
-                return true
-            }
-            return false
+        let built = plots.compactMap { state -> Int? in
+            guard case let .done(built) = state else { return nil }
+            return built.tier
         }
-        return TribeRule.folk(done: done.count)
+        return min(TribeRule.folkMax, TribeRule.people(built: built))
+    }
+
+    /// 部落真的有幾個人，不設上限。plots 是清理過的。
+    static func people(_ plots: [Int: TribePlot]) -> Int {
+        let built = plots.values.compactMap { plot -> Int? in
+            guard let cost = TribeRule.cost(tier: plot.tier), plot.paid >= cost else { return nil }
+            return plot.tier
+        }
+        return TribeRule.people(built: built)
     }
 
     // MARK: 空地能蓋什麼

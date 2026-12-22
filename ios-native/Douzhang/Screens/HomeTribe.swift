@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 開始鈕那一塊（背景音・開始・標籤那排加物資列）的框，從待機那頁往後送給背景的部落：
+/// 開始鈕那一塊（背景音・開始・標籤那排加出門膠囊）的框，從待機那頁往後送給背景的部落：
 /// 地平線就在這一塊的下緣再往下一點（JarStartKey 的寫法）。
 struct TribeSkylineKey: PreferenceKey {
     static let defaultValue: Anchor<CGRect>? = nil
@@ -22,6 +22,7 @@ struct HomeTribe: ViewModifier {
     @Binding var cover: Bool
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TripBook.self) private var trips: TripBook?
     @State private var diary = false
 
     /// 只有待機與休息看得到部落
@@ -39,6 +40,8 @@ struct HomeTribe: ViewModifier {
                 TribeToastLine(toast: model.phase == .idle && !cover ? desk.toast : nil)
             }
             .background { spiritHost }
+            // 出門、提問、擺出來的東西那三種半頁，與出門紀錄變了的重算
+            .modifier(HomeTrip(desk: desk, covered: cover))
             .fullScreenCover(isPresented: $cover) {
                 TribeScreen().environment(desk)
             }
@@ -80,6 +83,7 @@ struct HomeTribe: ViewModifier {
             NavigationStack {
                 TribeDiary(snapshot: shot, book: book)
             }
+            .environment(desk)
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(Tokens.Shape.radiusSheet)
@@ -93,7 +97,7 @@ struct HomeTribe: ViewModifier {
             return
         }
         let now = TimeText.nowMillis()
-        desk.refresh(model.state, book: book, now: now)
+        desk.refresh(model.state, book: book, trips: trips, now: now)
         if model.phase == .idle {
             desk.greet(now: now)
         }
@@ -107,10 +111,11 @@ struct HomeTribe: ViewModifier {
 
     /// 開發版截圖走查：排版好了再開，跟用手點同一條路。
     private func openForShot() async {
-        guard LaunchOptions.tribeShot else { return }
+        let isBook = LaunchOptions.tripShot == .book
+        guard LaunchOptions.tribeShot || isBook else { return }
         try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
         guard canShow else { return }
-        if LaunchOptions.tribeDiary {
+        if LaunchOptions.tribeDiary || isBook {
             diary = true
         }
         if LaunchOptions.tribeCover, model.phase == .rest {
@@ -154,6 +159,7 @@ struct TribeEraChip: View {
 
 /// 待機那頁後面的整頁部落：往外撐掉頁面的內距與安全區，上到狀態列後面、下到螢幕底。
 /// 地平線從開始鈕那一塊的下緣算（skyline 換成這一層自己的座標）。部落關掉就不畫。
+/// 擺了東西時地平線再往下讓一點，不壓到出門膠囊（TripShelfRoom）。
 /// 左右滑到一半就先停掉走動（PagerMotion.rest 是空的），停回主畫面再走，滑的時候才不搶畫格。
 struct HomeTribeBack: View {
     var skyline: Anchor<CGRect>?
@@ -161,7 +167,9 @@ struct HomeTribeBack: View {
     var covered: Bool
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
     @Environment(PagerMotion.self) private var pager: PagerMotion?
+    @Environment(\.displayScale) private var displayScale
 
     private var away: Bool {
         guard let pager else { return model.page != .home }
@@ -171,8 +179,14 @@ struct HomeTribeBack: View {
     var body: some View {
         if let book, book.isOn, let skyline {
             GeometryReader { proxy in
+                let horizonY = proxy[skyline].maxY + Tokens.TribePage.skyGap
                 TribeYard(
-                    horizonY: proxy[skyline].maxY + Tokens.TribePage.skyGap,
+                    horizonY: horizonY + TripShelfRoom.drop(
+                        ground: proxy.size.height - horizonY,
+                        width: proxy.size.width,
+                        displayScale: displayScale,
+                        items: desk?.trip.shelf ?? []
+                    ),
                     paused: away || covered,
                     presents: !covered
                 )

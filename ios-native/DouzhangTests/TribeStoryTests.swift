@@ -208,7 +208,7 @@ final class TribeHistoryTests: XCTestCase {
         var plots = [
             5: done("t2", 0, at: later),
             6: done("t2", 0, at: later),
-            7: TribeSample.plot("t1", tier: 1, paid: 120),
+            7: TribeSample.plot("t1", tier: 1, paid: 60),
         ]
         let history = TribeSample.shot(state, plots: plots).history
         // 同一刻的照地塊的順序放，新的在前所以後面那塊在上面

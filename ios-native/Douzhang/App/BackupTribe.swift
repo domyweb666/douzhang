@@ -27,7 +27,7 @@ enum BackupTribe {
         return found
     }
 
-    private static func parsed(_ text: String) -> JSONObject? {
+    static func parsed(_ text: String) -> JSONObject? {
         (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? JSONObject
     }
 }

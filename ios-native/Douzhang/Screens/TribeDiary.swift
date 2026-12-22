@@ -1,11 +1,14 @@
 import SwiftUI
 
 /// 部落的日記：主畫面右上角的時代鈕打開的半頁（HomeTribe 包一層 NavigationStack），自己帶標題與關閉鈕。
-/// 一共專注多久、精怪與建議卡、神諭、發生過的事。
+/// 見聞錄、一共專注多久、精怪與建議卡、神諭、村民記下的、發生過的事（含帶回來的東西）。
 struct TribeDiary: View {
     var snapshot: TribeSnapshot
     var book: TribeBook
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
     @Environment(\.dismiss) private var dismiss
+    /// 推進見聞錄
+    @State private var inBook = false
     /// 開著哪一張建議卡
     @State private var advice: TribeSpirit?
     /// 這次打開時，神諭是還沒看過的那一週
@@ -14,6 +17,7 @@ struct TribeDiary: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Layout.section) {
+                bookRow
                 if snapshot.hasFire {
                     TribeTotalCard(snapshot: snapshot)
                 }
@@ -25,7 +29,10 @@ struct TribeDiary: View {
                 if let oracle = snapshot.oracle {
                     TribeOracleCard(oracle: oracle, isNew: oracleIsNew)
                 }
-                TribeHistory(events: snapshot.history)
+                if let tales = desk?.trips?.tales, !tales.isEmpty {
+                    TripTales(tales: tales)
+                }
+                TribeHistory(events: snapshot.history, found: desk?.trips?.found ?? [:])
             }
             .padding(.horizontal, Tokens.Layout.screenMargin)
             .padding(.top, Tokens.Space.s)
@@ -41,9 +48,18 @@ struct TribeDiary: View {
                     .tint(Tokens.Colors.accentText)
             }
         }
+        .navigationDestination(isPresented: $inBook) { TripBookPage() }
         .onAppear(perform: noteOracle)
+        .task { await openForShot() }
         .sheet(item: $advice) { spirit in
             TribeAdvice(kind: spirit.kind)
+        }
+    }
+
+    /// 見聞錄那一列。還沒有火就還沒有人出門，不畫。
+    @ViewBuilder private var bookRow: some View {
+        if let trips = desk?.trips, snapshot.hasFire {
+            TripBookRow(shot: trips) { inBook = true }
         }
     }
 
@@ -52,6 +68,13 @@ struct TribeDiary: View {
         guard let oracle = snapshot.oracle, book.isOracleNew(oracle) else { return }
         oracleIsNew = true
         book.markOracleSeen(oracle.weekKey)
+    }
+
+    /// 開發版截圖走查：半頁開好了再推進見聞錄。
+    private func openForShot() async {
+        guard LaunchOptions.tripShot == .book else { return }
+        try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
+        inBook = true
     }
 
     private func openAdvice(_ spirit: TribeSpirit) {

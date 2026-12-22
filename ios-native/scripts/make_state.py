@@ -8,6 +8,11 @@ tribe-dawn 同 tribe-v2 的部落，計時中剛開始（走了一成，太陽�
 tribe-iron 待機、部落到了鐵器時代（約 230 小時，開五排，五排都有蓋、兩棟第 4 棟）、
 tribe-city 待機、部落到了城邦時代（約 520 小時，開六排，蓋了八成、三棟第 5 棟、多一個自訂標籤）、
 tribe-city-focus 同 tribe-city 的部落，計時中走了一半、
+trip-* 出門探險，部落同 tribe-v2（trip-city、trip-book-full 同 tribe-city），另寫一份 trips.v1.json：
+  trip-half 選的那條走到一半（膠囊帶還要走多久）、有第 1 題等著問，trip-deep 選了深處、去得了，
+  trip-focus 計時中走了一半，trip-found／trip-camp／trip-known 休息：帶回新東西／紮營／走熟了，
+  trip-reply 休息、帶回新東西、輪到第 4 題，trip-book-half 見聞錄看了一半、trip-book-full 全滿，
+  trip-city 城邦擺滿 6 樣，
 empty 全新安裝（不寫檔）。
 格式跟 app 存的一樣（Core/StateEncoding.swift）。時刻用現在往回推，所以每次造出來的都是「今天」。
 """
@@ -87,7 +92,7 @@ for back in (8, 9, 12):
     add(now - back * DAY - 5 * HOUR, 30, "t3")
 
 # 部落頁要拍到蓋好的建築：十三到五十天前每天將近四小時，總共超過 80 小時。
-# 工作那條滿 3600、運動那條滿 300 都還沒蓋，拍得到「蓋」的鈕；念頭滿 10 次、有人找還沒滿
+# 工作那條滿 3400（第 1 到第 3 棟）、運動那條滿 100 都還沒蓋，拍得到「蓋」的鈕；念頭滿 10 次、有人找還沒滿
 if scenario == "tribe":
     for back in range(13, 51):
         base = now - back * DAY - 8 * HOUR
@@ -109,7 +114,13 @@ if scenario == "tribe":
 # 部落擺好幾樣的樣子：十三到二十二天前每天 160 分，加上前面的一共三十幾小時，到農耕時代（開三排）。
 # 物資夠付下面擺的，還有剩：工作的石頭還能再送、空地的選單有東西可以蓋
 # tribe-spirits、tribe-dawn、tribe-noon 用同一份部落（紀錄與地塊都一樣），只差精怪與計時中
-TRIBE_V2 = ("tribe-v2", "tribe-spirits", "tribe-dawn", "tribe-noon")
+# trip-*（除了城邦那兩個）也用同一份
+TRIP_CITY = ("trip-city", "trip-book-full")
+TRIP_V2 = (
+    "trip-half", "trip-deep", "trip-focus", "trip-found", "trip-camp", "trip-known",
+    "trip-reply", "trip-book-half",
+)
+TRIBE_V2 = ("tribe-v2", "tribe-spirits", "tribe-dawn", "tribe-noon") + TRIP_V2
 if scenario in TRIBE_V2:
     # 精怪：一天每種最多算 2 次、滿 10 次就學會（Core/Tribe.swift 的 spirits）。
     # 這裡三天各記一次念頭、一次有人找，加上今天那顆最多各 4 次：兩隻都在出沒、都還沒學會
@@ -131,15 +142,15 @@ if scenario in TRIBE_V2:
 
     # 格式照 App/TribeBook.swift 的 TribeSaved（規格 3.1.1），鍵名一個字都不能不一樣，不然整份被當成空的。
     # 鍵是第幾塊地（一排六塊）：0 工作第 1 棟蓋好、1 工作第 2 棟付了 120、2 閱讀的小東西、
-    # 6 與 7（第二排）是 t1 的小東西與第 1 棟。大房子一棟 300、小東西 50（Core/TribeRule.swift）
+    # 6 與 7（第二排）是 t1 的小東西與第 1 棟。第 1 棟 100、第 2 棟 900、小東西 50（Core/TribeRule.swift）
     saved = {
         "v": 2,
         "plots": {
-            "0": plot("t2", 1, 300, 10),
+            "0": plot("t2", 1, 100, 10),
             "1": plot("t2", 2, 120, 2, done=False),
             "2": plot("t3", 0, 50, 6),
             "6": plot("t1", 0, 50, 5),
-            "7": plot("t1", 1, 300, 4),
+            "7": plot("t1", 1, 100, 4),
         },
         "seenCards": [], "seenOracleWeek": "",
     }
@@ -148,16 +159,16 @@ if scenario in TRIBE_V2:
 # 部落第三批：鐵器（200 小時起）、城邦（500 小時起）。時代看的是總專注分鐘（Core/TribeRule.swift 的 eraHours），
 # 物資一天前 360 分全額，所以每天剛好排 360 分，從當地早上八點排起（整天落在同一個日期鍵裡）。
 # 前面那幾天的紀錄至少還有 345 分（今天那幾顆在午夜前就不放），加起來鐵器約 234 小時、城邦約 522 小時。
-# 一樣東西幾份：小東西 50、第 1 到第 5 棟 300／900／2400／4800／9600（TribeRule.smallCost、houseCosts）
-COSTS = [50, 300, 900, 2400, 4800, 9600]
+# 一樣東西幾份：小東西 50、第 1 到第 5 棟 100／900／2400／4800／9600（TribeRule.smallCost、houseCosts）
+COSTS = [50, 100, 900, 2400, 4800, 9600]
 DOINGS = ["寫企劃", "回客戶的信", "改簡報", "對帳"]
-CITY = ("tribe-city", "tribe-city-focus")
+CITY = ("tribe-city", "tribe-city-focus") + TRIP_CITY
 # 一天的番茄（分鐘、標籤），加起來 360 分。
-# 鐵器 38 天：工作 8550 份付得起整條到第 4 棟（8400）加一樣小東西；學習、運動、專注的也都付得起。
+# 鐵器 38 天：工作 8550 份付得起整條到第 4 棟（8200）加一樣小東西；學習、運動、專注的也都付得起。
 # 閱讀那條到第 4 棟是擺樣子的（只有兩千多份，倉庫顯示 0）：兩條都付得起要 280 小時，就不是「剛進鐵器」了
 IRON_DAY = [(50, "t2"), (50, "t2"), (50, "t2"), (50, "t2"), (25, "t2"), (60, "t3"), (45, "t4"), (30, "t5")]
-# 城邦 86 天：工作 18060 份付得起整條到第 5 棟（18000），點那棟看得到是哪幾顆蓋的；
-# 運動 8600 份（蓋到第 4 棟加一樣小東西花 8450）、學習約 3900 份（蓋到第 3 棟加兩樣小東西花 3700）都還有剩，
+# 城邦 86 天：工作 18060 份付得起整條到第 5 棟（17800），點那棟看得到是哪幾顆蓋的；
+# 運動 8600 份（蓋到第 4 棟加一樣小東西花 8250）、學習約 3900 份（蓋到第 3 棟加兩樣小東西花 3500）都還有剩，
 # 空地的選單才會列出第 5 棟（凱旋門）與第 4 棟（渾天儀）。專注、閱讀那兩條到第 5 棟與自訂標籤的是擺樣子的
 CITY_DAY = [(50, "t2"), (50, "t2"), (50, "t2"), (60, "t2"), (50, "t5"), (50, "t5"), (50, "t4")]
 # 地塊照動工的先後列（先蓋的在前）：第幾塊地（排 × 6 + 欄）、標籤、第幾棟（0 是小東西）。
@@ -202,6 +213,95 @@ if scenario == "rest-first":
     days.clear()
     add(now - 26 * MIN, 25, "t1")
 
+# 出門探險：把收下的番茄照先後對上去處，走夠路程就換下一樣（Core/TripWalk.swift 同一個算法），
+# 另寫一份 trips.v1.json（App/TripSaved.swift）。番茄沒寫編號，app 讀進來會用 r＋開始時刻當編號
+NEAR = {"river": 15, "forest": 25, "mountain": 50}
+TOOLS = ["bare", "torch", "blade", "jar"]
+NEAR_ALL = [f"{place}-{tool}-1" for place in NEAR for tool in TOOLS]
+DEEP_ALL = [f"{place}-{tool}-2" for place in NEAR for tool in TOOLS]
+
+
+def walk_minutes(find):
+    place, _, depth = find.split("-")
+    return NEAR[place] * int(depth)
+
+
+def answers(count, picks):
+    """前幾題答過了：一天一題，最後一題是三天前。"""
+    return {
+        str(ask): {"pick": picks.get(ask, 0), "at": now - (count - ask + 3) * DAY}
+        for ask in range(1, count + 1)
+    }
+
+
+if scenario in TRIP_V2 + TRIP_CITY:
+    is_rest = scenario in ("trip-found", "trip-camp", "trip-known", "trip-reply")
+    if is_rest:
+        # 剛收下、正在休息的那一顆
+        add(now - 26 * MIN, 25, "t1")
+    kept = sorted((b for d in days.values() for b in d["beans"]), key=lambda b: b["t"])
+    keys = {b["start"]: f"r{b['start']}" for b in kept}
+    plan = {
+        "trip-half": ["river-bare-1"],
+        "trip-deep": ["river-bare-1", "river-torch-1"],
+        "trip-focus": ["river-bare-1"],
+        "trip-found": ["river-bare-1"],
+        "trip-camp": ["river-bare-1"],
+        "trip-known": ["river-bare-1"],
+        "trip-reply": ["river-bare-1", "forest-bare-1"],
+        # 近處全部，河邊與森林的深處各一樣
+        "trip-book-half": NEAR_ALL + ["river-bare-2", "forest-bare-2"],
+    }.get(scenario, NEAR_ALL + DEEP_ALL)
+    orders, line = {}, list(kept[:-1] if is_rest else kept)
+    for find in plan:
+        gone = 0
+        while gone < walk_minutes(find):
+            step = line.pop(0)
+            orders[keys[step["start"]]] = find
+            gone += step["len"] + step["flow"]
+    # 最後一顆去哪：近處的森林 25 分剛好走到、山上 50 分走了一半、已經帶回來的那條
+    ending = {
+        "trip-found": "forest-torch-1", "trip-reply": "forest-torch-1",
+        "trip-camp": "mountain-torch-1", "trip-known": "river-bare-1",
+        "trip-half": "mountain-torch-1",
+    }.get(scenario)
+    if ending:
+        last = kept[-1] if is_rest else next(b for b in line if b["len"] < walk_minutes(ending))
+        orders[keys[last["start"]]] = ending
+    chosen = {
+        "trip-half": "mountain-torch-1", "trip-deep": "river-bare-2", "trip-focus": "forest-torch-1",
+        "trip-camp": "mountain-torch-1",
+    }.get(scenario, "")
+    # 第 4 題選「做一面鼓」：六樣裡要有紀念物
+    answered = {
+        "trip-reply": answers(3, {}),
+        "trip-book-half": answers(5, {3: 1, 4: 1}),
+        "trip-city": answers(12, {4: 1}),
+        "trip-book-full": answers(12, {2: 1, 4: 1, 6: 1, 8: 1, 9: 1}),
+    }.get(scenario, {})
+    shelf = {
+        "trip-deep": ["river-bare-1"],
+        "trip-focus": ["river-bare-1"],
+        "trip-city": [
+            "forest-blade-1", "river-torch-2", "keep-drum", "mountain-bare-2",
+            "forest-bare-1", "keep-riverFlag",
+        ],
+    }.get(scenario, [])
+    seen = [] if scenario.startswith("trip-book") else plan
+    if scenario == "trip-book-half":
+        seen = plan[:-2]
+    trips = {
+        "v": 1,
+        "sheet": {
+            "v": 1, "orders": orders, "answers": answered,
+            "shelf": shelf, "shelfAt": now - DAY if shelf else 0,
+        },
+        "seen": seen,
+    }
+    if chosen:
+        trips["chosen"] = chosen
+    (out / "trips.v1.json").write_text(json.dumps(trips), encoding="utf-8")
+
 current = None
 if scenario == "focus":
     current = {
@@ -225,8 +325,8 @@ elif scenario in ("tribe-dawn", "tribe-noon"):
         "endAt": int(now - gone) + 25 * MIN, "notes": [], "pings": [], "flowed": False,
         "flowMin": 0, "done": False, "draft": "",
     }
-elif scenario == "tribe-city-focus":
-    # 城邦的清晨色：25 分走了一半
+elif scenario in ("tribe-city-focus", "trip-focus"):
+    # 城邦的清晨色、出門的人影走到中間：25 分走了一半
     current = {
         "phase": "focus", "typeId": "t1", "len": 25, "startedAt": int(now - 12.5 * MIN),
         "endAt": int(now + 12.5 * MIN), "notes": [], "pings": [], "flowed": False,
@@ -240,7 +340,7 @@ elif scenario == "bell":
         # 多行的專注筆記：收據上只露前三行
         "draft": "第一節改完了。\n開頭那段太長，砍掉一半。\n例子換成上週那個客戶的。\n下次從第二節的圖開始。",
     }
-elif scenario in ("rest", "rest-first"):
+elif scenario in ("rest", "rest-first", "trip-found", "trip-camp", "trip-known", "trip-reply"):
     current = {
         "phase": "rest", "typeId": "t1", "len": 25, "restStart": now - 1 * MIN,
         "endAt": now + 4 * MIN, "long": False, "msg": "收下了，這顆是完整的。",

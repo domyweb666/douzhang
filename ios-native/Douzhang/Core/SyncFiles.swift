@@ -19,18 +19,21 @@ enum SyncFiles {
         var removed: [RemovedTag] = []
         /// 那台的部落擺法（tribe.json）；沒有、讀不懂是 nil。番茄的合併不看它
         var land: TribeSheet?
+        /// 那台的出門紀錄（trips.json），同上
+        var trips: TripSheet?
     }
 
-    /// 認得的路徑。month 是 nil 就是標籤檔，isTribe 是部落的擺法檔。
+    /// 認得的路徑。month 是 nil 就是標籤檔，isTribe 是部落的擺法檔，isTrips 是出門紀錄。
     struct Place: Equatable {
         var device: String
         var month: String?
         var isTribe = false
+        var isTrips = false
     }
 
     // MARK: 路徑
 
-    /// 只認「編號／YYYY-MM.json」「編號／tags.json」「編號／tribe.json」，
+    /// 只認「編號／YYYY-MM.json」「編號／tags.json」「編號／tribe.json」「編號／trips.json」，
     /// 其他一律 nil（CWE-22：不拿外來的字當路徑用）。
     static func locate(_ path: String) -> Place? {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false).map { String($0) }
@@ -40,6 +43,9 @@ enum SyncFiles {
         }
         if parts[1] == TribeWire.fileName {
             return Place(device: parts[0], month: nil, isTribe: true)
+        }
+        if parts[1] == TripWire.fileName {
+            return Place(device: parts[0], month: nil, isTrips: true)
         }
         guard parts[1].hasSuffix(fileEnding) else { return nil }
         let month = String(parts[1].dropLast(fileEnding.count))
@@ -123,14 +129,17 @@ enum SyncFiles {
         joined(files.compactMap { piece($0.key, $0.value, except: own) })
     }
 
-    /// 一個檔讀出來的那一份：只有那個月的日子、只有標籤，或只有部落的擺法。跳過的檔是 nil。
+    /// 一個檔讀出來的那一份：只有那個月的日子、只有標籤、只有部落的擺法，或只有出門紀錄。跳過的檔是 nil。
     /// 拆成一檔一份，沒改過的檔下一趟才能直接拿上次讀出來的，不用再解析一次。
     static func piece(_ path: String, _ data: Data, except own: String) -> Remote? {
         guard let place = locate(path),
               place.device.uppercased() != own.uppercased() else { return nil }
-        // 擺法檔有自己的版本與大小上限，要在 readable 之前分出去：不然會被當成標籤檔讀
+        // 擺法檔與出門紀錄有自己的版本與大小上限，要在 readable 之前分出去：不然會被當成標籤檔讀
         if place.isTribe {
             return TribeWire.sheet(data).map { Remote(device: place.device, land: $0) }
+        }
+        if place.isTrips {
+            return TripWire.sheet(data).map { Remote(device: place.device, trips: $0) }
         }
         guard let object = readable(data) else { return nil }
         var remote = Remote(device: place.device)
@@ -155,6 +164,7 @@ enum SyncFiles {
             remote.types += piece.types
             remote.removed += piece.removed
             remote.land = remote.land ?? piece.land
+            remote.trips = remote.trips ?? piece.trips
             found[piece.device] = remote
         }
         return found.values.sorted { $0.device < $1.device }

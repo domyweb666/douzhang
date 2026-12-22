@@ -46,11 +46,11 @@ final class TribeStockTests: XCTestCase {
         XCTAssertEqual(Tribe.earned(state)["t1"], 480)
         let shot = TribeSample.shot(state, plots: [0: TribeSample.plot("t1", tier: 1)])
         XCTAssertEqual(stock(shot, "t1")?.earned, 480)
-        XCTAssertEqual(stock(shot, "t1")?.spent, 300)
-        XCTAssertEqual(stock(shot, "t1")?.balance, 180)
+        XCTAssertEqual(stock(shot, "t1")?.spent, 100)
+        XCTAssertEqual(stock(shot, "t1")?.balance, 380)
         // 在蓋的也算已花
-        let site = [0: TribeSample.plot("t1", tier: 1, paid: 120)]
-        XCTAssertEqual(stock(TribeSample.shot(state, plots: site), "t1")?.balance, 360)
+        let site = [0: TribeSample.plot("t1", tier: 1, paid: 60)]
+        XCTAssertEqual(stock(TribeSample.shot(state, plots: site), "t1")?.balance, 420)
     }
 
     func test作廢的不給物資() {
@@ -62,7 +62,7 @@ final class TribeStockTests: XCTestCase {
     }
 
     func test紀錄變少時餘額是零蓋好的不動拆掉也不會多退() throws {
-        // 已花 300＋100，累計只剩 100
+        // 已花 100＋100，累計只剩 100
         let state = TribeSample.have(["t2": 100])
         let plots = [
             0: TribeSample.plot("t2", tier: 1),
@@ -74,13 +74,13 @@ final class TribeStockTests: XCTestCase {
         XCTAssertEqual(TribeSample.built(shot.plots[1])?.canGive, 0)
         let fail = TribeLand.give(at: 1, plots: plots, snapshot: shot, now: TribeSample.now)
         XCTAssertThrowsError(try fail.get()) { XCTAssertEqual($0 as? TribeFail, .nothingToGive) }
-        // 兩塊都拆掉：餘額是 max(0, 100 - 0)，不是 400
+        // 兩塊都拆掉：餘額是 max(0, 100 - 0)，不是 200
         let first = try TribeLand.clear(at: 1, plots: plots, snapshot: shot).get()
         XCTAssertEqual(first.done.moved, 100)
         let middle = TribeSample.shot(state, plots: first.plots)
         XCTAssertEqual(stock(middle, "t2")?.balance, 0)
         let second = try TribeLand.clear(at: 0, plots: first.plots, snapshot: middle).get()
-        XCTAssertEqual(second.done.moved, 300)
+        XCTAssertEqual(second.done.moved, 100)
         XCTAssertEqual(stock(TribeSample.shot(state, plots: second.plots), "t2")?.balance, 100)
     }
 
@@ -141,8 +141,15 @@ final class TribeLandTests: XCTestCase {
     }
 
     func test村民數只算蓋好的() {
-        let counts = [0, 1, 2, 3, 10, 11, 20, -5].map { TribeRule.folk(done: $0) }
-        XCTAssertEqual(counts, [1, 1, 2, 2, 6, 6, 8, 1])
+        let counts = [0, 1, 2, 3, 20].map { count in
+            TribeRule.people(built: Array(repeating: 0, count: count))
+        }
+        XCTAssertEqual(counts, [1, 1, 2, 2, 11])
+        // 大房子第幾棟就帶幾個人來，跟小東西分開算
+        XCTAssertEqual(TribeRule.people(built: [1]), 2)
+        XCTAssertEqual(TribeRule.people(built: [1, 0]), 2)
+        XCTAssertEqual(TribeRule.people(built: [1, 0, 0, 2]), 5)
+        XCTAssertEqual(TribeRule.people(built: [1, 2, 3, 4, 5]), 16)
         var plots = [
             0: TribeSample.plot("t1", tier: 0),
             1: TribeSample.plot("t2", tier: 1, paid: 10),
@@ -150,6 +157,13 @@ final class TribeLandTests: XCTestCase {
         XCTAssertEqual(TribeSample.shot(Store.blank(), plots: plots).folk, 1)
         plots[2] = TribeSample.plot("t1", tier: 0)
         XCTAssertEqual(TribeSample.shot(Store.blank(), plots: plots).folk, 2)
+        XCTAssertEqual(TribeLand.people(plots), 2)
+        // 畫面最多畫八個，真的人數不設上限
+        for tier in 1 ... 5 {
+            plots[tier + 5] = TribeSample.plot("t3", tier: tier)
+        }
+        XCTAssertEqual(TribeSample.shot(Store.blank(), plots: plots).folk, 8)
+        XCTAssertEqual(TribeLand.people(plots), 17)
     }
 
     func test空地選單新的線出第一棟與小東西有工地或五棟都好只出小東西() {
@@ -157,7 +171,7 @@ final class TribeLandTests: XCTestCase {
         let fresh = TribeSample.shot(state)
         XCTAssertEqual(fresh.offers.prefix(4).map(\.id), ["t1-1", "t1-0", "t2-1", "t2-0"])
         XCTAssertEqual(fresh.offers.count, 10)
-        XCTAssertEqual(fresh.offers.filter { $0.tier > 0 }.map(\.cost), [300, 300, 300, 300, 300])
+        XCTAssertEqual(fresh.offers.filter { $0.tier > 0 }.map(\.cost), [100, 100, 100, 100, 100])
         let site = TribeSample.shot(state, plots: [0: TribeSample.plot("t2", tier: 1, paid: 10)])
         XCTAssertEqual(tiers(site, "t2"), [0])
         XCTAssertEqual(tiers(site, "t1"), [1, 0])
@@ -212,7 +226,7 @@ final class TribeLandTests: XCTestCase {
         XCTAssertEqual(TribeRule.whole(.infinity), Int(TribeRule.goodsMax))
         XCTAssertEqual(TribeRule.whole(360.5), 360)
         XCTAssertEqual(TribeRule.whole(0.99), 0)
-        XCTAssertEqual([-1, 0, 1, 3, 6].map { TribeRule.cost(tier: $0) }, [nil, 50, 300, 2400, nil])
+        XCTAssertEqual([-1, 0, 1, 3, 6].map { TribeRule.cost(tier: $0) }, [nil, 50, 100, 2400, nil])
     }
 
     func test沒有番茄沒有火一個村民三十六塊地() {
@@ -223,68 +237,5 @@ final class TribeLandTests: XCTestCase {
         XCTAssertNil(shot.lastGain)
         XCTAssertEqual(shot.stocks.map(\.balance), [0, 0, 0, 0, 0])
         XCTAssertTrue(TribeSample.shot(TribeSample.have(["t1": 1])).hasFire)
-    }
-}
-
-/// 讀進來的地塊先清理：壞掉的丟掉或修好，重複的留前面那一塊。
-final class TribeCleanTests: XCTestCase {
-    private func raw(_ typeId: String, _ tier: Int, _ paid: Int, done: Millis? = nil) -> TribePlot {
-        TribePlot(typeId: typeId, tier: tier, paid: paid, startedAt: 1000, doneAt: done)
-    }
-
-    func test位置標籤第幾棟不對的丟掉() {
-        let cleaned = TribeLand.clean([
-            -1: raw("t1", 0, 50),
-            36: raw("t1", 0, 50),
-            0: raw("", 0, 50),
-            1: raw("t1", 6, 50),
-            2: raw("t1", -1, 50),
-            3: raw("t1", 0, 50, done: 2000),
-        ])
-        XCTAssertEqual(cleaned, [3: raw("t1", 0, 50, done: 2000)])
-    }
-
-    func test付的份數夾在零到價錢付滿的補上蓋好的時刻() {
-        let cleaned = TribeLand.clean([
-            0: raw("t1", 1, -20),
-            1: raw("t2", 1, 999),
-            2: raw("t3", 1, 300),
-            3: raw("t4", 1, 120, done: 2000),
-        ])
-        XCTAssertEqual(cleaned[0], raw("t1", 1, 0))
-        XCTAssertEqual(cleaned[1], raw("t2", 1, 300, done: 1000))
-        XCTAssertEqual(cleaned[2], raw("t3", 1, 300, done: 1000))
-        // 沒付滿卻記了蓋好：照份數算，還在蓋
-        XCTAssertEqual(cleaned[3], raw("t4", 1, 120))
-    }
-
-    func test小東西沒付滿的丟掉() {
-        let cleaned = TribeLand.clean([
-            0: raw("t1", 0, 49),
-            1: raw("t1", 0, 50),
-            2: raw("t1", 0, 80),
-        ])
-        let kept = raw("t1", 0, 50, done: 1000)
-        XCTAssertEqual(cleaned, [1: kept, 2: kept])
-    }
-
-    func test同一棟兩次與第二個工地留前面的缺一棟的照留() {
-        let cleaned = TribeLand.clean([
-            5: raw("t1", 1, 300),
-            2: raw("t1", 1, 300),
-            7: raw("t2", 1, 10),
-            9: raw("t2", 2, 10),
-            // 別條線的工地不相干
-            10: raw("t3", 1, 10),
-            // 有第 2 棟沒有第 1 棟：不沒收
-            11: raw("t4", 2, 900),
-        ])
-        XCTAssertEqual(cleaned.keys.sorted(), [2, 7, 10, 11])
-        // 之後動工先補缺的那一棟
-        let stocks = TribeLand.stocks(TribeSample.have(["t4": 10]), plots: cleaned)
-        let offers = TribeLand.offers(stocks: stocks, plots: cleaned)
-        XCTAssertEqual(offers.filter { $0.typeId == "t4" }.map(\.tier), [1, 0])
-        // 再清一次不會變
-        XCTAssertEqual(TribeLand.clean(cleaned), cleaned)
     }
 }

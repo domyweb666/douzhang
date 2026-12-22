@@ -32,7 +32,7 @@ final class TribeJoinLawsTests: XCTestCase {
     private func plot(_ index: Int, _ dice: inout LandDice, isLoose: Bool) -> TribePlot {
         let tier = dice.pick([0, 1, 2])
         let cost = TribeRule.cost(tier: tier) ?? TribeRule.smallCost
-        let paid = tier == 0 ? cost : dice.pick([cost, 120])
+        let paid = tier == 0 ? cost : dice.pick([cost, 60])
         let time = base + dice.pick([0, 5])
         return TribePlot(
             typeId: isLoose ? dice.pick(["t1", "t2"]) : "p\(index)",

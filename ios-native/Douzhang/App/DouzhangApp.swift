@@ -10,18 +10,23 @@ struct DouzhangApp: App {
     @State private var updates = UpdateNoticeCenter(config: .douzhang)
     /// 遊戲層「部落」存在手機上的那一點點（蓋了幾棟、開關）
     @State private var tribe = TribeBook.standard()
+    /// 村民出門的紀錄：哪一顆去了哪裡、回答過什麼
+    @State private var trips = TripBook.standard()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootView()
+                .modifier(TripWatch())
                 .environment(model)
                 .environment(shop)
                 .environment(updates)
                 .environment(tribe)
+                .environment(trips)
                 .task {
-                    // 先接上部落的小本子再讀檔：第一趟同步、匯出、自動備份就帶著擺法
+                    // 先接上兩本小本子再讀檔：第一趟同步、匯出、自動備份就帶著擺法與出門紀錄
                     model.attach(tribe)
+                    model.attach(trips)
                     await model.run()
                 }
                 .task { shop.start() }

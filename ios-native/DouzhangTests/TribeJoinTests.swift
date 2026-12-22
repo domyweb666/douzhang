@@ -41,7 +41,7 @@ final class TribeJoinTests: XCTestCase {
 
     func test沒有別台原封不動() {
         let mine = TribeSheet(
-            plots: [0: small("t1", at: base), 3: site("t2", paid: 120, at: base)],
+            plots: [0: small("t1", at: base), 3: site("t2", paid: 60, at: base)],
             marks: [0: base, 3: base + 5, 9: base + 2]
         )
         XCTAssertEqual(TribeJoin.merged(mine, []), mine)
@@ -120,10 +120,10 @@ final class TribeJoinTests: XCTestCase {
     }
 
     func test兩台各送同一個工地取晚的() {
-        let mine = sheet(3, site("t2", paid: 100, at: base), mark: base + 1)
-        let theirs = sheet(3, site("t2", paid: 220, at: base), mark: base + 2)
-        XCTAssertEqual(TribeJoin.merged(mine, [theirs]).plots[3]?.paid, 220)
-        XCTAssertEqual(TribeJoin.merged(theirs, [mine]).plots[3]?.paid, 220)
+        let mine = sheet(3, site("t2", paid: 30, at: base), mark: base + 1)
+        let theirs = sheet(3, site("t2", paid: 80, at: base), mark: base + 2)
+        XCTAssertEqual(TribeJoin.merged(mine, [theirs]).plots[3]?.paid, 80)
+        XCTAssertEqual(TribeJoin.merged(theirs, [mine]).plots[3]?.paid, 80)
     }
 
     func test三台一起合() {

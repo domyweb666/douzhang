@@ -7,7 +7,7 @@ final class BackupTribeTests: XCTestCase {
 
     private var plots: [Int: TribePlot] {
         [
-            0: TribePlot(typeId: "t2", tier: 1, paid: 300, startedAt: base, doneAt: base + 9),
+            0: TribePlot(typeId: "t2", tier: 1, paid: 100, startedAt: base, doneAt: base + 9),
             7: TribePlot(typeId: "t3", tier: 0, paid: 50, startedAt: base, doneAt: base),
         ]
     }
@@ -78,6 +78,14 @@ final class BackupTribeTests: XCTestCase {
     }
 
     // MARK: 讀出來
+
+    func test舊備份第一棟付三百的讀進來夾成一百還是蓋好的() {
+        let house = #"{"typeId":"t2","tier":1,"paid":300,"startedAt":1000,"doneAt":2000}"#
+        let field = #"{"v":1,"plots":{"0":\#(house)}}"#
+        let found = BackupTribe.plots(in: #"{"v":3,"tribe":\#(field)}"#)
+        XCTAssertEqual(found?[0]?.paid, 100)
+        XCTAssertEqual(found?[0]?.doneAt, 2000)
+    }
 
     func test匯入檔沒有這一欄讀不懂版本太新清完是空的都當沒有() {
         let unpaid = #"{"typeId":"t1","tier":0,"paid":10,"startedAt":1000}"#

@@ -67,22 +67,26 @@ struct RingBlock<Below: View>: View {
     var countsDown = true
     /// 番茄落桌走到哪（RingTomato.arrive）
     var arrive: CGFloat = 1
+    /// 下面的時間一定要看得到（休息畫面，卡片會把這一塊擠矮）：時間那一行多高。
+    /// 環讓到剩下的高度，太小就不畫。nil＝照 ringRoom
+    var clockLine: CGFloat?
     @ViewBuilder var below: Below
 
     var body: some View {
         GeometryReader { proxy in
-            let room = proxy.size.height * Tokens.Shape.ringRoom
-            let size = min(Tokens.Shape.ringSize, proxy.size.width, room)
+            let size = ringSize(proxy.size)
             VStack(spacing: .zero) {
-                RingTomato(
-                    size: size,
-                    progress: progress,
-                    ringColor: ringColor,
-                    fill: fill,
-                    growing: growing,
-                    now: now,
-                    arrive: arrive
-                )
+                if clockLine == nil || size >= Tokens.TripPage.ringLeast {
+                    RingTomato(
+                        size: size,
+                        progress: progress,
+                        ringColor: ringColor,
+                        fill: fill,
+                        growing: growing,
+                        now: now,
+                        arrive: arrive
+                    )
+                }
                 Text(time)
                     .font(Tokens.Fonts.clockRing)
                     .foregroundStyle(Tokens.Colors.textPrimary)
@@ -93,6 +97,13 @@ struct RingBlock<Below: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
         }
+    }
+
+    private func ringSize(_ box: CGSize) -> CGFloat {
+        let room = box.height * Tokens.Shape.ringRoom
+        let size = min(Tokens.Shape.ringSize, box.width, room)
+        guard let clockLine else { return size }
+        return min(size, max(0, box.height - clockLine - Tokens.Space.m))
     }
 }
 
@@ -181,7 +192,8 @@ struct RestRing: View {
             fill: Tokens.Tomato.unripe.color,
             now: now,
             time: time,
-            countsDown: run.endAt != nil
+            countsDown: run.endAt != nil,
+            clockLine: Tokens.TripPage.clockLine
         ) {
             EmptyView()
         }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 整頁部落：休息畫面那張卡（TribeGainCard）打開的。剛拿到物資的那幾分鐘就能蓋。
+/// 整頁部落：休息畫面那張卡（TripRestCard）打開的。剛拿到物資的那幾分鐘就能蓋。
 /// 跟待機那頁背景是同一個 TribeYard，鋪滿整個螢幕；上面一排時代名與「關閉」，再一排物資。
 /// 共用同一份 TribeDesk：在這裡蓋的，關掉回去首頁就是那個樣子。
 /// 休息到點回到待機，這一頁留著（正蓋到一半不把人趕走）；開始計時、響了才自己收（HomeTribe）。
@@ -21,6 +21,8 @@ struct TribeScreen: View {
             .ignoresSafeArea()
             header
         }
+        // 點擺出來的東西、有話要問的村民
+        .background { TripPanelHost(desk: desk) }
         .overlay(alignment: .top) {
             TribeToastLine(toast: desk.toast)
                 .padding(.horizontal, Tokens.Layout.screenMargin)

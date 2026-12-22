@@ -132,37 +132,62 @@ struct TribeOracleCard: View {
     }
 }
 
-/// 發生過的事：新的在上，一條一列，前面是日期。還沒有任何一條時一句中性的話。
+/// 發生過的事的一條：部落的事或帶回來的一樣東西。
+struct TribeHistoryEntry: Identifiable, Equatable {
+    var id: String
+    var time: Millis
+    var text: String
+}
+
+/// 發生過的事：新的在上，一條一列，前面是日期。村民帶回來的（found）照時刻排進去。還沒有任何一條時一句中性的話。
 struct TribeHistory: View {
     var events: [TribeEvent]
+    var found: [TripFind: Millis] = [:]
     @ScaledMetric(relativeTo: .footnote) private var dateWidth = Tokens.TribePage.dateColumn
 
     var body: some View {
+        let entries = TribeHistory.entries(events, found: found)
         SettingsSection(title: WordsTribeUI.historyTitle) {
-            if events.isEmpty {
+            if entries.isEmpty {
                 Text(WordsTribeUI.historyEmpty)
                     .font(Tokens.Fonts.body)
                     .foregroundStyle(Tokens.Colors.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, Tokens.Layout.cardPad)
             } else {
-                ForEach(events) { event in
-                    if event.id != events.first?.id {
+                ForEach(entries) { entry in
+                    if entry.id != entries.first?.id {
                         SettingsDivider()
                     }
-                    row(event)
+                    row(entry)
                 }
             }
         }
     }
 
-    private func row(_ event: TribeEvent) -> some View {
+    /// 兩種合在一起，新的在前，一樣最多 historyMax 條。
+    static func entries(
+        _ events: [TribeEvent],
+        found: [TripFind: Millis]
+    ) -> [TribeHistoryEntry] {
+        let brought = TripFind.all.compactMap { find -> TribeHistoryEntry? in
+            guard let time = found[find] else { return nil }
+            return TribeHistoryEntry(id: find.id, time: time, text: WordsTrip.history(find))
+        }
+        let rest = events.map { event in
+            TribeHistoryEntry(id: event.id, time: event.time, text: WordsTribe.history(event))
+        }
+        let sorted = (brought + rest).stableSorted { -$0.time }
+        return Array(sorted.prefix(TribeRule.historyMax))
+    }
+
+    private func row(_ entry: TribeHistoryEntry) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Layout.item) {
-            Text(WordsTribeUI.historyDay(event.time))
+            Text(WordsTribeUI.historyDay(entry.time))
                 .font(Tokens.Fonts.caption)
                 .foregroundStyle(Tokens.Colors.textSecondary)
                 .frame(width: dateWidth, alignment: .leading)
-            Text(WordsTribe.history(event))
+            Text(entry.text)
                 .font(Tokens.Fonts.sub)
                 .foregroundStyle(Tokens.Colors.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -54,17 +54,19 @@ struct CloudWaits {
 }
 
 /// 傳得出去的那一半狀態。草稿每個字都會存檔，這一半沒變就不用整份再算一次。
-/// land 是部落的擺法：沒接小本子、小本子上次沒存進去都是 nil。
+/// land 是部落的擺法、trips 是出門紀錄：沒接小本子、小本子上次沒存進去都是 nil。
 struct CloudContent: Equatable {
     private let days: [String: DayRecord]
     private let types: [TagType]
     private let removed: [RemovedTag]
     private let land: TribeSheet?
+    private let trips: TripSheet?
 
-    init(_ state: AppState, land: TribeSheet? = nil) {
+    init(_ state: AppState, land: TribeSheet? = nil, trips: TripSheet? = nil) {
         days = state.days
         types = state.settings.types
         removed = state.settings.removedTypes
         self.land = land
+        self.trips = trips
     }
 }

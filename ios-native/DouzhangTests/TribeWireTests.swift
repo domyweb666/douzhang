@@ -30,7 +30,7 @@ final class TribeWireTests: XCTestCase {
     }
 
     private func sample() -> TribeSheet {
-        let house = TribePlot(typeId: "t2", tier: 1, paid: 300, startedAt: base, doneAt: base + 9)
+        let house = TribePlot(typeId: "t2", tier: 1, paid: 100, startedAt: base, doneAt: base + 9)
         let small = TribePlot(typeId: "t3", tier: 0, paid: 50, startedAt: base, doneAt: base)
         let site = TribePlot(typeId: "t2", tier: 2, paid: 120, startedAt: base + 20, doneAt: nil)
         return TribeSheet(

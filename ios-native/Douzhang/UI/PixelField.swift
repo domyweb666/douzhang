@@ -26,6 +26,7 @@ struct PixelBegan: Equatable {
 /// 不會動的（天地、地塊）與會動的（精怪、營火、村民、光點）分兩層畫：
 /// 村民每走一步只重畫上面那一層；看不到、減少動態、進背景時整幅停著。
 /// 還在出沒的精怪在兩排地中間來回走，點得到；學會的儀式站在地平線兩邊。
+/// 村民帶回來的擺在地平線前面；計時中村民出門，只留一個顧火（點擊與讀屏在 PixelFieldTouch.swift）。
 struct PixelField: View {
     var era: TribeEra
     /// TribeSnapshot.plots，固定 TribeRule.plotCount 個；畫面上只排得到前面 rows 排
@@ -52,6 +53,19 @@ struct PixelField: View {
     var onSpirit: (TribeSpiritKind) -> Void = { _ in }
     /// 讀屏念那隻精怪的字（畫面給）
     var spiritLabel: (TribeSpiritKind) -> String = { _ in "" }
+    /// 擺在地平線前面的那排，最多 TripRule.shelfMax 樣；點到與讀屏念的字由畫面給
+    var shelf: [TripItem] = []
+    var onItem: (TripItem) -> Void = { _ in }
+    var itemLabel: (TripItem) -> String = { _ in "" }
+    /// 一個村民頭上有泡泡，停在營火左邊等人點
+    var asking = false
+    var onAsk: () -> Void = {}
+    var askLabel = ""
+    /// 有值＝村民出門了：地面只留一個顧火，遠遠的人影照 progress 走。
+    /// 這時不畫擺出來的那排：深色的小人影走在它們中間會看不見
+    var trek: PixelTrek?
+    /// 按開始的那一刻：接下來 leaveTime 秒村民走出右邊；減少動態直接不見
+    var leavingAt: Date?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
@@ -60,6 +74,8 @@ struct PixelField: View {
 
     /// 正在播的那一次崇拜；播完清掉
     @State private var began: PixelBegan?
+    /// 哪一次出門已經走完了：走完就停掉重畫
+    @State private var departed: Date?
 
     var body: some View {
         GeometryReader { proxy in
@@ -86,6 +102,7 @@ struct PixelField: View {
         }
         // 收尾不靠 TimelineView：減少動態或這一頁看不到時它是停著的，村民會卡在舉手
         .task(id: began?.seq) { await finish() }
+        .task(id: leavingAt) { await depart() }
     }
 
     /// 不會動的那一層：天地、地平線、地塊、選著的框
@@ -96,7 +113,10 @@ struct PixelField: View {
             picked: picked,
             dark: colorScheme == .dark,
             grid: grid,
-            dawn: PixelDawn.clamp(dawn)
+            dawn: PixelDawn.clamp(dawn),
+            shelf: shownShelf,
+            learned: learned,
+            trek: trek
         )
         return Canvas { context, size in
             painter.draw(&context, size: size)
@@ -104,17 +124,31 @@ struct PixelField: View {
         .accessibilityHidden(true)
     }
 
-    /// 會動的那一層。平常一拍走一步，崇拜中快一點
+    /// 會動的那一層。平常一拍走一步，崇拜中快一點，走出門那一段再快一點。
+    /// 出門之後整層停著：計時中不一直重畫
     private func front(_ grid: PixelFieldGrid) -> some View {
         let rite = playing(grid)
-        let gap = rite == nil ? Art.walkBeat : Art.riteBeat
-        return TimelineView(.animation(minimumInterval: gap, paused: stopped)) { timeline in
-            folkCanvas(grid, rite: rite, date: timeline.date)
+        let leaving = isLeaving
+        let usual = rite == nil ? Art.walkBeat : Art.riteBeat
+        let gap = leaving ? Art.leaveBeat : usual
+        let rests = stopped || (trek != nil && !leaving)
+        return TimelineView(.animation(minimumInterval: gap, paused: rests)) { timeline in
+            folkCanvas(
+                grid,
+                rite: rite,
+                date: timeline.date,
+                outing: outing(leaving: leaving, date: timeline.date)
+            )
         }
         .accessibilityHidden(true)
     }
 
-    private func folkCanvas(_ grid: PixelFieldGrid, rite: PixelRite?, date: Date) -> some View {
+    private func folkCanvas(
+        _ grid: PixelFieldGrid,
+        rite: PixelRite?,
+        date: Date,
+        outing: PixelOuting?
+    ) -> some View {
         // TimelineView 停著的時候它的時刻會留在過去：至少從這次崇拜開始那一刻算，舉手那格才出得來
         let time = max(date.timeIntervalSinceReferenceDate, rite?.start ?? 0)
         let painter = PixelFolkPainter(
@@ -128,7 +162,9 @@ struct PixelField: View {
             time: time,
             roamTime: roamTime(date),
             dark: colorScheme == .dark,
-            grid: grid
+            grid: grid,
+            asking: showsAsk,
+            outing: outing
         )
         return Canvas { context, _ in
             painter.draw(&context)
@@ -162,76 +198,34 @@ struct PixelField: View {
         guard !Task.isCancelled, began?.seq == current.seq else { return }
         began = nil
     }
-}
 
-/// 精怪的點擊與讀屏。
-private extension PixelField {
     /// 走動現在是不是停著：這一頁看不到、減少動態、進背景
     var stopped: Bool {
         paused || reduceMotion || scenePhase == .background
     }
 
-    /// 還在出沒、會在地面上走的那幾隻（學會的換成儀式，不算）
-    var roaming: [TribeSpiritKind] {
-        TribeSpiritKind.allCases.filter { spirits.contains($0) && !learned.contains($0) }
+    /// 村民正在走出畫面。停著的、已經走完的、一出現就過了那幾秒的都不算
+    private var isLeaving: Bool {
+        guard trek != nil, let leavingAt, !stopped, departed != leavingAt else { return false }
+        return Date.now.timeIntervalSince(leavingAt) < Art.leaveTime
     }
 
-    /// 精怪走到哪用的時刻（秒）。停著的時候畫的與點的都用同一個固定時刻，
-    /// 不然畫面停在一個地方、點擊照現在的時刻算，會點不到
-    func roamTime(_ date: Date) -> Double {
-        stopped ? Art.roamRest : date.timeIntervalSinceReferenceDate
+    private func outing(leaving: Bool, date: Date) -> PixelOuting? {
+        guard trek != nil else { return nil }
+        guard leaving, let leavingAt else { return .away }
+        let start = leavingAt.timeIntervalSinceReferenceDate
+        let past = max(0, date.timeIntervalSinceReferenceDate - start)
+        return .leaving(start: start, past: past)
     }
 
-    /// 點下去：先看有沒有點到精怪（牠擋在地塊前面），沒有才算地塊
-    func touch(_ point: CGPoint, grid: PixelFieldGrid) {
-        let time = roamTime(Date.now)
-        let found = roaming.first { grid.frame(of: $0, time: time).contains(point) }
-        if let found {
-            onSpirit(found)
-        } else if let plot = grid.plot(at: point) {
-            onTap(plot)
+    /// 走完記下來，讓上面那一層停掉。手機時鐘被往回調也最多等 leaveTime 秒
+    private func depart() async {
+        guard let leavingAt else { return }
+        let left = Art.leaveTime - Date.now.timeIntervalSince(leavingAt)
+        if left > 0 {
+            try? await Task.sleep(for: .seconds(min(left, Art.leaveTime)))
         }
-    }
-
-    /// 讀屏用的看不見的元件：一塊地一個，位置跟畫出來的格子對齊，點兩下等於點那塊地；
-    /// 還在出沒的精怪一隻一個，位置是此刻的框，不跟著走
-    func spoken(_ grid: PixelFieldGrid) -> some View {
-        let time = roamTime(Date.now)
-        return ZStack {
-            ForEach(spokenPlots, id: \.self) { index in
-                unseen(grid.frame(of: index), says: label(index)) { onTap(index) }
-            }
-            ForEach(roaming, id: \.self) { kind in
-                unseen(grid.frame(of: kind, time: time), says: spiritLabel(kind)) {
-                    onSpirit(kind)
-                }
-            }
-        }
-    }
-
-    func unseen(_ frame: CGRect, says text: String, action: @escaping () -> Void) -> some View {
-        Color.clear
-            .frame(width: frame.width, height: frame.height)
-            .accessibilityElement()
-            .accessibilityLabel(text)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { action() }
-            .position(x: frame.midX, y: frame.midY)
-    }
-
-    /// 畫面上排幾排：照時代，但有東西的地塊一定排得到
-    var rows: Int {
-        TribeLand.shownRows(era: era, plots: plots)
-    }
-
-    /// 讀屏要念哪幾塊（只有畫面上排到的）：有東西的、空的每塊一個；
-    /// 還沒開墾的每排只念第一塊，不然同一句要聽六次
-    var spokenPlots: [Int] {
-        let columns = max(1, TribeRule.gridColumns)
-        var lockedRows: Set<Int> = []
-        return plots.indices.prefix(rows * columns).filter { index in
-            guard case .locked = plots[index] else { return true }
-            return lockedRows.insert(index / columns).inserted
-        }
+        guard !Task.isCancelled else { return }
+        departed = leavingAt
     }
 }

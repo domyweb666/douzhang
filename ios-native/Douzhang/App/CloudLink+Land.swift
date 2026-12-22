@@ -13,9 +13,9 @@ extension CloudLink {
 }
 
 extension SyncFiles.Remote {
-    /// 那一台這一趟只讀到擺法，番茄與標籤的檔一個都沒讀到（還沒下載好、讀不懂）。
+    /// 那一台這一趟只讀到擺法或出門紀錄，番茄與標籤的檔一個都沒讀到（還沒下載好、讀不懂）。
     /// 這種不交給番茄的合併：原本這時候等於沒有那一台，多一份空的會讓本機的紀錄被重排一次。
     var isLandOnly: Bool {
-        land != nil && days.isEmpty && types.isEmpty && removed.isEmpty
+        (land != nil || trips != nil) && days.isEmpty && types.isEmpty && removed.isEmpty
     }
 }

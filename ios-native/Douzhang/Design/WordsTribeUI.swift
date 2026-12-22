@@ -1,6 +1,6 @@
 import Foundation
 
-/// 部落的場景、半頁、物資列、休息畫面那張卡與日記的字。神職、建築、物資、精怪、神諭與發生過的事的句子在 WordsTribe.swift。
+/// 部落的場景、半頁、物資列與日記的字。神職、建築、物資、精怪、神諭與發生過的事的句子在 WordsTribe.swift。
 /// 一樣只講看得到的事：不催、不寫還沒有的數字。份數一律從規則與型別帶進來，不寫在字裡。
 enum WordsTribeUI {
     /// 設定那一列、整頁部落的讀屏標題都是這兩個字
@@ -97,7 +97,7 @@ enum WordsTribeUI {
         "\(built.tagName)的\(thing(built))"
     }
 
-    /// 「石頭 120／300」。
+    /// 「石頭 60／100」。
     static func amount(_ built: TribeBuilt) -> String {
         "\(goods(built)) \(built.paid)／\(built.cost)"
     }

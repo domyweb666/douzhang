@@ -90,7 +90,7 @@ shots=(
   "45-tribe-worship     tribe-v2  tribe-worship  day  light"
   # 休息時從那張卡打開的整頁部落
   "46-tribe-cover       rest  tribe-cover  day  light"
-  # 設定裡把部落關掉：首頁沒有場景、物資列、時代鈕（這一張前後會改開關再還原，見下面）
+  # 設定裡把部落關掉：首頁沒有場景、出門膠囊、時代鈕（這一張前後會改開關再還原，見下面）
   "47-home-plain        idle  home  day  light"
   # 計時中後面也是部落、天色跟著進度變亮（12-22 第二批）：剛開始太陽剛冒頭、清晨色；快到點太陽快到位。
   # 看時間與標籤壓在天空上、最下面那排圓鈕的小字壓在地面上清不清楚
@@ -115,6 +115,32 @@ shots=(
   "58-focus-city        tribe-city-focus  home  day  light"
   # 設定 → 支援對話推進去的「我的回報」清單：還沒送過訊息時不連網，是空的那一頁
   "59-support-chat      idle  support  day  light"
+  # 村民出門探險（12-23）。首頁膠囊帶「還要走幾分鐘」、村民頭上有泡泡
+  "60-trip-home         trip-half  home  day  light"
+  "61-trip-home-dark    trip-half  home  day  dark"
+  # 出門半頁：走到一半的那條、去得了深處的那條（開關要是開的）
+  "62-trip-plan         trip-half  trip-plan  day  light"
+  "63-trip-plan-deep    trip-deep  trip-plan  day  dark"
+  # 計時中遠遠的人影走到中間、村裡只剩一個顧火；擺了一樣東西，地平線低一點
+  "64-trip-focus        trip-focus  home  day  light"
+  "65-trip-focus-dark   trip-focus  home  day  dark"
+  # 休息的見聞卡三種：帶回新東西、紮營、走熟了
+  "66-trip-found        trip-found  home  day  light"
+  "67-trip-found-dark   trip-found  home  day  dark"
+  "68-trip-camp         trip-camp   home  day  light"
+  "69-trip-known        trip-known  home  day  light"
+  # 提問：休息的卡片、選好之後看得到什麼、待機點泡泡開的半頁
+  "70-trip-rest-ask     trip-found  trip-rest-ask    day  light"
+  "71-trip-rest-reply   trip-reply  trip-rest-reply  day  light"
+  "72-trip-ask          trip-half   trip-ask  day  dark"
+  # 見聞錄：空的、一半（有「新的」與線索）、全滿
+  "73-trip-book-empty   tribe-v2        trip-book  day  light"
+  "74-trip-book-half    trip-book-half  trip-book  day  light"
+  "75-trip-book-full    trip-book-full  trip-book  day  dark"
+  # 擺滿 6 樣的城邦，與點其中一樣開的說明
+  "76-trip-city         trip-city  home  day  light"
+  "77-trip-city-dark    trip-city  home  day  dark"
+  "78-trip-item         trip-city  trip-item  day  light"
 )
 
 for shot in "${shots[@]}"; do
@@ -140,7 +166,7 @@ for shot in "${shots[@]}"; do
   # 12-22 那一輪 25、27、33、39、40、42 都拍到「還沒開」。先留一張 6 秒的（.early.png）再多等一次才拍正式的：
   # early 沒開、正式的有開＝只是慢；兩張都沒開＝真的開不了，要回頭查 app
   case "$page" in
-    tribe-* | theme | rhythm | full | update-* | settings-data | support)
+    tribe-* | trip-* | theme | rhythm | full | update-* | settings-data | support)
       xcrun simctl io "$UDID" screenshot "$OUT/$name.early.png" >/dev/null
       sleep 6
       ;;

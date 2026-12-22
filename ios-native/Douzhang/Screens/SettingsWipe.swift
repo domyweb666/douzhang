@@ -8,6 +8,7 @@ struct WipeAsk: ViewModifier {
     @Binding var isAsking: Bool
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var tribe: TribeBook?
+    @Environment(TripBook.self) private var trips: TripBook?
     @State private var askingCloud = false
     @State private var askingAgain = false
     @State private var erasesCloud = false
@@ -31,6 +32,8 @@ struct WipeAsk: ViewModifier {
                     model.wipeAll(erasingCloud: erasesCloud)
                     // 部落蓋過的、看過的也一起清（開關不動）
                     tribe?.reset()
+                    // 出門紀錄、回答過的、擺出來的也清
+                    trips?.reset()
                 }
                 Button(Words.cancel, role: .cancel) {}
             }

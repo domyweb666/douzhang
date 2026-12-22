@@ -14,7 +14,7 @@ extension Tokens {
         static let gainWindowMs = 3000.0
         /// 「發生過的事」左邊日期那一欄多寬（跟著字級放大）
         static let dateColumn: CGFloat = 68
-        /// 開始鈕那塊（含物資列）的下緣到地平線
+        /// 開始鈕那塊（含出門膠囊）的下緣到地平線
         static let skyGap = Tokens.Layout.group
         /// 物資膠囊前面那個標籤色的小方塊：多大、圓角
         static let chipDot: CGFloat = 9

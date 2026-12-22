@@ -11,10 +11,10 @@ enum HomeSheet: Identifiable, Hashable {
 
 /// 主畫面。三態：待機、計時中、休息（鈴響是另一頁 BellScreen）。
 /// 待機：整頁後面是部落（12-22 起，番茄堆從首頁拿下來了）；在做什麼、大時間（點了改長度）、
-/// 背景音、開始、標籤、物資列浮在天空上，下面是可以點的地。
+/// 背景音、開始、標籤、出門膠囊浮在天空上，下面是可以點的地。
 /// 計時中與休息是「番茄就是時鐘」：左上標籤，中間一圈進度環圍著那顆番茄，時間在環下面。
 /// 計時中點畫面空白處就記一筆、點左上膠囊改在做什麼、右上結束；下面一排背景音、記一筆、聚焦。
-/// 計時中後面也是部落，只看不能點，天色跟著進度變亮；休息有一張卡講這顆換到什麼，點了開整頁部落。
+/// 計時中後面也是部落，只看不能點，天色跟著進度變亮、村民出門去；休息有一張卡講村民帶回什麼（HomeRest）。
 struct HomeScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Purchases.self) private var shop
@@ -65,19 +65,7 @@ struct HomeScreen: View {
                 HomeTribeDawn(run: run, frame: frame)
             }
         } else if let run = state.restRun, model.phase == .rest {
-            VStack(spacing: .zero) {
-                TagChip(
-                    type: Machine.typeOf(state, run.typeId),
-                    tint: state.tint(typeId: run.typeId)
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, Tokens.Space.m)
-                RestRing(run: run)
-                TribeGainCard(run: run) { inTribe = true }
-                    .padding(.bottom, Tokens.Layout.group)
-                BigButton(label: Words.backFromRestButton) { model.backFromRest() }
-                bottomRoom
-            }
+            HomeRest(run: run) { inTribe = true }
         } else {
             HomeIdle(
                 type: idleType,
@@ -120,10 +108,6 @@ struct HomeScreen: View {
         // 字再放大，兩顆膠囊一排就放不下了
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.top, Tokens.Layout.pageTop)
-    }
-
-    private var bottomRoom: some View {
-        Spacer().frame(height: Tokens.Layout.bottomClear + Tokens.Space.m)
     }
 
     /// 計時中拇指下那一排：背景音、記一筆、聚焦（買了完整版才有，沒有就剩兩顆置中）。

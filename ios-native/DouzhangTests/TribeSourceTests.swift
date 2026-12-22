@@ -96,7 +96,7 @@ final class TribeSourceTests: XCTestCase {
     }
 
     func test紀錄變少時排後面的那塊回空的() {
-        // 已花 300＋100，累計只剩 100
+        // 已花 100＋100，累計只剩 100
         let state = TribeSample.have(["t2": 100])
         let plots = [
             0: plot("t2", tier: 1, order: 0),

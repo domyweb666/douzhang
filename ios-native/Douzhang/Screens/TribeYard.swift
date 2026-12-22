@@ -11,6 +11,7 @@ struct TribePick: Identifiable {
 /// 蓋好的那一下輕震一次，一個動作最多這一次；收下番茄那一下的震照舊由 RootView 發。
 /// 最上面那句話不在這裡畫：這一層鋪到安全區外面，那句話由 HomeTribe 與 TribeScreen 疊在安全區裡。
 /// 點到還在出沒的精怪也交給 TribeDesk（meet）；牠的說明半頁一樣由 HomeTribe 與 TribeScreen 掛。
+/// 點擺出來的東西、頭上有泡泡的村民，開的半頁由 TripPanelHost 掛（首頁一個、整頁部落一個）。
 /// 計時中後面那一個（HomeTribeDawn）是 locked：只看不能點，天色照 dawn 走。
 struct TribeYard: View {
     var horizonY: CGFloat
@@ -23,6 +24,9 @@ struct TribeYard: View {
     var dawn: Double?
     /// 計時中後面那一個是 true：不收點擊、不開半頁、不震、不拜
     var locked = false
+    /// 有值＝村民出門了：遠遠的人影走到哪。leavingAt 是按開始的那一刻，村民從那時走出畫面
+    var trek: PixelTrek?
+    var leavingAt: Date?
     @Environment(TribeDesk.self) private var desk
 
     /// 這一個場景開不開半頁、收不收點擊、震不震
@@ -60,7 +64,7 @@ struct TribeYard: View {
         var scene = PixelField(
             era: shot.era,
             plots: shot.plots,
-            folk: shot.folk,
+            folk: desk.trips.map { min(TribeRule.folkMax, $0.people) } ?? shot.folk,
             hasFire: shot.hasFire,
             spirits: shot.spirits.filter { !$0.learned && $0.count >= 1 }.map(\.kind),
             learned: shot.spirits.filter(\.learned).map(\.kind),
@@ -76,7 +80,22 @@ struct TribeYard: View {
         if active {
             scene.onSpirit = { kind in desk.meet(kind) }
         }
+        addTrip(to: &scene)
         return scene
+    }
+
+    /// 出門探險的那幾樣：擺出來的一排、有話要問的村民、計時中的人影。
+    private func addTrip(to scene: inout PixelField) {
+        scene.shelf = desk.trip.shelf
+        scene.itemLabel = { item in WordsTrip.itemSpoken(item) }
+        scene.trek = trek
+        scene.leavingAt = leavingAt
+        guard active else { return }
+        scene.onItem = { item in desk.trip.panel = .item(item) }
+        guard let ask = desk.trips?.ask else { return }
+        scene.asking = true
+        scene.askLabel = WordsTrip.askSpoken
+        scene.onAsk = { desk.trip.panel = .ask(ask) }
     }
 
     /// 讀屏念那塊地的字。

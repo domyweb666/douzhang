@@ -22,6 +22,12 @@ struct TribeBump: Equatable {
 @Observable
 final class TribeDesk {
     private(set) var snapshot: TribeSnapshot?
+    /// 出門探險那一份：下一趟去哪、帶回什麼、擺出來的那排、開著哪張半頁（TripDesk.swift）
+    let trip = TripDesk()
+    var trips: TripSnapshot? {
+        trip.shot
+    }
+
     /// 半頁開著的那一塊
     var picked: Int?
     /// 開著哪隻精怪的說明半頁
@@ -41,8 +47,12 @@ final class TribeDesk {
     @ObservationIgnored private var fading: Task<Void, Never>?
     @ObservationIgnored private var calming: Task<Void, Never>?
 
-    /// 紀錄、標籤、地塊變了才叫；不在每次重畫時算。
-    func refresh(_ state: AppState, book: TribeBook, now: Millis) {
+    /// 紀錄、標籤、地塊變了才叫；不在每次重畫時算。出門那一份同一個時機算（trips 有給的話），
+    /// 只有出門紀錄變了時由 HomeTrip 單獨算那一份。
+    func refresh(_ state: AppState, book: TribeBook, trips: TripBook? = nil, now: Millis) {
+        if let trips {
+            trip.refresh(state, book: trips, plots: book.plots, now: now)
+        }
         let next = Tribe.snapshot(state, plots: book.plots, now: now)
         if next != snapshot {
             snapshot = next
@@ -83,18 +93,20 @@ final class TribeDesk {
     }
 
     /// 剛收下的那顆：收下不到 gainWindowMs 而且這顆還沒講過，就出那句話、那種物資跳一下。不拜。
+    /// 那顆有出門就講帶了什麼回來，沒有才講物資。
     func greet(now: Millis) {
         guard let gain = snapshot?.lastGain, gain.key != greeted,
               now - gain.time < Tokens.TribePage.gainWindowMs else { return }
         greeted = gain.key
         nudge(gain.typeId)
-        say(WordsTribeUI.gainFull(gain))
+        say(trip.welcome(gain) ?? WordsTribeUI.gainFull(gain))
     }
 
-    /// 開始計時、響了、部落關掉：半頁（地塊的、精怪的）與那句話都收掉。
+    /// 開始計時、響了、部落關掉：半頁（地塊的、精怪的、出門的）與那句話都收掉。
     func closeAll() {
         picked = nil
         met = nil
+        trip.closeAll()
         fading?.cancel()
         fading = nil
         if toast != nil {

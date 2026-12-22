@@ -8,8 +8,8 @@ final class TribeBookTests: XCTestCase {
     /// 每條測試自己的暫存資料夾與 UserDefaults（一條測試一個新的 XCTestCase）
     private let suite = "TribeBookTests-" + UUID().uuidString
     private let now = Moment.local(2026, 11, 18, 12)
-    /// 工作 120 份：夠動工第一棟，不夠蓋好
-    private let state = TribeSample.have(["t2": 120])
+    /// 工作 60 份：夠動工第一棟，不夠蓋好
+    private let state = TribeSample.have(["t2": 60])
     private let house = TribeSample.offer("t2", tier: 1)
     private let oldText = """
     {"builtAt":{"t2":[1000,2000],"t1":[3000]},
@@ -69,16 +69,16 @@ final class TribeBookTests: XCTestCase {
     func test動工送拆都存起來再讀回來() throws {
         let first = book()
         let begun = try first.start(house, at: 3, state: state, now: now).get()
-        XCTAssertEqual(begun.moved, 120)
+        XCTAssertEqual(begun.moved, 60)
         XCTAssertEqual(book().plots, first.plots)
-        XCTAssertEqual(book().plots[3]?.paid, 120)
-        // 又專注了 200 分：送到蓋好
+        XCTAssertEqual(book().plots[3]?.paid, 60)
+        // 又專注了 260 分：送到蓋好
         let more = TribeSample.have(["t2": 320])
         let given = try first.give(at: 3, state: more, now: now + Moment.minute).get()
         XCTAssertTrue(given.finished)
         XCTAssertEqual(book().plots[3]?.doneAt, now + Moment.minute)
         let cleared = try first.clear(at: 3, state: more, now: now).get()
-        XCTAssertEqual(cleared.moved, 300)
+        XCTAssertEqual(cleared.moved, 100)
         XCTAssertTrue(book().plots.isEmpty)
     }
 
@@ -146,12 +146,12 @@ final class TribeBookTests: XCTestCase {
         XCTAssertTrue(broken.plots.isEmpty)
         XCTAssertFalse(broken.hasSeenCard(.chatter))
         broken.start(house, at: 0, state: state, now: now)
-        XCTAssertEqual(book().plots[0]?.paid, 120)
+        XCTAssertEqual(book().plots[0]?.paid, 60)
     }
 
     func test少了欄位或多了不認得的欄位照樣讀讀進來先清理() throws {
         let text = """
-        {"plots":{"3":{"typeId":"t2","tier":1,"paid":120,"startedAt":1000,"extra":1},
+        {"plots":{"3":{"typeId":"t2","tier":1,"paid":60,"startedAt":1000,"extra":1},
         "40":{"typeId":"t2","tier":0,"paid":50,"startedAt":1000},
         "4":{"typeId":"t3","tier":0,"paid":50,"startedAt":1000}},
         "later":true,"seenCards":["ghost"]}
@@ -160,7 +160,7 @@ final class TribeBookTests: XCTestCase {
         let loaded = book()
         // 範圍外的那一塊丟掉；小東西付滿了補上蓋好的時刻；不認得的精怪丟掉
         XCTAssertEqual(loaded.plots.keys.sorted(), [3, 4])
-        XCTAssertEqual(loaded.plots[3]?.paid, 120)
+        XCTAssertEqual(loaded.plots[3]?.paid, 60)
         XCTAssertNil(loaded.plots[3]?.doneAt)
         XCTAssertEqual(loaded.plots[4]?.doneAt, 1000)
         XCTAssertEqual(loaded.seenOracleWeek, "")
@@ -179,7 +179,7 @@ final class TribeBookTests: XCTestCase {
         let plots = try XCTUnwrap(object["plots"] as? [String: Any])
         let plot = try XCTUnwrap(plots["7"] as? [String: Any])
         XCTAssertEqual(plot["typeId"] as? String, "t2")
-        XCTAssertEqual(plot["paid"] as? Int, 120)
+        XCTAssertEqual(plot["paid"] as? Int, 60)
         XCTAssertNil(plot["doneAt"])
     }
 
@@ -206,7 +206,7 @@ final class TribeBookTests: XCTestCase {
         XCTAssertTrue(loose.plots.isEmpty)
         loose.start(house, at: 0, state: state, now: now)
         loose.isOn = false
-        XCTAssertEqual(loose.plots[0]?.paid, 120)
+        XCTAssertEqual(loose.plots[0]?.paid, 60)
         XCTAssertFalse(loose.isOn)
         loose.reset()
         XCTAssertTrue(loose.plots.isEmpty)
