@@ -21,22 +21,24 @@ enum WordsTribe {
         case .stone: "石器時代"
         case .farming: "農耕時代"
         case .bronze: "青銅時代"
+        case .iron: "鐵器時代"
+        case .city: "城邦時代"
         }
     }
 
-    /// 每條線的三棟，照時代排。
+    /// 每條線的五棟，照蓋的順序排（由小到大）。
     static func buildings(_ god: TribeGod) -> [String] {
         switch god {
-        case .forge: ["石斧", "窯", "工坊"]
-        case .wisdom: ["壁畫", "結繩記事", "文字石板"]
-        case .stars: ["曆法石", "算數板", "觀星台"]
-        case .strength: ["狩獵場", "馬廄", "競技場"]
-        case .earth: ["農田", "水井", "倉庫"]
-        case .nameless: ["小屋", "長屋", "石屋"]
+        case .forge: ["石斧", "窯", "工坊", "鐵匠鋪", "大熔爐"]
+        case .wisdom: ["壁畫", "結繩記事", "文字石板", "抄書房", "圖書館"]
+        case .stars: ["曆法石", "算數板", "觀星台", "渾天儀", "天文塔"]
+        case .strength: ["狩獵場", "馬廄", "競技場", "武器庫", "凱旋門"]
+        case .earth: ["農田", "水井", "倉庫", "水車磨坊", "市集"]
+        case .nameless: ["小屋", "長屋", "石屋", "瓦房", "塔樓"]
         }
     }
 
-    /// 第幾棟（1 到 3）叫什麼；超出範圍回空字串。
+    /// 第幾棟（1 起，到這條線的最後一棟）叫什麼；超出範圍回空字串。
     static func buildingName(_ god: TribeGod, tier: Int) -> String {
         let names = buildings(god)
         return names.indices.contains(tier - 1) ? names[tier - 1] : ""
@@ -66,7 +68,7 @@ enum WordsTribe {
         }
     }
 
-    /// 地上一樣東西的名字：tier 0 是小東西，1 到 3 是那條線的第幾棟；超出範圍回空字串。
+    /// 地上一樣東西的名字：tier 0 是小東西，1 以上是那條線的第幾棟；超出範圍回空字串。
     static func thingName(_ god: TribeGod, tier: Int) -> String {
         tier == 0 ? smallName(god) : buildingName(god, tier: tier)
     }

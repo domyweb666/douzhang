@@ -164,6 +164,17 @@ final class TribeHistoryTests: XCTestCase {
         XCTAssertEqual(eras.map(\.id), ["era-2", "era-1"])
     }
 
+    func test一顆跨到城邦四個時代都寫而且各有各的句子() {
+        let minutes = TribeRule.eraMinutes(.city)
+        let state = TribeSample.oneDay([November.bean(3, 0, 0, len: minutes)])
+        let eras = Array(TribeSample.shot(state).history.prefix(4))
+        XCTAssertEqual(eras.map(\.id), ["era-4", "era-3", "era-2", "era-1"])
+        let lines = eras.map { WordsTribe.history($0) }
+        XCTAssertEqual(lines.first, "部落進了城邦時代")
+        XCTAssertEqual(lines.dropFirst().first, "部落進了鐵器時代")
+        XCTAssertEqual(Set(lines).count, eras.count)
+    }
+
     /// 地上蓋好的一樣：付滿的那一刻就是寫進部落史的時刻。
     private func done(_ typeId: String, _ tier: Int, at time: Millis) -> TribePlot {
         var plot = TribeSample.plot(typeId, tier: tier)

@@ -4,7 +4,7 @@ import SwiftUI
 /// 圖在 size 見方裡置中，一格對到整數個螢幕像素。純裝飾，讀屏略過（旁邊有字）。
 struct PixelIcon: View {
     var god: TribeGod
-    /// 0 是小東西；1 到 3 是第幾棟
+    /// 0 是小東西；1 起是那條線的第幾棟
     var tier: Int
     var color: TomatoColor
     var built: Bool
@@ -30,7 +30,9 @@ struct PixelIcon: View {
     static func spot(_ sprite: PixelSprite, size: CGSize, displayScale: CGFloat) -> PixelSpot {
         let widthPx = Int(size.width * displayScale)
         let heightPx = Int(size.height * displayScale)
-        let unit = max(1, min(widthPx, heightPx) / Tokens.TribeArt.spriteSide)
+        // 一格照最寬、最高的那張算：每一樣東西一格都一樣大，最高的那一棟也不會被切
+        let most = max(Tokens.TribeArt.spriteWide, Tokens.TribeArt.spriteTall)
+        let unit = max(1, min(widthPx, heightPx) / max(1, most))
         return PixelSpot(
             x: (widthPx - sprite.width * unit) / 2,
             y: (heightPx - sprite.height * unit) / 2,

@@ -5,6 +5,9 @@ tribe 待機、部落到了青銅時代（多三十八天紀錄，另寫一份�
 tribe-v2 待機、部落到了農耕時代（多十天紀錄，另寫一份擺好地塊的 tribe.v2.json）、
 tribe-spirits 同 tribe-v2，另外有幾天記過念頭與有人找（兩隻精怪都還在出沒、都還沒學會）、
 tribe-dawn 同 tribe-v2 的部落，計時中剛開始（走了一成，太陽剛冒頭）、tribe-noon 同上但快到點（走了九成）、
+tribe-iron 待機、部落到了鐵器時代（約 230 小時，開五排，五排都有蓋、兩棟第 4 棟）、
+tribe-city 待機、部落到了城邦時代（約 520 小時，開六排，蓋了八成、三棟第 5 棟、多一個自訂標籤）、
+tribe-city-focus 同 tribe-city 的部落，計時中走了一半、
 empty 全新安裝（不寫檔）。
 格式跟 app 存的一樣（Core/StateEncoding.swift）。時刻用現在往回推，所以每次造出來的都是「今天」。
 """
@@ -142,6 +145,59 @@ if scenario in TRIBE_V2:
     }
     (out / "tribe.v2.json").write_text(json.dumps(saved), encoding="utf-8")
 
+# 部落第三批：鐵器（200 小時起）、城邦（500 小時起）。時代看的是總專注分鐘（Core/TribeRule.swift 的 eraHours），
+# 物資一天前 360 分全額，所以每天剛好排 360 分，從當地早上八點排起（整天落在同一個日期鍵裡）。
+# 前面那幾天的紀錄至少還有 345 分（今天那幾顆在午夜前就不放），加起來鐵器約 234 小時、城邦約 522 小時。
+# 一樣東西幾份：小東西 50、第 1 到第 5 棟 300／900／2400／4800／9600（TribeRule.smallCost、houseCosts）
+COSTS = [50, 300, 900, 2400, 4800, 9600]
+DOINGS = ["寫企劃", "回客戶的信", "改簡報", "對帳"]
+CITY = ("tribe-city", "tribe-city-focus")
+# 一天的番茄（分鐘、標籤），加起來 360 分。
+# 鐵器 38 天：工作 8550 份付得起整條到第 4 棟（8400）加一樣小東西；學習、運動、專注的也都付得起。
+# 閱讀那條到第 4 棟是擺樣子的（只有兩千多份，倉庫顯示 0）：兩條都付得起要 280 小時，就不是「剛進鐵器」了
+IRON_DAY = [(50, "t2"), (50, "t2"), (50, "t2"), (50, "t2"), (25, "t2"), (60, "t3"), (45, "t4"), (30, "t5")]
+# 城邦 86 天：工作 18060 份付得起整條到第 5 棟（18000），點那棟看得到是哪幾顆蓋的；
+# 運動 8600 份（蓋到第 4 棟加一樣小東西花 8450）、學習約 3900 份（蓋到第 3 棟加兩樣小東西花 3700）都還有剩，
+# 空地的選單才會列出第 5 棟（凱旋門）與第 4 棟（渾天儀）。專注、閱讀那兩條到第 5 棟與自訂標籤的是擺樣子的
+CITY_DAY = [(50, "t2"), (50, "t2"), (50, "t2"), (60, "t2"), (50, "t5"), (50, "t5"), (50, "t4")]
+# 地塊照動工的先後列（先蓋的在前）：第幾塊地（排 × 6 + 欄）、標籤、第幾棟（0 是小東西）。
+# 同一個標籤的大房子每一階一棟、照順序蓋。鐵器開五排（0...29），第 6 排不放
+IRON_PLOTS = [
+    (0, "t2", 1), (2, "t3", 1), (4, "t1", 0), (1, "t2", 2), (6, "t3", 2), (10, "t4", 1),
+    (11, "t4", 0), (8, "t2", 3), (13, "t3", 3), (15, "t5", 1), (16, "t2", 0), (18, "t4", 2),
+    (22, "t1", 0), (20, "t2", 4), (27, "t5", 0), (25, "t3", 4), (28, "t4", 0),
+]
+# 城邦六排 36 塊放 29 樣：工作、專注、閱讀各五棟，運動四棟，學習三棟，自訂標籤（t6）兩棟，小東西五樣。
+# 第 5 棟放在第 2、4、6 排（8、21、32），看高房子蓋到後面那排的樣子。空著的是 5、9、16、19、26、30、35
+CITY_PLOTS = [
+    (0, "t2", 1), (1, "t1", 1), (2, "t3", 1), (3, "t4", 1), (4, "t5", 1), (6, "t6", 1),
+    (7, "t2", 2), (10, "t1", 2), (12, "t3", 2), (13, "t5", 2), (15, "t4", 2), (11, "t4", 0),
+    (17, "t6", 0), (18, "t2", 3), (31, "t1", 3), (20, "t3", 3), (22, "t5", 3), (24, "t6", 2),
+    (23, "t3", 0), (25, "t2", 4), (14, "t1", 4), (28, "t3", 4), (27, "t4", 3), (29, "t5", 0),
+    (33, "t5", 4), (34, "t4", 0), (8, "t2", 5), (21, "t1", 5), (32, "t3", 5),
+]
+if scenario == "tribe-iron" or scenario in CITY:
+    is_city = scenario in CITY
+    day_plan, placed = (CITY_DAY, CITY_PLOTS) if is_city else (IRON_DAY, IRON_PLOTS)
+    for back in range(13, 13 + (86 if is_city else 38)):
+        base = midnight - back * DAY + 8 * HOUR
+        for index, (length, type_id) in enumerate(day_plan):
+            # 城邦每十天有一天把學習那顆換成自訂標籤，自訂標籤的物資列才有數字
+            if is_city and type_id == "t4" and back % 10 == 0:
+                type_id = "t6"
+            doing = DOINGS[(back + index) % len(DOINGS)] if type_id == "t2" else ""
+            add(base + index * 70 * MIN, length, type_id, doing=doing)
+    # 先蓋的時刻早：一樣隔三天，最後一樣是兩天前
+    plots = {}
+    for order, (where, type_id, tier) in enumerate(placed):
+        when = now - (3 * (len(placed) - 1 - order) + 2) * DAY
+        plots[str(where)] = {
+            "typeId": type_id, "tier": tier, "paid": COSTS[tier], "startedAt": when, "doneAt": when,
+        }
+    assert len(plots) == len(placed), "同一塊地放了兩樣"
+    saved = {"v": 2, "plots": plots, "seenCards": [], "seenOracleWeek": ""}
+    (out / "tribe.v2.json").write_text(json.dumps(saved), encoding="utf-8")
+
 if scenario == "rest-first":
     days.clear()
     add(now - 26 * MIN, 25, "t1")
@@ -169,6 +225,13 @@ elif scenario in ("tribe-dawn", "tribe-noon"):
         "endAt": int(now - gone) + 25 * MIN, "notes": [], "pings": [], "flowed": False,
         "flowMin": 0, "done": False, "draft": "",
     }
+elif scenario == "tribe-city-focus":
+    # 城邦的清晨色：25 分走了一半
+    current = {
+        "phase": "focus", "typeId": "t1", "len": 25, "startedAt": int(now - 12.5 * MIN),
+        "endAt": int(now + 12.5 * MIN), "notes": [], "pings": [], "flowed": False,
+        "flowMin": 0, "done": False, "draft": "",
+    }
 elif scenario == "bell":
     current = {
         "phase": "focus", "typeId": "t2", "len": 50, "startedAt": now - 51 * MIN,
@@ -187,12 +250,17 @@ names = ["專注", "工作", "閱讀", "學習", "運動"]
 lengths = [25, 50, 30, 45, 10]
 # 12-15 番茄五色：五個標籤各一色
 colors = ["red", "pink", "orange", "yellow", "green"]
+if scenario in CITY:
+    # 城邦多一個自訂標籤：預設五個以外的都歸無名之神（TribeRule.presetGods），六位神才都有房子
+    names.append("畫畫")
+    lengths.append(25)
+    colors.append("blue")
 state = {
     "v": 1,
     "settings": {
         "types": [
             {"id": f"t{i + 1}", "name": names[i], "len": lengths[i], "color": colors[i]}
-            for i in range(5)
+            for i in range(len(names))
         ],
         "typeId": "t1", "restMode": "auto", "sound": False, "demo": False, "tilt": False,
         "restShort": "auto", "restLongEvery": 4, "restLongMinutes": 15, "shield": False,

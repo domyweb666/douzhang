@@ -153,7 +153,7 @@ enum TribeLand {
         }
     }
 
-    /// 這條線下一棟是第幾棟；有工地、三棟都有了回 nil。
+    /// 這條線下一棟是第幾棟；有工地、五棟都有了回 nil。
     /// 平常就是「蓋好幾棟 + 1」；壞資料中間缺一棟時先補缺的，才不會同一棟蓋兩次。
     private static func nextTier(_ houses: [TribePlot]) -> Int? {
         let hasSite = houses.contains { plot in

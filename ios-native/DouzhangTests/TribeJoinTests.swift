@@ -138,12 +138,16 @@ final class TribeJoinTests: XCTestCase {
 
     func test時刻取整毫秒範圍外的時刻丟掉() {
         var mine = sheet(1, small("t1", at: base + 0.4), mark: base + 0.9)
-        mine.marks[24] = base
+        mine.marks[36] = base
         mine.marks[-1] = base
         let merged = TribeJoin.merged(mine, [])
         XCTAssertEqual(merged.plots[1], small("t1", at: base))
         XCTAssertEqual(merged.marks, [1: base])
         XCTAssertEqual(TribeJoin.settled(mine), merged)
+        // 24 到 35 是後來開的兩排：時刻照留
+        mine.marks[24] = base
+        mine.marks[35] = base + 2
+        XCTAssertEqual(TribeJoin.settled(mine).marks, [1: base, 24: base, 35: base + 2])
     }
 
     func test蓋章一定比舊的大而且是整毫秒() {

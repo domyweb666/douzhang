@@ -2,13 +2,13 @@ import Foundation
 
 /// 部落的時代，照總專注時數走。順序就是先後。
 enum TribeEra: Int, CaseIterable, Comparable {
-    case stone, farming, bronze
+    case stone, farming, bronze, iron, city
 
     static func < (left: TribeEra, right: TribeEra) -> Bool {
         left.rawValue < right.rawValue
     }
 
-    /// 下一個時代；青銅之後還沒有。
+    /// 下一個時代；城邦之後還沒有。
     var next: TribeEra? {
         TribeEra(rawValue: rawValue + 1)
     }
@@ -62,7 +62,7 @@ struct TribeGift: Equatable {
     var doing: String
 }
 
-/// 部落史：蓋好的一樣。tier 0 是小東西，1 到 3 是那條線的第幾棟；plot 是蓋在第幾塊地。
+/// 部落史：蓋好的一樣。tier 0 是小東西，1 到 5 是那條線的第幾棟；plot 是蓋在第幾塊地。
 struct TribeRaise: Equatable {
     var time: Millis
     var typeId: String
@@ -100,7 +100,7 @@ enum TribeEvent: Equatable, Identifiable {
 struct TribeSnapshot: Equatable {
     var era: TribeEra
     var totalHours: Double
-    /// 青銅之後是 nil
+    /// 最後一個時代（城邦）之後是 nil
     var hoursToNextEra: Double?
     /// 收過番茄了：有營火、可以蓋
     var hasFire: Bool

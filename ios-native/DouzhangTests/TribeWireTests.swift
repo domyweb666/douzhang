@@ -100,13 +100,24 @@ final class TribeWireTests: XCTestCase {
 
     // MARK: 一塊一塊驗
 
-    func test鍵不是零到二十三的平常寫法就跳過() {
-        let keys = ["24", "-1", "007", "a", "+6", "5"]
+    func test鍵不是零到三十五的平常寫法就跳過() {
+        // 24 到 35 是鐵器、城邦開的那兩排，現在要收
+        let keys = ["36", "-1", "007", "a", "+6", "5", "24", "35"]
         let plots = keys.map { #""\#($0)":\#(good)"# }.joined(separator: ",")
         let marks = keys.map { #""\#($0)":2000"# }.joined(separator: ",")
         let sheet = read(file(plots: plots, marks: marks))
-        XCTAssertEqual(sheet?.plots.keys.sorted(), [5])
-        XCTAssertEqual(sheet?.marks, [5: 2000])
+        XCTAssertEqual(sheet?.plots.keys.sorted(), [5, 24, 35])
+        XCTAssertEqual(sheet?.marks, [5: 2000, 24: 2000, 35: 2000])
+    }
+
+    func test第四第五棟照收() {
+        let fourth = #"{"typeId":"t2","tier":4,"paid":4800,"startedAt":1000,"doneAt":2000}"#
+        let fifth = #"{"typeId":"t2","tier":5,"paid":99999,"startedAt":1000}"#
+        let sheet = read(file(plots: #""0":\#(fourth),"30":\#(fifth)"#))
+        XCTAssertEqual(sheet?.plots.keys.sorted(), [0, 30])
+        XCTAssertEqual(sheet?.plots[0]?.tier, 4)
+        XCTAssertEqual(sheet?.plots[30]?.paid, TribeRule.cost(tier: 5))
+        XCTAssertEqual(sheet?.plots[30]?.paid, 9600)
     }
 
     func test份數不對的那塊跳過別塊照收() {
@@ -136,7 +147,7 @@ final class TribeWireTests: XCTestCase {
     func test第幾棟時刻標籤不對整塊連時刻跳過() {
         let long = String(repeating: "a", count: Params.cloudTribeIdChars + 1)
         let bad = [
-            plot("tier", "4"),
+            plot("tier", "6"),
             plot("tier", "-1"),
             plot("tier", #""0""#),
             plot("startedAt", "5e12"),

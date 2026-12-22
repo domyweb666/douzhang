@@ -96,6 +96,27 @@ final class PixelRoamTests: XCTestCase {
         XCTAssertTrue(empty.frame(of: .chatter, time: Double.nan).minX.isFinite)
     }
 
+    func test每個時代右下角那樣東西在畫面裡不碰到營火() {
+        let fire = PixelArtScenery.campfire.width
+        for field in [phoneGrid(), smallGrid()] {
+            let fireEnd = field.fireCol(width: fire) + fire
+            for era in TribeEra.allCases {
+                let decor = PixelArtScenery.decor(era)
+                let wide = max(decor.corner.width, decor.cornerAlt?.width ?? 0)
+                let col = field.cornerCol(width: wide, fireWidth: fire)
+                XCTAssertGreaterThanOrEqual(col ?? -1, fireEnd, "\(era)")
+                XCTAssertEqual((col ?? 0) + wide, field.cols - art.cornerInset, "\(era)")
+                // 兩張同寬：換另一張不會跳位置
+                XCTAssertEqual(decor.cornerAlt?.width ?? decor.corner.width, decor.corner.width)
+            }
+        }
+        // 窄到放不下就不畫，不疊在營火上
+        let empty = PixelFieldGrid(size: .zero, horizonY: 0, displayScale: 3)
+        XCTAssertNil(empty.cornerCol(width: fire, fireWidth: fire))
+        // 石器的那一樣就是營火本身（畫的時候靠這個不畫兩堆）
+        XCTAssertEqual(PixelArtScenery.decor(.stone).corner, PixelArtScenery.campfire)
+    }
+
     func test精怪的框比圖大一圈圖就在框的正中間() throws {
         let field = phoneGrid()
         let cell = CGFloat(field.unit) / field.scale

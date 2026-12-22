@@ -14,8 +14,8 @@ enum PixelDawn {
 
     /// 太陽比地平線高幾格（負的＝還在地平線下）：0 是整顆剛好在下面，1 是平常的位置
     static func sunLift(_ dawn: Double, sunHeight: Int) -> Int {
-        // 圖最高就 spriteSide 格：夾住之後下面的 Int 轉換一定在範圍裡
-        let tall = min(max(0, sunHeight), Art.spriteSide)
+        // 圖最高就 spriteTall 格：夾住之後下面的 Int 轉換一定在範圍裡
+        let tall = min(max(0, sunHeight), Art.spriteTall)
         let low = -Double(tall)
         let lift = low + (Double(Art.sunLift) - low) * clamp(dawn)
         return Int(lift.rounded())

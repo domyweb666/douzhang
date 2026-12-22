@@ -20,7 +20,7 @@ enum LaunchOptions {
     static var page: Page {
         switch value("DOUZHANG_PAGE") {
         case "rack": .rack
-        case "settings", "settings-data", "full", "theme", "rhythm": .settings
+        case "settings", "settings-data", "full", "theme", "rhythm", "support": .settings
         default: .home
         }
     }
@@ -38,6 +38,12 @@ enum LaunchOptions {
     /// 打開就推進番茄工作法那頁（設定→番茄工作法）。只開畫面，不換設定
     static var opensRhythm: Bool {
         value("DOUZHANG_PAGE") == "rhythm"
+    }
+
+    /// 打開就推進支援對話的「我的回報」清單（設定→支援對話）。只開畫面：
+    /// 還沒送過訊息時那一頁不連網，是空的清單
+    static var opensSupport: Bool {
+        value("DOUZHANG_PAGE") == "support"
     }
 
     /// 有指定部落的哪一個畫面（下面四種）。只開畫面，不蓋東西、不動開關

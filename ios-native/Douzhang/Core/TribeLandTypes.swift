@@ -5,10 +5,10 @@ enum TribeGoods: String, CaseIterable {
     case grain, stone, pigment, wood, hide, clay
 }
 
-/// 存在手機上的一塊地。index 是字典的鍵：row * gridColumns + col，0...23。
+/// 存在手機上的一塊地。index 是字典的鍵：row * gridColumns + col，0...35。
 struct TribePlot: Equatable, Codable {
     var typeId: String
-    /// 0＝小東西；1...3＝那條線的第幾棟
+    /// 0＝小東西；1...5＝那條線的第幾棟
     var tier: Int
     /// 已經投進來幾份
     var paid: Int
@@ -124,7 +124,7 @@ enum TribeFail: Error, Equatable {
     case noFire
     /// 這一排還沒開
     case locked(TribeEra)
-    /// index 不在 0...23
+    /// index 不在 0...35
     case outOfRange
     /// 動工：這塊地有東西了
     case taken

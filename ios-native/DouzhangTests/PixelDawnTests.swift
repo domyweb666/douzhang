@@ -30,7 +30,7 @@ final class PixelDawnTests: XCTestCase {
         XCTAssertEqual(PixelDawn.sunLift(9, sunHeight: tall), art.sunLift)
         XCTAssertEqual(PixelDawn.sunLift(Double.nan, sunHeight: tall), art.sunLift)
         XCTAssertEqual(PixelDawn.sunLift(0, sunHeight: -5), 0)
-        XCTAssertEqual(PixelDawn.sunLift(0, sunHeight: Int.max), -art.spriteSide)
+        XCTAssertEqual(PixelDawn.sunLift(0, sunHeight: Int.max), -art.spriteTall)
     }
 
     func test兩個顏色照幾成混超出範圍夾住() {

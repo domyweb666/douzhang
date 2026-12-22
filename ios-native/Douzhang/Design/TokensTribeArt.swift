@@ -1,19 +1,5 @@
 import CoreGraphics
 
-/// 一個時代的天與地：天空、靠近地平線那一條、地面、地面最上緣、地上的小點。
-struct TribeArtLook: Equatable {
-    let sky: TintPair
-    let haze: TintPair
-    /// 計時剛開始的天空與那一條：比平常暗一點、暖一點，照進度變回平常的顏色
-    let dawnSky: TintPair
-    let dawnHaze: TintPair
-    let ground: TintPair
-    let ridge: TintPair
-    let speck: TintPair
-    /// 地上的小點一個多寬（格）：石器是碎石、農耕是田壟、青銅是鋪石
-    let speckWidth: Int
-}
-
 /// 遊戲層「神之意志」用程式畫的像素圖（12-20，先替代正式的圖）：色盤與尺寸。
 /// 一張圖是幾行字，每個字對這裡一個顏色；色碼只寫在這個檔，每色淺色、深色外觀各一個值。
 extension Tokens {
@@ -64,58 +50,40 @@ extension Tokens {
             // 沒有指定標籤色時的預設（紅番茄）
             "T": TintPair(0xF04438, 0xF04438),
             "t": TintPair(0xA8322B, 0xA8322B),
+            // 鐵淺、深
+            "i": TintPair(0x9AA7B4, 0x7F8B97),
+            "I": TintPair(0x5C6975, 0x4A5560),
+            // 白石淺、暗
+            "a": TintPair(0xF1ECE0, 0xCFCABF),
+            "A": TintPair(0xCFC6B4, 0xA8A092),
+            // 瓦淺、深
+            "e": TintPair(0xC96F4A, 0xA85C3D),
+            "E": TintPair(0x9A4E33, 0x7E402A),
+            // 水淺、深
+            "q": TintPair(0x6FC3D8, 0x5AA0B2),
+            "Q": TintPair(0x3F93B0, 0x337A93),
+            // 金、青銅深
+            "d": TintPair(0xF2C14E, 0xCFA542),
+            "M": TintPair(0x9A6C2E, 0x805A26),
+            // 棕色頭髮、皮膚暗面
+            "h": TintPair(0x6B4A32, 0x573C28),
+            "S": TintPair(0xD9A87C, 0xB58C67),
+            // 深紅：固定的旗，不跟標籤色
+            "R": TintPair(0xB8342C, 0x982B25),
         ]
 
         /// 還沒蓋的建築：整張塗成這個灰，再淡到這麼多
         static let ghost = TintPair(0x8E8E93, 0x8E8E93)
         static let ghostOpacity = 0.35
 
-        // MARK: 三個時代的天與地
-
-        static let stoneLook = TribeArtLook(
-            sky: TintPair(0xF3D9B5, 0x3B2F3A),
-            haze: TintPair(0xF8E6C8, 0x4A3A40),
-            dawnSky: TintPair(0xE8C4A8, 0x2A2230),
-            dawnHaze: TintPair(0xF1D3B0, 0x3A2C36),
-            ground: TintPair(0xC9A877, 0x5C4A38),
-            ridge: TintPair(0xB08F60, 0x4A3B2C),
-            speck: TintPair(0xA88759, 0x6E5942),
-            speckWidth: 1
-        )
-        static let farmingLook = TribeArtLook(
-            sky: TintPair(0xA9D6EA, 0x22364A),
-            haze: TintPair(0xCDE8F2, 0x2E4A5E),
-            dawnSky: TintPair(0xE3C9B8, 0x1E2838),
-            dawnHaze: TintPair(0xF0D8C0, 0x2C3848),
-            ground: TintPair(0x9CC873, 0x3E5A34),
-            ridge: TintPair(0x7FB05A, 0x314A2A),
-            speck: TintPair(0x86B862, 0x4C6C40),
-            speckWidth: 3
-        )
-        static let bronzeLook = TribeArtLook(
-            sky: TintPair(0x8FC7EE, 0x1C2C48),
-            haze: TintPair(0xBFE0F5, 0x2A4060),
-            dawnSky: TintPair(0xDDC3BC, 0x182238),
-            dawnHaze: TintPair(0xEED6C4, 0x283450),
-            ground: TintPair(0xA8C97A, 0x40583A),
-            ridge: TintPair(0x8AAE60, 0x33482E),
-            speck: TintPair(0xD8C9A0, 0x6A6450),
-            speckWidth: 2
-        )
-        static let looks: [TribeEra: TribeArtLook] = [
-            .stone: stoneLook,
-            .farming: farmingLook,
-            .bronze: bronzeLook,
-        ]
-
-        static func look(_ era: TribeEra) -> TribeArtLook {
-            looks[era] ?? stoneLook
-        }
+        // 五個時代的天與地在 TokensTribeLooks.swift
 
         // MARK: 尺寸（單位：格）
 
-        /// 一樣東西最多幾格見方；場景橫的至少切成幾格（一格對到整數個螢幕像素，不夠整除的多出幾格）
-        static let spriteSide = 16
+        /// 一樣東西最多幾格寬、幾格高
+        static let spriteWide = 18
+        static let spriteTall = 20
+        /// 場景橫的至少切成幾格（一格對到整數個螢幕像素，不夠整除的多出幾格）
         static let sceneColumns = 120
         /// 地面原本幾格高：地面比這個高時格子貼著底邊，多的空在地平線與第一排中間
         static let fieldRows = 104

@@ -213,3 +213,26 @@ final class UpdateNoticeTests: XCTestCase {
         XCTAssertNil(store.lastCheckDay)
     }
 }
+
+/// 「新功能」頁這一版真的會出現的字（WhatsNewNotes.byVersion）。
+final class WhatsNewNotesTests: XCTestCase {
+    /// 一頁最多幾條
+    private let most = 4
+
+    func test部落這一版有寫而且四條以內() {
+        let lines = WhatsNewNotes.lines(for: "1.1.0")
+        XCTAssertFalse(lines.isEmpty)
+        XCTAssertLessThanOrEqual(lines.count, most)
+        XCTAssertEqual(Set(lines).count, lines.count)
+        XCTAssertEqual(WhatsNewNotes.lines(for: "1.1"), lines)
+        XCTAssertEqual(WhatsNewNotes.lines(for: "1.0.0"), [])
+    }
+
+    func test字裡沒有催的也沒有不准用的詞() {
+        for line in WhatsNewNotes.byVersion.values.joined() {
+            for banned in ["解鎖", "開啟", "旅程", "連續", "不是", "——", "遊戲化", "快來"] {
+                XCTAssertFalse(line.contains(banned), "\(line) 裡有 \(banned)")
+            }
+        }
+    }
+}

@@ -35,7 +35,7 @@ struct PixelStage {
     }
 }
 
-/// 場景不會動的那一層：天、太陽、地 → 地平線上的東西 → 24 塊地 → 選著的那一塊的框。
+/// 場景不會動的那一層：天、太陽、地 → 地平線上的東西 → 畫面上排到的地 → 選著的那一塊的框。
 /// 會動的（精怪、營火、村民、光點）在 PixelFolkPainter，疊在這一層上面，
 /// 這樣村民每走一步只重畫他們那一層。
 struct PixelFieldPainter {
@@ -55,7 +55,8 @@ struct PixelFieldPainter {
         drawSky(&context, stage: stage)
         drawEarth(&context, size: size, stage: stage)
         drawHorizon(&context, stage: stage)
-        for index in 0 ..< min(plots.count, TribeRule.plotCount) {
+        // 照編號由小到大：後面的排先畫，前面的房子會蓋到後面那一排的下緣
+        for index in 0 ..< min(plots.count, grid.shown) {
             drawPlot(index, plots[index], &context, stage: stage)
         }
         drawPicked(&context)
@@ -87,11 +88,13 @@ struct PixelFieldPainter {
         switch state {
         case .locked:
             let tone = Art.mark.rgb(dark: dark).color.opacity(Art.lockedOpacity)
+            // 一排變矮時跟著矮，上面留一格跟後面那一排隔開
+            let tall = max(1, min(Art.lockedRows, grid.pitch - 1))
             let rect = grid.rect(
                 x: (grid.left(of: index) + 1) * grid.unit,
-                y: grid.foot(of: index) - Art.lockedRows * grid.unit,
+                y: grid.foot(of: index) - tall * grid.unit,
                 cols: Art.plotWide - 2,
-                rows: Art.lockedRows
+                rows: tall
             )
             context.fill(Path(rect), with: .color(tone))
         case .empty:
@@ -139,13 +142,13 @@ struct PixelFieldPainter {
 
     /// 半頁開著的那一塊：外面一圈一格粗的框（四邊不重疊，顏色才會一樣深）
     private func drawPicked(_ context: inout GraphicsContext) {
-        guard let picked, picked >= 0, picked < TribeRule.plotCount else { return }
+        guard let picked, grid.shows(picked) else { return }
         let unit = grid.unit
         let left = grid.left(of: picked) * unit
         let foot = grid.foot(of: picked)
-        let top = foot - Art.plotTall * unit
+        let top = foot - grid.pitch * unit
         let right = left + (Art.plotWide - 1) * unit
-        let sides = Art.plotTall - 2
+        let sides = grid.pitch - 2
         var path = Path()
         path.addRect(grid.rect(x: left, y: top, cols: Art.plotWide, rows: 1))
         path.addRect(grid.rect(x: left, y: foot - unit, cols: Art.plotWide, rows: 1))

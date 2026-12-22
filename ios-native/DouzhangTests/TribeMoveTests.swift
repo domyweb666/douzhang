@@ -61,7 +61,9 @@ final class TribeStartTests: XCTestCase {
         var yard = TribeYardSample(["t2": 100])
         XCTAssertEqual(yard.start("t2", tier: 0, at: 12), .failure(.locked(.farming)))
         XCTAssertEqual(yard.start("t2", tier: 0, at: 18), .failure(.locked(.bronze)))
-        XCTAssertEqual(yard.start("t2", tier: 0, at: 24), .failure(.outOfRange))
+        XCTAssertEqual(yard.start("t2", tier: 0, at: 24), .failure(.locked(.iron)))
+        XCTAssertEqual(yard.start("t2", tier: 0, at: 30), .failure(.locked(.city)))
+        XCTAssertEqual(yard.start("t2", tier: 0, at: 36), .failure(.outOfRange))
         XCTAssertEqual(yard.start("t2", tier: 0, at: -1), .failure(.outOfRange))
         _ = try yard.start("t2", tier: 0, at: 0).get()
         XCTAssertEqual(yard.start("t2", tier: 0, at: 0), .failure(.taken))
@@ -136,6 +138,67 @@ final class TribeStartTests: XCTestCase {
         // 部落史每一條的編號都不一樣
         let ids = yard.shot.history.map(\.id).filter { $0.hasPrefix("built-") }
         XCTAssertEqual(Set(ids).count, 4)
+    }
+}
+
+/// 鐵器、城邦各多開一排；一條線蓋完三棟之後還有第 4、5 棟。
+final class TribeLateTests: XCTestCase {
+    /// 每天 1200 分的 t1：時代不套每日上限，物資一天 480 份
+    private func longRun(days: Int) -> TribeYardSample {
+        var yard = TribeYardSample([:])
+        yard.state = TribeSample.daily(days, len: 1200)
+        return yard
+    }
+
+    func test鐵器第五排可以動工第六排要等城邦() throws {
+        var iron = longRun(days: 10)
+        XCTAssertEqual(iron.shot.era, .iron)
+        XCTAssertEqual(iron.shot.plots[24], .empty)
+        XCTAssertEqual(iron.shot.plots[29], .empty)
+        XCTAssertEqual(iron.shot.plots[30], .locked(.city))
+        XCTAssertTrue(try iron.start("t1", tier: 0, at: 24).get().finished)
+        XCTAssertTrue(try iron.start("t1", tier: 0, at: 29).get().finished)
+        XCTAssertEqual(iron.start("t1", tier: 0, at: 30), .failure(.locked(.city)))
+        XCTAssertEqual(iron.start("t1", tier: 0, at: 35), .failure(.locked(.city)))
+        XCTAssertEqual(iron.plots.keys.sorted(), [24, 29])
+    }
+
+    func test城邦第六排可以動工() throws {
+        var city = longRun(days: 25)
+        XCTAssertEqual(city.shot.era, .city)
+        XCTAssertEqual(city.shot.plots[35], .empty)
+        XCTAssertTrue(try city.start("t1", tier: 0, at: 30).get().finished)
+        XCTAssertTrue(try city.start("t1", tier: 1, at: 35).get().finished)
+        XCTAssertEqual(city.start("t1", tier: 0, at: 36), .failure(.outOfRange))
+        XCTAssertEqual(city.built(35)?.tier, 1)
+    }
+
+    func test蓋完三棟出第四棟再來第五棟不看時代() {
+        // 石器時代、倉庫是空的：選單照樣列下一棟，只看那條線蓋到第幾棟
+        var yard = TribeYardSample([:])
+        yard.state = TribeSample.oneDay([November.bean(3, 9, 0, len: 30, typeId: "t2")])
+        yard.plots = [
+            0: TribeSample.plot("t2", tier: 1),
+            1: TribeSample.plot("t2", tier: 2),
+            2: TribeSample.plot("t2", tier: 3),
+        ]
+        XCTAssertEqual(yard.shot.era, .stone)
+        let fourth = yard.shot.offers.filter { $0.typeId == "t2" }
+        XCTAssertEqual(fourth.map(\.tier), [4, 0])
+        XCTAssertEqual(fourth.first?.cost, 4800)
+        XCTAssertEqual(yard.start("t2", tier: 5, at: 3), .failure(.notOffered))
+        yard.plots[3] = TribeSample.plot("t2", tier: 4, paid: 100)
+        XCTAssertEqual(yard.shot.offers.filter { $0.typeId == "t2" }.map(\.tier), [0])
+        XCTAssertEqual(yard.built(3)?.cost, 4800)
+        yard.plots[3] = TribeSample.plot("t2", tier: 4)
+        let fifth = yard.shot.offers.filter { $0.typeId == "t2" }
+        XCTAssertEqual(fifth.map(\.tier), [5, 0])
+        XCTAssertEqual(fifth.first?.cost, 9600)
+        XCTAssertEqual(yard.built(2)?.laterFirst, true)
+        yard.plots[4] = TribeSample.plot("t2", tier: 5)
+        XCTAssertEqual(yard.shot.offers.filter { $0.typeId == "t2" }.map(\.tier), [0])
+        XCTAssertEqual(yard.built(4)?.cost, 9600)
+        XCTAssertEqual(yard.built(4)?.isDone, true)
     }
 }
 

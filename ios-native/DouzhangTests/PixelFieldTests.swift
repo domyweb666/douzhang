@@ -24,8 +24,9 @@ final class PixelFieldTests: XCTestCase {
         makeGrid(widthPx: 1179, heightPx: 2622, groundPx: 936, scale: 3)
     }
 
+    /// 畫面上排到的每一塊（不傳 rows 是四排、24 塊）
     private func allFrames(_ field: PixelFieldGrid) -> [CGRect] {
-        (0 ..< TribeRule.plotCount).map { field.frame(of: $0) }
+        (0 ..< field.shown).map { field.frame(of: $0) }
     }
 
     func test手機上一格九個像素二十四塊地不重疊都在地面裡() {
@@ -155,5 +156,117 @@ final class PixelFieldTests: XCTestCase {
         XCTAssertEqual(field.col(1, width: width), field.cols - width)
         XCTAssertEqual(field.col(.nan, width: width), 0)
         XCTAssertEqual(field.col(9, width: width), field.cols - width)
+    }
+}
+
+/// 地面排五排、六排：一排變矮、最後一排的腳不動、畫面上沒有的排不認。
+final class PixelFieldRowsTests: XCTestCase {
+    private let art = Tokens.TribeArt.self
+    private let size = CGSize(width: 393, height: 874)
+    private let horizonY: CGFloat = 562
+
+    /// 一般手機那麼大（跟上面那組同一個：一格九個像素），排 rows 排
+    private func phoneGrid(rows: Int) -> PixelFieldGrid {
+        PixelFieldGrid(size: size, horizonY: horizonY, displayScale: 3, rows: rows)
+    }
+
+    private func center(_ frame: CGRect) -> CGPoint {
+        CGPoint(x: frame.midX, y: frame.midY)
+    }
+
+    func test四排跟不傳排數一模一樣() {
+        let plain = PixelFieldGrid(size: size, horizonY: horizonY, displayScale: 3)
+        let four = phoneGrid(rows: 4)
+        XCTAssertEqual(four, plain)
+        XCTAssertEqual(plain.rows, TribeRule.shownRowsMin)
+        XCTAssertEqual(four.pitch, art.plotTall)
+        XCTAssertEqual(four.shown, 24)
+        for row in 0 ..< 4 {
+            XCTAssertEqual(four.foot(row: row), plain.foot(row: row))
+            // 只有四排的時候是這樣算的：一個像素都不能差
+            let before = 2622 - (art.fieldRows - art.plotTop - row * art.plotTall) * 9
+            XCTAssertEqual(four.foot(row: row), before, "\(row)")
+        }
+        for plot in 0 ..< 24 {
+            let frame = four.frame(of: plot)
+            XCTAssertEqual(frame, plain.frame(of: plot), "\(plot)")
+            XCTAssertEqual(four.plot(at: center(frame)), plain.plot(at: center(frame)))
+        }
+    }
+
+    func test五排十六格六排十三格超出範圍的排數夾住() {
+        XCTAssertEqual(phoneGrid(rows: 5).pitch, 16)
+        XCTAssertEqual(phoneGrid(rows: 6).pitch, 13)
+        XCTAssertEqual(phoneGrid(rows: 9).rows, 6)
+        XCTAssertEqual(phoneGrid(rows: 9), phoneGrid(rows: 6))
+        XCTAssertEqual(phoneGrid(rows: 0).rows, 4)
+        XCTAssertEqual(phoneGrid(rows: -3), phoneGrid(rows: 4))
+        // 排數不影響一格多大、橫的幾格
+        for rows in 4 ... 6 {
+            XCTAssertEqual(phoneGrid(rows: rows).unit, 9)
+            XCTAssertEqual(phoneGrid(rows: rows).cols, 131)
+            XCTAssertLessThanOrEqual(phoneGrid(rows: rows).pitch * rows, art.plotsTall)
+        }
+    }
+
+    func test六排三十六塊不重疊都在地平線以下最後一排的腳沒動() {
+        let six = phoneGrid(rows: 6)
+        let four = phoneGrid(rows: 4)
+        XCTAssertEqual(six.shown, 36)
+        let frames = (0 ..< 36).map { six.frame(of: $0) }
+        let whole = CGRect(origin: .zero, size: size)
+        for (index, frame) in frames.enumerated() {
+            XCTAssertTrue(whole.contains(frame), "\(index)")
+            XCTAssertGreaterThanOrEqual(frame.minY, horizonY, "\(index)")
+            XCTAssertEqual(frame.width, CGFloat(art.plotWide * 9) / 3, accuracy: 0.001)
+            XCTAssertEqual(frame.height, CGFloat(13 * 9) / 3, accuracy: 0.001)
+            for other in frames.dropFirst(index + 1) {
+                let overlap = frame.intersection(other)
+                let area = overlap.isNull ? 0 : overlap.width * overlap.height
+                XCTAssertEqual(area, 0, accuracy: 0.001, "\(index)")
+            }
+        }
+        XCTAssertEqual(six.foot(row: 5), four.foot(row: 3))
+        XCTAssertEqual(phoneGrid(rows: 5).foot(row: 4), four.foot(row: 3))
+        XCTAssertEqual(frames[35].maxY, four.frame(of: 23).maxY, accuracy: 0.001)
+        XCTAssertEqual(frames[30].minX, four.frame(of: 18).minX, accuracy: 0.001)
+        // 往上一排一排疊，每排差十三格
+        for row in 0 ..< 5 {
+            XCTAssertEqual(six.foot(row: row + 1) - six.foot(row: row), 13 * 9, "\(row)")
+        }
+    }
+
+    func test六排點每一塊的中心是自己四排沒有第五排() {
+        let six = phoneGrid(rows: 6)
+        let four = phoneGrid(rows: 4)
+        for plot in 0 ..< 36 {
+            let frame = six.frame(of: plot)
+            XCTAssertEqual(six.plot(at: center(frame)), plot)
+            XCTAssertEqual(six.plot(at: CGPoint(x: frame.minX + 1, y: frame.minY + 1)), plot)
+            // 同一個位置在四排的格子上：不是沒點到，就是前面那 24 塊
+            XCTAssertLessThan(four.plot(at: center(frame)) ?? 0, 24, "\(plot)")
+        }
+        // 四排時再往下一排的位置（最前面村民那一排）不是地
+        let last = four.frame(of: 23)
+        for step in 1 ... 3 {
+            let below = CGPoint(x: last.midX, y: last.maxY + last.height * CGFloat(step) / 4)
+            XCTAssertNil(four.plot(at: below), "\(step)")
+        }
+        XCTAssertNil(six.plot(at: CGPoint(x: last.midX, y: six.frame(of: 35).maxY + 2)))
+        // 六排的第一排上面是地平線到第一排中間的空
+        XCTAssertNil(six.plot(at: CGPoint(x: last.midX, y: six.frame(of: 0).minY - 2)))
+    }
+
+    func test畫面上沒排到的地塊沒有框() {
+        let five = phoneGrid(rows: 5)
+        XCTAssertEqual(five.shown, 30)
+        XCTAssertEqual(five.frame(of: 30), .zero)
+        XCTAssertEqual(five.frame(of: 35), .zero)
+        XCTAssertNotEqual(five.frame(of: 29), .zero)
+        XCTAssertEqual(phoneGrid(rows: 4).frame(of: 24), .zero)
+        XCTAssertEqual(five.frame(of: -1), .zero)
+        XCTAssertTrue(five.shows(29))
+        XCTAssertFalse(five.shows(30))
+        XCTAssertFalse(five.shows(-1))
     }
 }

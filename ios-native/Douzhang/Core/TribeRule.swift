@@ -4,19 +4,19 @@ import Foundation
 enum TribeRule {
     static let minutesPerHour = 60.0
     /// 到每個時代要的總專注時數，跟 TribeEra 的順序對齊
-    static let eraHours: [Double] = [0, 20, 80]
-    /// 一條線第 1、2、3 棟各要幾份（不是累計）
-    static let houseCosts = [300, 900, 2400]
+    static let eraHours: [Double] = [0, 20, 80, 200, 500]
+    /// 一條線第 1 到第 5 棟各要幾份（不是累計）
+    static let houseCosts = [300, 900, 2400, 4800, 9600]
     /// 小東西一律幾份，要付滿
     static let smallCost = 50
-    /// 地面格子
+    /// 地面格子。前四排（編號 0...23）是 1.1.0 (119) 以前就有的，後兩排是鐵器、城邦開的
     static let gridColumns = 6
-    static let gridRows = 4
-    /// 石器、農耕、青銅各開幾排，跟 TribeEra 的順序對齊
-    static let rowsAtEra = [2, 3, 4]
+    static let gridRows = 6
+    /// 石器、農耕、青銅、鐵器、城邦各開幾排，跟 TribeEra 的順序對齊
+    static let rowsAtEra = [2, 3, 4, 5, 6]
     /// 村民：1 個起跳，每蓋好幾樣多一個，最多幾個
     static let folkPerDone = 2
-    static let folkMax = 6
+    static let folkMax = 8
     /// 物資的上限（壞資料不能讓 Int 轉換當掉）
     static let goodsMax = 1_000_000_000.0
     /// 一天前幾分鐘全額、到幾分鐘為止減半、之後不給
@@ -82,7 +82,8 @@ enum TribeRule {
 
     /// 到這個時代要的總分鐘。
     static func eraMinutes(_ era: TribeEra) -> Double {
-        eraHours[era.rawValue] * minutesPerHour
+        let hours = eraHours.indices.contains(era.rawValue) ? eraHours[era.rawValue] : .infinity
+        return hours * minutesPerHour
     }
 
     /// 總專注分鐘到了哪個時代。
@@ -90,7 +91,7 @@ enum TribeRule {
         TribeEra.allCases.last { minutes >= eraMinutes($0) } ?? .stone
     }
 
-    /// 一樣東西要幾份。tier 0 是小東西；1...3 是大房子；其他回 nil。
+    /// 一樣東西要幾份。tier 0 是小東西；1...tiers 是大房子；其他回 nil。
     static func cost(tier: Int) -> Int? {
         if tier == 0 {
             return smallCost
@@ -103,9 +104,9 @@ enum TribeRule {
         rowsAtEra.indices.contains(era.rawValue) ? rowsAtEra[era.rawValue] : gridRows
     }
 
-    /// 第 row 排（0 起）到哪個時代才開。
+    /// 第 row 排（0 起）到哪個時代才開；找不到回最後一個時代。
     static func eraOpening(row: Int) -> TribeEra {
-        TribeEra.allCases.first { openRows($0) > row } ?? .bronze
+        TribeEra.allCases.first { openRows($0) > row } ?? TribeEra.allCases.last ?? .stone
     }
 
     /// 分鐘（或份）取整數：無條件捨去；NaN、負的當 0；超過 goodsMax 夾住。
@@ -118,5 +119,17 @@ enum TribeRule {
     /// 蓋好 done 樣東西時有幾個村民。
     static func folk(done: Int) -> Int {
         min(folkMax, 1 + max(0, done) / folkPerDone)
+    }
+}
+
+/// 畫面上排幾排。地面的高度不變，排數變多時一排變矮，所以不是每個人都看到全部的排。
+extension TribeRule {
+    /// 畫面最少排幾排（還沒到青銅的人看到的跟以前一樣）
+    static let shownRowsMin = 4
+
+    /// 這個時代畫面上排幾排：開了的那幾排再多一排（下一個時代要開的），
+    /// 至少 shownRowsMin、最多 gridRows。
+    static func shownRows(_ era: TribeEra) -> Int {
+        min(gridRows, max(shownRowsMin, openRows(era) + 1))
     }
 }

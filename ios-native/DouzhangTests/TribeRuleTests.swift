@@ -169,6 +169,7 @@ final class TribePowerTests: XCTestCase {
 /// 時代看總專注時數；預設標籤照編號對神職，自訂標籤是無名之神。
 final class TribeEraTests: XCTestCase {
     func test時代門檻零二十八十小時() {
+        // 鐵器（200）、城邦（500）在下一條
         // 每天 300 分：4 天剛好 20 小時、16 天剛好 80 小時
         var almost = TribeSample.daily(3, len: 300)
         almost.days[Sample.key(4)] = November.day(November.bean(4, 8, 0, len: 299))
@@ -181,7 +182,40 @@ final class TribeEraTests: XCTestCase {
         XCTAssertEqual(farming.hoursToNextEra ?? 0, 60, accuracy: 0.0001)
         let bronze = TribeSample.shot(TribeSample.daily(16, len: 300))
         XCTAssertEqual(bronze.era, .bronze)
-        XCTAssertNil(bronze.hoursToNextEra)
+        XCTAssertEqual(bronze.hoursToNextEra ?? 0, 120, accuracy: 0.0001)
+    }
+
+    func test二百小時到鐵器五百小時到城邦() {
+        // 時代不套每日上限：每天 1200 分，10 天剛好 200 小時、25 天剛好 500 小時
+        var almost = TribeSample.daily(9, len: 1200)
+        almost.days[Sample.key(10)] = November.day(November.bean(10, 8, 0, len: 1199))
+        XCTAssertEqual(TribeSample.shot(almost).era, .bronze)
+        let iron = TribeSample.shot(TribeSample.daily(10, len: 1200))
+        XCTAssertEqual(iron.era, .iron)
+        XCTAssertEqual(iron.totalHours, 200, accuracy: 0.0001)
+        XCTAssertEqual(iron.openRows, 5)
+        XCTAssertEqual(iron.hoursToNextEra ?? 0, 300, accuracy: 0.0001)
+        // 499.9 小時還是鐵器
+        var late = TribeSample.daily(24, len: 1200)
+        late.days[Sample.key(25)] = November.day(November.bean(25, 8, 0, len: 1194))
+        XCTAssertEqual(TribeSample.shot(late).era, .iron)
+        let city = TribeSample.shot(TribeSample.daily(25, len: 1200))
+        XCTAssertEqual(city.era, .city)
+        XCTAssertEqual(city.openRows, 6)
+        XCTAssertNil(city.hoursToNextEra)
+        XCTAssertNil(Tribe.hoursToNext(.city, minutes: 0))
+        XCTAssertNil(TribeEra.city.next)
+    }
+
+    func test時代的數字每一欄都跟時代一樣多() {
+        let eras = TribeEra.allCases
+        XCTAssertEqual(eras.map(\.rawValue), [0, 1, 2, 3, 4])
+        XCTAssertEqual(TribeRule.eraHours, [0, 20, 80, 200, 500])
+        XCTAssertEqual(TribeRule.rowsAtEra.count, eras.count)
+        XCTAssertEqual(eras.map { TribeRule.openRows($0) }, [2, 3, 4, 5, 6])
+        XCTAssertEqual(TribeRule.plotCount, 36)
+        XCTAssertEqual(TribeRule.tiers, 5)
+        XCTAssertEqual((4 ... 6).map { TribeRule.cost(tier: $0) }, [4800, 9600, nil])
     }
 
     func test沒有番茄是石器而且不會壞() {
@@ -209,5 +243,40 @@ final class TribeEraTests: XCTestCase {
         XCTAssertEqual(stocks.last?.tagName, "畫畫")
         XCTAssertEqual(stocks.last?.color, .blue)
         XCTAssertEqual(stocks.last?.earned, 30)
+    }
+}
+
+/// 畫面上排幾排地：照時代，但有東西的地塊一定排得到。
+final class TribeRowsTests: XCTestCase {
+    private func rows(_ state: AppState, _ plots: [Int: TribePlot] = [:]) -> Int {
+        let shot = TribeSample.shot(state, plots: plots)
+        return TribeLand.shownRows(era: shot.era, plots: shot.plots)
+    }
+
+    func test五個時代畫面上排四四五六六排() {
+        XCTAssertEqual(TribeRule.shownRowsMin, 4)
+        XCTAssertEqual(TribeEra.allCases.map { TribeRule.shownRows($0) }, [4, 4, 5, 6, 6])
+    }
+
+    func test只有空地與沒開的地照時代() {
+        XCTAssertEqual(rows(Store.blank()), 4)
+        XCTAssertEqual(rows(Store.blank(), [0: TribeSample.plot("t1", tier: 0)]), 4)
+        XCTAssertEqual(rows(Store.blank(), [23: TribeSample.plot("t1", tier: 0)]), 4)
+        XCTAssertEqual(rows(TribeSample.daily(16, len: 300)), 5)
+        XCTAssertEqual(rows(TribeSample.daily(10, len: 1200)), 6)
+        XCTAssertEqual(TribeLand.shownRows(era: .stone, plots: []), 4)
+        XCTAssertEqual(TribeLand.shownRows(era: .city, plots: []), 6)
+    }
+
+    func test時代還沒到但後面的排有東西就排得到() {
+        // 別台同步來的擺法先到、番茄後到
+        XCTAssertEqual(rows(Store.blank(), [24: TribeSample.plot("t1", tier: 0)]), 5)
+        XCTAssertEqual(rows(Store.blank(), [29: TribeSample.plot("t1", tier: 1)]), 5)
+        XCTAssertEqual(rows(Store.blank(), [30: TribeSample.plot("t1", tier: 1, paid: 10)]), 6)
+        let both = [2: TribeSample.plot("t1", tier: 0), 35: TribeSample.plot("t2", tier: 0)]
+        XCTAssertEqual(rows(Store.blank(), both), 6)
+        // 青銅本來就排五排：第五排有東西不會多一排
+        let bronze = TribeSample.daily(16, len: 300)
+        XCTAssertEqual(rows(bronze, [24: TribeSample.plot("t1", tier: 0)]), 5)
     }
 }

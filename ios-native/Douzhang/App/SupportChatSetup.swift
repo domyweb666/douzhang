@@ -5,9 +5,15 @@ import VeggieKit
 /// 支援對話那一包不碰番茄帳的型別，番茄帳的值都從這裡傳進去。
 /// app 代號沿用 VeggieConfig 的 fanqiezhang（官網 SUPPORT_APPS 白名單要有這一個）。
 enum SupportChatSetup {
-    /// 網址寫錯時是 nil，設定頁就不出現那一列
+    /// 網址寫錯時是 nil，設定頁就不出現那一列。
+    /// appName 是 app 顯示名：支援對話那一包目前沒有哪裡用到它（不顯示、也不送給官網），
+    /// 送出去認 app 的是 appSlug。跟著 Words.appName，之後那一包開始用它時名字才是對的。
     static let config = URL(string: "https://domyweb.org").map {
-        SupportChatConfig(appSlug: VeggieConfig.douzhang.slug, baseURL: $0, appName: "豆帳")
+        SupportChatConfig(
+            appSlug: VeggieConfig.douzhang.slug,
+            baseURL: $0,
+            appName: Words.appName
+        )
     }
 
     /// 每次讀都重新拿顏色：換主題後支援對話跟著換（Tokens.Colors 跟著 ThemeState）

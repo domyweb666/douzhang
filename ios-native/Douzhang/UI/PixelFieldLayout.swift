@@ -2,8 +2,9 @@ import CoreGraphics
 
 private typealias Art = Tokens.TribeArt
 
-/// 整頁部落場景的格子。一格是整數個螢幕像素（unit）；地面的 6×4 塊地貼著底邊排，
+/// 整頁部落場景的格子。一格是整數個螢幕像素（unit）；地面的 6 欄 × rows 排地貼著底邊排，
 /// 地面比原本的 fieldRows 高時，多的空在地平線與第一排中間。
+/// 排數變多時一排變矮（pitch），最後一排的腳不動，往上一排一排疊。
 /// 寬不夠整除時多出來的像素留在右邊，天空與地面照樣塗滿。
 struct PixelFieldGrid: Equatable {
     /// 一格幾個螢幕像素；橫的幾格
@@ -15,8 +16,16 @@ struct PixelFieldGrid: Equatable {
     let horizonPx: Int
     /// 螢幕一點幾個像素
     let scale: CGFloat
+    /// 畫面上排幾排（夾在 shownRowsMin...gridRows）
+    let rows: Int
 
-    init(size: CGSize, horizonY: CGFloat, displayScale: CGFloat) {
+    init(
+        size: CGSize,
+        horizonY: CGFloat,
+        displayScale: CGFloat,
+        rows: Int = TribeRule.shownRowsMin
+    ) {
+        self.rows = min(TribeRule.gridRows, max(TribeRule.shownRowsMin, rows))
         let dense = PixelFieldLayout.density(displayScale)
         let wide = PixelFieldLayout.pixels(size.width, scale: dense)
         let tall = PixelFieldLayout.pixels(size.height, scale: dense)
@@ -35,9 +44,24 @@ struct PixelFieldGrid: Equatable {
         (cols - TribeRule.gridColumns * Art.plotWide) / 2
     }
 
+    /// 一排幾格高：4 排 20、5 排 16、6 排 13
+    var pitch: Int {
+        min(Art.plotTall, Art.plotsTall / max(1, rows))
+    }
+
+    /// 畫面上一共幾塊地
+    var shown: Int {
+        rows * TribeRule.gridColumns
+    }
+
+    /// 最後一排的腳離底邊幾格（前面留給營火與村民）：不管排幾排都一樣
+    private var frontRoom: Int {
+        Art.fieldRows - Art.plotTop - (TribeRule.shownRowsMin - 1) * Art.plotTall
+    }
+
     /// 第一排的上緣在第幾個螢幕像素
     private var top: Int {
-        foot(row: 0) - Art.plotTall * unit
+        foot(row: 0) - pitch * unit
     }
 
     /// 最前面那一排（營火、村民）的腳在第幾個螢幕像素
@@ -45,9 +69,14 @@ struct PixelFieldGrid: Equatable {
         heightPx - Art.frontFoot * unit
     }
 
-    /// 第 row 排（0 起）的腳在第幾個螢幕像素
+    /// 第 row 排（0 起）的腳在第幾個螢幕像素：最後一排不動，往上一排一排疊
     func foot(row: Int) -> Int {
-        heightPx - (Art.fieldRows - Art.plotTop - row * Art.plotTall) * unit
+        heightPx - (frontRoom + (rows - 1 - row) * pitch) * unit
+    }
+
+    /// 這塊地畫面上有沒有排到
+    func shows(_ plot: Int) -> Bool {
+        plot >= 0 && plot < shown
     }
 
     /// 第幾塊地在第幾欄（0 起）。壞的編號也不會是負的
@@ -76,25 +105,26 @@ struct PixelFieldGrid: Equatable {
         )
     }
 
-    /// 第幾塊地的框（點，PixelField 的座標）
+    /// 第幾塊地的框（點，PixelField 的座標）；畫面上沒排到的回 .zero
     func frame(of plot: Int) -> CGRect {
-        rect(
+        guard shows(plot) else { return .zero }
+        return rect(
             x: left(of: plot) * unit,
-            y: foot(of: plot) - Art.plotTall * unit,
+            y: foot(of: plot) - pitch * unit,
             cols: Art.plotWide,
-            rows: Art.plotTall
+            rows: pitch
         )
     }
 
-    /// 點在哪一塊地上；不在格子上（天空、兩邊、最前面那一排）回 nil
+    /// 點在哪一塊地上；不在格子上（天空、兩邊、最前面那一排）回 nil。只認畫面上有的那幾排
     func plot(at point: CGPoint) -> Int? {
         guard point.x.isFinite, point.y.isFinite else { return nil }
         let wide = CGFloat(Art.plotWide * unit)
-        let tall = CGFloat(Art.plotTall * unit)
+        let tall = CGFloat(pitch * unit)
         let across = (point.x * scale - CGFloat(edge * unit)) / wide
         let down = (point.y * scale - CGFloat(top)) / tall
         guard across >= 0, across < CGFloat(TribeRule.gridColumns), down >= 0,
-              down < CGFloat(TribeRule.gridRows) else { return nil }
+              down < CGFloat(rows) else { return nil }
         return Int(down) * TribeRule.gridColumns + Int(across)
     }
 
@@ -110,6 +140,19 @@ struct PixelFieldGrid: Equatable {
         guard room > 0 else { return 0 }
         let mid = Double(left(of: plot)) + Double(Art.plotWide - width) / 2
         return min(1, max(0, mid / Double(room)))
+    }
+
+    /// 營火左邊在第幾格：最前面那一排正中間
+    func fireCol(width: Int) -> Int {
+        (cols - width) / 2
+    }
+
+    /// 右下角那樣東西左邊在第幾格：離右邊 cornerInset 格。
+    /// 畫面窄到會碰到營火（fireWidth 格寬）就回 nil，不畫
+    func cornerCol(width: Int, fireWidth: Int) -> Int? {
+        let col = cols - Art.cornerInset - width
+        let fireEnd = fireCol(width: fireWidth) + fireWidth
+        return col >= fireEnd ? col : nil
     }
 
     /// 走動的精怪左邊在第幾格。左右各留 spiritTouch 格：點得到的框才不會跑出畫面

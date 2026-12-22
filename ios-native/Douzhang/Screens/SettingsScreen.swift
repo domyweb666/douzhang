@@ -117,10 +117,15 @@ struct SettingsScreen: View {
     }
 
     /// 開發版截圖走查：排版好了、換到設定頁之後再推進去，跟點那一列同一條路。
+    /// 支援對話的清單頁也是這樣開（跟點支援那一區的第一列同一條路）。
     private func openRhythmForShot() async {
-        guard LaunchOptions.opensRhythm else { return }
+        guard LaunchOptions.opensRhythm || LaunchOptions.opensSupport else { return }
         try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
-        pager.pushed = true
+        if LaunchOptions.opensSupport {
+            pager.supportOpen = true
+        } else {
+            pager.pushed = true
+        }
     }
 
     // MARK: 標籤

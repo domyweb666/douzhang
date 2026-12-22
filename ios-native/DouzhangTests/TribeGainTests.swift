@@ -85,6 +85,23 @@ final class TribeGainTests: XCTestCase {
         XCTAssertEqual(gain([November.bean(3, 0, 0, len: 4800)])?.era, .bronze)
     }
 
+    func test跨過二百小時那顆帶鐵器跨過五百帶城邦() {
+        // 每天 1200 分：第 10 天剛好 200 小時、第 25 天剛好 500 小時
+        XCTAssertNil(Tribe.lastGain(TribeSample.daily(9, len: 1200))?.era)
+        XCTAssertEqual(Tribe.lastGain(TribeSample.daily(10, len: 1200))?.era, .iron)
+        XCTAssertNil(Tribe.lastGain(TribeSample.daily(11, len: 1200))?.era)
+        XCTAssertEqual(Tribe.lastGain(TribeSample.daily(25, len: 1200))?.era, .city)
+        // 部落史四個時代都有一條，新的在前
+        let history = TribeSample.shot(TribeSample.daily(25, len: 1200)).history
+        let eras = history.compactMap { event -> TribeEra? in
+            if case let .era(era, _) = event {
+                return era
+            }
+            return nil
+        }
+        XCTAssertEqual(eras, [.city, .iron, .bronze, .farming])
+    }
+
     func test最後那顆的標籤刪掉了就沒有() {
         var state = TribeSample.oneDay([
             November.bean(3, 9, 0, len: 25),

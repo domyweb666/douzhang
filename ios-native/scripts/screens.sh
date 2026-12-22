@@ -66,7 +66,7 @@ shots=(
   "30-home-focus-late focus-late  home  day    light"
   # 設定捲到「資料」那區：匯出、匯入、清除（上架第 7 張）。iCloud 那列要買了才列，模擬器沒買，所以拍不到
   "31-settings-data   idle   settings-data  day  light"
-  # 更新提示模組：有新版本那張卡、更新後的「新功能」頁（示範文字）
+  # 更新提示模組：有新版本那張卡、更新後的「新功能」頁（WhatsNewNotes 這一版寫的字；沒寫才是示範文字）
   "32-update-offer    idle   update-offer   day  light"
   "33-update-new      idle   update-new     day  light"
   "34-update-offer-dark idle update-offer   day  dark"
@@ -100,6 +100,21 @@ shots=(
   # 兩隻精怪都還在出沒：在兩排地中間走，不擋字
   "51-tribe-spirits     tribe-spirits  home  day  light"
   # 半頁「這幾顆番茄蓋的」那一區看 44-tribe-done（蓋好的）與 42-tribe-site（蓋到一半），不另外拍
+  # 部落第三批（12-22）：鐵器、城邦兩個新時代，地面排五排、六排，每條線多第 4、5 棟。
+  # 鐵器（約 230 小時）：五排都有蓋、兩棟第 4 棟、第 6 排還沒開。看六排排不排得下、鐵器的天地、四種村民
+  "52-tribe-iron        tribe-iron  home  day  light"
+  "53-tribe-iron-dark   tribe-iron  home  day  dark"
+  # 城邦（約 520 小時）：六排蓋了八成、三棟第 5 棟、六位神都有。看高房子蓋到後面那排好不好看
+  "54-tribe-city        tribe-city  home  day  light"
+  "55-tribe-city-dark   tribe-city  home  day  dark"
+  # 城邦點一塊空地（第 9 塊）：選單裡要有第 4 棟（學習的渾天儀）與第 5 棟（運動的凱旋門）的名字與價錢
+  "56-tribe-city-menu   tribe-city  tribe-plot-9  day  light"
+  # 城邦點蓋好的第 5 棟（第 8 塊，工作的大熔爐）：20 格高的圖示沒被切、「這幾顆番茄蓋的」那一區
+  "57-tribe-tall        tribe-city  tribe-plot-8  day  light"
+  # 城邦、計時中走了一半：城邦的清晨色，時間與標籤壓在天空上清不清楚
+  "58-focus-city        tribe-city-focus  home  day  light"
+  # 設定 → 支援對話推進去的「我的回報」清單：還沒送過訊息時不連網，是空的那一頁
+  "59-support-chat      idle  support  day  light"
 )
 
 for shot in "${shots[@]}"; do
@@ -125,7 +140,7 @@ for shot in "${shots[@]}"; do
   # 12-22 那一輪 25、27、33、39、40、42 都拍到「還沒開」。先留一張 6 秒的（.early.png）再多等一次才拍正式的：
   # early 沒開、正式的有開＝只是慢；兩張都沒開＝真的開不了，要回頭查 app
   case "$page" in
-    tribe-* | theme | rhythm | full | update-* | settings-data)
+    tribe-* | theme | rhythm | full | update-* | settings-data | support)
       xcrun simctl io "$UDID" screenshot "$OUT/$name.early.png" >/dev/null
       sleep 6
       ;;

@@ -89,7 +89,7 @@ enum TribeWire {
         JSONRead.int(version).map { $0 <= formatVersion } ?? false
     }
 
-    /// 鍵要是 0...23 的整數，而且就是那個數字平常的寫法（"007"、"+5" 不收）。
+    /// 鍵要是 0...35 的整數，而且就是那個數字平常的寫法（"007"、"+5" 不收）。
     private static func slot(_ key: String) -> Int? {
         guard let index = Int(key), (0 ..< TribeRule.plotCount).contains(index),
               String(index) == key else { return nil }

@@ -166,6 +166,23 @@ final class PixelRiteTests: XCTestCase {
         XCTAssertEqual(Set(atEdge.map { Int(($0 / art.riteGap).rounded()) }).count, 6)
     }
 
+    func test村民到上限全部一起拜也排得進畫面() {
+        let most = TribeRule.folkMax
+        XCTAssertLessThan(art.riteGap * Double(most - 1), 1)
+        for target in [0.0, 0.5, 1.0] {
+            let full = FolkSample.rite(full: true, target: target)
+            let shares = (0 ..< most).map {
+                FolkSample.stance($0, of: most, after: FolkSample.arrived, rite: full).share
+            }
+            let sorted = shares.sorted()
+            XCTAssertGreaterThanOrEqual(sorted.first ?? -1, 0, "\(target)")
+            XCTAssertLessThanOrEqual(sorted.last ?? 2, 1, "\(target)")
+            for (left, right) in zip(sorted, sorted.dropFirst()) {
+                XCTAssertEqual(right - left, art.riteGap, accuracy: 0.0001, "\(target)")
+            }
+        }
+    }
+
     func test走過去是滑的播完回到本來該在的地方() {
         let full = FolkSample.rite(full: true, target: 0.4)
         let length = PixelFolk.length(still: false)

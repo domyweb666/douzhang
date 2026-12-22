@@ -20,14 +20,15 @@ struct PixelBegan: Equatable {
     var start: Double
 }
 
-/// 首頁整頁的部落場景：上面是天空（照時代與深淺色），horizonY 以下是地面與 6×4 的格子，
+/// 首頁整頁的部落場景：上面是天空（照時代與深淺色），horizonY 以下是地面與六欄的格子
+/// （排幾排自己照時代與擺法算：四到六排，排數多一排就矮一點），
 /// 最底下一排是營火與走動的村民。自己不管安全區，給多大畫多大。
 /// 不會動的（天地、地塊）與會動的（精怪、營火、村民、光點）分兩層畫：
 /// 村民每走一步只重畫上面那一層；看不到、減少動態、進背景時整幅停著。
 /// 還在出沒的精怪在兩排地中間來回走，點得到；學會的儀式站在地平線兩邊。
 struct PixelField: View {
     var era: TribeEra
-    /// TribeSnapshot.plots，固定 24 個
+    /// TribeSnapshot.plots，固定 TribeRule.plotCount 個；畫面上只排得到前面 rows 排
     var plots: [TribePlotState]
     var folk: Int
     var hasFire: Bool
@@ -45,7 +46,7 @@ struct PixelField: View {
     var dawn: Double?
     /// 讀屏念每一塊地的字（畫面給）
     var label: (Int) -> String
-    /// 點到第幾塊地（0...23，含還沒開的）。點到別的地方不叫
+    /// 點到第幾塊地（畫面上排到的那幾排，含還沒開的）。點到別的地方不叫
     var onTap: (Int) -> Void
     /// 點到還在出沒的精怪。點到的時候不叫 onTap
     var onSpirit: (TribeSpiritKind) -> Void = { _ in }
@@ -65,7 +66,8 @@ struct PixelField: View {
             let grid = PixelFieldGrid(
                 size: proxy.size,
                 horizonY: horizonY,
-                displayScale: displayScale
+                displayScale: displayScale,
+                rows: rows
             )
             ZStack {
                 ground(grid)
@@ -116,6 +118,7 @@ struct PixelField: View {
         // TimelineView 停著的時候它的時刻會留在過去：至少從這次崇拜開始那一刻算，舉手那格才出得來
         let time = max(date.timeIntervalSinceReferenceDate, rite?.start ?? 0)
         let painter = PixelFolkPainter(
+            era: era,
             folk: folk,
             hasFire: hasFire,
             spirits: spirits,
@@ -216,11 +219,17 @@ private extension PixelField {
             .position(x: frame.midX, y: frame.midY)
     }
 
-    /// 讀屏要念哪幾塊：有東西的、空的每塊一個；還沒開墾的每排只念第一塊，不然同一句要聽六次
+    /// 畫面上排幾排：照時代，但有東西的地塊一定排得到
+    var rows: Int {
+        TribeLand.shownRows(era: era, plots: plots)
+    }
+
+    /// 讀屏要念哪幾塊（只有畫面上排到的）：有東西的、空的每塊一個；
+    /// 還沒開墾的每排只念第一塊，不然同一句要聽六次
     var spokenPlots: [Int] {
         let columns = max(1, TribeRule.gridColumns)
         var lockedRows: Set<Int> = []
-        return plots.indices.prefix(TribeRule.plotCount).filter { index in
+        return plots.indices.prefix(rows * columns).filter { index in
             guard case .locked = plots[index] else { return true }
             return lockedRows.insert(index / columns).inserted
         }
