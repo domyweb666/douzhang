@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>迷霧地圖原型</title>
+<style>
+:root{--ink:#2b2329;--soft:#655b62;--plum:#4b334f;--paper:#fffaf1;--line:#e2d8c8;--gold:#ffd95a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#efe6d6;color:var(--ink);font:400 17px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.page{max-width:900px;margin:auto;padding:16px 24px;display:grid;grid-template-columns:366px minmax(0,1fr);gap:48px;align-items:center;min-height:100vh}
+h1{font-size:32px;line-height:1.25;margin:0 0 12px}.note p{margin:0 0 14px;max-width:26em}.note ul{padding-left:1.2em;margin:0 0 20px}.note li{margin-bottom:8px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible,canvas:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.plain{background:none;border:1px solid #a99a86;border-radius:22px;min-height:44px;padding:0 18px}
+.phone{width:366px;height:min(760px,calc(100vh - 32px));border:9px solid #1d191c;border-radius:46px;overflow:hidden;position:relative;background:#40364a;line-height:1.45;user-select:none;-webkit-user-select:none}
+#map{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
+.top{position:absolute;inset:14px 14px auto;display:flex;justify-content:space-between;pointer-events:none}
+.pill{border:0;background:#fffaf1ee;border-radius:22px;min-height:44px;padding:0 16px;font-size:15px;font-weight:700;pointer-events:auto;display:flex;align-items:center}
+.dock{position:absolute;inset:auto 0 0;padding:14px 16px max(18px,env(safe-area-inset-bottom));background:var(--paper);border-radius:24px 24px 0 0}
+#say{min-height:48px;margin:0 0 10px;font-size:16px;text-wrap:pretty;display:flex;align-items:center}
+.row{display:flex;gap:10px}
+.long{border:2px solid var(--line);background:#fff;border-radius:27px;min-height:54px;padding:0 14px;font-size:15px;font-weight:700;white-space:nowrap}
+.main{flex:1;border:0;background:var(--plum);color:#fff;border-radius:27px;min-height:54px;font-weight:700;font-size:17px;transition:transform .1s}
+.main:active,.long:active{transform:scale(.97)}.main:disabled{background:#d8cfd6;color:#6d6169;cursor:default;transform:none}
+[hidden]{display:none!important}.bar{margin:22px 0;height:10px;border-radius:5px;background:#e4dacb;overflow:hidden}.bar i{display:block;height:100%;background:var(--plum);width:100%;transform-origin:left;transform:scaleX(0)}
+.sheet{position:absolute;inset:auto 0 0;max-height:86%;overflow:auto;overscroll-behavior:contain;background:var(--paper);border-radius:24px 24px 0 0;padding:20px 16px max(18px,env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0005;animation:up .24s cubic-bezier(.2,.8,.3,1)}
+.sheet[hidden]{display:none}@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{margin:0 0 4px;font-size:21px;line-height:1.35}.sheet p{margin:0 0 14px}.sheet .small{font-size:14px;color:var(--soft);margin:0 0 12px}
+.art{image-rendering:pixelated;display:block}
+.find{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:center;margin-bottom:16px}.find .art{width:104px;height:104px;background:#e9dcc3;border-radius:18px}.find.new .art{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(.3)}}
+.find p{margin:0}
+.slots{display:grid;grid-template-columns:1fr 24px 1fr;align-items:center;text-align:center;gap:6px;margin:0 0 12px;font-size:14px;font-weight:700}
+.slot{border:2px dashed #b9aa95;border-radius:18px;background:none;min-height:112px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700}.slot.on{border-style:solid;border-color:var(--plum);background:#fff}.slot .art{width:64px;height:64px}
+.slots.no{animation:no .3s}@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.bag{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px;max-height:248px;overflow:auto;padding:3px}
+.bag button,.bag div{border:2px solid transparent;border-radius:14px;background:#f1e7d5;padding:4px 2px 6px;font-size:12px;line-height:1.3;text-align:center;min-height:80px;display:flex;flex-direction:column;align-items:center}
+.bag .art{width:48px;height:48px}.bag .on{border-color:var(--plum);background:#fff}.bag .was{opacity:.42}.bag .hot{background:#ffeaa8}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 16px;text-align:center}.stats b{display:block;font-size:28px;line-height:1.2}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:820px){.page{display:block;padding:0}.note{display:none}.phone{width:100%;height:100dvh;border:0;border-radius:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="page">
+<div class="phone" id="phone">
+  <canvas id="map" aria-label="迷霧地圖。拖曳移動，點霧裡的格子決定往哪走。"></canvas>
+  <div class="top"><span class="pill" id="count"></span><button class="pill" id="book"></button></div>
+  <div class="dock"><p id="say" aria-live="polite"></p><div class="row" id="acts"><button class="long" id="long"></button><button class="main" id="go">開始專注</button></div><div class="bar" id="bar" hidden><i></i></div></div>
+  <div class="sheet" id="sheet" role="dialog" hidden></div>
+</div>
+<div class="note">
+  <h1>走 20 趟看看</h1>
+  <p>原型用 3 秒代表 25 分鐘。每專注一趟，村民就走開一格霧，把路上看到的帶回來。</p>
+  <ul><li>點霧裡任何一格，他們會往那邊走。遠的也可以點，不點就自己走。</li><li>霧裡有時候會冒煙、發光或出聲。</li><li>休息的時候可以拿兩樣東西湊湊看，上面那句是村民的提示。</li><li>拖著地圖可以看別的地方，點走過的格子會說那天發生什麼事。</li></ul>
+  <button class="plain" id="reset">換一張地圖，從頭來</button>
+</div>
+</div>
+<script>
+const ART={"armillary":["......kkkkkk......","....kkddddddkk....","...kdd......mmk...","...kd......M.mk...","..kd......M...mk..","..kd.....M....mk..","..kTTTTTfdTTTTTk..","..ktttttdMtttttk..","..km....M.....Mk..","..km...M......Mk..","...km.M......Mk...","...kmm......MMk...","....kkmmMMMMkk....","......kkkkkk......",".......kmMk.......","....kaaaaaaAAk....","...kagggggggGGk...","...kkkkkkkkkkkk..."],"basket":["...kkkkkkkk...",".kkyyyyyyyykk.","kykBnnnnnnBkYk","ykkkyyyyyykkkY","kykyyyyyyyYkYk",".kkYkyYkyYkkk.",".kykyYkyYkyYk.",".kYkyYkyYkyYk.",".kykyYkyYkyYk.","..kYYYYYYYYk..","...kkkkkkkk..."],"berries":["....kkkkkk....","..kkbbbbbBkk..",".kbBkkkkkkbBk.",".kBk......kBk.",".kBk.kkkk.kBk.",".kBkkrrkrkkBk.","kkkrwrRkrwRkkk","kyyyyyyyyyyyYk","kkbyBbyBbyBbkk",".kbBybBybBybk.",".kkByBbyBbykk.","...kkkkkkkk..."],"blade":[".........kkk","........kaGk",".......kaaGk","......kaagGk",".....kaaggGk","....kaaggGk.","...kaaggGk..","..kcaggGk...",".kbckGGk....","kbbbckk.....","kbBBk.......",".kkk........"],"blueStone":["...kkkk.........","..kggggkk...kk..",".kgaggggGk.kGGk.","kgagggkkkkkGUUGk","kgaggkuuUkkUuuUk","kggggkuwuUkuwuUk","kggggkuuuUkuuuUk","kgggGkuuUUkuuUUk",".kgGGGkUUkkGUUGk","..kGGGGkk..kGGk.","...kkkkk....kk.."],"boat":["........k.......",".......kak......",".......kaak.....",".......kaaak....",".......kaaaak...",".......kkkkkk...",".......kb.......","kkkkkkkkbkkkkkkk","kbbbbbbbbbbbbbBk",".kBBBBBBBBBBBBk.","..kkkkkkkkkkkk.."],"bone":[".kk..........kk.","kwwk........kwAk","kwwwkkkkkkkkwwAk",".kwwwkwkwkwkwAk.",".kwawkwkwkwkaAk.","kwaakkkkkkkkaaAk","kaAk........kaAk",".kk..........kk."],"campfire":["......f.....",".....ff.....",".....fof....","....foof....","...ofowfo...","..rofwwfor..","..rrofforr..","..kBrrrrBk..",".kbBBBBBBbk.","kgGkgGGkgGGk",".kk.kkkk.kk."],"campfireAlt":[".....f...o..",".....ff.....","....fof.....","....foof....","...ofwofo...","..rofwwfor..","..rroffrrr..","..kBrrrrBk..",".kbBBBBBBbk.","kgGkgGGkgGGk",".kk.kkkk.kk."],"carving":["...kkkkkk...","..kBBBBBBk..","..kbbbbbBk..","..kbkbbkBk..","..kbbbbbBk..","..kbbnnbBk..","...kbbbBk...","..kkbbbBkk..",".kbkbbbBkBk.",".kbbkkkkbBk.","kkkkbbbBkkkk","kYYYYYYYYYBk"],"catfish":["......kk........",".....kIIk......k","kk..kkiikkkkk.k.","kIkkiiiiiiiiikk.","kIIiiiiiiiiwkik.",".kIiiiiiiiikkiik","kIIiiiiiiiiiiikk","kIkkaaaaaaaakkk.","kk..kkaaaaakk.k.","......kIIkk.k..k",".......kk..k...k","...........k...."],"chatter":["....kkkkk.....","...kuuuuuk....","..kuwuuuuuk.k.","..kuuuuwkuoo..",".kkuuuuuuuk..k","kUUkuuuuuuoo..","kUUUkwwwwuk...","kUUUkwwwwuk.k.",".kUUkwwwwuk...","..kkuuwwuuk...","...kkkkkkk....","....oo.oo....."],"chick":["...kkkk...","..kfffyk..",".kffffyyk.",".kfffkfykk",".kffffyyok","kfffffyykk","kfyyffyyk.","kffyyyyYk.",".kfyyyYk..","..kkkkk...","..ko.ko..."],"crab":[".kk..kk.........","krrkkrrk........","krwkkrRk..kk.kk.","krrrrrRk.kwkkwk.",".krrrRk..kkkkkk.","..kRRk.kkrrrrrkk","..krRkkrrwrrrrRk","...krrrrrrrrrrRk","....kkrrrkkkrRRk","..kk.kRRRRRRRRkk",".kRkkRkkkkkkkRRk",".k..kk.kRk.kRkk."],"dog":[".........kk..kk.","kk......kBbkkbBk","kbk.....kBbbbbBk",".kbk....kbkbbkbk",".kbk....kbwkkwBk",".kbkkkkkkkwwwwk.","..kbbbbbbbkrrk..","..kbbbbbbbbbBk..","..kbbbbbbbbBBk..","..kbBkkkkkbBBk..","..kbBk...kbkBk..","..kkkk...kkkkk.."],"drum":["...kkkkkkkk...",".kkcccccccckk.","kcccwwwccccSSk","kSccccccccSSSk","kkkSSSSSSSSkkk","kyrkkkkkkkkRyk","kryrryyrryrRyk","krryyrryyryRRk","krryyrryyryRRk","kryrryyrryrRyk",".kkrrrrrrRRkk.","...kkkkkkkk..."],"farmer":["..YyyY..","YyyyyyyY","kossssok","kskssksk",".kssSSk.","kllllLLk","slllllLS",".kllLLk.",".bB..bB.",".kk..kk."],"farmerStep":["..YyyY..","YyyyyyyY","kossssok","kskssksk",".kssSSk.","kllllLLk","slllllLS",".kllLLk.","..bBbB..","..kkkk.."],"fawn":["........kk...kk.","........kbk.kbk.",".........kbkbk..",".........kbbbkk.",".........kbkbbbk","..kkkkkkkkbbbwnk",".kbwbbwbbbbbkkk.","kwbbbbbbwbbBk...","kbbwbbwbbbbBk...","kBbbbbbbbbBBkk..",".kBBkkkkkkBbbBk.","..kkk....kkkkk.."],"field":["...........kkk..","..........kyyyk.",".........kyYYYyk","..........kccck.",".........bTTTTTb",".l...l...l.TtT..","lLl.lLl.lLl.b...","kkkkkkkkkkkkkkkk","kbbbbbbbbbbbbbBk","kBBlBBBlBBBlBBBk","kblLlblLlblLlbBk","kbbbbbbbbbbbbbBk","kkkkkkkkkkkkkkkk"],"flag":["d.......","kkkkkk..","krrrrRk.","krrrRRRk","krrrRRk.","kkkkkk..","k.......","k.......","k.......","k.......","k.......","k.......","k.......","k......."],"flute":["..........kkk.",".........kyynk","........kyyYk.",".......kynYk..","......kyyYk...",".....kynYk....","....kyyYk.....","...kynYk......","..krrRk.......",".kyyRkrk......","kyyYk.krk.....",".kkk...k......"],"fountain":[".......ww.......","......wqqw......",".....q.kk.q.....","....q.kaAk.q....",".....kaqqAk.....","......kaAk......","...q..kaAk..q...",".kkkkkkaAkkkkkk.","kaqqqwqqqqwqqqAk","kaaQqqQqqqQqqAAk",".kaaaaaaaaaAAAk.","..kkkkkkkkkkkk.."],"frog":["........kkk...",".......kwwkk..","...kkkkkwkklk.","..kllllllllllk",".klllLlllkkkkk","klllLllllyyyk.","klLLLLklyyyk..","kLLllLLklyk...","kkLLLLkklLk...",".kllkkk.klllk.",".kkkk...kkkkk."],"fruitTree":["....kkkkkkkk....","..kklllllllLkk..",".kllrrllllrrLLk.","kllLrrlrrlrrlLLk","kllllllrrlllLLLk","klrrlLllllrrLLLk","kLrrLLlrrLrrLLk.",".kkLLLLrrLLLkk..","...kkkkbBkkk....","......kbBk...kk.",".....kbbBBk.krrk","....kkkkkkkk.kk."],"gatekeeper":["...........g..","..kkkkkk..gGg.",".kggggGGk.kGk.",".kgGGGGGk..b..",".kssssSSk..b..",".kskssksk..b..","..kssSSk...b..","kkkkrrrRkksb..","kGGGkrrRRk.b..","kgaGkrrRRk.b..","kggGkrrRRk.b..","kGGGkrrRRk.b..","..kkBB.BBk.b..","...kBB.BBk.b..","...kkk.kkk.b.."],"glowfish":[".f....kkkkk.....",".....kUUUUUkk.f.","kk.kkuuuuuuuukk.","kukuufuufuuuwkuk","kuUuuuuuuuuukkuk",".kUufuufuufuuuuk","kUUUuuuuuuuuUkk.","kUkUUfUUfUUUUk..","kk.kkUUUUUUkk...","..f..kkkkkk..f.."],"handprint":["..kkkkkkkkkkk.",".kaaaaggggggGk","kaagRgRgRgggGk","kaggRgRgRgRgGk","kaggRgRgRgRgGk","kagggRRRRRRgGk","kgRRgRRRRRRgGk","kggRRRRRRRggGk","kgggRRRRRRgGGk","kggggRRRRggGk.",".kGGGGGGGGGGk.","..kkkkkkkkkk.."],"headband":["...kkkkkkkk.....",".kkRRRRRRRRkk...","kRRkkkkkkkkRRk..","krk........kRkk.","krrkkkkkkkkrRRRk","krrrrdffdrrrkRkk",".krrrdffdrrRkrRk","..kkkkkkkkkkrRrk","...........krkRk","............k.k."],"honey":[".....kbk......","...kkkbkkk....","..kyyyyyyYk...","..kYYYYYYYk...",".kyyyyyyyyYk..",".kYYYnnYYYYk..",".kyyknnkyyYkww",".kYYYYYYYYYkfk","..kyoooyoYk.kf","...kkokkokk...",".....o..d.....",".....d........"],"hotSpring":["...w....w.....","..ww...ww..w..","..w....w..ww..","...w....w.w...","...ww...ww.w..","..kkkkkkkkkk..",".kqqwqqqqwqQk.","kPkkkkkkkkkkPk","kpppppppppPPPk",".kpwppwppwPPk.","..kppppppPPk..","...kkkkkkkk..."],"hut":[".......kk.......","......kyyk......",".....kyyYyk.....","....kyyyyYYk....","...kyyYyyyyYk...","..kyyyyyYyyYYk..",".kyYyyyyyyYyyYk.","kYYYYYYYYYYYYYYk","..kbbkTTTtkbBk..","..kbbkTTttkbBk..","..kbBkTtTtkbBk..","..kkkkkkkkkkkk.."],"iceFlower":["..kkkkkkkkkk",".kwwwwwwwqQk","kwwwwwwwqkQk","kkkkkkkkkqQk","kwqqrrqqkqQk","kwqrrrrqkqQk","kqqrffrqkqQk","kqqrrrrqkqQk","kqqqrLqqkQk.","kqqLLLqqkk..","kqqqqLqQk...","kkkkkkkkk..."],"jam":["..kkkkkk..",".kennnnEk.","..kkeEkk..",".kkeeeEkk.","keceeeeEEk","kTTTTTTTTk","ktTtTtTtTk","keeeeeeEEk",".keeeeEEk.","..kkkkkk.."],"jar":["..kkkkkk....",".kqwqqqQk...","..kiiiIkkk..","...kiIk..kk.","..kiiiIk..k.",".kiiiiiIk.k.","kiwiiiiiIkk.","kiwiiiiiIk..","kuUuUuUuUk..","kiiiiiiIIk..",".kiiiiIIk...","..kkkkkk...."],"knocker":[".k.......k....","kPk.....kPk...","kPPkkkkkPPk.kk","kpppppppppkppk","kpwkpppwkpkppk","kpwkpppwkpkPk.","kpppkkkpppPPk.",".kppwwwpppPk..",".kpppppppPk...",".kPppppPPPk...","..kpk.kPk.....",".kkkk.kkkk...."],"knots":[".kk............kk.","kbBkkkkkkkkkkkkbBk","kbbbbbbbbbbbbbbbBk","kbBBBBBBBBBBBBBBBk","kbBk.yY.yY.yY.kbBk","kbBk.Tt.yY.yY.kbBk","kbBk.yY.Tt.yY.kbBk","kbBk.yY.yY.Tt.kbBk","kbBk.Tt.yY.yY.kbBk","kbBk.yY.Tt.yY.kbBk","kbBk.yY.yY.Tt.kbBk","kbBk.c..yY.yY.kbBk","kbBk....c..yY.kbBk","kbBk.......c..kbBk","kbBkl........lkbBk"],"lantern":["...kkkk...","..k....k..","..kkkkkk..",".kwuuuuuk.",".kuuffuuk.",".kufuuffk.",".kuuffuUk.",".kufuuuUk.",".kuUUUUUk.","..kkkkkk.."],"market":["........dd........","........kTT.......","........kTt.......","......kkkkkk......","....kkaaTTaakk....","...kTTaaTTaaTTk...","..kAttAAttAAttAk..","...kbnnnndnnnBk...","...kbnnnnnnnnBk...",".kkkkkkkkkkkkkkkk.","kTTaaTTaaTTaaTTaak","kTTaaTTaaTTaaTTaak","kttAAttAAttAAttAAk",".kbnnnnnnnnnnnnBk.",".kbnnnnnnnnnnnnBk.",".kbrrorlLllyoyyBk.",".kbbbbBbbbBbbbBBk.",".kbbBbBbBbBbBbBBk.",".kbbbbBbbbBbbbBBk.",".kkkkkkkkkkkkkkkk."],"moths":[".....ww.ww......",".....AwkwA......","......AkA.......","ww.ww......ww.ww","AwkwA..r...AwkwA",".AkA..rr....AkA.","......roor......",".....rofor......",".ww.wwofo.ww.ww.",".AwkwA.k..AwkwA.","..AkA..b...AkA..",".......k........"],"mural":[".....kkkkkk.....","...kkaaggggkk...","..kaaggggggTgk..",".kaTggggggTTTGk.",".kgTTTTggggTgGk.","kaggTgTkkkggggGk","kggggGknnnkgGgGk","kgGgggknnnnkggGk","kggggknnnnnkgGGk","kgGggknnfnnkggGk","kkkkkknrornkkkkk"],"nest":["k.k..........k..",".kbkkkkkkkkkkbkk",".kkbynnnnnnybkk.","kkbnnnnnnnnnnBkk","kyBbbnnnnnnbBBYk","kbyyBbbyybbByyBk",".kBbyyBBbyyBbBk.","kkkyBbbyyBbbYkkk","...kkBBbbBBkk...",".....kkkkkk....."],"pine":["....kk....","...klLk...","..klLLLk..",".kllLLLLk.","..kklLkk..","..klLLLk..",".kllLLLLk.","kllLLLLLLk",".kkklLkkk.",".kllLLLLk.","kllLLLLLLk","kkkkbBkkkk","...kbBk...","...kbBk...","...kbBk..."],"place_camp":["....bk.kb.......",".....kbk........","....kcSBk.......","....kcSBk....r..","...kccSSBk..rr..","...kcknSBk..ror.","..kccknnSBkrofrr","..kccknnSBkrofor",".kccknnnSSBkofok",".kccknnnSSBkbkBk","kcccknnnSSSBkBbk","kkkkkkkkkkkkkkkk"],"place_mountain":["......kk..........",".....kwwk.........","....kwwwuk........","...kwwwwuuk..kk...","...kwgwwGuk.kwuk..","..kggggwGGGkwwuuk.","..kgggggGGGkwgwGk.",".kggagggGGGGkggGGk",".kgagggGGGGGkgGGGk","kggagggGGGGGGkGGGk","kgaggggGGGGGGkGGGk","kgggggGGGGGGGGkGGk","klllLlllLLlllLLLLk","kkkkkkkkkkkkkkkkkk"],"plume":["......kkk.","....kkknnk","...kwknnnk","..kwwwknnk",".kwwwywnk.",".kwwywwAk.","kwwwywAk..","kwwywwAAk.",".kwywAAk..","..kyAkk...","..kyk.....","..kk......"],"prow":["............kkk.","...........kbbBk","............kbBk","k.k........kbBk.","kbkbkk....kbbBk.","kbbbbbkkkkbbBk..","kBBBBBBBBBBBBk..","kbbbknnkbbbBk...",".kBBknnkBBBk....",".kbbbkkbbbk.....","qqkBBBBBBkqqqwqq","QqqwQQQqqqQQqqQQ"],"riverFlag":[".kk...........","kddk..........","kbBkkkkkkkkkk.","kbBuuuuuuuuUUk","kbBuwwuuwwuuUk","kbBwuuwwuuwwUk","kbBuuuuuuuuUk.","kbBuwwuuwwuuUk","kbBwuuwwuuwwUk","kbBUUUUUUUUUUk","kbBkkkkkkkkkk.","kkkk.........."],"rock":[".....kkkk.....","....kgggGk....","...kgaggGGk...",".kkkggggGGkkk.","kgggkgGGGkgGGk","kgaggkkGkgagGk","kggggGGkggggGk","kggGGGGkgGGGGk","kkkkkkkkkkkkkk"],"roundStone":["....kkkk....","..kkggggkk..",".kgaaggggGk.",".kaaagggggk.","kgaagggggGGk","kgggggggggGk","kggggggggGGk","kgggggggGGGk",".kgggggGGGk.",".kGgGgGGGGk.","..kkGGGGkk..","....kkkk...."],"scholar":[".kkkkkk.","kwwwwwak","kwssssak","kskssksk",".kwwwak.","kuudduUk","suudduUS","kuudduUk","kuudduUk",".kk..kk."],"scholarStep":[".kkkkkk.","kwwwwwak","kwssssak","kskssksk",".kwwwak.","kuudduUk","suudduUS","kuudduUk","kuudduUk","..kkkk.."],"scriptorium":[".......kkkk.......",".......kfok.......",".....kkkkkkkk.....","....kTTTTtTTTk....","...kTTtTTTTTtTk...","..kTTTTTtTTTTtTk..",".kTTtTTTTTTtTTTtk.","kttttttttttttttttk",".kBBBBBBBBBBBBBBk.",".kBckkkkkkckkkkBk.",".kBckffonkcknnkBk.",".kBckfwfnkcknnkBk.",".kBckbbbbkckndkBk.",".kBckkkkkkcknnkBk.",".kBBBBBBBBBknnkBk.",".kBcccBcccBknnkBk.",".kkkkkkkkkkkkkkkk."],"seat":["..kkkkkkkkkkkk..",".kaaaaaaaaaggGk.","kaagggggggggGGGk","kGGGGGGGGGGGGGGk",".kkkkkkkkkkkkkk.","..kggGk..kggGk..","..kgGGk..kgGGk..","l.kGGGk.lkGGGk.l","LlkkkkkLlkkkkkLl"],"singingCave":["............ppp.","...kkkkk....p.p.","..kaggggk...p...",".kaggggGGk.pp...",".kggkkkGGk.pp...","kagknnnkGGk.....","kgknnnnnkGk..ppp","kgknnnnnkGk..p.p","kgknnnnnkGGk.p..","kGknnnnnkGGkpp..","kGknnnnnkGGkpp..","kkkkkkkkkkkk...."],"smith":[".kkkkkk.","khhhhhhk","khsssshk","kskssksk",".khhhhk.","kggggGGk","sgBbbBGS",".kBbBBk.",".iI..iI.",".kk..kk."],"smithStep":[".kkkkkk.","khhhhhhk","khsssshk","kskssksk",".khhhhk.","kggggGGk","sgBbbBGS",".kBbBBk.","..iIiI..","..kkkk.."],"snow":[".....kkkk.....","...kkwwwwkk...","..kwwwwwwwuk..",".kwwwwwwwwuuk.",".kwwwwwwwwuuk.","kkwwkwwwukuukk","kGkwkkwukgkkGk",".kgkgakkggGGk.",".kgaggggggGGk.",".kgagggggGGGk.","..kgggggGGGk..","...kkkkkkkk..."],"stable":["..kkkkkkkkkkkk..",".kTTTTTTTTTTTtk.","kTTtTTTtTTTtTTtk","kttttttttttttttk",".kkkkkkkkkkkkkk.",".kbbkkkkkkbbbBk.",".kbbknnahkbbbBk.",".kbBknakAkbybBk.",".kbbkaaaAkyyyBk.",".kbbkSannkyYyyk.",".kbBkkkkkkyyYyk.",".kbbkbBbBkYyyYk.",".kkkkkkkkkkkkkk."],"stoneDoor":["...kkkkkkkkk...",".kkgllggglgGkk.","kagLlkkkkkLlGGk","kglkkaakggkkLGk","kgkaaagkgggGkGk","klkaggdkdggGkGk","kLkaggdkdggGkGk","kgkagggkgggGklk","kgkagggkggGGkLk","klkagggkggGGkGk","klkgggGkgGGGklk","kkkkkkkkkkkkkkk"],"stonehouse":["............g...","...........kkk..",".......kk..kGk..",".....kkTTkkkGk..","...kkTTTTTtkGk..",".kkTTtTTTTTTtkk.","kttttttttttttttk",".kkkkkkkkkkkkkk.",".kaggGgggGgggGk.",".kagkkkGkkkkgGk.",".kgGkfkgknnkGGk.",".kagkkkgknnkgGk.",".kggGggGkndkGGk.",".kkkkkkkkkkkkkk."],"sunstone":[".....kkkkkk.....","....kaagggGk....","....kagTTgGk....","....kgTTTTGk....","....kagTTgGk....",".kk.kgggggGk.kk.","kagkkagggGGkkagk","kggGkggGggGkggGk","kagGkagggGGkagGk","kgGGkggGggGkgGGk","kggGkgggGGGkggGk","lkkkkkkkkkkkkkkl"],"tablet":["....kkkkkkkk....","...kTTTTTTTtk...","...kaggggggGk...","...kaGGgGGGGk...","...kaggggggGk...","...kaGGGgGgGk...","...kaggggggGk...","...kaGgGGGgGk...","...kaggggggGk...","...kaGGGGgGGk.f.","...kgggggggGk.w.","..kkkkkkkkkkkkk.",".kaaggggggggGGk.",".kkkkkkkkkkkkkk."],"tent":["....B....B....",".....B..B.....","......kk......",".....kcSk.....","....kccSSk....","...kccTtSSk...","..kcScTtSSSk..",".kcccTTttSSSk.","kccScTnntSSSSk"],"totem":["..kkkkkkkk..","..kTTTTttk..","..kbbbbbBk..","kkkbkbbkBkkk","TTkbbwwbBkTt","tTkbbbbbBkTt","kkkTTTTttkkk","..kbbbbbBk..","..kbkbbkBk..","..kbbnnbBk..","..kttttttk..",".kGgggggGGk."],"traveler":["..kkkkk...kk",".kuUUUUk.kbk","kuUkkkUUkkbk","kuksssSUkkbk","kukskskUkkbk",".kuSssSUkkbk",".kkUUUUkkssk","kuuUUUUUUkbk","kuuUUUUUkkbk","kuUUUUUUUkbk","kuUUUUUUUkbk",".kkkkkkkk.k."],"tree":["....kkkkkk....","..kkllllllkk..",".kllyllllllLk.",".kllllLllllLk.","kllylllllLlLLk","klLlllllllLLLk","kllllLllLlLLLk","klLllllLLLLLLk",".kLLlLLLLLLLk.","..kkLLLLLLkk..","....kkBbkk....",".....kbBk.....",".....kbBk.....",".....kbBk.....","....kbbBBk...."],"villager":[".kkkkkk.","knhhnnnk","knssssnk","kskssksk",".kssSSk.","kyyyyyYk","sBBBBBBS",".kyyyYk.",".bB..bB.",".kk..kk."],"villagerStep":[".kkkkkk.","knhhnnnk","knssssnk","kskssksk",".kssSSk.","kyyyyyYk","sBBBBBBS",".kyyyYk.","..bBbB..","..kkkk.."],"watchtower":[".....kk.....","....kbBk....","...kbbBBk...","..kbbbBBBk..",".kbbbbBBBBk.","kkkkkkkkkkkk",".kb..of..Bk.",".kb..ro..Bk.","kkkkkkkkkkkk","kbybybybyBBk","kkkkkkkkkkkk","..kb....Bk..","..kbB..BBk..","..kb.BB.Bk..","..kb.BB.Bk..","..kbB..BBk..","..kb....Bk..","..kbB..BBk..","..kb.BB.Bk..","..kbB..BBk..","..kb....Bk..","..kb....Bk.."],"water":[".....qqqq.....","...kqwwqqQk...","..qkkkkkkkkQ..","..qkeeeeeEkQ..",".wq.kceeEk.Qq.",".q.kceeeeEk.Q.",".qkceeeeeEEkQ.","qqkceeeeeEEkQq","qwkeeeeeeEEkQw","qqwkeeeeEEkqQq",".qqqkkkkkkqQQ.","..QQQqqqqQQ..."],"well":["....kkkkkkkk....","...kTTTTTTTtk...","..kTTtTTTtTTtk..",".kttttttttttttk.","..kbkBBBBBBkBk..","..kbk..y...kBk..","..kbk.bqB..kBk..","..kbk.bBB..kBk..",".kkkkkkkkkkkkkk.",".kagggGgggGggGk.",".kgGgggGgggGgGk.",".kagGgggGgggGGk.",".kgggGgggGggGGk.",".kkkkkkkkkkkkkk."],"wheel":["....kkkk....","..kkggggkk..",".kgggggggGk.",".kgggkkggGk.","kgggkBBkggGk","kggkBbbBkgGk","kggkBbbBkgGk","kgggkBBkgGGk",".kgggkkgGGk.",".kggggGGGGk.","..kkGGGGkk..","....kkkk...."]},PAL={"k":"#2B2329","w":"#FFFFFF","c":"#E9D8B8","g":"#B9B2A6","G":"#7F786E","b":"#B5824F","B":"#7A5231","y":"#E8C96A","Y":"#C39A3E","l":"#8CC25A","L":"#4E8B3A","r":"#E8542E","o":"#F29E38","f":"#FFD95A","s":"#F2C9A0","u":"#7CC4E8","U":"#3E7CB1","n":"#4A3A2C","p":"#A98BE0","P":"#6F54A8","m":"#D09A4A","T":"#F04438","t":"#A8322B","i":"#9AA7B4","I":"#5C6975","a":"#F1ECE0","A":"#CFC6B4","e":"#C96F4A","E":"#9A4E33","q":"#6FC3D8","Q":"#3F93B0","d":"#F2C14E","M":"#9A6C2E","h":"#6B4A32","S":"#D9A87C","R":"#B8342C"};
+// 迷霧地圖原型的規則，不碰畫面。build.py 會把這支塞進 index.html；sim.mjs 直接拿來跑。
+const SIZE = 11, MID = 5, HOME = MID * SIZE + MID;
+const xy = i => [i % SIZE, Math.floor(i / SIZE)];
+const at = (x, y) => (x < 0 || y < 0 || x >= SIZE || y >= SIZE ? -1 : y * SIZE + x);
+const gap = (a, b) => { const [x, y] = xy(a), [u, v] = xy(b); return Math.abs(x - u) + Math.abs(y - v); };
+const around = i => { const [x, y] = xy(i); return [at(x, y - 1), at(x + 1, y), at(x, y + 1), at(x - 1, y)].filter(n => n >= 0); };
+const ALL = Array.from({ length: SIZE * SIZE }, (_, i) => i);
+function dice(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// 名字、那句話、圖、地形、霧裡看得到的動靜
+const THING = {
+  campfire: ["營火", "一直都在。"], blade: ["石刀", "磨了兩天，第一刀先切了一顆果子。"], jar: ["水罐", "捏歪了一邊，倒水剛好順手。"],
+  berries: ["野莓", "吃了一路，帶回來的只剩半籃。", "river"],
+  glowfish: ["夜光魚", "火把一靠近，整條河都亮起來。", "river", "glow"],
+  flute: ["蘆葦笛", "削了七根，只有一根會響。", "river"],
+  water: ["甜水", "同一條河，只有那一段是甜的。", "river"],
+  frog: ["三條腿的蛙", "牠跳得比四條腿的還遠。", "river", "sound"],
+  prow: ["沉船的船頭", "沒有人知道這裡以前有船。", "river", "shadow"],
+  crab: ["會夾人的老蟹", "三個人被夾，最後是牠自己跟回來的。", "river"],
+  catfish: ["小鯰魚", "本來要煮，後來大家幫牠取了名字。", "river"],
+  dog: ["會認路的狗", "牠走前面，回頭看他們跟上了沒。", "forest"],
+  traveler: ["迷路的旅人", "他看到火就走過來，說已經繞了三天。", "forest", "smoke"],
+  fruitTree: ["老果樹", "砍開藤蔓才看到它，還在結果子。", "forest", "shadow"],
+  honey: ["蜂蜜", "被叮了十一下，每個人都說值得。", "forest", "sound"],
+  nest: ["空鳥巢", "太大了，兩個人才抬得動。", "forest", "shadow"],
+  moths: ["蛾群", "圍著火把飛成一圈，天亮才散。", "forest", "glow"],
+  stoneDoor: ["藤蔓底下的石門", "推不開，敲三下裡面會回三下。", "forest", "sound"],
+  fawn: ["口渴的小鹿", "喝完水就睡在罐子旁邊。", "forest"],
+  roundStone: ["圓得過頭的石頭", "推了一下午，還是沒人想到要做什麼。", "mountain", "shadow"],
+  handprint: ["牆上的手印", "比過了，跟他們的手一樣大。", "mountain"],
+  blueStone: ["藍色的石頭", "敲開外面那層灰的，裡面是天的顏色。", "mountain", "glow"],
+  snow: ["山頂的雪", "到家只剩水，他們還是每個人喝了一口。", "mountain"],
+  plume: ["一根大羽毛", "比人還高。沒有人想等那隻鳥回來。", "mountain"],
+  singingCave: ["會唱歌的洞", "風吹進去是一個音，人走進去是另一個。", "mountain", "sound"],
+  iceFlower: ["冰裡的花", "整塊鑿下來，一路捧著跑回家。", "mountain", "glow"],
+  hotSpring: ["溫泉水", "還沒到家就有人把腳伸進去了。", "mountain", "smoke"],
+};
+const START = ["campfire", "blade", "jar"];
+const FINDS = Object.keys(THING).filter(k => !START.includes(k));
+
+// 湊出來的：[甲, 乙, 編號, 名字, 那句話, 村民的提示, 效果]
+const MIX = [
+  ["berries", "campfire", "jam", "焦掉的果醬", "煮焦一半，另一半搶光了。", "野莓放到明天就爛了，要不要弄熱？"],
+  ["nest", "campfire", "chick", "一隻小雞", "巢底卡著一顆蛋，暖了一晚就破了。", "鳥巢摸起來冰冰的，好可憐。"],
+  ["roundStone", "blade", "wheel", "石輪", "中間鑿個洞，終於有人想到要做什麼了。", "那顆圓石頭，中間要是有個洞呢？", "wheel"],
+  ["dog", "roundStone", "bone", "刻紋骨片", "石頭滾下山，狗追下去，挖回來一根骨頭。", "狗整天想追東西，誰來滾一個給牠？"],
+  ["prow", "blade", "boat", "補好的小船", "補了三個洞，還剩一個，有人負責舀水。", "船頭還很硬，削一削說不定能浮。", "boat"],
+  ["glowfish", "jar", "lantern", "魚燈", "牠在罐子裡游，影子在每個人臉上跑。", "夜光魚要是能提著走就好了。", "lantern"],
+  ["crab", "blade", "headband", "剪得很直的頭帶", "刀割歪了，老蟹看不下去，自己剪了一條。", "老蟹一直盯著那把刀，好像不服氣。"],
+  ["traveler", "campfire", "gatekeeper", "守門的人", "他坐下來烤火，烤到天亮，說不走了。", "那個旅人手好冰。", "folk"],
+  ["traveler", "dog", "tablet", "旅人的地圖", "狗帶他走了一圈，他想起來了，畫了三個地方。", "旅人忘了路，誰的鼻子比較好？", "reveal"],
+  ["flute", "stoneDoor", "knocker", "敲門的小鬼", "笛子吹完門就開了。一直在裡面敲的是牠。", "石門只回敲門聲，換一種聲音試試？", "folk"],
+  ["flute", "singingCave", "drum", "一面鼓", "洞唱低的，笛子吹高的，有人受不了，做了鼓來打拍子。", "山洞自己唱好寂寞，誰去陪它？"],
+  ["frog", "drum", "totem", "跳舞的圖騰", "蛙跳三下停一下，大家學會了第一支舞。", "鼓一響，池子邊有誰在跟著跳。"],
+  ["frog", "hotSpring", "seat", "被佔走的坐石", "牠泡了一下午，那塊石頭現在是牠的。", "三條腿的走路很累，想泡一泡。"],
+  ["catfish", "water", "well", "不會乾的井", "牠在甜水裡繞一圈，水就沒停過。", "小鯰魚嫌罐子裡的水不好喝。"],
+  ["honey", "water", "market", "甜水攤", "隔壁山頭的人也來排隊，有人排了兩次。", "蜂蜜太稠了，直接吃會黏住。"],
+  ["nest", "plume", "chatter", "嘰喳鳥", "羽毛放進巢裡，隔天多了一隻。沒有人看到牠怎麼來的。", "這麼大的巢，配得上哪隻鳥的羽毛？", "reveal"],
+  ["handprint", "blueStone", "mural", "藍色的牆", "石頭磨成粉，舊手印旁邊多了七個新的。", "牆上那隻手，旁邊還空著，缺點顏色。"],
+  ["snow", "hotSpring", "fountain", "剛好不燙的池子", "雪倒進去，大家泡到手指都皺了。", "溫泉太燙了，誰有冰的？"],
+  ["iceFlower", "campfire", "field", "紅花田", "冰化了花沒謝，旁邊還冒出新的芽。", "冰裡那朵花，一直凍著也不是辦法。"],
+  ["fruitTree", "blade", "carving", "木刻小像", "掉下來的枝子捨不得燒，刻成了種樹的人。", "老果樹掉了一根枝子，形狀好像人。"],
+  ["fruitTree", "fawn", "stable", "鹿棚", "小鹿每天來等果子掉，後來帶了朋友。", "果子掉滿地，誰的個子剛好吃得到？", "folk"],
+  ["moths", "singingCave", "sunstone", "太陽石", "蛾群飛進洞裡，全部停在一塊會發亮的石頭上。", "蛾往山洞那邊飛，裡面有光嗎？"],
+  ["plume", "blueStone", "riverFlag", "第一面旗", "羽毛沾了藍，畫第一筆的人手在抖。", "這根羽毛好像可以拿來畫。"],
+  ["wheel", "sunstone", "armillary", "會轉的太陽", "太陽石裝上輪子，自己慢慢轉，指著還沒去過的地方。", "輪子上面要是放一個會發亮的？", "reveal"],
+  ["knocker", "honey", "knots", "小鬼背的口訣", "牠吃完蜂蜜，把門後面的字全背出來，大家打成結記著。", "小鬼一直舔手指，牠想吃甜的。", "reveal"],
+  ["mural", "knots", "scriptorium", "說書的屋子", "口訣配上畫，看懂一半，剩下一半用編的。", "牆上的畫，好像跟小鬼背的是同一件事。"],
+  ["boat", "lantern", "watchtower", "燈塔", "船晚上也划出去了，家裡的人就蓋了一座亮的。", "小船天黑就不敢划了。", "reveal"],
+  ["jam", "dog", "basket", "空的籃子", "果醬放在地上一下下而已。狗說不是牠。", "狗一直看著那鍋果醬。"],
+].map(([a, b, id, name, line, hint, fx]) => ({ a, b, id, name, line, hint, fx }));
+MIX.forEach(m => { THING[m.id] = [m.name, m.line]; });
+const FX = {
+  wheel: "選「久一點」可以走到三格",
+  boat: "走到河邊，會順著水多走一格",
+  lantern: "霧裡的動靜，再遠一格也看得到",
+  folk: "部落多了一個人",
+  reveal: "地圖上多了三個記號",
+};
+
+const SIGHT = {
+  meadow: ["草比人高，走在前面的人只剩一隻手。", "什麼都沒有。他們躺下來看了一陣子雲。", "地上有別人生過火的痕跡，很久了。", "風從左邊來，帽子從右邊走了。", "一整片小白花，沒有人捨得踩。", "有人在這裡打了瞌睡，沒有人叫他。"],
+  river: ["水很淺，走過去只濕到腳踝。", "對岸有東西在看他們。看完就走了。", "石頭打水漂，最高紀錄七下。", "河在這裡轉彎，他們也跟著轉。", "撿到一只鞋，不是他們的。"],
+  forest: ["樹太密，走了半天又看到同一棵。", "樹上刻了一個箭頭，指著另一個箭頭。", "有果子掉下來，砸到話最多的那個。", "一隻松鼠跟了一路，後來覺得無聊。", "很安靜，講話都變小聲。"],
+  mountain: ["爬上去才發現還有一座。", "喊了一聲，回來兩聲。", "從這裡看得到家裡的煙，小小一條。", "石頭很燙，剛好拿來烤餅。", "雲從腳下過去，有人伸手去撈。"],
+};
+const BASE = [["tent", "帳篷"], ["hut", "草屋"], ["stonehouse", "石屋"]];
+const BASE_LINE = "這裡地很平，他們先搭了起來。以後可以從這裡出發。";
+const SIGN = {
+  smoke: "那邊在冒煙。",
+  glow: "那邊有一點一點的光。",
+  sound: "那邊有聲音，斷斷續續的。",
+  shadow: "霧裡有個很大的影子。",
+  mark: "地圖上說，那裡有東西。",
+};
+const BIO = { meadow: "草地", river: "河邊", forest: "森林", mountain: "山上" };
+
+function makeWorld(seed) {
+  for (let turn = 0; ; turn++) {
+    const r = dice(seed * 131 + turn), spin = r() * 6.283;
+    const names = r() < .5 ? ["river", "forest", "mountain"] : ["river", "mountain", "forest"];
+    const hubs = names.map((name, k) => { const a = spin + k * 2.094 + (r() - .5) * .5; return { name, x: MID + Math.cos(a) * 3.3, y: MID + Math.sin(a) * 3.3 }; });
+    const world = ALL.map(i => {
+      const [x, y] = xy(i), near = hubs.map(h => [Math.hypot(x - h.x, y - h.y) + (r() - .5) * 1.1, h.name]).sort((a, b) => a[0] - b[0])[0];
+      return { bio: near[0] < 3.1 ? near[1] : "meadow", kind: "sight", roll: r() };
+    });
+    world[HOME] = { bio: "meadow", kind: "camp", roll: 0 };
+    // 家旁邊四格固定有東西，第一趟不會撲空
+    const near = around(HOME);
+    ["berries", "nest", "roundStone", "dog"].forEach(id => {
+      const bio = THING[id][2], hub = hubs.find(h => h.name === bio);
+      const i = near.sort((a, b) => { const d = n => Math.hypot(xy(n)[0] - hub.x, xy(n)[1] - hub.y); return d(a) - d(b); }).shift();
+      Object.assign(world[i], { bio, kind: "find", id });
+    });
+    const rest = FINDS.filter(id => !["berries", "nest", "roundStone", "dog"].includes(id));
+    let good = true;
+    for (const bio of ["river", "forest", "mountain"]) {
+      const ids = rest.filter(id => THING[id][2] === bio).map(id => [r(), id]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+      const spots = ALL.filter(i => world[i].kind === "sight" && world[i].bio === bio && gap(i, HOME) <= 5)
+        .map(i => [gap(i, HOME) + r() * 2.2, i]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+      if (spots.length < ids.length + 2) { good = false; break; }
+      ids.forEach((id, k) => Object.assign(world[spots[k]], { kind: "find", id }));
+    }
+    const flat = ALL.filter(i => world[i].kind === "sight" && gap(i, HOME) >= 3 && gap(i, HOME) <= 4).map(i => [r(), i]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+    const camps = [];
+    for (const i of flat) if (camps.length < 3 && camps.every(c => gap(c, i) >= 4)) camps.push(i);
+    if (!good || camps.length < 3) continue;
+    camps.forEach((i, k) => Object.assign(world[i], { kind: "base", id: BASE[k][0], name: BASE[k][1] }));
+    world.forEach(t => { t.sign = t.kind === "base" ? "smoke" : t.kind === "find" ? THING[t.id][3] : undefined; });
+    return world;
+  }
+}
+
+const newGame = seed => ({ seed, open: { [HOME]: 0 }, trips: 0, minutes: 0, bag: [...START], done: [], tried: [], fx: {}, folk: 2, target: -1, last: HOME, marks: [], fresh: [] });
+const opened = g => Object.keys(g.open).map(Number);
+const isOpen = (g, i) => g.open[i] !== undefined;
+const frontier = g => ALL.filter(i => !isOpen(g, i) && around(i).some(n => isOpen(g, n)));
+function signAt(g, world, i) {
+  if (isOpen(g, i)) return undefined;
+  if (g.marks.includes(i)) return "mark";
+  if (!world[i].sign) return undefined;
+  const reach = g.fx.lantern ? 3 : 2;
+  return opened(g).some(o => gap(o, i) <= reach + (world[o].kind === "base" ? 1 : 0)) ? world[i].sign : undefined;
+}
+function nextStep(g, world, roll) {
+  const edge = frontier(g);
+  if (!edge.length) return -1;
+  let goals = g.target >= 0 && !isOpen(g, g.target) ? [g.target] : [];
+  const free = !goals.length;
+  if (free) goals = ALL.filter(i => signAt(g, world, i));
+  const score = i => (goals.length ? Math.min(...goals.map(t => gap(i, t))) * 10 : 0) + gap(i, g.last) + (free ? roll() * 3 : 0);
+  return edge.map(i => [score(i), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][1];
+}
+function openTile(g, world, i) {
+  const t = world[i];
+  g.open[i] = g.trips; g.last = i;
+  g.marks = g.marks.filter(m => m !== i);
+  if (g.target === i) g.target = -1;
+  if (t.kind === "find") { g.bag.push(t.id); g.fresh.push(t.id); return { i, art: t.id, name: THING[t.id][0], line: THING[t.id][1], find: true }; }
+  if (t.kind === "base") return { i, art: t.id, name: t.name, line: BASE_LINE, base: true };
+  const lines = SIGHT[t.bio];
+  return { i, bio: t.bio, name: BIO[t.bio], line: lines[Math.floor(t.roll * lines.length)] };
+}
+/** 走一趟，回傳依序打開的格子與看到什麼 */
+function walk(g, world, long, roll) {
+  g.trips++; g.minutes += long ? 50 : 25; g.fresh = [];
+  let left = long ? (g.fx.wheel ? 3 : 2) : 1, sailed = false;
+  const seen = [];
+  while (left-- > 0) {
+    const i = nextStep(g, world, roll);
+    if (i < 0) break;
+    seen.push(openTile(g, world, i));
+    if (g.fx.boat && !sailed && world[i].bio === "river") {
+      const down = around(i).filter(n => !isOpen(g, n) && world[n].bio === "river");
+      if (down.length) { sailed = true; seen.push(openTile(g, world, down[Math.floor(roll() * down.length)])); }
+    }
+  }
+  return seen;
+}
+const pair = (a, b) => [a, b].sort().join("+");
+const ready = g => MIX.filter(m => !g.done.includes(m.id) && g.bag.includes(m.a) && g.bag.includes(m.b));
+/** 新到手的先給提示 */
+const clue = g => { const list = ready(g); return list.find(m => g.fresh.includes(m.a) || g.fresh.includes(m.b)) || list[0]; };
+const spent = (g, id) => MIX.filter(m => m.a === id || m.b === id).every(m => g.done.includes(m.id));
+const ALIVE = ["frog", "crab", "catfish", "glowfish", "dog", "traveler", "moths", "fawn", "chick", "gatekeeper", "knocker", "chatter"];
+const FLOP = {
+  alive: ["{a}跟{b}互看了一下，各走各的。", "{a}聞了聞{b}，打了個噴嚏。", "{b}想當朋友，{a}還在考慮。"],
+  fire: ["{o}離火遠遠的，叫也叫不過來。", "有人拿{o}靠近火，被大家一起拉回來。"],
+  blade: ["刀才舉起來，{o}就被抱走了。", "對著{o}比劃了很久，最後切了一塊餅。"],
+  jar: ["{o}塞不進水罐。試了三次，換三個人試。", "水罐說它裝水就好，{o}另外想辦法。"],
+  any: ["{a}放在{b}旁邊，等了一晚。有人先去睡了。", "有人說{a}配{b}很好看。只有他這樣覺得。", "{a}碰一下{b}，沒事。再碰一下，還是沒事。", "大家圍著{a}跟{b}看，看到肚子餓。"],
+};
+function mix(g, world, a, b) {
+  const hit = MIX.find(m => !g.done.includes(m.id) && pair(m.a, m.b) === pair(a, b));
+  if (!hit) {
+    if (!g.tried.includes(pair(a, b))) g.tried.push(pair(a, b));
+    const own = ["campfire", "blade", "jar"].find(k => k === a || k === b), other = own === a ? b : a;
+    const both = ALIVE.includes(a) && ALIVE.includes(b);
+    const list = both ? FLOP.alive : own && !START.includes(other) ? FLOP[own === "campfire" ? "fire" : own] : FLOP.any;
+    const n = [...pair(a, b)].reduce((s, c) => s + c.charCodeAt(0), 0);
+    return { ok: false, line: list[n % list.length].replace("{a}", THING[a][0]).replace("{b}", THING[b][0]).replace("{o}", THING[other][0]) };
+  }
+  g.done.push(hit.id); g.bag.push(hit.id); g.fresh.push(hit.id);
+  if (hit.fx === "folk") g.folk++;
+  else if (hit.fx === "reveal") {
+    const hidden = ALL.filter(i => !isOpen(g, i) && !g.marks.includes(i) && world[i].kind === "find").sort((p, q) => gap(p, g.last) - gap(q, g.last)).slice(0, 3);
+    g.marks.push(...hidden);
+    if (!hidden.length) return { ok: true, ...hit, fx: undefined };
+  } else if (hit.fx) g.fx[hit.fx] = true;
+  return { ok: true, ...hit };
+}
+
+const $=id=>document.getElementById(id),cv=$("map"),cx=cv.getContext("2d"),T=24,PX=2,still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const KEY="mist-map-1";let g,world,cam={x:0,y:0},away=null,frame=0,long=false,asked=false,seenLog={};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({g,asked,seenLog,long}))}catch{}};
+function boot(fresh){let old=null;if(!fresh)try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(old&&old.g){g=old.g;asked=old.asked;seenLog=old.seenLog;long=old.long}else{g=newGame(1+Math.floor(Math.random()*1e6));asked=false;seenLog={};long=false}
+  world=makeWorld(g.seed);away=null;hide();$("bar").hidden=true;$("acts").hidden=false;center(HOME);hud()}
+/* ---- 畫 ---- */
+const cache={};
+function img(name,flat){const k=name+(flat||"");if(cache[k])return cache[k];const rows=ART[name],c=document.createElement("canvas");c.width=rows[0].length;c.height=rows.length;const x=c.getContext("2d");rows.forEach((r,j)=>[...r].forEach((p,i)=>{if(p!=="."){x.fillStyle=flat||PAL[p];x.fillRect(i,j,1,1)}}));return cache[k]=c}
+const put=(name,x,y,flat)=>{const s=img(name,flat);cx.drawImage(s,Math.round(x-s.width/2),Math.round(y-s.height))};
+const box=(c,x,y,w,h)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h)};
+const hash=(i,n)=>{let h=(i+1)*374761393+(n+7)*668265263+g.seed*69069;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+const GROUND={meadow:["#a3cf78","#8fbf66"],river:["#a3cf78","#8fbf66"],forest:["#7fb25a","#6da04b"],mountain:["#cdbf9f","#b8a987"]};
+function ground(i,x,y){const t=world[i],[a,b]=GROUND[t.bio];box(a,x,y,T,T);
+  for(let n=0;n<7;n++)box(b,x+Math.floor(hash(i,n)*22),y+Math.floor(hash(i,n+20)*22),2,1);
+  if(t.bio==="river"){const w="#7cc4e8",e="#d9c08a";const [px,py]=xy(i),side=[[0,-1],[1,0],[0,1],[-1,0]].map(([u,v])=>{const n=at(px+u,py+v);return n>=0&&world[n].bio==="river"&&isOpen(g,n)});
+    for(const [c,p] of [[e,4],[w,6]]){box(c,x+p,y+p+1,T-2*p,T-2*p-2);box(c,x+p+1,y+p,T-2*p-2,T-2*p);if(side[0])box(c,x+p+1,y,T-2*p-2,p+1);if(side[2])box(c,x+p+1,y+T-p-1,T-2*p-2,p+1);if(side[3])box(c,x,y+p+1,p+1,T-2*p-2);if(side[1])box(c,x+T-p-1,y+p+1,p+1,T-2*p-2)}
+    const s=(frame>>2)%4;box("#c5e6f6",x+8+s,y+10,4,1);box("#c5e6f6",x+12-s,y+15,3,1)}
+  if(t.kind==="sight"||t.kind==="camp"){
+    if(t.bio==="forest"){put("pine",x+7,y+17);put(hash(i,40)<.5?"pine":"tree",x+16,y+22)}
+    if(t.bio==="mountain"){if(hash(i,41)<.6)put("place_mountain",x+12,y+19);else put("rock",x+12,y+18)}
+    if(t.bio==="meadow"&&t.kind==="sight")for(let n=0;n<4;n++){const u=x+3+Math.floor(hash(i,n+50)*17),v=y+4+Math.floor(hash(i,n+60)*15);box("#fff",u-1,v,3,1);box("#fff",u,v-1,1,3);box("#ffd95a",u,v,1,1)}}}
+function fog(i,x,y,edge){box(edge?"#6d6079":"#51465c",x,y,T,T);const c=edge?"#7d7089":"#5d5169";
+  for(let n=0;n<4;n++){const u=Math.floor(hash(i,n+70)*16),v=Math.floor(hash(i,n+80)*18);box(c,x+u+1,y+v,6,4);box(c,x+u,y+v+1,8,2)}
+  if(edge){const b=i>=0?world[i].bio:"";const f="#9488a0";if(b==="forest"){put("pine",x+8,y+19,f);put("pine",x+17,y+21,f)}else if(b==="mountain")put("place_mountain",x+12,y+19,f);else if(b==="river"){box(f,x+4,y+9,7,1);box(f,x+10,y+12,9,1);box(f,x+5,y+15,8,1)}else{box(f,x+6,y+15,1,3);box(f,x+8,y+14,1,4);box(f,x+15,y+10,1,3);box(f,x+17,y+9,1,4)}}}
+function curl(i,x,y){/* 霧飄到走過的格子邊上 */around(i).forEach(n=>{if(isOpen(g,n))return;const dx=xy(n)[0]-xy(i)[0],dy=xy(n)[1]-xy(i)[1];for(let k=0;k<T;k+=3){const d=1+Math.floor(hash(i*5+k,dx*2+dy+90)*4);if(dy<0)box("#6d6079",x+k,y,3,d);if(dy>0)box("#6d6079",x+k,y+T-d,3,d);if(dx<0)box("#6d6079",x,y+k,d,3);if(dx>0)box("#6d6079",x+T-d,y+k,d,3)}})}
+function sign(kind,x,y,i){const f=(frame+i*3);if(kind==="smoke")for(let n=0;n<3;n++){const u=(f/2+n*5)%15;const s=2+Math.floor(u/5);box(u>10?"#b9aebf":"#e6dfe6",x+11+Math.round(Math.sin((u+n)/2)*2),y+18-Math.floor(u),s,s)}
+  if(kind==="glow")for(let n=0;n<5;n++)if((f+n*5)%12<8){const u=x+5+Math.floor(hash(i,n+100)*14),v=y+5+Math.floor(hash(i,n+110)*13);box("#ffd95a",u-1,v,3,1);box("#ffd95a",u,v-1,1,3);box("#fff",u,v,1,1)}
+  if(kind==="sound")for(let n=0;n<2;n++){const u=x+6+n*8,v=y+10+((f>>2)+n)%3-n*2;box("#d9c4ff",u,v,1,6);box("#d9c4ff",u-2,v+5,3,2);box("#d9c4ff",u+1,v,2,1);box("#d9c4ff",u+3,v+1,1,2)}
+  if(kind==="shadow"){const c="#2f2738";[[9,4,5],[7,5,9],[6,6,11],[5,7,13],[4,9,15],[3,11,17],[2,14,19]].forEach(([u,v,w])=>box(c,x+u,y+v,w,19-v));if(f%28<24){box("#ffd95a",x+8,y+10,2,2);box("#ffd95a",x+13,y+10,2,2)}}
+  if(kind==="mark"){const v=y+4+((f>>2)%2),c="#ffd95a";[[9,0,5,2],[13,1,2,5],[11,6,3,2],[11,8,2,2],[11,12,2,2]].forEach(([a,b,w,h])=>{box("#2b2329",x+a-1,v+b-1,w+2,h+2)});[[9,0,5,2],[13,1,2,5],[11,6,3,2],[11,8,2,2],[11,12,2,2]].forEach(([a,b,w,h])=>box(c,x+a,v+b,w,h))}}
+const PEOPLE=["villager","farmer","smith","scholar"];
+function view(){return{w:cv.width,h:cv.height}}
+function draw(){const {w,h}=view(),ox=Math.round(cam.x),oy=Math.round(cam.y);cx.clearRect(0,0,w,h);box("#40364a",0,0,w,h);
+  const edge=new Set(frontier(g));
+  for(const i of ALL){const [c,r]=xy(i),x=c*T-ox,y=r*T-oy;if(x<-T||y<-T||x>w||y>h)continue;if(isOpen(g,i)){ground(i,x,y);curl(i,x,y)}else fog(i,x,y,edge.has(i))}
+  for(const i of ALL){const [c,r]=xy(i),x=c*T-ox,y=r*T-oy;if(x<-T||y<-T||x>w||y>h)continue;
+    if(isOpen(g,i)){const t=world[i];if(i===HOME){put("tent",x+7,y+12);put(!still&&(frame>>2)%2?"campfireAlt":"campfire",x+16,y+22)}else if(t.kind==="find"||t.kind==="base")put(t.id,x+12,y+20)}
+    else{const s=signAt(g,world,i);if(s)sign(s,x,y,i)}}
+  if(!away){const aim=g.target;if(aim>=0){const [c,r]=xy(aim),x=c*T-ox,y=r*T-oy;ring(x,y);let q=nextStep(g,world,()=>0);const [a,b]=xy(q);if(q!==aim){const n=gap(q,aim)*3;for(let k=1;k<n;k++){const p=pathDot(a,b,c,r,k/n);box("#ffd95a",Math.round(p[0]*T+12-ox)-1,Math.round(p[1]*T+12-oy)-1,2,2)}}put("flag",x+13,y+17)}
+    for(let k=0;k<Math.min(g.folk,7);k++){const [c,r]=xy(HOME);put(PEOPLE[k%4]+(!still&&(frame>>2)%4===k%4?"Step":""),c*T-ox+[1,23,-7,31,8,16,38][k],r*T-oy+[23,23,20,20,27,28,25][k])}}
+  else{const p=walkAt(),n=Math.min(Math.max(g.folk-1,1),4);for(let k=n-1;k>=0;k--){const q=trail(p,k*.32);put(PEOPLE[k%4]+((frame>>1)+k&1?"Step":""),q[0]*T+12-ox,q[1]*T+18-oy)}}
+}
+function ring(x,y){for(let k=0;k<T;k++)if(((k+(still?0:frame>>1))%6)<4){box("#ffd95a",x+k,y,1,1);box("#ffd95a",x+T-1-k,y+T-1,1,1);box("#ffd95a",x+T-1,y+k,1,1);box("#ffd95a",x,y+T-1-k,1,1)}}
+const pathDot=(a,b,c,d,u)=>{const dx=c-a,dy=d-b,len=Math.abs(dx)+Math.abs(dy)*1,go=u*len;return go<=Math.abs(dx)?[a+Math.sign(dx)*go,b]:[c,b+Math.sign(dy)*(go-Math.abs(dx))]};
+/* ---- 走路 ---- */
+function route(from,to){const prev={[from]:from},q=[from];while(q.length){const i=q.shift();if(i===to)break;for(const n of around(i))if(prev[n]===undefined&&(isOpen(g,n)||n===to)){prev[n]=i;q.push(n)}}const out=[to];while(out[0]!==from&&prev[out[0]]!==undefined)out.unshift(prev[out[0]]);return out}
+const trail=(p,back)=>{const s=away.path,u=Math.max(0,p-back),k=Math.min(Math.floor(u),s.length-1),n=Math.min(k+1,s.length-1),[a,b]=xy(s[k]),[c,d]=xy(s[n]);return[a+(c-a)*(u-k),b+(d-b)*(u-k)]};
+const walkAt=()=>Math.min(1,(performance.now()-away.t0)/away.ms)*(away.path.length-1);
+function start(){hide();const before=structuredClone(g),seen=walk(g,world,long,Math.random),after=g;if(!seen.length){return say("霧都散了。這張地圖走完了。")}
+  const doors=[HOME,...ALL.filter(i=>isOpen(before,i)&&world[i].kind==="base")],first=seen[0].i,from=doors.sort((a,b)=>gap(a,first)-gap(b,first))[0];
+  let path=[from];seen.forEach(s=>{path=path.concat(route(path[path.length-1],s.i).slice(1))});
+  g=before;away={t0:performance.now(),ms:long?5000:3000,path,seen,after,stops:seen.map(s=>path.lastIndexOf(s.i))};
+  $("acts").hidden=true;$("bar").hidden=false;say("你專注的時候，他們往"+BIO[world[first].bio]+"走了。")}
+function tick(){if(!away)return;const u=Math.min(1,(performance.now()-away.t0)/away.ms);$("bar").firstElementChild.style.transform=`scaleX(${u})`;
+  const p=walkAt();away.stops.forEach((s,k)=>{const i=away.seen[k].i;if(!isOpen(g,i)&&p>=s-.45)g.open[i]=away.after.trips});
+  const [a,b]=trail(p,0);aim(a,b,.18);if(u>=1){const seen=away.seen;g=away.after;away=null;$("acts").hidden=false;$("bar").hidden=true;seen.forEach(s=>seenLog[s.i]={n:g.trips,name:s.name,line:s.line});save();hud();arrive(seen,0)}}
+/* ---- 鏡頭 ---- */
+function clampCam(){const {w,h}=view(),m=30;const lim=(v,s,dock)=>Math.max(-m,Math.min(SIZE*T-s+m+dock,v));cam.x=lim(cam.x,w,0);cam.y=lim(cam.y,h,70)}
+function aim(a,b,k){const {w,h}=view();cam.x+=((a+.5)*T-w/2-cam.x)*k;cam.y+=((b+.5)*T-(h-65)/2-cam.y)*k;clampCam()}
+const center=i=>aim(...xy(i),1);
+function size(){const b=$("phone");cv.width=Math.ceil(b.clientWidth/PX);cv.height=Math.ceil(b.clientHeight/PX);if(g)center(g.last)}
+/* ---- 字與半頁 ---- */
+const say=t=>$("say").textContent=t,sheet=$("sheet");
+const hide=()=>{sheet.hidden=true;sheet.innerHTML=""};
+function show(html){sheet.innerHTML=html;sheet.hidden=false;sheet.scrollTop=0;sheet.style.animation="none";void sheet.offsetWidth;sheet.style.animation="";paintArt()}
+const art=id=>`<canvas class="art" width="20" height="20" data-art="${id}"></canvas>`;
+function paintArt(){sheet.querySelectorAll("[data-art]").forEach(c=>{const s=img(c.dataset.art);c.getContext("2d").drawImage(s,(20-s.width)>>1,(20-s.height)>>1)})}
+const LAND={meadow:"villager",river:"place_camp",forest:"tree",mountain:"place_mountain"};
+function hud(){$("count").textContent=g.trips?`走了 ${g.trips} 趟`:"還沒出發";$("book").textContent=`東西 ${g.bag.length}`;$("long").textContent=long?"50 分鐘":"25 分鐘";$("long").setAttribute("aria-label",`這趟 ${long?50:25} 分鐘，點一下換`);
+  if(g.target>=0){const s=signAt(g,world,g.target),far=g.target>=0?Math.min(...frontier(g).map(i=>gap(i,g.target)))+1:0;say((s?SIGN[s]:"往這邊走。")+(far>1?`還要走 ${far} 格。`:"這趟就會到。"))}
+  else say(g.trips?"點霧裡的一格，決定往哪走。不點，他們自己挑。":"四周都是霧。點一格，或直接開始。")}
+function arrive(seen,k){const s=seen[k],more=k+1<seen.length,good=s.find||s.base;
+  show(`<div class="find ${good?"new":""}">${art(s.art||LAND[s.bio])}<div><h2>${s.find?"帶回來："+s.name:s.name}</h2><p>${s.line}</p></div></div><button class="main" style="width:100%" data-do="${more?"more":"rest"}">${more?"還有一個地方":"休息一下"}</button>`);sheet._next=()=>arrive(seen,k+1)}
+let pick=[],tries=0,note="";
+function rest(){pick=[];tries=2;note="";if(g.bag.length<4&&!ready(g).length)return done();mixer()}
+function mixer(shake){const c=clue(g),top=note||(c?`村民說：「${c.hint}」`:"今天沒有人有主意，隨便湊也可以。");
+  const order=[...g.bag].reverse().sort((a,b)=>spent(g,a)-spent(g,b)||g.fresh.includes(b)-g.fresh.includes(a)),slot=k=>`<button class="slot ${pick[k]?"on":""}" data-slot="${k}" aria-label="${pick[k]?"拿掉"+THING[pick[k]][0]:"空的"}">${pick[k]?art(pick[k])+THING[pick[k]][0]:"挑一樣"}</button>`;
+  const old=$("sheet").querySelector(".bag"),y=old?old.scrollTop:0;
+  show(`<h2>拿兩樣湊湊看</h2><p>${top}</p><div class="slots ${shake?"no":""}">${slot(0)}<span>＋</span>${slot(1)}</div>
+  <div class="bag">${order.map(id=>{const tried=pick.length===1&&pick[0]!==id&&g.tried.includes(pair(pick[0],id));return`<button data-id="${id}" class="${pick.includes(id)?"on":""} ${spent(g,id)||tried?"was":""} ${g.fresh.includes(id)?"hot":""}">${art(id)}${THING[id][0]}</button>`}).join("")}</div>
+  <div class="two"><button class="long" data-do="done">不湊了</button><button class="main" data-do="mix" ${pick.length<2?"disabled":""}>湊在一起</button></div>`);
+  sheet.style.animation="none";sheet.querySelector(".bag").scrollTop=y}
+function tryMix(){const r=mix(g,world,pick[0],pick[1]);save();if(r.ok){hud();return show(`<div class="find new">${art(r.id)}<div><h2>湊出來了：${r.name}</h2><p>${r.line}</p></div></div>${r.fx?`<p><b>${FX[r.fx]}。</b></p>`:""}<button class="main" style="width:100%" data-do="done">放進部落</button>`)}
+  tries--;note=r.line+(tries?"還可以再試一次。":"");if(tries){pick=[];return mixer(true)}
+  show(`<h2>今天先這樣</h2><p>${r.line}</p><button class="main" style="width:100%" data-do="done">回地圖</button>`)}
+function done(){hide();save();hud();if(g.trips>=20&&!asked){asked=true;save();ask()}}
+function ask(){const n=Object.keys(g.open).length-1;show(`<h2>走完 20 趟了</h2><div class="stats"><span><b>${n}</b>格地圖</span><span><b>${g.bag.filter(b=>FINDS.includes(b)).length}</b>樣發現</span><span><b>${g.done.length}</b>樣湊出來的</span></div><p>你現在想走第 21 趟嗎？這就是我想知道的，直接跟我說想或不想，還有哪一段開始無聊。</p><button class="main" style="width:100%" data-do="close">繼續走</button>`)}
+function book(){const left=MIX.length-g.done.length;show(`<h2>他們的東西</h2><p class="small">湊出 ${g.done.length} 樣，還有 ${left} 樣沒湊出來。淡掉的已經用完了。</p><div class="bag" style="max-height:440px">${g.bag.map(id=>`<button data-tell="${id}" class="${spent(g,id)?"was":""}">${art(id)}${THING[id][0]}</button>`).join("")}</div><p id="tell" class="small" aria-live="polite">點一樣，看它怎麼來的。</p><div class="two"><button class="long" data-do="wipe">從頭來</button><button class="main" data-do="close">回地圖</button></div>`)}
+sheet.onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
+  if(d.id){if(pick.includes(d.id))pick=pick.filter(p=>p!==d.id);else if(pick.length<2)pick.push(d.id);else pick[1]=d.id;note="";return mixer()}
+  if(d.slot){pick.splice(+d.slot,1);return mixer()}
+  if(d.tell){$("tell").textContent=THING[d.tell][0]+"："+THING[d.tell][1];return}
+  ({more:()=>sheet._next(),rest,mix:tryMix,done,close:hide,wipe:()=>{if(b.dataset.sure)boot(true);else{b.dataset.sure=1;b.textContent="再按一次就重來"}}})[d.do]?.()};
+$("go").onclick=start;$("long").onclick=()=>{long=!long;hud();save()};$("book").onclick=()=>{if(!away&&sheet.hidden)book()};$("reset").onclick=()=>boot(true);
+/* ---- 摸地圖 ---- */
+let grab=null;
+cv.onpointerdown=e=>{grab={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!grab||away)return;const dx=e.clientX-grab.x,dy=e.clientY-grab.y;if(Math.hypot(dx,dy)>6)grab.moved=true;if(grab.moved){cam.x=grab.cx-dx/PX;cam.y=grab.cy-dy/PX;clampCam()}};
+cv.onpointercancel=()=>grab=null;
+cv.onpointerup=e=>{const was=grab;grab=null;if(!was||was.moved||away||!sheet.hidden)return;const r=cv.getBoundingClientRect(),i=at(Math.floor(((e.clientX-r.left)/PX+Math.round(cam.x))/T),Math.floor(((e.clientY-r.top)/PX+Math.round(cam.y))/T));
+  if(i<0)return say("這張原型地圖就到這裡。");if(isOpen(g,i)){const s=seenLog[i];return say(i===HOME?"家。火一直都在。":s?`第 ${s.n} 趟，${s.name}。${s.line}`:"")}
+  g.target=g.target===i?-1:i;save();hud()};
+let lastDraw=0;(function loop(t){tick();if(t-lastDraw>(away||grab?30:110)){if(!still||away||grab||frame%4===0)draw();lastDraw=t;frame++}requestAnimationFrame(loop)})(0);
+addEventListener("resize",size);boot(false);size();
+</script></body></html>

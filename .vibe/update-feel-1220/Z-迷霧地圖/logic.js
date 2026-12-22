@@ -1,0 +1,211 @@
+// 迷霧地圖原型的規則，不碰畫面。build.py 會把這支塞進 index.html；sim.mjs 直接拿來跑。
+const SIZE = 11, MID = 5, HOME = MID * SIZE + MID;
+const xy = i => [i % SIZE, Math.floor(i / SIZE)];
+const at = (x, y) => (x < 0 || y < 0 || x >= SIZE || y >= SIZE ? -1 : y * SIZE + x);
+const gap = (a, b) => { const [x, y] = xy(a), [u, v] = xy(b); return Math.abs(x - u) + Math.abs(y - v); };
+const around = i => { const [x, y] = xy(i); return [at(x, y - 1), at(x + 1, y), at(x, y + 1), at(x - 1, y)].filter(n => n >= 0); };
+const ALL = Array.from({ length: SIZE * SIZE }, (_, i) => i);
+function dice(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// 名字、那句話、圖、地形、霧裡看得到的動靜
+const THING = {
+  campfire: ["營火", "一直都在。"], blade: ["石刀", "磨了兩天，第一刀先切了一顆果子。"], jar: ["水罐", "捏歪了一邊，倒水剛好順手。"],
+  berries: ["野莓", "吃了一路，帶回來的只剩半籃。", "river"],
+  glowfish: ["夜光魚", "火把一靠近，整條河都亮起來。", "river", "glow"],
+  flute: ["蘆葦笛", "削了七根，只有一根會響。", "river"],
+  water: ["甜水", "同一條河，只有那一段是甜的。", "river"],
+  frog: ["三條腿的蛙", "牠跳得比四條腿的還遠。", "river", "sound"],
+  prow: ["沉船的船頭", "沒有人知道這裡以前有船。", "river", "shadow"],
+  crab: ["會夾人的老蟹", "三個人被夾，最後是牠自己跟回來的。", "river"],
+  catfish: ["小鯰魚", "本來要煮，後來大家幫牠取了名字。", "river"],
+  dog: ["會認路的狗", "牠走前面，回頭看他們跟上了沒。", "forest"],
+  traveler: ["迷路的旅人", "他看到火就走過來，說已經繞了三天。", "forest", "smoke"],
+  fruitTree: ["老果樹", "砍開藤蔓才看到它，還在結果子。", "forest", "shadow"],
+  honey: ["蜂蜜", "被叮了十一下，每個人都說值得。", "forest", "sound"],
+  nest: ["空鳥巢", "太大了，兩個人才抬得動。", "forest", "shadow"],
+  moths: ["蛾群", "圍著火把飛成一圈，天亮才散。", "forest", "glow"],
+  stoneDoor: ["藤蔓底下的石門", "推不開，敲三下裡面會回三下。", "forest", "sound"],
+  fawn: ["口渴的小鹿", "喝完水就睡在罐子旁邊。", "forest"],
+  roundStone: ["圓得過頭的石頭", "推了一下午，還是沒人想到要做什麼。", "mountain", "shadow"],
+  handprint: ["牆上的手印", "比過了，跟他們的手一樣大。", "mountain"],
+  blueStone: ["藍色的石頭", "敲開外面那層灰的，裡面是天的顏色。", "mountain", "glow"],
+  snow: ["山頂的雪", "到家只剩水，他們還是每個人喝了一口。", "mountain"],
+  plume: ["一根大羽毛", "比人還高。沒有人想等那隻鳥回來。", "mountain"],
+  singingCave: ["會唱歌的洞", "風吹進去是一個音，人走進去是另一個。", "mountain", "sound"],
+  iceFlower: ["冰裡的花", "整塊鑿下來，一路捧著跑回家。", "mountain", "glow"],
+  hotSpring: ["溫泉水", "還沒到家就有人把腳伸進去了。", "mountain", "smoke"],
+};
+const START = ["campfire", "blade", "jar"];
+const FINDS = Object.keys(THING).filter(k => !START.includes(k));
+
+// 湊出來的：[甲, 乙, 編號, 名字, 那句話, 村民的提示, 效果]
+const MIX = [
+  ["berries", "campfire", "jam", "焦掉的果醬", "煮焦一半，另一半搶光了。", "野莓放到明天就爛了，要不要弄熱？"],
+  ["nest", "campfire", "chick", "一隻小雞", "巢底卡著一顆蛋，暖了一晚就破了。", "鳥巢摸起來冰冰的，好可憐。"],
+  ["roundStone", "blade", "wheel", "石輪", "中間鑿個洞，終於有人想到要做什麼了。", "那顆圓石頭，中間要是有個洞呢？", "wheel"],
+  ["dog", "roundStone", "bone", "刻紋骨片", "石頭滾下山，狗追下去，挖回來一根骨頭。", "狗整天想追東西，誰來滾一個給牠？"],
+  ["prow", "blade", "boat", "補好的小船", "補了三個洞，還剩一個，有人負責舀水。", "船頭還很硬，削一削說不定能浮。", "boat"],
+  ["glowfish", "jar", "lantern", "魚燈", "牠在罐子裡游，影子在每個人臉上跑。", "夜光魚要是能提著走就好了。", "lantern"],
+  ["crab", "blade", "headband", "剪得很直的頭帶", "刀割歪了，老蟹看不下去，自己剪了一條。", "老蟹一直盯著那把刀，好像不服氣。"],
+  ["traveler", "campfire", "gatekeeper", "守門的人", "他坐下來烤火，烤到天亮，說不走了。", "那個旅人手好冰。", "folk"],
+  ["traveler", "dog", "tablet", "旅人的地圖", "狗帶他走了一圈，他想起來了，畫了三個地方。", "旅人忘了路，誰的鼻子比較好？", "reveal"],
+  ["flute", "stoneDoor", "knocker", "敲門的小鬼", "笛子吹完門就開了。一直在裡面敲的是牠。", "石門只回敲門聲，換一種聲音試試？", "folk"],
+  ["flute", "singingCave", "drum", "一面鼓", "洞唱低的，笛子吹高的，有人受不了，做了鼓來打拍子。", "山洞自己唱好寂寞，誰去陪它？"],
+  ["frog", "drum", "totem", "跳舞的圖騰", "蛙跳三下停一下，大家學會了第一支舞。", "鼓一響，池子邊有誰在跟著跳。"],
+  ["frog", "hotSpring", "seat", "被佔走的坐石", "牠泡了一下午，那塊石頭現在是牠的。", "三條腿的走路很累，想泡一泡。"],
+  ["catfish", "water", "well", "不會乾的井", "牠在甜水裡繞一圈，水就沒停過。", "小鯰魚嫌罐子裡的水不好喝。"],
+  ["honey", "water", "market", "甜水攤", "隔壁山頭的人也來排隊，有人排了兩次。", "蜂蜜太稠了，直接吃會黏住。"],
+  ["nest", "plume", "chatter", "嘰喳鳥", "羽毛放進巢裡，隔天多了一隻。沒有人看到牠怎麼來的。", "這麼大的巢，配得上哪隻鳥的羽毛？", "reveal"],
+  ["handprint", "blueStone", "mural", "藍色的牆", "石頭磨成粉，舊手印旁邊多了七個新的。", "牆上那隻手，旁邊還空著，缺點顏色。"],
+  ["snow", "hotSpring", "fountain", "剛好不燙的池子", "雪倒進去，大家泡到手指都皺了。", "溫泉太燙了，誰有冰的？"],
+  ["iceFlower", "campfire", "field", "紅花田", "冰化了花沒謝，旁邊還冒出新的芽。", "冰裡那朵花，一直凍著也不是辦法。"],
+  ["fruitTree", "blade", "carving", "木刻小像", "掉下來的枝子捨不得燒，刻成了種樹的人。", "老果樹掉了一根枝子，形狀好像人。"],
+  ["fruitTree", "fawn", "stable", "鹿棚", "小鹿每天來等果子掉，後來帶了朋友。", "果子掉滿地，誰的個子剛好吃得到？", "folk"],
+  ["moths", "singingCave", "sunstone", "太陽石", "蛾群飛進洞裡，全部停在一塊會發亮的石頭上。", "蛾往山洞那邊飛，裡面有光嗎？"],
+  ["plume", "blueStone", "riverFlag", "第一面旗", "羽毛沾了藍，畫第一筆的人手在抖。", "這根羽毛好像可以拿來畫。"],
+  ["wheel", "sunstone", "armillary", "會轉的太陽", "太陽石裝上輪子，自己慢慢轉，指著還沒去過的地方。", "輪子上面要是放一個會發亮的？", "reveal"],
+  ["knocker", "honey", "knots", "小鬼背的口訣", "牠吃完蜂蜜，把門後面的字全背出來，大家打成結記著。", "小鬼一直舔手指，牠想吃甜的。", "reveal"],
+  ["mural", "knots", "scriptorium", "說書的屋子", "口訣配上畫，看懂一半，剩下一半用編的。", "牆上的畫，好像跟小鬼背的是同一件事。"],
+  ["boat", "lantern", "watchtower", "燈塔", "船晚上也划出去了，家裡的人就蓋了一座亮的。", "小船天黑就不敢划了。", "reveal"],
+  ["jam", "dog", "basket", "空的籃子", "果醬放在地上一下下而已。狗說不是牠。", "狗一直看著那鍋果醬。"],
+].map(([a, b, id, name, line, hint, fx]) => ({ a, b, id, name, line, hint, fx }));
+MIX.forEach(m => { THING[m.id] = [m.name, m.line]; });
+const FX = {
+  wheel: "選「久一點」可以走到三格",
+  boat: "走到河邊，會順著水多走一格",
+  lantern: "霧裡的動靜，再遠一格也看得到",
+  folk: "部落多了一個人",
+  reveal: "地圖上多了三個記號",
+};
+
+const SIGHT = {
+  meadow: ["草比人高，走在前面的人只剩一隻手。", "什麼都沒有。他們躺下來看了一陣子雲。", "地上有別人生過火的痕跡，很久了。", "風從左邊來，帽子從右邊走了。", "一整片小白花，沒有人捨得踩。", "有人在這裡打了瞌睡，沒有人叫他。"],
+  river: ["水很淺，走過去只濕到腳踝。", "對岸有東西在看他們。看完就走了。", "石頭打水漂，最高紀錄七下。", "河在這裡轉彎，他們也跟著轉。", "撿到一只鞋，不是他們的。"],
+  forest: ["樹太密，走了半天又看到同一棵。", "樹上刻了一個箭頭，指著另一個箭頭。", "有果子掉下來，砸到話最多的那個。", "一隻松鼠跟了一路，後來覺得無聊。", "很安靜，講話都變小聲。"],
+  mountain: ["爬上去才發現還有一座。", "喊了一聲，回來兩聲。", "從這裡看得到家裡的煙，小小一條。", "石頭很燙，剛好拿來烤餅。", "雲從腳下過去，有人伸手去撈。"],
+};
+const BASE = [["tent", "帳篷"], ["hut", "草屋"], ["stonehouse", "石屋"]];
+const BASE_LINE = "這裡地很平，他們先搭了起來。以後可以從這裡出發。";
+const SIGN = {
+  smoke: "那邊在冒煙。",
+  glow: "那邊有一點一點的光。",
+  sound: "那邊有聲音，斷斷續續的。",
+  shadow: "霧裡有個很大的影子。",
+  mark: "地圖上說，那裡有東西。",
+};
+const BIO = { meadow: "草地", river: "河邊", forest: "森林", mountain: "山上" };
+
+function makeWorld(seed) {
+  for (let turn = 0; ; turn++) {
+    const r = dice(seed * 131 + turn), spin = r() * 6.283;
+    const names = r() < .5 ? ["river", "forest", "mountain"] : ["river", "mountain", "forest"];
+    const hubs = names.map((name, k) => { const a = spin + k * 2.094 + (r() - .5) * .5; return { name, x: MID + Math.cos(a) * 3.3, y: MID + Math.sin(a) * 3.3 }; });
+    const world = ALL.map(i => {
+      const [x, y] = xy(i), near = hubs.map(h => [Math.hypot(x - h.x, y - h.y) + (r() - .5) * 1.1, h.name]).sort((a, b) => a[0] - b[0])[0];
+      return { bio: near[0] < 3.1 ? near[1] : "meadow", kind: "sight", roll: r() };
+    });
+    world[HOME] = { bio: "meadow", kind: "camp", roll: 0 };
+    // 家旁邊四格固定有東西，第一趟不會撲空
+    const near = around(HOME);
+    ["berries", "nest", "roundStone", "dog"].forEach(id => {
+      const bio = THING[id][2], hub = hubs.find(h => h.name === bio);
+      const i = near.sort((a, b) => { const d = n => Math.hypot(xy(n)[0] - hub.x, xy(n)[1] - hub.y); return d(a) - d(b); }).shift();
+      Object.assign(world[i], { bio, kind: "find", id });
+    });
+    const rest = FINDS.filter(id => !["berries", "nest", "roundStone", "dog"].includes(id));
+    let good = true;
+    for (const bio of ["river", "forest", "mountain"]) {
+      const ids = rest.filter(id => THING[id][2] === bio).map(id => [r(), id]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+      const spots = ALL.filter(i => world[i].kind === "sight" && world[i].bio === bio && gap(i, HOME) <= 5)
+        .map(i => [gap(i, HOME) + r() * 2.2, i]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+      if (spots.length < ids.length + 2) { good = false; break; }
+      ids.forEach((id, k) => Object.assign(world[spots[k]], { kind: "find", id }));
+    }
+    const flat = ALL.filter(i => world[i].kind === "sight" && gap(i, HOME) >= 3 && gap(i, HOME) <= 4).map(i => [r(), i]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+    const camps = [];
+    for (const i of flat) if (camps.length < 3 && camps.every(c => gap(c, i) >= 4)) camps.push(i);
+    if (!good || camps.length < 3) continue;
+    camps.forEach((i, k) => Object.assign(world[i], { kind: "base", id: BASE[k][0], name: BASE[k][1] }));
+    world.forEach(t => { t.sign = t.kind === "base" ? "smoke" : t.kind === "find" ? THING[t.id][3] : undefined; });
+    return world;
+  }
+}
+
+const newGame = seed => ({ seed, open: { [HOME]: 0 }, trips: 0, minutes: 0, bag: [...START], done: [], tried: [], fx: {}, folk: 2, target: -1, last: HOME, marks: [], fresh: [] });
+const opened = g => Object.keys(g.open).map(Number);
+const isOpen = (g, i) => g.open[i] !== undefined;
+const frontier = g => ALL.filter(i => !isOpen(g, i) && around(i).some(n => isOpen(g, n)));
+function signAt(g, world, i) {
+  if (isOpen(g, i)) return undefined;
+  if (g.marks.includes(i)) return "mark";
+  if (!world[i].sign) return undefined;
+  const reach = g.fx.lantern ? 3 : 2;
+  return opened(g).some(o => gap(o, i) <= reach + (world[o].kind === "base" ? 1 : 0)) ? world[i].sign : undefined;
+}
+function nextStep(g, world, roll) {
+  const edge = frontier(g);
+  if (!edge.length) return -1;
+  let goals = g.target >= 0 && !isOpen(g, g.target) ? [g.target] : [];
+  const free = !goals.length;
+  if (free) goals = ALL.filter(i => signAt(g, world, i));
+  const score = i => (goals.length ? Math.min(...goals.map(t => gap(i, t))) * 10 : 0) + gap(i, g.last) + (free ? roll() * 3 : 0);
+  return edge.map(i => [score(i), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][1];
+}
+function openTile(g, world, i) {
+  const t = world[i];
+  g.open[i] = g.trips; g.last = i;
+  g.marks = g.marks.filter(m => m !== i);
+  if (g.target === i) g.target = -1;
+  if (t.kind === "find") { g.bag.push(t.id); g.fresh.push(t.id); return { i, art: t.id, name: THING[t.id][0], line: THING[t.id][1], find: true }; }
+  if (t.kind === "base") return { i, art: t.id, name: t.name, line: BASE_LINE, base: true };
+  const lines = SIGHT[t.bio];
+  return { i, bio: t.bio, name: BIO[t.bio], line: lines[Math.floor(t.roll * lines.length)] };
+}
+/** 走一趟，回傳依序打開的格子與看到什麼 */
+function walk(g, world, long, roll) {
+  g.trips++; g.minutes += long ? 50 : 25; g.fresh = [];
+  let left = long ? (g.fx.wheel ? 3 : 2) : 1, sailed = false;
+  const seen = [];
+  while (left-- > 0) {
+    const i = nextStep(g, world, roll);
+    if (i < 0) break;
+    seen.push(openTile(g, world, i));
+    if (g.fx.boat && !sailed && world[i].bio === "river") {
+      const down = around(i).filter(n => !isOpen(g, n) && world[n].bio === "river");
+      if (down.length) { sailed = true; seen.push(openTile(g, world, down[Math.floor(roll() * down.length)])); }
+    }
+  }
+  return seen;
+}
+const pair = (a, b) => [a, b].sort().join("+");
+const ready = g => MIX.filter(m => !g.done.includes(m.id) && g.bag.includes(m.a) && g.bag.includes(m.b));
+/** 新到手的先給提示 */
+const clue = g => { const list = ready(g); return list.find(m => g.fresh.includes(m.a) || g.fresh.includes(m.b)) || list[0]; };
+const spent = (g, id) => MIX.filter(m => m.a === id || m.b === id).every(m => g.done.includes(m.id));
+const ALIVE = ["frog", "crab", "catfish", "glowfish", "dog", "traveler", "moths", "fawn", "chick", "gatekeeper", "knocker", "chatter"];
+const FLOP = {
+  alive: ["{a}跟{b}互看了一下，各走各的。", "{a}聞了聞{b}，打了個噴嚏。", "{b}想當朋友，{a}還在考慮。"],
+  fire: ["{o}離火遠遠的，叫也叫不過來。", "有人拿{o}靠近火，被大家一起拉回來。"],
+  blade: ["刀才舉起來，{o}就被抱走了。", "對著{o}比劃了很久，最後切了一塊餅。"],
+  jar: ["{o}塞不進水罐。試了三次，換三個人試。", "水罐說它裝水就好，{o}另外想辦法。"],
+  any: ["{a}放在{b}旁邊，等了一晚。有人先去睡了。", "有人說{a}配{b}很好看。只有他這樣覺得。", "{a}碰一下{b}，沒事。再碰一下，還是沒事。", "大家圍著{a}跟{b}看，看到肚子餓。"],
+};
+function mix(g, world, a, b) {
+  const hit = MIX.find(m => !g.done.includes(m.id) && pair(m.a, m.b) === pair(a, b));
+  if (!hit) {
+    if (!g.tried.includes(pair(a, b))) g.tried.push(pair(a, b));
+    const own = ["campfire", "blade", "jar"].find(k => k === a || k === b), other = own === a ? b : a;
+    const both = ALIVE.includes(a) && ALIVE.includes(b);
+    const list = both ? FLOP.alive : own && !START.includes(other) ? FLOP[own === "campfire" ? "fire" : own] : FLOP.any;
+    const n = [...pair(a, b)].reduce((s, c) => s + c.charCodeAt(0), 0);
+    return { ok: false, line: list[n % list.length].replace("{a}", THING[a][0]).replace("{b}", THING[b][0]).replace("{o}", THING[other][0]) };
+  }
+  g.done.push(hit.id); g.bag.push(hit.id); g.fresh.push(hit.id);
+  if (hit.fx === "folk") g.folk++;
+  else if (hit.fx === "reveal") {
+    const hidden = ALL.filter(i => !isOpen(g, i) && !g.marks.includes(i) && world[i].kind === "find").sort((p, q) => gap(p, g.last) - gap(q, g.last)).slice(0, 3);
+    g.marks.push(...hidden);
+    if (!hidden.length) return { ok: true, ...hit, fx: undefined };
+  } else if (hit.fx) g.fx[hit.fx] = true;
+  return { ok: true, ...hit };
+}
