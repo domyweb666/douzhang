@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>部落玩法研究：派他們出門</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181c);--ink:light-dark(#2b2329,#f3efe9);--soft:light-dark(#655b62,#b9b2b0);--line:light-dark(#dedad4,#3a3a40);--red:light-dark(#c9301f,#ff8a73);--dirt:light-dark(#f6efe2,#24201c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.in{max-width:1080px;margin:auto;padding:0 20px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.2;margin:0 0 14px}h2{font-size:clamp(23px,3vw,30px);line-height:1.3;margin:0 0 18px}h3{font-size:19px;margin:0 0 4px}
+p{margin:0 0 14px;max-width:38em}a{color:var(--red)}
+section{padding:48px 0}.dirt{background:var(--dirt)}
+.play{display:grid;grid-template-columns:348px minmax(0,1fr);gap:48px;align-items:start}
+ul.plain{list-style:none;margin:0;padding:0}ul.plain>li{padding:14px 0;border-top:1px solid var(--line)}ul.plain p{margin:0;color:var(--soft)}
+.ref{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;padding:22px 0;border-top:1px solid var(--line);align-items:start}
+.ref img{width:100%;border-radius:10px;display:block}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-top:1px solid var(--line)}
+button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.phone{color-scheme:light;color:#2b2329;background:#a9d6ea;border:9px solid #1d191c;border-radius:44px;width:348px;max-width:100%;aspect-ratio:330/640;overflow:hidden;position:relative;line-height:1.4;margin:0 auto}
+#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.sky{position:absolute;inset:0 0 auto;display:flex;flex-direction:column;align-items:center;padding-top:22px}
+.top{display:flex;justify-content:space-between;width:100%;padding:0 18px}
+.pill{border:0;background:#ffffffd9;border-radius:16px;min-height:32px;padding:3px 13px;font-size:14px;font-weight:700;color:#2b2329}
+#where{margin-top:16px;font-size:16px;font-weight:700;min-height:24px}
+#clock{font-size:58px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+#go{margin-top:8px;width:128px;height:128px;border-radius:50%;border:0;background:#4b334f;color:#fff;font-weight:700;font-size:18px}
+.sheet{position:absolute;inset:auto 0 0;background:#fff;border-radius:22px 22px 0 0;padding:18px 16px;max-height:88%;overflow:auto;box-shadow:0 -6px 24px #0003}
+.sheet[hidden]{display:none}.sheet h4{margin:0 0 6px;font-size:19px}.sheet p{font-size:15px;margin:0 0 10px;color:#5b5157}
+.opts{display:grid;gap:8px;margin:0 0 12px}.opts.three{grid-template-columns:repeat(3,1fr)}
+.opts button{border:2px solid #ddd6cc;background:#fff;color:#2b2329;border-radius:14px;padding:9px 8px;min-height:48px;font-size:15px;font-weight:700}
+.opts small{display:block;font-weight:400;font-size:13px;color:#5b5157}.opts button[aria-pressed=true]{border-color:#4b334f;background:#efe8f0}
+.main{width:100%;min-height:50px;border:0;border-radius:25px;background:#4b334f;color:#fff;font-weight:700}
+.find{display:block;margin:0 auto 10px;width:128px;height:128px;image-rendering:pixelated;background:#f6efe2;border-radius:16px}
+.book{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}.book div{font-size:12px;text-align:center}.book canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;background:#f6efe2;border-radius:10px;display:block}
+@media(max-width:860px){.play,.ref{grid-template-columns:minmax(0,1fr)}.ref img{max-width:260px}}
+</style></head><body>
+<section><div class="in">
+<h1>專注的時候，讓村民出門探險</h1>
+<p>我的判斷：現在的部落像一間商店。專注賺物資，物資買房子，買完就沒事了。推薦改成「你去專注，村民就出門；鈴響，他們帶著東西和故事回來」。物資和蓋房子留著，但不再當主角。</p>
+<p>這個判斷來自規則和截圖，你還沒說是哪裡不滿意。先玩下面這支手機，不對就告訴我。</p>
+</div></section>
+
+<section class="dirt"><div class="in play">
+<div class="phone"><canvas id="cv" width="120" height="233" role="img" aria-label="像素部落"></canvas>
+<div class="sky"><div class="top"><button class="pill" id="bk">見聞錄 0／12</button><span class="pill" id="gd">物資 0</span></div>
+<div id="where">村民準備好了</div><div id="clock">25:00</div><button id="go">派他們出門</button></div>
+<div class="sheet" id="sheet" hidden aria-live="polite"></div></div>
+<div><h2>先玩四趟</h2>
+<ul class="plain">
+<li><h3>出門前選兩樣</h3><p>去哪裡、帶什麼。去得越遠，這顆番茄越長。</p></li>
+<li><h3>專注時不用管他們</h3><p>原型用 5 秒代表一顆番茄。計時中一樣不能玩，只看得到他們走遠。</p></li>
+<li><h3>回來先看帶了什麼</h3><p>同一個地方，帶不同工具會遇到不同的東西。帶回來的會留在部落裡。</p></li>
+<li><h3>村民會來問你一件事</h3><p>兩個都是好結果，選了部落就長得不一樣。工具也是這樣來的。</p></li>
+<li><h3>提早叫回來也沒關係</h3><p>照走掉的時間給物資，沒有處罰，只是那一趟沒走到。</p></li>
+</ul>
+<p style="margin-top:18px">原型只有 12 樣東西、3 次提問，沒有蓋房子和標籤。</p>
+<button class="pill" id="rs" style="border:2px solid var(--line)">從頭來過</button></div>
+</div></section>
+
+<section><div class="in"><h2>現在為什麼玩一玩就膩</h2>
+<ul class="plain">
+<li><h3>專注的 25 分鐘裡，部落沒有事情發生</h3><p>計時只是讓數字變大，回來看到「石頭 +25」，按下去之前就知道了。</p></li>
+<li><h3>蓋好的房子沒有用處</h3><p>窯不會燒東西，馬廄不會讓人走更遠。蓋完只能看，或拆掉。</p></li>
+<li><h3>看起來能選，其實沒得選</h3><p>每種物資只能蓋自己那條線，大房子順序固定。真正能決定的只剩放哪一格，而放哪一格也沒差。</p></li>
+<li><h3>越玩越久才有下一件事</h3><p>第一棟要 300 份，等於同一個標籤 12 顆 25 分鐘的番茄。第五棟要 9600 份，等於 160 小時。</p></li>
+</ul></div></section>
+
+<section class="dirt"><div class="in"><h2>GamRef 裡找到的參考</h2>
+<div class="ref"><img src="img/frog-pack.jpg" alt="旅行青蛙的背包畫面，有便當、護身符、道具三種格子"><div><h3>旅行青蛙：你只管打包</h3><p>玩家能控制的只有行李。帶的食物和道具會影響牠去哪、帶什麼回來。出門前花十秒，剩下交給牠，剛好就是番茄鐘的節奏。</p><p><b>拿來用：</b>出門前選地點和一樣工具。</p></div></div>
+<div class="ref"><img src="img/frog-photo.jpg" alt="旅行青蛙寄回來的明信片，青蛙坐在石頭上看城堡"><div><h3>旅行青蛙：回來有一張照片</h3><p>獎勵是一個畫面：牠去過那裡。畫面右下有儲存，左下能分享。</p><p><b>拿來用：</b>每一趟一張小圖加一句話，收進見聞錄。<b>不拿：</b>牠回家時間不固定，照片也會重複。我們改成鈴響一定回來，沒看過的先給。</p></div></div>
+<div class="ref"><img src="img/lamb-ritual.jpg" alt="Cult of the Lamb 的祭壇，信徒圍著圖騰膜拜"><div><h3>Cult of the Lamb：被崇拜之後，要做決定</h3><p>你做了村民會拜的動畫，這款接著往下走：累積的信仰拿去「宣布教義」，由你決定這群人變成什麼樣子。</p><p><b>拿來用：</b>休息時村民來問一件事，兩個選項都好。<b>不拿：</b>飢餓、生病、信仰下降，這些跟我們「不倒退」的規則衝突。</p></div></div>
+<p>也看了 Outlanders、部落：原始建設者、石器：起源部落。前兩款的樂趣在一直盯著村民排工作，專注時做不到；第三款主要是抽卡和戰鬥，只有題材像。</p>
+</div></section>
+
+<section><div class="in"><h2>三個方向</h2><div class="tb"><table>
+<tr><th>方向</th><th>好玩在哪</th><th>要小心</th></tr>
+<tr><td><b>A 派他們出門</b><br>推薦當主線</td><td>計時本身變成一趟旅程，每次鈴響都想看帶了什麼。房子有用了：蓋石斧才能砍進森林，蓋馬廄才去得了遠方。</td><td>很吃內容量。一天 5 顆的人，60 樣東西大約 12 天就看完，所以要能一直加新地點。</td></tr>
+<tr><td><b>B 村民來問你</b><br>推薦一起做</td><td>「神之意志」終於有意志。每個人的部落會因為選擇長得不一樣。</td><td>不能每顆都問，會煩。先抓一天最多一次。</td></tr>
+<tr><td><b>C 蓋在旁邊會有反應</b><br>放到之後</td><td>麥田旁邊蓋窯就有麵包，放哪一格開始有差。</td><td>GamRef 沒收到這類遊戲，我靠的是網路評論。有玩家說這種規則難記，也有人說為了分數把地圖排醜了。</td></tr>
+</table></div>
+<h2 style="margin-top:44px">如果選 A 加 B，會動到什麼</h2>
+<ul class="plain">
+<li><h3>留著</h3><p>整頁部落、五個時代、30 棟房子的圖、物資、拜拜動畫、提早結束不處罰、計時中不能玩。</p></li>
+<li><h3>改掉</h3><p>開始前多一步選地點（可以沿用上次，不選也能直接開始）；鈴響後先看見聞再給物資；第一棟變便宜，讓第一天就拿到工具。</p></li>
+<li><h3>不算抽卡</h3><p>地點加工具決定會遇到什麼，沒有機率，也不能花錢買。</p></li>
+<li><h3>上架</h3><p>1.1.0 (120) 的商店圖文講的是現在的玩法，改了就要重做。我會建議先別送審。</p></li>
+</ul>
+<h2 style="margin-top:44px">來源</h2>
+<p>畫面截圖來自 GamRef，只供內部參考，不能放進 app 或商店圖。機制另外查了 <a href="https://wikipedia.com/wiki/Travel_Frog">Travel Frog（Wikipedia）</a>、<a href="https://www.gadgetmatch.com/how-to-play-travel-frog/">GadgetMatch 玩法說明</a>、<a href="https://www.backloggd.com/u/icepotato/review/271245">Islanders 玩家評論</a>、<a href="https://steamcommunity.com/app/1455840/discussions/0/5506189390975580652">Dorfromantik 討論串</a>。查到的多半是評論和玩法介紹，沒有留存數據。</p>
+</div></section>
+<script>
+/*SPRITES*/
+const $=i=>document.getElementById(i),cv=$("cv"),W=120,H=233,SKY=129,SEC=5;
+const PLACE=[["河邊",15,"很近"],["森林",25,"要走一陣子"],["山上",50,"很遠"]];
+const TOOL=["空手","火把","石斧","陶罐"];
+const FIND=[
+[["野麥","wheat","河邊長了一整片，他們抱了一把回來種。"],["嘰喳鳥","chatter","牠跟著火光飛了一路，趕都趕不走。"],["漂流木","woodpile","砍成一段一段，扛回來剛好燒三個晚上。"],["泉眼","well","舀水的時候發現底下在冒泡，村子有井了。"]],
+[["會回話的樹洞","hollow","對著它說話，它會慢半拍講回來。"],["迷路的獵人","gatekeeper","他說看到火把就走過來了，現在幫忙守門。"],["老果樹","tree","砍開藤蔓才看到它，整棵移回來了。"],["口渴的小鬼","knocker","喝光整罐水，然後就不走了。"]],
+[["圓石頭","rock","三個人推了一下午，沒有人說得出要做什麼。"],["洞穴壁畫","mural","火一照，牆上有人。畫的人比他們早來很久。"],["太陽石","sunstone","敲掉外層的石頭，中間那塊會發亮。"],["刻字的石板","tablet","用水洗掉泥巴，上面有字，還沒有人看得懂。"]]];
+const ASK=[
+{t:"「撿了好多石頭回來，要拿來做什麼？」",o:[["磨一把石斧","可以砍進去",s=>s.tools.push(2)],["燒一個陶罐","可以裝水走遠",s=>s.tools.push(3)]]},
+{t:"「村口站著一個陌生人，他不肯說從哪來。」",o:[["讓他住下來","部落多一個人",s=>s.folk++],["請他畫張地圖","見聞錄多了線索",s=>s.map=true]]},
+{t:"「剩下那樣工具，該交給誰做？」",o:[["年輕人","做完多了一個學徒",s=>{all(s);s.folk++}],["老人","做完順手刻了圖騰",s=>{all(s);s.totem=true}]]}];
+const all=s=>s.tools=[0,1,2,3];
+const fresh=()=>({tools:[0,1],place:1,tool:0,seen:[],goods:0,trips:0,folk:2,map:false,totem:false,out:0,mode:"home"});
+let s=fresh(),timer=null,frame=0;
+function spr(c,n,x,y,o={}){SP[n].forEach((l,j)=>[...l].forEach((k,i)=>{if(k==="."||!PAL[k])return;c.fillStyle=o.dark?"#c9bfae":k==="T"?"#f04438":PAL[k];c.fillRect(x+i,y+j,1,1)}))}
+function paint(){const c=cv.getContext("2d");c.fillStyle=s.mode==="away"?"#cfeaf5":"#a9d6ea";c.fillRect(0,0,W,SKY);c.fillStyle="#9cc873";c.fillRect(0,SKY,W,H-SKY);
+for(let x=0;x<W;x+=8)spr(c,"fence",x,SKY-4);spr(c,"tree",2,SKY-11);spr(c,"tree",106,SKY-11);
+s.seen.forEach((k,i)=>{const f=SP[FIND[k>>2][k&3][1]];spr(c,FIND[k>>2][k&3][1],3+(i%6)*19+((18-f[0].length)>>1),SKY+26+Math.floor(i/6)*24-f.length)});
+if(s.totem)spr(c,"standard",104,H-34);
+spr(c,frame%2?"campfire":"campfireAlt",55,H-14);
+for(let i=0;i<s.folk;i++){const x=(i*26+10+(s.mode==="home"?frame%5:0))+s.out*130;if(x<W)spr(c,i%2?"farmer":"villager",Math.round(x),H-16-(frame+i)%2)}}
+function hud(){$("bk").textContent=`見聞錄 ${s.seen.length}／12`;$("gd").textContent=`物資 ${s.goods}`}
+const sheet=$("sheet"),show=h=>{sheet.innerHTML=h;sheet.hidden=false;sheet.scrollTop=0},hide=()=>sheet.hidden=true;
+const clock=m=>$("clock").textContent=`${String(Math.floor(m/60)).padStart(2,"0")}:${String(Math.floor(m%60)).padStart(2,"0")}`;
+function setup(){const key=s.place*4+s.tool;show(`<h4>這趟去哪裡</h4><div class="opts three">${PLACE.map((p,i)=>`<button data-p="${i}" aria-pressed="${i===s.place}">${p[0]}<small>${p[1]} 分鐘</small></button>`).join("")}</div><h4>帶什麼</h4><div class="opts" style="grid-template-columns:1fr 1fr">${s.tools.map(t=>`<button data-t="${t}" aria-pressed="${t===s.tool}">${TOOL[t]}</button>`).join("")}</div><p>${s.seen.includes(key)?"這條路走過了，這趟只會帶物資回來。":"這樣走還沒試過。"}</p><button class="main" data-a="leave">出發，開始專注</button>`)}
+function leave(){hide();s.mode="away";const min=PLACE[s.place][1],t0=performance.now();$("where").textContent=`去${PLACE[s.place][0]}，帶${s.tool?TOOL[s.tool]:"空手"}`.replace("帶空手","空手去");$("go").textContent="提早回來";
+clearInterval(timer);timer=setInterval(()=>{const r=Math.min(1,(performance.now()-t0)/1000/SEC);s.r=r;s.out=r<.3?r/.3:r>.8?(1-r)/.2:1;clock(min*60*(1-r));paint();if(r>=1)back(true)},60)}
+function back(full){clearInterval(timer);const min=PLACE[s.place][1],got=Math.floor(min*(full?1:s.r||0));s.mode="home";s.out=0;s.goods+=got;$("go").textContent="派他們出門";$("where").textContent="村民回來了";clock(min*60);
+if(!full){hud();paint();return show(`<h4>他們走到一半回來了</h4><p>帶回 ${got} 份物資。下次再去。</p><button class="main" data-a="close">好</button>`)}
+s.trips++;const key=s.place*4+s.tool,f=FIND[s.place][s.tool],isNew=!s.seen.includes(key);if(isNew)s.seen.push(key);hud();paint();
+show(`<canvas class="find" id="fd" width="20" height="20"></canvas><h4>${isNew?"帶回來："+f[0]:"又去看了"+f[0]}</h4><p>${isNew?f[2]:"路熟了，走得很順。"}</p><p>另外撿了 ${got} 份物資。</p><button class="main" data-a="next">放進部落</button>`);icon($("fd"),f[1])}
+function icon(el,n,dark){const r=SP[n];spr(el.getContext("2d"),n,(20-r[0].length)>>1,(20-r.length)>>1,{dark})}
+function next(){const q=ASK[s.trips-1];if(!q)return hide();show(`<h4>村民來問你</h4><p>${q.t}</p><div class="opts">${q.o.map((o,i)=>`<button data-o="${i}">${o[0]}<small>${o[1]}</small></button>`).join("")}</div>`)}
+function book(){show(`<h4>見聞錄</h4><div class="book">${FIND.flatMap((r,p)=>r.map((f,t)=>{const on=s.seen.includes(p*4+t);return `<div><canvas width="20" height="20" data-k="${p*4+t}"></canvas>${on?f[0]:s.map?PLACE[p][0]+"、"+TOOL[t]:"？"}</div>`})).join("")}</div><button class="main" data-a="close">關閉</button>`);sheet.querySelectorAll("[data-k]").forEach(el=>{const k=+el.dataset.k;icon(el,FIND[k>>2][k&3][1],!s.seen.includes(k))})}
+sheet.onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+if(d.p){s.place=+d.p;clock(PLACE[s.place][1]*60);setup()}else if(d.t){s.tool=+d.t;setup()}
+else if(d.o){ASK[s.trips-1].o[+d.o][2](s);hide();paint();$("where").textContent=ASK[s.trips-1].o[+d.o][1]}
+else if(d.a==="leave")leave();else if(d.a==="next")next();else hide()};
+$("go").onclick=()=>s.mode==="away"?back(false):sheet.hidden&&setup();
+$("bk").onclick=()=>{if(s.mode==="home"&&sheet.hidden)book()};
+$("rs").onclick=()=>{clearInterval(timer);s=fresh();hide();$("go").textContent="派他們出門";$("where").textContent="村民準備好了";clock(1500);hud();paint()};
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(()=>{frame++;if(s.mode==="home")paint()},450);
+hud();paint();
+</script></body></html>
