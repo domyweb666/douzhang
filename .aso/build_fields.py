@@ -15,8 +15,9 @@ FIELDS = HERE / "asc-fields.json"
 IAP_PRODUCT_ID = "org.domyweb.douzhang.full"
 # 後台那筆草稿（原本 1.0.0）會被 asc_api.editable_version 改名成這個版號
 VERSION = "1.1.0"
-# 送審用哪個 build：等 tfn-19 打好、Apple 處理成 VALID 才填號碼（字串）。空的時候 asc_release.py 不選 build、也不送審
-BUILD = ""
+# 送審用哪個 build：120 是 tfn-19（12-22 上傳成功，Apple 處理成 VALID 了沒，寫後台之前要先看）。之後有新 build 就改這裡再重跑。
+# 空的時候 asc_release.py 不選 build、也不送審
+BUILD = "120"
 NOTES_FILE = "1.1-送審稿.md"
 
 
@@ -80,7 +81,7 @@ need = ("name", "subtitle", "keywords", "description", "promotionalText", "suppo
 if all(loc.get(k) for loc in locales.values() for k in need):
     f["partial"] = False
     f["_說明"] = ("設定與網址 12-15 定；文案由 build_fields.py 從 04、04-英國英文、05、1.1-送審稿 產生，"
-                 "改文案改那幾份再跑一次。12-22 改送部落版 1.1.0：build 等 tfn-19 再填；"
+                 "改文案改那幾份再跑一次。12-22 改送部落版 1.1.0：build 120（tfn-19）；"
                  "審查備註第 1 點講的是要重錄的影片，審查錄影/fanqie-review.mp4 現在還是番茄堆那支，換掉才能寫後台。")
 FIELDS.write_text(json.dumps(f, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print("已更新", FIELDS.name, "：版本", f["version"], "｜build", f["build"] or "（還沒填）", "｜",
