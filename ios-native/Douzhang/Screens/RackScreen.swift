@@ -149,6 +149,9 @@ struct RackScreen: View {
 
     /// 選單選了一種：換過去、收起選單。
     private func pick(_ next: RackMode, _ nextView: RackView) {
+        if next != .calendar || nextView != .month {
+            scroll.leave()
+        }
         withAnimation(Tokens.Motion.transition) {
             mode = next
             view = nextView

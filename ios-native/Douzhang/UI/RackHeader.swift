@@ -1,20 +1,22 @@
 import Observation
 import SwiftUI
 
-/// 月檢視捲到哪：最上面那週（scrollPosition 記）與最下面看得到的那週（每週自己回報露出來了沒）。
+/// 月檢視捲到哪：最上面與最下面看得到的那週（每週自己回報露出來了沒）。
 /// 標題寫哪個月、「今天」鈕出不出現看這個（照蒜日子 CalendarViewModel 的 topWeekID、bottomWeekID）。
 /// 標題列自己讀它：捲動時只重算標題列，月曆本身不跟著重算。
 @MainActor
 @Observable
 final class RackScroll {
-    var topWeek: String?
+    private(set) var topWeek: String?
     private(set) var bottomWeek: String?
     /// 每按一次「今天」就加一，月曆收到就捲到 target 那週
     private(set) var jumps = 0
     private(set) var target = ""
-    /// 現在看得到的週。只用來算 bottomWeek，畫面不直接看
+    /// 現在看得到的週。只用來算 topWeek、bottomWeek，畫面不直接看
     @ObservationIgnored private var shown: Set<String> = []
     @ObservationIgnored private var settled = false
+    /// 月曆停好了、還在畫面上：這時回報的才拿來記最上面那週
+    @ObservationIgnored private var isFollowing = false
     /// 週一往後幾天是週日
     private static let toSunday = 6
 
@@ -22,7 +24,7 @@ final class RackScroll {
         topWeek = DayKeys.weekStart(todayKey)
     }
 
-    /// 一週捲進或捲出畫面。最下面那週有變才更新，標題不用每捲一點就重算。
+    /// 一週捲進或捲出畫面。最上面、最下面那週有變才更新，標題不用每捲一點就重算。
     func visibility(_ week: String, isShown: Bool) {
         if isShown {
             shown.insert(week)
@@ -33,11 +35,29 @@ final class RackScroll {
         if bottom != bottomWeek {
             bottomWeek = bottom
         }
+        recordTop()
     }
 
-    /// 月曆出現時要對齊哪一週：第一次是今天那週（不看 topWeek，第一次排版時它已經被量錯的那週蓋掉），
+    /// 月曆停好了：從現在起跟著記最上面那週。
+    func follow() {
+        isFollowing = true
+        recordTop()
+    }
+
+    /// 要換到別的檢視：月曆拆掉時各週會一個一個回報不見，那些不算，回來才停得回原本那週。
+    func leave() {
+        isFollowing = false
+    }
+
+    private func recordTop() {
+        guard isFollowing, let top = shown.min(), top != topWeek else { return }
+        topWeek = top
+    }
+
+    /// 月曆出現時要對齊哪一週：第一次是今天那週，
     /// 之後換檢視再回來是上次捲到的那週。
     func settleTarget(todayKey: String) -> String? {
+        isFollowing = false
         guard settled else {
             settled = true
             return DayKeys.weekStart(todayKey)

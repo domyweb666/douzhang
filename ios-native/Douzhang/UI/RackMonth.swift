@@ -14,7 +14,6 @@ struct RackMonthView: View {
     var onOpenDay: (String) -> Void
 
     var body: some View {
-        @Bindable var scroll = scroll
         let weeks = RackWeeks.weeks(state, todayKey: todayKey)
         VStack(spacing: Tokens.Layout.item) {
             weekdayHeader
@@ -25,9 +24,7 @@ struct RackMonthView: View {
                             block(week)
                         }
                     }
-                    .scrollTargetLayout()
                 }
-                .scrollPosition(id: $scroll.topWeek, anchor: .top)
                 .contentMargins(.bottom, Tokens.Layout.bottomClear, for: .scrollContent)
                 .scrollIndicators(.hidden)
                 // 點開的面板超出畫面才捲，捲到剛好露出整塊；本來就看得到的不動
@@ -42,6 +39,8 @@ struct RackMonthView: View {
                         proxy.scrollTo(scroll.target, anchor: .top)
                     }
                 }
+                // 不用 scrollPosition 記最上面那週：週的高度是估的，它一邊記一邊改捲動位置，
+                // 計時中作廢半頁一帶出鍵盤就兩週來回跳、整個 app 停住（12-22）。改由每週自己回報
                 .task { await settle(proxy) }
             }
         }
@@ -57,7 +56,7 @@ struct RackMonthView: View {
             onToggle: onToggle,
             onOpenDay: onOpenDay
         )
-        // 最下面看得到哪週：每一週自己回報露出來了沒（露一點點也算），只有變了才回報
+        // 最上面、最下面看得到哪週：每一週自己回報露出來了沒（露一點點也算），只有變了才回報
         .onGeometryChange(for: Bool.self) { proxy in
             guard let viewport = proxy.bounds(of: .scrollView) else { return false }
             return viewport.maxY > 0 && viewport.minY < proxy.size.height
@@ -84,15 +83,18 @@ struct RackMonthView: View {
     }
 
     /// 剛進月曆時上面那些收成一行的週高度還沒量好，捲到今天那週會差半列（照蒜日子 settleFirstScroll）。
-    /// 等排好再捲兩次。第一次排版時 scrollPosition 已經把 topWeek 換成量錯的那週，
-    /// 所以照一開始要去的那週捲，不看現在的 topWeek（走查截圖 12-13：停在上一週的中間）。
+    /// 先捲過去，等排好再捲兩次；停好之前各週回報的不算數，停好才開始跟著記最上面那週。
     private func settle(_ proxy: ScrollViewProxy) async {
         guard let week = scroll.settleTarget(todayKey: todayKey) else { return }
+        proxy.scrollTo(week, anchor: .top)
         for wait in [Params.rackSettleMs, Params.rackSettleGapMs] {
             try? await Task.sleep(for: .milliseconds(wait))
             guard !Task.isCancelled else { return }
             proxy.scrollTo(week, anchor: .top)
         }
+        try? await Task.sleep(for: .milliseconds(Params.rackSettleGapMs))
+        guard !Task.isCancelled else { return }
+        scroll.follow()
     }
 }
 
