@@ -49,7 +49,7 @@ final class TribeBookShareTests: XCTestCase {
         XCTAssertTrue(first.plots.isEmpty)
         XCTAssertEqual(first.marks, [3: now + 2])
         XCTAssertEqual(first.give(at: 5, state: more, now: now), .failure(.nothingHere))
-        XCTAssertEqual(first.clear(at: 30, state: more, now: now), .failure(.outOfRange))
+        XCTAssertEqual(first.clear(at: 40, state: more, now: now), .failure(.outOfRange))
         XCTAssertEqual(first.marks, [3: now + 2])
         // 存進檔、讀得回來：拆掉的那一塊時刻還在
         XCTAssertEqual(book().sheet, first.sheet)

@@ -87,7 +87,7 @@ final class TribeBookTests: XCTestCase {
         let none = first.start(TribeSample.offer("t1", tier: 0), at: 0, state: state, now: now)
         XCTAssertEqual(none, .failure(.short(need: 50)))
         XCTAssertEqual(first.give(at: 0, state: state, now: now), .failure(.nothingHere))
-        XCTAssertEqual(first.clear(at: 30, state: state, now: now), .failure(.outOfRange))
+        XCTAssertEqual(first.clear(at: 40, state: state, now: now), .failure(.outOfRange))
         XCTAssertTrue(first.plots.isEmpty)
         XCTAssertFalse(hasFile)
     }
@@ -152,7 +152,7 @@ final class TribeBookTests: XCTestCase {
     func test少了欄位或多了不認得的欄位照樣讀讀進來先清理() throws {
         let text = """
         {"plots":{"3":{"typeId":"t2","tier":1,"paid":120,"startedAt":1000,"extra":1},
-        "30":{"typeId":"t2","tier":0,"paid":50,"startedAt":1000},
+        "40":{"typeId":"t2","tier":0,"paid":50,"startedAt":1000},
         "4":{"typeId":"t3","tier":0,"paid":50,"startedAt":1000}},
         "later":true,"seenCards":["ghost"]}
         """
