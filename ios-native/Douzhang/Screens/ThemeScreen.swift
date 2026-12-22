@@ -160,13 +160,13 @@ struct ThemeRow: View {
     }
 }
 
-/// 主題頁上面那塊預覽：一張卡片，裡面一顆番茄與範例的一顆、兩顆膠囊（選中、沒選中）、主要按鈕。
+/// 主題頁上面那塊預覽：一張卡片，裡面一面旗與範例的一趟、兩顆膠囊（選中、沒選中）、主要按鈕。
 /// 套著現在這套（試看中就是試看那套）。只是樣子，點不到。
 struct ThemePreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Layout.group) {
             HStack(spacing: Tokens.Layout.group) {
-                TomatoView(color: .red, size: Tokens.ThemePage.previewTomato)
+                FlagView(color: .red, size: Tokens.ThemePage.previewTomato)
                 VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                     Text(Words.themePreviewDoing)
                         .font(Tokens.Fonts.bodyStrong)

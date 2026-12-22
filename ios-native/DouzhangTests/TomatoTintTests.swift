@@ -99,6 +99,30 @@ final class TomatoTintTests: XCTestCase {
         XCTAssertTrue(read.settings.types.map(\.color).contains(.green))
     }
 
+    /// 先建好共用的那份要跟現算的一樣（效能審查甲5）
+    func test先建好的顏色跟色碼一樣() {
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        for tints in sets {
+            for color in TomatoColor.allCases {
+                let made = UIColor(tints.color(color))
+                assertSame(made.resolvedColor(with: light), tints.rgb(color, dark: false))
+                assertSame(made.resolvedColor(with: dark), tints.rgb(color, dark: true))
+            }
+        }
+    }
+
+    private func assertSame(_ made: UIColor, _ rgb: RGB) {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        XCTAssertTrue(made.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        XCTAssertEqual(Double(red), rgb.red, accuracy: 0.002)
+        XCTAssertEqual(Double(green), rgb.green, accuracy: 0.002)
+        XCTAssertEqual(Double(blue), rgb.blue, accuracy: 0.002)
+    }
+
     func test換主題番茄色不跟著換() {
         let theme = ThemeState.shared
         let before = theme.palette

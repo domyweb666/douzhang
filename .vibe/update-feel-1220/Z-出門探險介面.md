@@ -1,6 +1,8 @@
 # Z：出門探險，四組共用的介面（2026-12-23）
 
-規格是 `Z-出門探險規格.md`，這份只釘名字，四組同時開工用。跟規格衝突時，玩法照規格、名字照這份。型別已經寫在 `Core/TripTypes.swift`，**誰都不准改那個檔**；覺得不夠用就在自己的檔裡 extension，並在回報裡寫。
+規格是 `Z-出門探險規格.md`，這份只釘名字，四組同時開工用。跟規格衝突時，玩法照規格、名字照這份。型別在 `Core/TripTypes.swift`。
+
+2026-12-23 照規格 11.1 改成隨機、只選地點：工具、深淺都拿掉了，下面是改完的名字。
 
 ## 大家都要守
 
@@ -18,22 +20,28 @@
 enum TripRule {
     static let shelfMax = 6
     static let ordersMax = 4000          // 多的丟掉編號字串最小的
-    static func minutes(_ find: TripFind) -> Double      // 這一樣的路程
-    static func people(for find: TripFind) -> Int        // 近處 1，深處照規格 2.4
+    static let soloFinds = 4             // 每個地點前幾樣一個人就抽得到
+    static func minutes(_ place: TripPlace) -> Double    // 路程只看地點
+    static func people(for find: TripFind) -> Int        // 前四樣 1，後四樣照規格 2.4
 }
 enum Trip {
     static func snapshot(_ state: AppState, sheet: TripSheet, plots: [Int: TribePlot],
-                         chosen: TripFind?, now: Millis) -> TripSnapshot
+                         chosen: TripPlace?, now: Millis) -> TripSnapshot
+    /// 出發那一刻抽；沒有東西可帶回 nil
+    static func draw(_ state: AppState, sheet: TripSheet, plots: [Int: TribePlot],
+                     chosen: TripPlace?, using dice: inout some RandomNumberGenerator) -> TripFind?
 }
-enum TripPlan {
-    /// 現在去得了而且還沒帶回來
-    static func canGo(_ find: TripFind, _ shot: TripSnapshot) -> Bool
-    /// 近處帶回來了，只差人數：還差幾個。不是這種情況回 0
-    static func peopleShort(_ find: TripFind, _ shot: TripSnapshot) -> Int
+/// 每個地點還有沒有東西、走到一半的還差幾分鐘。不寫抽到哪一樣
+struct TripRoads { var open: [TripPlace]; var left: [TripPlace: Double]
+    func next(_ chosen: TripPlace?) -> TripNext? }
+struct TripPlan { var roads: TripRoads; func draw(_ chosen: TripPlace?, using:) -> TripFind? }
+extension TripSnapshot {
+    func unseen(_ place: TripPlace) -> Int               // 還有幾樣沒看過
+    func peopleShort(_ place: TripPlace) -> Int          // 還差幾個人才全部抽得到
 }
 struct TripQuestion { var id: Int; var options: [[TripPerk]] }   // 固定兩個選項
 enum TripAsk {
-    static let all: [TripQuestion]       // 12 題，照規格 4.2
+    static let all: [TripQuestion]       // 12 題，照規格 4.2 與 11.1
     static func question(_ id: Int) -> TripQuestion?
 }
 enum TripJoin {
@@ -52,7 +60,7 @@ enum TripWire {                                          // 照 TribeWire 的長
 
 人數公式放 `TribeRule`（給 `[Int: TribePlot]` 或蓋好的 tier 都行），`TribeLand.folk` 用它再夾 `folkMax`。提問多的人只加在 `TripSnapshot.people`。
 `Params.cloudTripBytes` 由規則組加。
-番茄順序照收下的時刻；`chosen` 是 nil 或去不了時照規格 2.5。看完全部之後收下的（沒有 order），`last.end` 是 `.familiar`，地點用 `chosen` 的地點，沒有就河邊。order 指到的那樣在那顆之前已經帶回來了（兩台同時走）也是 `.familiar`。
+番茄順序照收下的時刻；`chosen` 是 nil 或那裡沒有新東西時，讓他們自己挑（規格 11.1）。看完全部之後收下的（沒有 order），`last.end` 是 `.familiar`，地點用 `chosen`，沒有就河邊。order 指到的那樣在那顆之前已經帶回來了（兩台同時走）也是 `.familiar`。
 
 ## 存檔組：`App/TripBook.swift` 等
 
@@ -60,15 +68,15 @@ enum TripWire {                                          // 照 TribeWire 的長
 @MainActor @Observable final class TripBook {
     static let fileName = "trips.v1.json"
     private(set) var sheet: TripSheet
-    private(set) var chosen: TripFind?          // 上次選的，只在這支手機
+    private(set) var chosen: TripPlace?         // 上次選的，只在這支手機；nil＝讓他們自己挑
     private(set) var seen: Set<TripFind>        // 看過的發現，只在這支手機
     private(set) var isSaved: Bool
     @ObservationIgnored var onChange: (() -> Void)?
     init(folder: URL?)
     static func standard() -> TripBook
-    func choose(_ find: TripFind)
-    /// 這顆去哪：已經記過、全部看完、沒有可去的，都不動
-    func depart(_ run: FocusRun, state: AppState, plots: [Int: TribePlot], now: Millis)
+    func choose(_ place: TripPlace?)
+    /// 出發就抽好記下來：已經記過、沒有東西可帶的都不動。另一個多一個 using: 給測試用
+    func depart(_ run: FocusRun, state: AppState, plots: [Int: TribePlot])
     func answer(_ ask: Int, pick: Int, now: Millis)   // 答過的不改
     /// 擺出來、收起來。滿了（TripRule.shelfMax）回 false
     @discardableResult func show(_ item: TripItem, now: Millis) -> Bool
@@ -120,4 +128,4 @@ var leavingAt: Date?                             // 開始那一刻：1.2 秒內
 - `TribeDesk` 多拿一份 `private(set) var trips: TripSnapshot?`，跟 `snapshot` 在同一個 `refresh` 算；`TripBook.sheet` 與 `chosen` 變了也要重算。
 - 場景的 `folk` 用 `min(TribeRule.folkMax, trips.people)`，沒有 trips 才用 `snapshot.folk`。
 - 名字與句子：`WordsTripFinds.name(_:)`、`line(_:)`；提問 `WordsTrip.ask(_:)`、`option(_:pick:)`、`gain(_ perk:)`。
-- 走查用的狀態由 `make_state.py` 另外寫一份 `trips.v1.json` 到同一個資料夾，格式照存檔組的檔：最外層 `{"v":1,"sheet":{TripWire.object 的內容},"chosen":"forest-torch-1","seen":["river-bare-1"]}`。
+- 走查用的狀態由 `make_state.py` 另外寫一份 `trips.v1.json` 到同一個資料夾，格式照存檔組的檔：最外層 `{"v":1,"sheet":{TripWire.object 的內容},"chosen":"forest","seen":["river-1"]}`。

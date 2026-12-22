@@ -129,7 +129,7 @@ enum WordsTribe {
     static func cardBody(_ kind: TribeSpiritKind) -> String {
         switch kind {
         case .chatter: "計時前先花 1 分鐘，把腦中的事倒出來。"
-        case .knocker: "開勿擾模式，或在番茄架上標示專注時段。"
+        case .knocker: "開勿擾模式，或在行事曆上標出專注時段。"
         }
     }
 

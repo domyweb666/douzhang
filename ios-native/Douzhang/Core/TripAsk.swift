@@ -1,6 +1,6 @@
 import Foundation
 
-/// 一題提問：兩個選項，各得到一到兩樣。題目與選項的字在 WordsTrip。
+/// 一題提問：兩個選項，各得到什麼。題目與選項的字在 WordsTrip。
 struct TripQuestion: Equatable, Sendable {
     var id: Int
     var options: [[TripPerk]]
@@ -8,7 +8,6 @@ struct TripQuestion: Equatable, Sendable {
 
 /// 全部答案加起來得到的。
 struct TripGains: Equatable {
-    var tools: Set<TripTool> = []
     var folk = 0
     var keeps: [TripKeep] = []
     var hints: Set<TripPlace> = []
@@ -18,8 +17,8 @@ struct TripGains: Equatable {
 /// 村民來問的事：固定照順序，一次一題，沒有隨機。純函式。
 enum TripAsk {
     static let all: [TripQuestion] = [
-        TripQuestion(id: 1, options: [[.tool(.blade)], [.tool(.jar)]]),
-        TripQuestion(id: 2, options: [[.spareTool, .folk], [.spareTool, .keep(.carving)]]),
+        TripQuestion(id: 1, options: [[.keep(.blade)], [.keep(.jar)]]),
+        TripQuestion(id: 2, options: [[.folk], [.keep(.carving)]]),
         TripQuestion(id: 3, options: [[.folk], [.hint(.river)]]),
         TripQuestion(id: 4, options: [[.tale(4)], [.keep(.drum)]]),
         TripQuestion(id: 5, options: [[.keep(.bone)], [.tale(5)]]),
@@ -47,19 +46,13 @@ enum TripAsk {
         return isLaterDay && lastTrip > before ? ask : nil
     }
 
-    /// 答案換成得到的東西。工具照題號算，紀念物與日記照回答的先後。
+    /// 答案換成得到的東西，照回答的先後；同一刻的照題號。
     static func gains(_ answers: [Int: TripAnswer]) -> TripGains {
         var gains = TripGains()
-        for id in answers.keys.sorted() {
-            for perk in perks(id, answers) {
-                addTool(perk, to: &gains)
-            }
-        }
-        // 同一刻的照題號
         let order = answers.keys.sorted().stableSorted { answers[$0]?.at ?? 0 }
         for id in order {
             for perk in perks(id, answers) {
-                addRest(perk, time: answers[id]?.at ?? 0, to: &gains)
+                add(perk, time: answers[id]?.at ?? 0, to: &gains)
             }
         }
         return gains
@@ -71,22 +64,8 @@ enum TripAsk {
         return options[pick]
     }
 
-    private static func addTool(_ perk: TripPerk, to gains: inout TripGains) {
+    private static func add(_ perk: TripPerk, time: Millis, to gains: inout TripGains) {
         switch perk {
-        case let .tool(tool):
-            gains.tools.insert(tool)
-        case .spareTool:
-            // 兩台各選了不同的：照合併後第 1 題的答案，剩下的才是這一樣
-            gains.tools.insert(gains.tools.contains(.blade) ? .jar : .blade)
-        case .folk, .keep, .hint, .tale:
-            break
-        }
-    }
-
-    private static func addRest(_ perk: TripPerk, time: Millis, to gains: inout TripGains) {
-        switch perk {
-        case .tool, .spareTool:
-            break
         case .folk:
             gains.folk += 1
         case let .keep(keep):

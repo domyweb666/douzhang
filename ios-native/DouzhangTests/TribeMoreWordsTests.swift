@@ -1,7 +1,7 @@
 @testable import Douzhang
 import XCTest
 
-/// 部落第二批的字（WordsTribeMore.swift）：半頁「這幾顆番茄蓋的」那一區、讀屏念精怪。
+/// 部落第二批的字（WordsTribeMore.swift）：半頁「這幾趟蓋的」那一區、讀屏念精怪。
 final class TribeMoreWordsTests: XCTestCase {
     private func source(doing: String, amount: Int = 25) -> TribeSource {
         TribeSource(
@@ -13,10 +13,10 @@ final class TribeMoreWordsTests: XCTestCase {
         )
     }
 
-    func test這幾顆番茄蓋的那一區的字() {
-        XCTAssertEqual(WordsTribeUI.sourcesTitle, "這幾顆番茄蓋的")
+    func test這幾趟蓋的那一區的字() {
+        XCTAssertEqual(WordsTribeUI.sourcesTitle, "這幾趟蓋的")
         XCTAssertEqual(WordsTribeUI.sourceAmount(25), "25 份")
-        XCTAssertEqual(WordsTribeUI.sourcesMore(7), "還有 7 顆")
+        XCTAssertEqual(WordsTribeUI.sourcesMore(7), "還有 7 趟")
     }
 
     func test一列中間沒填在做什麼就是標籤名() {

@@ -190,7 +190,7 @@ struct TripCard: View {
     private var title: String? {
         switch last.end {
         case let .found(find)?: WordsTrip.name(find)
-        case let .camped(find, _, _)?: WordsTrip.campTitle(find.place)
+        case let .camped(place, _, _)?: WordsTrip.campTitle(place)
         case let .familiar(place, _)?: WordsTrip.backTitle(place)
         case nil: gain.map { WordsTribeUI.gain($0) }
         }
@@ -199,7 +199,7 @@ struct TripCard: View {
     private var details: [String] {
         switch last.end {
         case let .found(find)?: [WordsTrip.line(find)]
-        case let .camped(find, _, times)?: [WordsTrip.camp(find.place, times: times)]
+        case let .camped(place, _, times)?: [WordsTrip.camp(place, times: times)]
         case let .familiar(place, times)?: [WordsTrip.familiar(place, times: times)]
         case nil: []
         }

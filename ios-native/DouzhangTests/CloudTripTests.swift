@@ -5,8 +5,8 @@ import XCTest
 @MainActor
 final class CloudTripTests: XCTestCase {
     private let now = TripBookSample.now
-    private let berry = "river-bare-1"
-    private let hound = "forest-bare-1"
+    private let berry = "river-1"
+    private let hound = "forest-1"
 
     /// 給這支手機接一本只放記憶體的小本子，照 app 的接法。
     private func trips(for phone: TestPhone) -> TripBook {
@@ -30,7 +30,7 @@ final class CloudTripTests: XCTestCase {
         let second = trips(for: two)
         first.take([TripSheet(orders: ["r1": berry])])
         second.take([TripSheet(orders: ["r2": hound])])
-        first.choose(TripFind(place: .mountain, tool: .bare, depth: 1))
+        first.choose(.mountain)
         await one.turnOn()
         await two.turnOn()
         await one.wakeUp()
@@ -59,7 +59,7 @@ final class CloudTripTests: XCTestCase {
         let path = "\(one.device)/trips.json"
         XCTAssertEqual(Array(one.drive.written.dropFirst(before)), [path])
         // 只留在這支手機的變了：不傳
-        book.choose(TripFind(place: .forest, tool: .bare, depth: 1))
+        book.choose(.forest)
         await one.wakeUp()
         await CloudStage.moment()
         await one.idle()
@@ -106,7 +106,7 @@ final class CloudTripTests: XCTestCase {
         let second = trips(for: two)
         await two.turnOn()
         XCTAssertEqual(two.host.ids, ["r1", "r2"])
-        try stage.put(#"{"v":2,"orders":{"r1":"river-bare-1"}}"#, at: path)
+        try stage.put(#"{"v":2,"orders":{"r1":"river-1"}}"#, at: path)
         await two.wakeUp()
         XCTAssertTrue(second.sheet.isEmpty)
         // 換成讀得懂的：這才合進來

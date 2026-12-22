@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 標籤膠囊：小番茄＋「專注・25 分」。計時中點了改在做什麼；休息只是標示。
+/// 標籤膠囊：小旗＋「專注・25 分」。計時中點了改在做什麼；休息只是標示。
 /// 計時中填了在做什麼，標籤名就換成那句；太長截斷那句，長度照樣看得到。
 struct TagChip: View {
     var type: TagType
@@ -19,7 +19,7 @@ struct TagChip: View {
 
     private var chip: some View {
         HStack(spacing: Tokens.Layout.tight) {
-            TomatoView(tint: tint, size: Tokens.Shape.blockIcon)
+            FlagView(tint: tint, size: Tokens.Shape.blockIcon)
             if doing.isEmpty {
                 Text(Words.tagLabel(type)).lineLimit(1)
             } else {
@@ -53,8 +53,8 @@ struct HomeCaption: View {
 /// 待機：「在做什麼」那句與大時間一組，下面一排背景音、開始、標籤，再下面是出門膠囊；最下面留給部落的地面。
 /// 12-22 起整頁後面是部落的場景（HomeScreen 掛的 HomeTribeBack），這些字與按鈕浮在天空上；
 /// 下面留約四成給地面，開始鈕在螢幕中間，上下怎麼分在 HomeIdleStack。部落關掉就沒有出門膠囊，下面空著。
-/// 剛作廢並選了原因回來時，開始鈕上面多一行事實（這週同一個原因第幾顆），不接建議。
-/// 開發版在設定開了「測試模式」，開始鈕就直接開一顆 5 秒的測試番茄。
+/// 剛作廢並選了原因回來時，開始鈕上面多一行事實（這週同一個原因第幾趟），不接建議。
+/// 開發版在設定開了「測試模式」，開始鈕就直接開一趟 5 秒的測試。
 /// 空白處的點擊要落到後面的地塊，所以這裡的容器不加 contentShape、不加底色。
 struct HomeIdle: View {
     @Environment(AppModel.self) private var model
@@ -177,7 +177,7 @@ struct HomeIdle: View {
                 }
             }
             RoundIconButton(
-                face: .tomato(model.state.tint(of: type)),
+                face: .flag(model.state.tint(of: type)),
                 label: type.name,
                 a11yLabel: Words.taskType,
                 a11yValue: type.name,

@@ -1,23 +1,6 @@
 @testable import Douzhang
 import XCTest
 
-/// 固定種子的骰子（跟 TribeJoinLawsTests 同一個算法）：壞了才重現得出來。
-private struct TripDice {
-    var seed: UInt64
-
-    mutating func roll() -> UInt64 {
-        seed &+= 0x9E37_79B9_7F4A_7C15
-        var mix = seed
-        mix = (mix ^ (mix >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        mix = (mix ^ (mix >> 27)) &* 0x94D0_49BB_1331_11EB
-        return mix ^ (mix >> 31)
-    }
-
-    mutating func pick<Value>(_ list: [Value]) -> Value {
-        list[Int(roll() % UInt64(list.count))]
-    }
-}
-
 /// 幾台的出門紀錄合成一份：每一種撞在一起時誰贏、清理、合併三定律。
 final class TripJoinTests: XCTestCase {
     private let base = TribeSample.now
@@ -37,11 +20,11 @@ final class TripJoinTests: XCTestCase {
     // MARK: 誰贏
 
     func test出門紀錄聯集同一顆字串小的贏() {
-        let one = TripSheet(orders: ["r1": "river-bare-1", "r2": "forest-bare-1"])
-        let two = TripSheet(orders: ["r1": "forest-torch-1", "r3": "river-jar-2"])
+        let one = TripSheet(orders: ["r1": "river-1", "r2": "forest-1"])
+        let two = TripSheet(orders: ["r1": "forest-2", "r3": "river-8"])
         XCTAssertEqual(
             both(one, two).orders,
-            ["r1": "forest-torch-1", "r2": "forest-bare-1", "r3": "river-jar-2"]
+            ["r1": "forest-2", "r2": "forest-1", "r3": "river-8"]
         )
     }
 
@@ -57,19 +40,34 @@ final class TripJoinTests: XCTestCase {
         let made = both(one, two)
         XCTAssertEqual(made.answers[1], TripAnswer(pick: 1, at: base))
         XCTAssertEqual(made.answers[2], TripAnswer(pick: 0, at: base))
-        // 兩台各選了不同的工具：早的算數，第 2 題給剩下那樣
-        XCTAssertEqual(TripAsk.gains(made.answers).tools, [.blade, .jar])
+        // 兩台各選了不同的：早的算數，只會有一樣
+        XCTAssertEqual(TripAsk.gains(made.answers).keeps, [.jar])
     }
 
     func test擺出來的晚的整排贏一樣晚字小的贏() {
-        let old = TripSheet(shelf: ["river-bare-1", "keep-drum"], shelfAt: base)
-        let new = TripSheet(shelf: ["forest-bare-1"], shelfAt: base + 1)
-        XCTAssertEqual(both(old, new).shelf, ["forest-bare-1"])
+        let old = TripSheet(shelf: ["river-1", "keep-drum"], shelfAt: base)
+        let new = TripSheet(shelf: ["forest-1"], shelfAt: base + 1)
+        XCTAssertEqual(both(old, new).shelf, ["forest-1"])
         // 全部收起來也是一種樣子
         let none = TripSheet(shelf: [], shelfAt: base + 2)
         XCTAssertEqual(both(new, none), none)
-        let same = TripSheet(shelf: ["forest-bare-2"], shelfAt: base + 1)
-        XCTAssertEqual(both(new, same).shelf, ["forest-bare-1"])
+        let same = TripSheet(shelf: ["forest-5"], shelfAt: base + 1)
+        XCTAssertEqual(both(new, same).shelf, ["forest-1"])
+    }
+
+    /// 出發時抽好的跟著紀錄走：合過去、合回來、再合一次，帶回來的都是同一樣。
+    func test抽好的合併後不變() {
+        let state = SyncSample.state("2026-11-24", SyncSample.bean("r1", at: base))
+        let mine = TripSheet(orders: ["r1": "river-3"])
+        let theirs = TripSheet(orders: ["r2": "river-4"], shelfAt: base)
+        let made = both(mine, theirs)
+        XCTAssertEqual(made.orders["r1"], "river-3")
+        XCTAssertEqual(merged(made, mine), made)
+        let shots = [mine, made].map { sheet in
+            Trip.snapshot(state, sheet: sheet, plots: [:], chosen: nil, now: base)
+        }
+        XCTAssertEqual(shots[0].last?.end, shots[1].last?.end)
+        XCTAssertNotNil(shots[0].last?.end)
     }
 
     // MARK: 清理
@@ -78,11 +76,11 @@ final class TripJoinTests: XCTestCase {
         let long = String(repeating: "r", count: TripRule.orderIdChars + 1)
         let raw = TripSheet(
             orders: [
-                "r1": "river-bare-1",
-                "r2": "sea-bare-1",
-                "": "river-bare-1",
-                long: "river-bare-1",
-                "番茄": "river-bare-1",
+                "r1": "river-1",
+                "r2": "sea-1",
+                "": "river-1",
+                long: "river-1",
+                "番茄": "river-1",
             ],
             answers: [
                 0: TripAnswer(pick: 0, at: base),
@@ -92,13 +90,13 @@ final class TripJoinTests: XCTestCase {
                 4: TripAnswer(pick: 0, at: 5e12),
                 13: TripAnswer(pick: 0, at: base),
             ],
-            shelf: ["keep-drum", "x", "keep-drum", "river-bare-1"],
+            shelf: ["keep-drum", "x", "keep-drum", "river-1"],
             shelfAt: base + 0.4
         )
         let clean = TripSheet(
-            orders: ["r1": "river-bare-1"],
+            orders: ["r1": "river-1"],
             answers: [1: TripAnswer(pick: 0, at: base)],
-            shelf: ["keep-drum", "river-bare-1"],
+            shelf: ["keep-drum", "river-1"],
             shelfAt: base
         )
         XCTAssertEqual(TripJoin.settled(raw), clean)
@@ -137,7 +135,7 @@ final class TripJoinTests: XCTestCase {
     /// 沒整理過的一份，會有壞的、帶小數的；時刻與編號只有幾種，才常常撞在一起。
     private func sheet(_ dice: inout TripDice) -> TripSheet {
         var made = TripSheet()
-        let finds = ["river-bare-1", "forest-jar-2", "mountain-torch-1", "sea-bare-1"]
+        let finds = ["river-1", "forest-8", "mountain-2", "sea-1"]
         for id in ["r1", "r2", "r3", ""] {
             guard dice.pick([true, false]) else { continue }
             made.orders[id] = dice.pick(finds)
@@ -147,7 +145,7 @@ final class TripJoinTests: XCTestCase {
             let time = base + dice.pick([0, 0.5, 1, Double.nan])
             made.answers[id] = TripAnswer(pick: dice.pick([0, 1, 1, 2]), at: time)
         }
-        let items = ["river-bare-1", "keep-drum", "keep-bone", "x"]
+        let items = ["river-1", "keep-drum", "keep-bone", "x"]
         made.shelf = (0 ..< dice.pick([0, 1, 3])).map { _ in dice.pick(items) }
         made.shelfAt = dice.pick([0, base, base + 0.5, base + 1, -1])
         return made

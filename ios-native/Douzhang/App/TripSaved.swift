@@ -7,8 +7,8 @@ struct TripSaved: Equatable {
     static let formatVersion = 1
 
     var sheet = TripSheet()
-    /// 上次選的那一樣
-    var chosen: TripFind?
+    /// 上次選的地點；沒有就是讓村民自己挑
+    var chosen: TripPlace?
     /// 看過的發現
     var seen: Set<TripFind> = []
     /// 部落關著時開始的那一顆的編號：之後打開部落、重開 app 都不補記
@@ -22,7 +22,7 @@ extension TripSaved {
               let version = JSONRead.int(object["v"]),
               version <= TripSaved.formatVersion else { return nil }
         sheet = TripWire.sheet(object["sheet"]) ?? TripSheet()
-        chosen = JSONRead.string(object["chosen"]).flatMap { TripFind(id: $0) }
+        chosen = JSONRead.string(object["chosen"]).flatMap { TripPlace(rawValue: $0) }
         seen = Set(JSONRead.strings(object["seen"]).compactMap { TripFind(id: $0) })
         stayed = JSONRead.string(object["stayed"]) ?? ""
     }
@@ -35,7 +35,7 @@ extension TripSaved {
             "seen": seen.map(\.id).sorted(),
         ]
         if let chosen {
-            object["chosen"] = chosen.id
+            object["chosen"] = chosen.rawValue
         }
         if !stayed.isEmpty {
             object["stayed"] = stayed

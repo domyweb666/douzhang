@@ -118,9 +118,10 @@ shots=(
   # 村民出門探險（12-23）。首頁膠囊帶「還要走幾分鐘」、村民頭上有泡泡
   "60-trip-home         trip-half  home  day  light"
   "61-trip-home-dark    trip-half  home  day  dark"
-  # 出門半頁：走到一半的那條、去得了深處的那條（開關要是開的）
+  # 出門半頁：走到一半的山上、人不夠多的山上（要有「再多 2 個人」）、讓他們自己挑
   "62-trip-plan         trip-half  trip-plan  day  light"
-  "63-trip-plan-deep    trip-deep  trip-plan  day  dark"
+  "63-trip-plan-short   trip-short trip-plan  day  dark"
+  "79-trip-plan-auto    trip-auto  trip-plan  day  light"
   # 計時中遠遠的人影走到中間、村裡只剩一個顧火；擺了一樣東西，地平線低一點
   "64-trip-focus        trip-focus  home  day  light"
   "65-trip-focus-dark   trip-focus  home  day  dark"

@@ -5,20 +5,20 @@ extension Words {
     static let close = "關閉"
     static let noMailApp = "這支手機沒有可以寄信的 app"
 
-    /// 匯入確認框：先講這份有多少、會換掉現在的多少。沒有番茄的那一邊換一種說法，不寫 0 顆。
+    /// 匯入確認框：先講這份有多少、會換掉現在的多少。沒有紀錄的那一邊換一種說法，不寫 0 趟。
     /// current 是 nil 代表手機裡存的那份讀不懂，數不出來。
     static func importPreview(_ incoming: BeanTally, current: BeanTally?) -> String {
         let head = incoming.beans > 0
-            ? "這份有 \(incoming.days) 天、\(incoming.beans) 顆"
-            : "這份還沒有番茄"
+            ? "這份有 \(incoming.days) 天、\(incoming.beans) 趟"
+            : "這份還沒有紀錄"
         guard let current else { return "\(head)；現在存的那份讀不懂，會整份換掉。" }
         if current.beans > 0 {
-            return "\(head)；會換掉現在的 \(current.beans) 顆。"
+            return "\(head)；會換掉現在的 \(current.beans) 趟。"
         }
-        return "\(head)；現在還沒有番茄。"
+        return "\(head)；現在還沒有紀錄。"
     }
 
-    // 番茄工作法三種休息的字 12-13 改版搬到 WordsRhythm.swift（restModeLine、restFooter）
+    // 專注節奏三種休息的字 12-13 改版搬到 WordsRhythm.swift（restModeLine、restFooter）
 
     // MARK: 音量軸
 

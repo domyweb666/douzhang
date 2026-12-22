@@ -55,7 +55,7 @@ struct HomeTribeDawn: View {
     /// 計時到一半才打開部落的那顆沒有出門，村民留在家。
     private func trek(_ progress: Double) -> PixelTrek? {
         guard let shot = desk?.trips, let trips else { return nil }
-        guard trips.sheet.orders[run.id] != nil || shot.plan == nil else { return nil }
+        guard trips.sheet.orders[run.id] != nil || shot.next == nil else { return nil }
         return PixelTrek(count: HomeTribeDawn.walkers(shot.people), progress: progress)
     }
 

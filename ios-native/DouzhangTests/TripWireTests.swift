@@ -11,9 +11,9 @@ final class TripWireTests: XCTestCase {
 
     private func sample() -> TripSheet {
         TripSheet(
-            orders: ["r1": "river-bare-1", "r2": "mountain-jar-2"],
+            orders: ["r1": "river-1", "r2": "mountain-8"],
             answers: [1: TripAnswer(pick: 0, at: base), 12: TripAnswer(pick: 1, at: base + 9)],
-            shelf: ["keep-riverFlag", "river-bare-1"],
+            shelf: ["keep-riverFlag", "river-1"],
             shelfAt: base + 3
         )
     }
@@ -41,7 +41,7 @@ final class TripWireTests: XCTestCase {
     }
 
     func test版本太新沒有版本不是物件太大整檔不讀() {
-        let orders = #""orders":{"r1":"river-bare-1"}"#
+        let orders = #""orders":{"r1":"river-1"}"#
         let bad = [
             #"{"v":2,\#(orders)}"#,
             #"{"v":"1",\#(orders)}"#,
@@ -67,16 +67,16 @@ final class TripWireTests: XCTestCase {
     func test壞的出門紀錄只跳過那一筆() {
         let long = String(repeating: "r", count: TripRule.orderIdChars + 1)
         let orders = [
-            #""r1":"river-bare-1""#,
-            #""r2":"sea-bare-1""#,
+            #""r1":"river-1""#,
+            #""r2":"sea-1""#,
             #""r3":7"#,
             #""r4":null"#,
-            #" "":"river-bare-1""#,
-            #""\#(long)":"river-bare-1""#,
-            #""r5":"forest-blade-2""#,
+            #" "":"river-1""#,
+            #""\#(long)":"river-1""#,
+            #""r5":"forest-7""#,
         ]
         let sheet = read(#"{"v":1,"orders":{\#(orders.joined(separator: ","))}}"#)
-        XCTAssertEqual(sheet?.orders, ["r1": "river-bare-1", "r5": "forest-blade-2"])
+        XCTAssertEqual(sheet?.orders, ["r1": "river-1", "r5": "forest-7"])
     }
 
     func test壞的答案只跳過那一題() {
@@ -101,9 +101,9 @@ final class TripWireTests: XCTestCase {
     }
 
     func test擺出來的壞的那一樣跳過沒有時刻整排不要() {
-        let shelf = #""shelf":["keep-drum",7,"x","river-bare-1","keep-drum"]"#
+        let shelf = #""shelf":["keep-drum",7,"x","river-1","keep-drum"]"#
         let good = read(#"{"v":1,\#(shelf),"shelfAt":1000}"#)
-        XCTAssertEqual(good?.shelf, ["keep-drum", "river-bare-1"])
+        XCTAssertEqual(good?.shelf, ["keep-drum", "river-1"])
         XCTAssertEqual(good?.shelfAt, 1000)
         for tail in ["", #","shelfAt":"1000""#, #","shelfAt":1e300"#, #","shelfAt":-5"#] {
             XCTAssertEqual(read(#"{"v":1,\#(shelf)\#(tail)}"#), TripSheet(), tail)

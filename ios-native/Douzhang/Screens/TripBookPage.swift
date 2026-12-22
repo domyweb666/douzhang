@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 見聞錄：日記最上面那一列推進來的一頁。三個地點各八格，再一區紀念物。
-/// 沒看過的是剪影加「？」，有線索的寫出要帶什麼。離開這一頁就全部算看過。
+/// 沒看過的是剪影加「？」，有線索的寫出名字。離開這一頁就全部算看過。
 struct TripBookPage: View {
     @Environment(TribeDesk.self) private var desk
     @Environment(TripBook.self) private var trips: TripBook?
@@ -119,7 +119,7 @@ struct TripBookPage: View {
                 size: Tokens.TripPage.icon
             )
             caption(
-                hinted ? WordsTrip.hint(find) : WordsTrip.unknown,
+                hinted ? WordsTrip.name(find) : WordsTrip.unknown,
                 color: Tokens.Colors.textSecondary
             )
         }

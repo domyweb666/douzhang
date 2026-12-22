@@ -3,8 +3,7 @@ import XCTest
 
 /// 村民來問的事：什麼時候問、選了得到什麼。
 final class TripAskTests: XCTestCase {
-    private let forest = TripFind(place: .forest, tool: .bare, depth: 1)
-    private let mountain = TripFind(place: .mountain, tool: .bare, depth: 1)
+    private let mountain = TripFind(place: .mountain, number: 1)
     private let evening = Moment.local(2026, 11, 3, 20)
 
     private func answers(_ picks: [Int: Int]) -> [Int: TripAnswer] {
@@ -75,20 +74,15 @@ final class TripAskTests: XCTestCase {
         XCTAssertNil(TripAsk.next([:], lastTrip: nil, now: later))
     }
 
-    func test前兩題不管怎麼選兩樣工具都有() {
-        for first in 0 ... 1 {
-            let one = TripAsk.gains(answers([1: first]))
-            XCTAssertEqual(one.tools, first == 0 ? [.blade] : [.jar])
-            for second in 0 ... 1 {
-                let both = TripAsk.gains(answers([1: first, 2: second]))
-                XCTAssertEqual(both.tools, [.blade, .jar])
-                XCTAssertEqual(both.folk, second == 0 ? 1 : 0)
-                XCTAssertEqual(both.keeps, second == 0 ? [] : [.carving])
-            }
-        }
-        // 第 2 題的時刻比第 1 題早（合併兩台才會有）：照題號算，一樣兩樣都有
-        let mixed = [1: TripAnswer(pick: 1, at: 9), 2: TripAnswer(pick: 0, at: 5)]
-        XCTAssertEqual(TripAsk.gains(mixed).tools, [.blade, .jar])
+    func test頭兩題得到的是東西與人() {
+        XCTAssertEqual(TripAsk.gains(answers([1: 0])).keeps, [.blade])
+        XCTAssertEqual(TripAsk.gains(answers([1: 1])).keeps, [.jar])
+        let young = TripAsk.gains(answers([1: 0, 2: 0]))
+        XCTAssertEqual(young.folk, 1)
+        XCTAssertEqual(young.keeps, [.blade])
+        let old = TripAsk.gains(answers([1: 1, 2: 1]))
+        XCTAssertEqual(old.folk, 0)
+        XCTAssertEqual(old.keeps, [.jar, .carving])
     }
 
     func test得到的東西照回答的先後() {

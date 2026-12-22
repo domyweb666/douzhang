@@ -1,4 +1,4 @@
-/// 山上帶回來的八樣。每樣最寬 16、最高 12 格；外緣一圈墨色，光從左上來，右邊與下面暗。
+/// 山上帶回來的八樣，all 照編號排。每樣最寬 16、最高 12 格；外緣一圈墨色，光從左上來，右邊與下面暗。
 enum PixelArtFindsMountain {
     /// 圓得過頭的石頭：正圓，沒有縫，左上一塊亮
     static let roundStone = PixelSprite([
@@ -128,6 +128,6 @@ enum PixelArtFindsMountain {
     ])
 
     static let all: [PixelSprite] = [
-        roundStone, plume, handprint, singingCave, blueStone, iceFlower, snow, hotSpring,
+        roundStone, handprint, blueStone, snow, plume, singingCave, iceFlower, hotSpring,
     ]
 }

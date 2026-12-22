@@ -143,13 +143,13 @@ struct SettingsScreen: View {
         }
     }
 
-    /// 一個標籤：前面一顆它的番茄、名字，右邊長度＋箭頭。VeggieRow 只收系統圖示，這一列自己排成同一個樣子。
+    /// 一個標籤：前面一面它的旗、名字，右邊長度＋箭頭。VeggieRow 只收系統圖示，這一列自己排成同一個樣子。
     private func typeRow(_ type: TagType) -> some View {
         Button {
             sheet = .tag(type.id)
         } label: {
             HStack(spacing: Tokens.Layout.group) {
-                TomatoView(tint: model.state.tint(of: type), size: Tokens.SettingsPage.icon)
+                FlagView(tint: model.state.tint(of: type), size: Tokens.SettingsPage.icon)
                 Text(type.name)
                     .foregroundStyle(Tokens.Colors.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)

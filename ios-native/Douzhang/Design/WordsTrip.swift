@@ -4,7 +4,7 @@ import Foundation
 /// 發現與紀念物的名字在 WordsTripFinds.swift，村民問的事在 WordsTripAsk.swift。
 /// 只講村民做了什麼，不催、不評價。走不到只是在路上睡一晚。
 enum WordsTrip {
-    // MARK: 地點與工具
+    // MARK: 地點與路程
 
     static func placeName(_ place: TripPlace) -> String {
         switch place {
@@ -12,19 +12,6 @@ enum WordsTrip {
         case .forest: "森林"
         case .mountain: "山上"
         }
-    }
-
-    static func toolName(_ tool: TripTool) -> String {
-        switch tool {
-        case .bare: "空手"
-        case .torch: "火把"
-        case .blade: "石刀"
-        case .jar: "水罐"
-        }
-    }
-
-    static func carry(_ tool: TripTool) -> String {
-        tool == .bare ? toolName(tool) : "帶\(toolName(tool))"
     }
 
     /// 「25 分鐘」。不到一分鐘的也寫 1，不出現 0。
@@ -38,12 +25,11 @@ enum WordsTrip {
 
     // MARK: 出門膠囊與半頁
 
-    /// 「去森林・帶火把」；走到一半的後面接還要走多久（left 有值）。
-    static func capsule(_ find: TripFind, left: Double?) -> String {
-        let deep = find.depth > 1 ? "深處" : ""
-        let plan = "去\(placeName(find.place))\(deep)・\(carry(find.tool))"
-        guard let left else { return plan }
-        return "\(plan)，\(WordsTrip.left(left))"
+    /// 「去森林」「讓他們自己挑」；走到一半的後面接還要走多久。
+    static func capsule(_ next: TripNext) -> String {
+        guard let place = next.place else { return anyPlace }
+        let plan = "去\(placeName(place))"
+        return next.left.map { "\(plan)，\(left($0))" } ?? plan
     }
 
     /// 現在沒有新的路可以走。
@@ -51,21 +37,29 @@ enum WordsTrip {
         "去\(placeName(place))走走"
     }
 
-    static let capsuleHint = "換地方或換工具"
+    static let capsuleHint = "換個地方去"
     static let sheetTitle = "這趟去哪裡"
-    static let toolTitle = "帶什麼"
-    static let deep = "往深處走"
-    static let fresh = "這樣走還沒試過"
-    static let known = "這條路走熟了"
+    static let anyPlace = "讓他們自己挑"
+    static let anyNote = "他們會挑一個還有東西沒看過的地方"
+    static let known = "這裡走熟了"
+    static let allKnown = "這幾條路他們都走熟了"
+    /// 哪裡都抽不到，但還有東西要人多一點才帶得回來
+    static let nearKnown = "附近的東西都看過了"
+    /// 選的地點暫時沒有新東西，接在狀態後面
+    static let swap = "這趟他們會自己挑別的地方"
     static let confirm = "就這樣"
 
     static func halfway(_ left: Double) -> String {
         "走到一半，還要 \(minutes(left))"
     }
 
-    /// 選的那條沒有新東西時，村民會自己改走哪一條。
-    static func knownSwap(_ next: TripFind) -> String {
-        "\(known)，他們會改成「\(capsule(next, left: nil))」"
+    /// 讓他們自己挑、可是有走到一半的。
+    static func resume(_ next: TripNext) -> String {
+        "他們會接著走上次沒走完的路：\(capsule(next))"
+    }
+
+    static func unseen(_ count: Int) -> String {
+        "這裡還有 \(count) 樣沒看過"
     }
 
     static func peopleShort(_ count: Int) -> String {
@@ -142,13 +136,13 @@ enum WordsTrip {
         return lines[(max(1, times) - 1) % lines.count]
     }
 
-    /// 卡片最下面的小字：「石頭 +25」。第一顆與今天領完了的照原本那句。
+    /// 卡片最下面的小字：「石頭 +25」。第一趟與今天領完了的照原本那句。
     static func goods(_ gain: TribeGain) -> String {
         guard gain.amount > 0, !gain.isFirst else { return WordsTribeUI.gain(gain) }
         return "\(WordsTribe.goodsName(gain.goods)) +\(gain.amount)"
     }
 
-    /// 收下後直接回待機時，最上面那句話。那顆到了新時代就接著講。
+    /// 收下後直接回待機時，最上面那句話。那趟到了新時代就接著講。
     static func welcome(_ end: TripEnd, era: TribeEra?) -> String {
         guard let era else { return welcome(end) }
         return "\(welcome(end))。\(WordsTribeUI.eraOpened(era))"
@@ -158,8 +152,8 @@ enum WordsTrip {
         switch end {
         case let .found(find):
             "他們從\(placeName(find.place))回來了，帶了\(name(find))"
-        case let .camped(find, left, _):
-            "他們在\(placeName(find.place))紮營，\(WordsTrip.left(left))"
+        case let .camped(place, left, _):
+            "他們在\(placeName(place))紮營，\(WordsTrip.left(left))"
         case let .familiar(place, _):
             "他們從\(placeName(place))回來了"
         }
@@ -186,13 +180,9 @@ enum WordsTrip {
         "\(book) \(count(found))"
     }
 
-    /// 有線索的格子：「帶火把」「深處・帶火把」。
-    static func hint(_ find: TripFind) -> String {
-        find.depth > 1 ? "深處・\(carry(find.tool))" : carry(find.tool)
-    }
-
+    /// 有線索的格子直接寫名字，圖還是剪影。
     static func hintSpoken(_ find: TripFind) -> String {
-        "\(unknownSpoken)，\(hint(find))"
+        "\(unknownSpoken)，\(name(find))"
     }
 
     static func broughtBack(_ time: Millis) -> String {

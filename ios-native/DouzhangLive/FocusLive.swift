@@ -28,7 +28,7 @@ struct FocusLive: Widget {
         context.state.shown(at: .now, isStale: context.isStale)
     }
 
-    /// 靈動島的底永遠是黑的：字用系統的（白），只有番茄上色。
+    /// 靈動島的底永遠是黑的：字用系統的（白），只有旗子上色。
     private static func island(_ card: LiveCard, shown: LiveStage) -> DynamicIsland {
         DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {
@@ -47,11 +47,11 @@ struct FocusLive: Widget {
                 }
             }
         } compactLeading: {
-            LiveTomato(card: card, size: LiveTokens.tomatoCompact)
+            LiveFlag(card: card, size: LiveTokens.tomatoCompact)
         } compactTrailing: {
             LiveCompactTime(card: card, shown: shown)
         } minimal: {
-            LiveTomato(card: card, size: LiveTokens.tomatoCompact)
+            LiveFlag(card: card, size: LiveTokens.tomatoCompact)
         }
     }
 }

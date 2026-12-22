@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 左上選單：從左邊滑出的側邊欄（照蒜日子 CalendarScreen 的 sideMenu，比較稿 X 版）。
-/// 上面番茄帳，再來月、週、3 天、天，分隔線下面「分析」。目前那一種整列標起來。
+/// 上面 app 名，再來月、週、3 天、天，分隔線下面「分析」。目前那一種整列標起來。
 /// 只能按左上圓鈕打開，不從螢幕左緣拖出來：三頁本來就左右滑換頁，會打架。
 /// 收起來：點暗幕、選一列、把側邊欄往左拉。拉的手勢掛在整片上，打開時左右滑不會換頁。
 struct RackSideMenu: View {
@@ -59,7 +59,7 @@ struct RackSideMenu: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                 HStack(spacing: Tokens.Layout.group) {
-                    TomatoView(color: .red, size: Tokens.RackMenu.logo)
+                    FlagView(color: .red, size: Tokens.RackMenu.logo)
                         .accessibilityHidden(true)
                     Text(Words.appName)
                         .font(Tokens.Fonts.section)

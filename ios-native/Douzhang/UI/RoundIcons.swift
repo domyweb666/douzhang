@@ -156,7 +156,7 @@ struct LineIconView: View {
 struct RoundIconButton: View {
     enum Face {
         case line(LineIcon.Kind)
-        case tomato(TagTint)
+        case flag(TagTint)
     }
 
     var face: Face
@@ -192,7 +192,7 @@ struct RoundIconButton: View {
     @ViewBuilder private var icon: some View {
         switch face {
         case let .line(kind): LineIconView(kind: kind)
-        case let .tomato(tint): TomatoView(tint: tint, size: Tokens.Home.roundTomato)
+        case let .flag(tint): FlagView(tint: tint, size: Tokens.Home.roundTomato)
         }
     }
 }
@@ -212,7 +212,7 @@ struct StartButton: View {
                 .padding(.horizontal, Tokens.Layout.cardPad)
                 .frame(width: Tokens.Home.start, height: Tokens.Home.start)
                 .background(Tokens.Colors.accent, in: Circle())
-                // 圓外面的四個角要讓番茄堆接到點擊
+                // 圓外面的四個角要讓後面的地塊接到點擊
                 .contentShape(Circle())
         }
         .buttonStyle(PressStyle())

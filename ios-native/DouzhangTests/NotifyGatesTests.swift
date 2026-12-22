@@ -29,7 +29,7 @@ final class NotifyGatesTests: XCTestCase {
 
     func test計時中排一則到點通知文案固定() {
         let plan = Notify.planned(focusing(blank()), now: base + minute)
-        let expected = PlannedNotice(title: "響了。", body: "這顆熟了，回來收下。", fireAt: rang)
+        let expected = PlannedNotice(title: "響了。", body: "這趟走完了，回來收下。", fireAt: rang)
         XCTAssertEqual(plan, [expected])
     }
 
@@ -37,7 +37,7 @@ final class NotifyGatesTests: XCTestCase {
         let plan = Notify.planned(resting(blank()), now: rang + minute)
         let expected = PlannedNotice(
             title: "休息完了",
-            body: "回來了，開始下一顆",
+            body: "回來了，開始下一趟",
             fireAt: rang + 5 * minute
         )
         XCTAssertEqual(plan, [expected])
@@ -49,7 +49,7 @@ final class NotifyGatesTests: XCTestCase {
         let restEnd = rang + 5 * minute
         let nextEnd = restEnd + Params.autoNextDelayMs + 25 * minute
         XCTAssertEqual(plan.count, 2)
-        XCTAssertEqual(plan.first?.body, "下一顆自己開始了。")
+        XCTAssertEqual(plan.first?.body, "下一趟自己開始了。")
         XCTAssertEqual(plan.first?.fireAt, restEnd)
         XCTAssertEqual(plan.last?.title, "響了。")
         XCTAssertEqual(plan.last?.fireAt, nextEnd)

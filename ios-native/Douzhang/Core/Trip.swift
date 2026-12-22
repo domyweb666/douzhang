@@ -8,30 +8,42 @@ enum Trip {
         _ state: AppState,
         sheet: TripSheet,
         plots: [Int: TribePlot],
-        chosen: TripFind?,
+        chosen: TripPlace?,
         now: Millis
     ) -> TripSnapshot {
         let log = TripLog(state, orders: sheet.orders)
         let walk = TripWalk(log.steps)
         let gains = TripAsk.gains(sheet.answers)
-        var shot = TripSnapshot(
+        let people = TribeLand.people(plots) + gains.folk
+        let roads = TripPlan(walk, people: people).roads
+        let next = roads.next(chosen)
+        let idle = next == nil ? idleTrips(log, walk) : []
+        let trips = [walk.lastKept, idle.max()].compactMap { $0 }
+        return TripSnapshot(
             found: walk.found,
-            walked: walk.walked,
-            tools: tools(hasFire: log.newest != nil, gains: gains),
-            people: TribeLand.people(plots) + gains.folk,
+            people: people,
             keeps: gains.keeps,
             hints: gains.hints,
             tales: gains.tales,
-            ask: nil,
-            last: nil,
-            plan: nil
+            ask: TripAsk.next(sheet.answers, lastTrip: trips.max(), now: now),
+            last: last(log, walk, idle: idle, place: chosen ?? .river),
+            roads: roads,
+            next: next
         )
-        shot.plan = TripPlan.next(shot, chosen: chosen)
-        let idle = shot.plan == nil ? idleTrips(log, walk) : []
-        shot.last = last(log, walk, idle: idle, place: chosen?.place ?? .river)
-        let trips = [walk.lastKept, idle.max()].compactMap { $0 }
-        shot.ask = TripAsk.next(sheet.answers, lastTrip: trips.max(), now: now)
-        return shot
+    }
+
+    /// 出發那一刻抽這趟會帶回什麼。沒有東西可帶回 nil（不記出門）。
+    /// 抽到的只進出門紀錄，不進 TripSnapshot：收下之前畫面不能知道。
+    static func draw(
+        _ state: AppState,
+        sheet: TripSheet,
+        plots: [Int: TribePlot],
+        chosen: TripPlace?,
+        using dice: inout some RandomNumberGenerator
+    ) -> TripFind? {
+        let walk = TripWalk(TripLog(state, orders: sheet.orders).steps)
+        let people = TribeLand.people(plots) + TripAsk.gains(sheet.answers).folk
+        return TripPlan(walk, people: people).draw(chosen, using: &dice)
     }
 
     /// 擺出來的、而且現在真的有的：帶它回來的那顆刪掉之後就不畫。照擺的順序。
@@ -45,18 +57,7 @@ enum Trip {
         return Array(items.prefix(TripRule.shelfMax))
     }
 
-    /// 照 TripTool 的順序。有火（收過一顆）就有火把。
-    private static func tools(hasFire: Bool, gains: TripGains) -> [TripTool] {
-        TripTool.allCases.filter { tool -> Bool in
-            switch tool {
-            case .bare: true
-            case .torch: hasFire
-            case .blade, .jar: gains.tools.contains(tool)
-            }
-        }
-    }
-
-    /// 沒有路可去時不記出門，但那幾顆還是走了熟路：最後一次帶東西回來之後、沒有紀錄的都算。
+    /// 沒有東西可帶時不記出門，但那幾顆還是走了熟路：最後一次帶東西回來之後、沒有紀錄的都算。
     /// 不算的話，看完了或在等人變多的人就再也等不到下一題提問。
     private static func idleTrips(_ log: TripLog, _ walk: TripWalk) -> [Millis] {
         guard let lastFound = walk.found.values.max() else { return [] }

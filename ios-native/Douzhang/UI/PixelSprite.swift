@@ -49,7 +49,7 @@ struct PixelSprite: Equatable {
     }
 }
 
-/// 字 → 實際的顏色。照外觀挑淺色或深色那組；建築再把標籤色換成那條線的番茄色。
+/// 字 → 實際的顏色。照外觀挑淺色或深色那組；建築再把標籤色換成那條線的顏色。
 struct PixelInks {
     private let base: [Character: Color]
     private let extra: [Character: Color]
@@ -63,10 +63,14 @@ struct PixelInks {
         PixelInks(base: isDark ? dark : light, extra: [:], flat: nil)
     }
 
-    /// 一棟建築：屋頂、旗子這些用那條線的番茄色（鮮豔那組），壓深的那個往墨色靠
+    /// 一棟建築：屋頂、旗子這些用那條線的標籤色（鮮豔那組），壓深的那個往墨色靠
     static func building(_ color: TomatoColor, dark isDark: Bool) -> PixelInks {
+        dyed(Tokens.Tomato.body(color, dark: isDark), dark: isDark)
+    }
+
+    /// 標籤色換成指定的那個色（小旗：同色分深淺、計時中的綠黃紅）
+    static func dyed(_ body: RGB, dark isDark: Bool) -> PixelInks {
         let art = Tokens.TribeArt.self
-        let body = Tokens.Tomato.body(color, dark: isDark)
         let shade = Grow.ripeColor(art.tagShadeMix, unripe: Tokens.Tomato.ink, ripe: body)
         return PixelInks(
             base: isDark ? dark : light,

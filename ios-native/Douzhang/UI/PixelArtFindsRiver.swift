@@ -1,5 +1,5 @@
-/// 河邊帶回來的八樣。每樣最寬 16、最高 12 格；外緣一圈墨色，光從左上來，右邊與下面暗。
-/// 三個罐子（甜水、小鯰魚，加上山上的）形狀、顏色都錯開，擺在一起才分得出來。
+/// 河邊帶回來的八樣，all 照編號排。每樣最寬 16、最高 12 格；外緣一圈墨色，光從左上來，右邊與下面暗。
+/// 甜水的罐子跟山上的兩個、紀念物的水罐，形狀、顏色都錯開，擺在一起才分得出來。
 enum PixelArtFindsRiver {
     /// 野莓：提把籃子裝半滿的紅果
     static let berries = PixelSprite([
@@ -110,23 +110,23 @@ enum PixelArtFindsRiver {
         "..QQQqqqqQQ...",
     ])
 
-    /// 小鯰魚：從白罐子口探出頭，兩邊長長的鬚
+    /// 小鯰魚：灰色扁頭、白肚子，嘴邊三根長鬚，一根往前翹、兩根往下垂
     static let catfish = PixelSprite([
-        ".....kkkkkk.....",
-        "...kkiiiiiIkk...",
-        "..kiwkiiiwkiIk..",
-        "..kikkiiikkiIk..",
-        "kkkiiiiiiiiiIkkk",
-        "k..knnnnnnnnk..k",
-        "k.kkwwwwwwwwkk.k",
-        "k.kaaaaaaaaaAk.k",
-        ".kkkkkkkkkkkkkk.",
-        "..kaUaaUaaUaAk..",
-        "..kUaUUaUUaUAk..",
-        "...kkkkkkkkkk...",
+        "......kk........",
+        ".....kIIk......k",
+        "kk..kkiikkkkk.k.",
+        "kIkkiiiiiiiiikk.",
+        "kIIiiiiiiiiwkik.",
+        ".kIiiiiiiiikkiik",
+        "kIIiiiiiiiiiiikk",
+        "kIkkaaaaaaaakkk.",
+        "kk..kkaaaaakk.k.",
+        "......kIIkk.k..k",
+        ".......kk..k...k",
+        "...........k....",
     ])
 
     static let all: [PixelSprite] = [
-        berries, frog, glowfish, prow, flute, crab, water, catfish,
+        berries, glowfish, flute, water, frog, prow, crab, catfish,
     ]
 }

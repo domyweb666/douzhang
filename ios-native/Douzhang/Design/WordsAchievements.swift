@@ -75,8 +75,8 @@ extension Words {
         item.hidden && !got ? achievementSecretDetail : item.detail
     }
 
-    /// 讀屏：「一小籃，已拿到，2026年12月13日」
-    /// 「一小籃，還沒拿到，收下 10 顆番茄，進度百分之 30」「驚喜貼紙，還沒拿到」
+    /// 讀屏：「草鞋磨薄了，已拿到，2026年12月13日」
+    /// 「草鞋磨薄了，還沒拿到，收下 10 趟，進度百分之 30」「驚喜貼紙，還沒拿到」
     static func achievementSpoken(_ item: VeggieAchievement, date: Date?, percent: Int?) -> String {
         if let date {
             return "\(item.title)，已拿到，\(date.formatted(date: .long, time: .omitted))"
@@ -94,53 +94,53 @@ extension Words {
     /// 成就頁每一組標題旁邊那行小字
     static func achievementGroupNote(_ group: String) -> String {
         switch group {
-        case groupBeans: "顆數和天數"
-        case groupFocus: "一天、一顆、總時間"
+        case groupBeans: "幾趟、幾天"
+        case groupFocus: "一天、一趟、總時間"
         case groupJots: "筆記、念頭、標籤"
         default: ""
         }
     }
 
-    private static let groupBeans = "收番茄"
+    private static let groupBeans = "出門"
     private static let groupFocus = "專注"
     private static let groupJots = "隨手記"
 
     /// 番茄帳的成就。id 存檔用，定了不改；順序就是成就頁的順序。
     static let tomatoAchievements: [VeggieAchievement] = [
         VeggieAchievement(
-            id: "beans1", title: "第一顆熟了", detail: "收下第一顆番茄",
-            icon: "leaf.fill", group: groupBeans
+            id: "beans1", title: "營火點起來了", detail: "收下第一趟",
+            icon: "flame.fill", group: groupBeans
         ),
         VeggieAchievement(
-            id: "beans10", title: "一小籃", detail: "收下 10 顆番茄",
-            icon: "basket.fill", group: groupBeans
+            id: "beans10", title: "草鞋磨薄了", detail: "收下 10 趟",
+            icon: "figure.walk", group: groupBeans
         ),
         VeggieAchievement(
-            id: "beans50", title: "半箱", detail: "收下 50 顆番茄",
-            icon: "shippingbox.fill", group: groupBeans
+            id: "beans50", title: "路都認得了", detail: "收下 50 趟",
+            icon: "map.fill", group: groupBeans
         ),
         VeggieAchievement(
-            id: "beans100", title: "百顆番茄", detail: "收下 100 顆番茄",
-            icon: "star.fill", group: groupBeans
+            id: "beans100", title: "第一百趟", detail: "收下 100 趟",
+            icon: "flag.fill", group: groupBeans
         ),
         VeggieAchievement(
-            id: "beans300", title: "一片番茄田", detail: "收下 300 顆番茄",
-            icon: "sun.max.fill", group: groupBeans
+            id: "beans300", title: "部落好熱鬧", detail: "收下 300 趟",
+            icon: "house.fill", group: groupBeans
         ),
         VeggieAchievement(
-            id: "days10", title: "十個番茄日", detail: "有 10 天收過番茄，不用連續",
+            id: "days10", title: "十個出門的日子", detail: "有 10 天收過一趟以上，不用連續",
             icon: "calendar", group: groupBeans
         ),
         VeggieAchievement(
-            id: "day4", title: "一輪", detail: "同一天收下 4 顆",
+            id: "day4", title: "一輪", detail: "同一天收下 4 趟",
             icon: "circle.grid.2x2.fill", group: groupFocus
         ),
         VeggieAchievement(
-            id: "day8", title: "滿滿一天", detail: "同一天收下 8 顆",
+            id: "day8", title: "滿滿一天", detail: "同一天收下 8 趟",
             icon: "square.grid.3x3.fill", group: groupFocus
         ),
         VeggieAchievement(
-            id: "long50", title: "長長一顆", detail: "做一顆 50 分以上的番茄",
+            id: "long50", title: "走得特別遠", detail: "有一趟做了 50 分以上",
             icon: "timer", group: groupFocus
         ),
         VeggieAchievement(
@@ -168,11 +168,11 @@ extension Words {
             icon: "bubble.left.fill", group: groupJots
         ),
         VeggieAchievement(
-            id: "tags3", title: "三種番茄", detail: "用過 3 個不同的標籤",
+            id: "tags3", title: "三面旗子", detail: "用過 3 個不同的標籤",
             icon: "tag.fill", group: groupJots
         ),
         VeggieAchievement(
-            id: "done", title: "提早做完", detail: "標過一顆提早做完",
+            id: "done", title: "提早做完", detail: "標過一趟提早做完",
             icon: "checkmark.seal.fill", group: groupJots, hidden: true
         ),
     ]

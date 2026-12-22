@@ -8,6 +8,8 @@ enum TripRule {
     static let ordersMax = 4000
     /// 出門紀錄裡番茄編號最多幾個字
     static let orderIdChars = 64
+    /// 每個地點前幾樣一個人去就帶得回來
+    static let soloFinds = 4
 
     /// 讀檔與重算時每筆都要查一次，所以先建好表，不用 TripFind(id:) 一個一個比
     static let finds: [String: TripFind] = Dictionary(
@@ -20,26 +22,22 @@ enum TripRule {
         return Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
     }()
 
-    /// 這一樣的路程（分鐘）。深處是近處的兩倍。
-    static func minutes(_ find: TripFind) -> Double {
-        nearMinutes(find.place) * Double(find.depth)
-    }
-
-    /// 部落要有幾個人才去得了。
-    static func people(for find: TripFind) -> Int {
-        guard find.depth > 1 else { return 1 }
-        switch find.place {
-        case .river: return 2
-        case .forest: return 3
-        case .mountain: return 4
-        }
-    }
-
-    private static func nearMinutes(_ place: TripPlace) -> Double {
+    /// 去這個地點要走幾分鐘。
+    static func minutes(_ place: TripPlace) -> Double {
         switch place {
         case .river: 15
         case .forest: 25
         case .mountain: 50
+        }
+    }
+
+    /// 部落要有幾個人才抽得到：前面幾樣一個人就行，後面的看地點。
+    static func people(for find: TripFind) -> Int {
+        guard find.number > soloFinds else { return 1 }
+        switch find.place {
+        case .river: return 2
+        case .forest: return 3
+        case .mountain: return 4
         }
     }
 }

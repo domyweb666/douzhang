@@ -1,4 +1,4 @@
-/// 森林帶回來的八樣。每樣最寬 16、最高 12 格；外緣一圈墨色，光從左上來，右邊與下面暗。
+/// 森林帶回來的八樣，all 照編號排。每樣最寬 16、最高 12 格；外緣一圈墨色，光從左上來，右邊與下面暗。
 enum PixelArtFindsForest {
     /// 會認路的狗：身體朝右、尾巴翹著，頭轉過來看人跟上了沒
     static let dog = PixelSprite([
@@ -127,6 +127,6 @@ enum PixelArtFindsForest {
     ])
 
     static let all: [PixelSprite] = [
-        dog, nest, traveler, moths, fruitTree, stoneDoor, honey, fawn,
+        dog, traveler, fruitTree, honey, nest, moths, stoneDoor, fawn,
     ]
 }

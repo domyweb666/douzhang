@@ -7,7 +7,7 @@ extension VeggieConfig {
     static let douzhang = VeggieConfig(
         name: Words.appName,
         slug: "fanqiezhang",
-        tagline: "種番茄，記下每天做了什麼",
+        tagline: "專心做事，村民就出門帶東西回來",
         // 還沒有 Apple ID：填了「在 App Store 給我們評分」才出現，分享的字也會換成下載連結
         appStoreID: nil,
         supportEmail: "charlie@domyweb.org",
