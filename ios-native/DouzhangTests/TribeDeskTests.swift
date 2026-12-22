@@ -195,7 +195,7 @@ final class TribeDeskTests: XCTestCase {
         let tall = CGRect(x: 0, y: 50, width: 400, height: 800)
         XCTAssertEqual(
             HomeTribeDawn.horizon(tall),
-            850 - 800 * Tokens.Home.pileShare + Tokens.TribePage.skyGap,
+            850 - 800 * Tokens.TribePage.dawnShare + Tokens.TribePage.skyGap,
             accuracy: 1e-9
         )
         // 很矮的畫面：地面最少留 pileMin

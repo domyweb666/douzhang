@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 計時中主畫面後面的部落：跟待機是同一個場景、地平線盡量在同一個高度，按下開始時場景不跳。
+/// 計時中主畫面後面的部落：跟待機是同一個場景，地面矮一點（讓出環與時間的位置）。
 /// 太陽照進度從地平線下面升上來，天色從清晨色變成平常的天空色。不能點、不開半頁、讀屏略過。
 /// 進度跟中間那一圈（FocusRing）同一個算法；每 dawnBeat 秒算一次、量化成 dawnSteps 階，
 /// 階數沒變場景就不重畫。延長（endAt 變了）自然跟著算。部落關掉就不畫。
@@ -38,10 +38,10 @@ struct HomeTribeDawn: View {
         }
     }
 
-    /// 地平線放多高：內容的框最下面留 pileShare（最少 pileMin）給地面，跟待機那頁同一個分法
-    /// （HomeIdleStack.pileRoom 想要的那個高），再往下 skyGap。
+    /// 地平線放多高：內容的框最下面留 dawnShare（最少 pileMin）給地面。比待機那頁矮：
+    /// 環下面那行時間要落在天空上，壓在房子上會看不清楚（12-22 第一輪截圖）。再往下 skyGap。
     static func horizon(_ box: CGRect) -> CGFloat {
-        let room = max(Tokens.Home.pileMin, box.height * Tokens.Home.pileShare)
+        let room = max(Tokens.Home.pileMin, box.height * Tokens.TribePage.dawnShare)
         return box.maxY - room + Tokens.TribePage.skyGap
     }
 
