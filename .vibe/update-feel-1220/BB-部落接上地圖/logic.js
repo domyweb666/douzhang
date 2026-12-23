@@ -152,11 +152,58 @@ const BUILD = [
   ["drums", "drum", "鼓樓", "longhouse", 150, 1, "湊成一樣之後，同一次休息可以再湊一樣"],
   ["paint", "mural", "畫圖的屋子", "tilehouse", 200, 1, "看得到的動靜，全都有人說得出配什麼剛好"],
   ["stall", "market", "換乾糧的攤子", "market", 200, 1, "出門前可以換乾糧，下一趟多走一格"],
-  ["bath", "fountain", "澡堂", "fountain", 300, 3, "泡過的人不想走，一次多三個人"],
-  ["books", "scriptorium", "講古的大屋", "library", 500, 2, "隔壁山頭的人來聽，有兩個住下來了"],
-  ["sun", "sunstone", "看太陽的高台", "observatory", 600, 2, "站上去看得到整片走過的地方，有兩個人搬來守著"],
+  ["bath", "fountain", "澡堂", "fountain", 300, 3, "路過的人會進來坐，開始有客人上門"],
+  ["books", "scriptorium", "講古的大屋", "library", 500, 2, "坐得下兩位客人，可以挑先招待誰"],
+  ["sun", "sunstone", "看太陽的高台", "observatory", 600, 2, "整張地圖的動靜都看得到，客人也早一趟到"],
 ].map(([id, from, name, art, cost, folk, line]) => ({ id, from, name, art, cost, folk, line }));
-const FOOD = 50, TEAM = [[10, 2], [5, 3]]; // 幾個人、幾趟多走一次
+const FOOD = 50, TEAM = [[20, 1], [10, 2], [5, 3]]; // 幾個人、幾趟多走一次
+const haulers = g => Math.floor(g.folk / 10) * 5; // 每 10 個人，每趟多搬 5 份，沒有上限
+/* 客人：[名字, 說的話, 東西在哪種地形, 東西, 那句話, 圖] */
+const GUEST = [
+  ["走錯路的商人", "「我的貨在山上，人在這裡。有吃的嗎？」", "mountain", "一副算盤", "珠子少兩顆，他說那兩顆是零頭。", "abacus"],
+  ["砍柴的老伯", "「借坐一下。坐一下要配點東西。」", "forest", "堆得很直的柴", "沒有人敢抽第一根。", "woodpile"],
+  ["找斧頭的人", "「斧頭掉進河裡了，我不敢說是哪一把。」", "river", "一把斧頭", "撈起來還在滴水。他說送你們，他買新的了。", "axe"],
+  ["種麥子的姊妹", "「背袋破了，走了三天才發現。」", "meadow", "一小片麥子", "沿著她們走過的路長出來的。", "wheat"],
+  ["怕高的信差", "「信要送到山頂，我想先吃飽再說。」", "mountain", "爬到一半的旗子", "他在半山腰插了旗，說到這裡也算。", "mountainFlag"],
+  ["打鐵的學徒", "「師傅叫我把那個搬回家。太重了。」", "mountain", "丟在路邊的鐵砧", "四個人抬，抬到一半睡了個午覺。", "anvil"],
+  ["不講話的樵夫", "他指指鍋子，再指指自己。", "forest", "空心的樹", "對著洞講話，它不會說出去。", "hollow"],
+  ["舉旗子的人", "「走在最前面，回頭後面沒有人了。」", "meadow", "沒有字的旗子", "他說字要等想到再寫。", "standard"],
+  ["忘東忘西的婆婆", "「枴杖借人了，借給誰我忘了。」", "river", "彎彎的手杖", "插在河邊，已經發芽了。", "cane"],
+  ["追鳥的小孩", "「牠往那邊飛，我往這邊跌倒。」", "forest", "一根小羽毛", "他說大的那根不稀奇，這根是牠自己給的。", "feather"],
+  ["剪樹的人", "「我只剪一棵，剪完就走。」", "forest", "剪尖的樹", "剪了一個下午，退後一步，又剪了一個下午。", "cypress"],
+  ["石匠兩兄弟", "「蓋門蓋到吵架，一人蓋一半。」", "mountain", "接起來的石拱門", "兩邊差一根手指寬，塞了一顆石頭。", "arch"],
+  ["賣鍋子的人", "「鍋子賣完了，只剩蓋子。」", "river", "一座舊窯", "裡面還有一個沒人來拿的碗。", "kiln"],
+  ["等下雪的人", "「聽說這裡會下雪？我等三年了。」", "meadow", "光禿禿的樹", "他說先放一棵，雪來了比較像。", "bareTree"],
+].map(([name, ask, bio, item, line, art]) => ({ name, ask, bio, item, line, art }));
+const treat = g => Math.min(200, 80 + g.hosted * 10); // 招待一位要幾份，到 200 為止
+const newsAt = (g, i) => g.news.find(n => n.i === i);
+const guestsOpen = g => !!g.built.bath || !frontier(g).length || FINDS.every(id => g.bag.includes(id));
+/** 走完一趟看有沒有客人來。客人會一直等，不會走 */
+function knock(g) {
+  g.came = -1;
+  if (!guestsOpen(g) || g.wait.length >= (g.built.books ? 2 : 1)) return;
+  if (g.trips - g.lastGuest < (g.built.sun ? 2 : 3)) return;
+  const r = dice(g.seed + 77), order = GUEST.map((_, k) => [r(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  g.came = order[g.met++ % GUEST.length]; // 都來過了，老客人會再來
+  g.wait.push(g.came); g.lastGuest = g.trips;
+}
+/** 招待：他說哪裡有東西，地圖上走過的那格會亮 */
+function host(g, world, k) {
+  const cost = treat(g);
+  if (!g.wait.includes(k) || g.goods < cost) return undefined;
+  const free = opened(g).filter(i => i !== HOME && !newsAt(g, i) && !g.got[i] && world[i].kind !== "base"), same = free.filter(i => world[i].bio === GUEST[k].bio);
+  const i = (same.length ? same : free).sort((a, b) => gap(b, HOME) - gap(a, HOME) || a - b)[0];
+  if (i === undefined) return undefined;
+  g.goods -= cost; g.used += cost; g.hosted++; g.wait = g.wait.filter(x => x !== k); g.news.push({ i, k });
+  return { i, ...GUEST[k] };
+}
+/** 走過的路，一步就到 */
+function fetch(g, world, n) {
+  g.news = g.news.filter(x => x !== n); g.goodies.push(n.k); g.folk++; g.last = n.i;
+  if (g.target === n.i) g.target = -1;
+  const t = GUEST[n.k];
+  return { i: n.i, bio: world[n.i].bio, art: t.art, name: t.item, line: g.goodies.filter(k => k === n.k).length > 1 ? "跟上次那個擺在一起，剛好一對。" : t.line, goody: true };
+}
 const price = (g, cost) => (g.built.wood ? Math.ceil(cost * .8) : cost);
 const level = (g, i) => g.camp[i] || 0;
 const camps = (g, world) => ALL.filter(i => i === HOME || (isOpen(g, i) && world[i].kind === "base"));
@@ -195,21 +242,22 @@ function team(g, world) {
   const i = edge.map(e => [gap(e, from) * 10 + (signAt(g, world, e) ? 0 : 5), e]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][1];
   const s = openTile(g, world, i);
   g.last = last;
-  return { ...s, team: true };
+  return { ...s, team: g.folk >= 20 && g.trips % 2 ? "第三隊" : "第二隊" };
 }
 
-const newGame = seed => ({ goods: 0, used: 0, earn: 0, built: {}, camp: {}, base: HOME, food: false, again: false,  seed, open: { [HOME]: 0 }, trips: 0, aimed: 0, dry: 0, bag: [...START], done: [], tried: [], tries: 0, asks: 0, fx: {}, folk: 2, target: -1, last: HOME, hints: [], got: {}, prints: {}, fresh: [] });
+const newGame = seed => ({ goods: 0, used: 0, earn: 0, built: {}, camp: {}, base: HOME, food: false, again: false, wait: [], met: 0, hosted: 0, lastGuest: 0, came: -1, news: [], goodies: [],  seed, open: { [HOME]: 0 }, trips: 0, aimed: 0, dry: 0, bag: [...START], done: [], tried: [], tries: 0, asks: 0, fx: {}, folk: 2, target: -1, last: HOME, hints: [], got: {}, prints: {}, fresh: [] });
 const opened = g => Object.keys(g.open).map(Number);
 const isOpen = (g, i) => g.open[i] !== undefined;
 const frontier = g => ALL.filter(i => !isOpen(g, i) && around(i).some(n => isOpen(g, n)));
 function signAt(g, world, i) {
   if (isOpen(g, i) || !world[i].sign) return undefined;
-  if (world[i].kind === "find" && g.fx[world[i].bio]) return world[i].sign;
+  if (g.built.sun || (world[i].kind === "find" && g.fx[world[i].bio])) return world[i].sign;
   const reach = 2 + (g.fx.sight || 0);
   return opened(g).some(o => gap(o, i) <= reach + (world[o].kind === "base" ? 1 : 0) + (g.camp[o] ? 1 : 0)) ? world[i].sign : undefined;
 }
 /** 點了哪格就往哪格；沒點就往看得到的動靜，或腳印指的地方 */
 function nextStep(g, world, roll) {
+  if (newsAt(g, g.target)) return g.target;
   const edge = frontier(g);
   if (!edge.length) return -1;
   let goals = g.target >= 0 && !isOpen(g, g.target) ? [g.target] : [];
@@ -254,20 +302,18 @@ function drawGift(g, bio, roll) {
 }
 /** 走一趟，回傳依序打開的格子與看到什麼 */
 function walk(g, world, long, roll) {
-  const first = nextStep(g, world, roll);
   g.trips++; g.fresh = []; g.tries = 2; g.again = false;
-  g.earn = Math.round((long ? GOODS.long : GOODS.short) * (g.built.cart ? 1.2 : 1)); g.goods += g.earn;
-  if (first < 0) { // 霧都散了：照樣帶物資回來；還有沒抽到的就在走過的地方撿到
-    const left = looseLeft(g);
-    return left.length ? [{ i: g.last, bio: world[g.last].bio, ...bring(g, g.last, left[Math.floor(roll() * left.length)]) }] : [];
-  }
+  g.earn = Math.round((long ? GOODS.long : GOODS.short) * (g.built.cart ? 1.2 : 1)) + haulers(g); g.goods += g.earn;
   if (g.target >= 0) g.aimed++;
-  const gift = drawGift(g, world[first].bio, roll);
-  const near = Object.keys(g.camp).some(c => g.camp[c] > 1 && gap(+c, first) <= 3);
+  const first = nextStep(g, world, roll), seen = [];
+  const near = first >= 0 && Object.keys(g.camp).some(c => g.camp[c] > 1 && gap(+c, first) <= 3);
   let left = (long ? (g.fx.wheel ? 3 : 2) : 1) + (near ? 1 : 0) + (g.food ? 1 : 0), sailed = false;
   g.food = false;
-  const seen = [];
+  const gift = first >= 0 ? drawGift(g, world[first].bio, roll) : looseLeft(g)[0];
   while (left-- > 0) {
+    // 選了亮著的那格就去拿；霧都散了，沒選也會去
+    const n = newsAt(g, g.target) || (!frontier(g).length && g.news[0]);
+    if (n) { seen.push(fetch(g, world, n)); continue; }
     const i = seen.length ? nextStep(g, world, roll) : first;
     if (i < 0) break;
     seen.push(openTile(g, world, i));
@@ -278,12 +324,14 @@ function walk(g, world, long, roll) {
   }
   // 有固定的發現就不送；第一趟例外，手上湊不成東西就照送，放在沒東西的那格
   if (gift && (!seen.some(s => s.find) || (g.trips === 1 && !ready(g).length))) {
-    const s = seen.find(s => !s.find && !s.base) || seen[0];
-    Object.assign(s, { extra: s.base ? "他們也在這裡搭了帳篷。" : s.track ? `旁邊還有一排腳印，${s.line}` : "" }, bring(g, s.i, gift));
+    const s = seen.find(s => !s.find && !s.base && !s.goody) || seen.find(s => !s.goody);
+    if (s) Object.assign(s, { extra: s.base ? "他們也在這裡搭了帳篷。" : s.track ? `旁邊還有一排腳印，${s.line}` : "" }, bring(g, s.i, gift));
+    else { const i = opened(g).find(i => i !== HOME && !g.got[i]); seen.push({ i, bio: world[i].bio, ...bring(g, i, gift) }); }
   }
   const more = team(g, world);
   if (more) seen.push(more);
   g.dry = seen.some(s => s.find) ? 0 : g.dry + 1;
+  knock(g);
   return seen;
 }
 /* 村民提問：原型只放前兩題，一天算四趟 */

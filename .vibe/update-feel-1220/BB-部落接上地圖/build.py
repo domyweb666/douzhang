@@ -21,6 +21,9 @@ logic = (here / "logic.js").read_text(encoding="utf-8")
 used = set(re.findall(r"(\w+): \[\"", logic[logic.index("const THING"):logic.index("const START")])) | set(re.findall(r'^  \["\w+", "\w+", "([A-Za-z]+)"', logic, re.M)) | {"tent"}
 extra = ["campfireAlt", "tree", "pine", "rock", "place_mountain", "villager", "villagerStep", "farmer", "farmerStep", "smith", "smithStep", "scholar", "scholarStep", "flag", "hut", "stonehouse", "bubble"] + [p + pose for p in ("villager", "farmer", "smith", "scholar") for pose in ("Bow", "Raise")]
 extra += re.findall(r'^  \["\w+", "\w+", "[^"]+", "([A-Za-z]+)", \d+', logic, re.M)
+guests = logic[logic.index("const GUEST"):logic.index("].map(([name, ask")]
+extra += re.findall(r'"([A-Za-z]+)"\],?$', guests, re.M)
+assert len(re.findall(r'"([A-Za-z]+)"\],?$', guests, re.M)) == 14
 missing = [k for k in [*used, *extra] if k not in art]
 assert not missing, missing
 art = {k: art[k] for k in sorted({*used, *extra})}
