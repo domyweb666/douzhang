@@ -139,14 +139,15 @@ struct TribeHistoryEntry: Identifiable, Equatable {
     var text: String
 }
 
-/// 發生過的事：新的在上，一條一列，前面是日期。村民帶回來的（found）照時刻排進去。還沒有任何一條時一句中性的話。
+/// 發生過的事：新的在上，一條一列，前面是日期。村民帶回來的（found）、湊出來的（made）照時刻排進去。還沒有任何一條時一句中性的話。
 struct TribeHistory: View {
     var events: [TribeEvent]
     var found: [TripFind: Millis] = [:]
+    var made: [MixKind: Millis] = [:]
     @ScaledMetric(relativeTo: .footnote) private var dateWidth = Tokens.TribePage.dateColumn
 
     var body: some View {
-        let entries = TribeHistory.entries(events, found: found)
+        let entries = TribeHistory.entries(events, found: found, made: made)
         SettingsSection(title: WordsTribeUI.historyTitle) {
             if entries.isEmpty {
                 Text(WordsTribeUI.historyEmpty)
@@ -165,19 +166,25 @@ struct TribeHistory: View {
         }
     }
 
-    /// 兩種合在一起，新的在前，一樣最多 historyMax 條。
+    /// 三種合在一起，新的在前，一樣最多 historyMax 條。
     static func entries(
         _ events: [TribeEvent],
-        found: [TripFind: Millis]
+        found: [TripFind: Millis],
+        made: [MixKind: Millis] = [:]
     ) -> [TribeHistoryEntry] {
         let brought = TripFind.all.compactMap { find -> TribeHistoryEntry? in
             guard let time = found[find] else { return nil }
             return TribeHistoryEntry(id: find.id, time: time, text: WordsTrip.history(find))
         }
+        let mixed = MixKind.allCases.compactMap { kind -> TribeHistoryEntry? in
+            guard let time = made[kind] else { return nil }
+            let id = TripItem.made(kind).id
+            return TribeHistoryEntry(id: id, time: time, text: WordsTrip.history(kind))
+        }
         let rest = events.map { event in
             TribeHistoryEntry(id: event.id, time: event.time, text: WordsTribe.history(event))
         }
-        let sorted = (brought + rest).stableSorted { -$0.time }
+        let sorted = (brought + mixed + rest).stableSorted { -$0.time }
         return Array(sorted.prefix(TribeRule.historyMax))
     }
 

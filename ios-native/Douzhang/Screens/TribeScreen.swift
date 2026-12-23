@@ -1,13 +1,15 @@
 import SwiftUI
 
-/// 整頁部落：休息畫面那張卡（TripRestCard）打開的。剛拿到物資的那幾分鐘就能蓋。
-/// 跟待機那頁背景是同一個 TribeYard，鋪滿整個螢幕；上面一排時代名與「關閉」，再一排物資。
+/// 整頁部落：待機左上的「部落」、地圖上家那一格、休息畫面打開的。
+/// 場景是 TribeYard，鋪滿整個螢幕；上面一排時代名、「日記」與「關閉」，再一排物資。
 /// 共用同一份 TribeDesk：在這裡蓋的，關掉回去首頁就是那個樣子。
 /// 休息到點回到待機，這一頁留著（正蓋到一半不把人趕走）；開始計時、響了才自己收（HomeTribe）。
 struct TribeScreen: View {
     @Environment(TribeDesk.self) private var desk
+    @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.displayScale) private var displayScale
+    @State private var diary = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -21,11 +23,45 @@ struct TribeScreen: View {
             .ignoresSafeArea()
             header
         }
-        // 點擺出來的東西、有話要問的村民
+        // 有話要問的村民
         .background { TripPanelHost(desk: desk) }
         .overlay(alignment: .top) {
             TribeToastLine(toast: desk.toast)
                 .padding(.horizontal, Tokens.Layout.screenMargin)
+        }
+        .task { await openForShot() }
+    }
+
+    /// 日記的半頁掛在自己這顆鈕上（精怪的說明掛在 header、地塊的掛在 TribeYard），才不會互相擋。
+    private var diaryPill: some View {
+        SoftPill(label: WordsTribeUI.diary, a11yLabel: WordsTribeUI.diary) { diary = true }
+            .sheet(isPresented: $diary) { diarySheet }
+    }
+
+    @ViewBuilder private var diarySheet: some View {
+        if let book, let shot = desk.snapshot {
+            NavigationStack {
+                TribeDiary(snapshot: shot, book: book)
+            }
+            .environment(desk)
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(Tokens.Shape.radiusSheet)
+        }
+    }
+
+    /// 開發版截圖走查：這一頁開好了再開裡面的，跟用手點同一條路。
+    private func openForShot() async {
+        guard LaunchOptions.tribeShot else { return }
+        try? await Task.sleep(for: .milliseconds(Params.tickMs * 4))
+        if LaunchOptions.tribeDiary {
+            diary = true
+        }
+        if let plot = LaunchOptions.tribePlot {
+            desk.tap(plot)
+        }
+        if LaunchOptions.tribeWorship {
+            desk.pose()
         }
     }
 
@@ -41,6 +77,7 @@ struct TribeScreen: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 Spacer(minLength: .zero)
+                diaryPill
                 SoftPill(label: Words.close, a11yLabel: Words.close) { dismiss() }
             }
             if let shot = desk.snapshot {

@@ -1,43 +1,32 @@
 import Foundation
 
-/// 出門探險的數字，與編號的對照表。玩法在 .vibe/update-feel-1220/Z-出門探險規格.md。
+/// 出門的數字，與編號的對照表。玩法在 .vibe/update-feel-1220/AA-迷霧地圖規格.md。
 enum TripRule {
-    /// 部落裡最多擺幾樣
-    static let shelfMax = 6
     /// 出門紀錄最多留幾筆：多的丟掉編號字串最小的（最舊的）
     static let ordersMax = 4000
-    /// 出門紀錄裡番茄編號最多幾個字
+    /// 湊成的紀錄最多留幾筆。比自己新的版本的配方也留著，所以比現在的配方多很多
+    static let mixesMax = 1000
+    /// 番茄編號、配方編號最多幾個字
     static let orderIdChars = 64
-    /// 每個地點前幾樣一個人去就帶得回來
-    static let soloFinds = 4
 
-    /// 讀檔與重算時每筆都要查一次，所以先建好表，不用 TripFind(id:) 一個一個比
+    /// 平常幾趟會抽到一次隨機的發現
+    static let luck = 10
+    /// 連續幾趟沒發現，下一趟就一定有
+    static let dryMax = 2
+    /// 沒帶回來的每一樣至少留幾格霧給它。剩的格子不夠就一定有，不然地圖走完會有拿不到的
+    static let rush = 6
+    /// 第一題等第幾趟收下：第一次休息留給湊東西
+    static let firstAskTrips = 2
+
+    /// 第一趟只從這兩樣抽：都跟營火湊得起來，第一次休息就湊得成
+    static let starters = [
+        TripFind(place: .river, number: 1),
+        TripFind(place: .forest, number: 5),
+    ]
+    /// 出發時抽的十四樣，照編號排
+    static let loose = TripFind.all.filter { LandMaker.fixed[$0] == nil }
+    /// 讀檔時每筆都要查一次，所以先建好表，不用 TripFind(id:) 一個一個比
     static let finds: [String: TripFind] = Dictionary(
         uniqueKeysWithValues: TripFind.all.map { ($0.id, $0) }
     )
-    /// 可以擺出來的每一樣：發現與紀念物
-    static let items: [String: TripItem] = {
-        let all = TripFind.all.map { TripItem.find($0) }
-            + TripKeep.allCases.map { TripItem.keep($0) }
-        return Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
-    }()
-
-    /// 去這個地點要走幾分鐘。
-    static func minutes(_ place: TripPlace) -> Double {
-        switch place {
-        case .river: 15
-        case .forest: 25
-        case .mountain: 50
-        }
-    }
-
-    /// 部落要有幾個人才抽得到：前面幾樣一個人就行，後面的看地點。
-    static func people(for find: TripFind) -> Int {
-        guard find.number > soloFinds else { return 1 }
-        switch find.place {
-        case .river: return 2
-        case .forest: return 3
-        case .mountain: return 4
-        }
-    }
 }

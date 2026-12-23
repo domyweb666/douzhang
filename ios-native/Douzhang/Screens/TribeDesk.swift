@@ -22,7 +22,7 @@ struct TribeBump: Equatable {
 @Observable
 final class TribeDesk {
     private(set) var snapshot: TribeSnapshot?
-    /// 出門探險那一份：下一趟去哪、帶回什麼、擺出來的那排、開著哪張半頁（TripDesk.swift）
+    /// 出門那一份：地圖走到哪、帶回什麼、開著哪張半頁（TripDesk.swift）
     let trip = TripDesk()
     var trips: TripSnapshot? {
         trip.shot

@@ -5,12 +5,19 @@ import XCTest
 final class BackupTripsTests: XCTestCase {
     private let base = TripBookSample.now
 
+    /// 五步都走、有順水那一格、出發時有石輪的一趟
+    private var far: TripOrder {
+        let legs = (1 ... 5).map { [LandSpot(x: 0, y: -$0)] }
+        let side = [LandSpot(x: 0, y: -5), LandSpot(x: 1, y: -5)]
+        return TripOrder(legs: legs.dropLast() + [side], gift: nil, wheel: true)
+    }
+
     private var sheet: TripSheet {
         TripSheet(
-            orders: ["r1": "river-1", "r2": "forest-2"],
+            land: LandSeed(seed: .max, at: base),
+            orders: ["r1": TripBookSample.order(1), "r2": far],
             answers: [1: TripAnswer(pick: 1, at: base)],
-            shelf: ["river-1"],
-            shelfAt: base
+            mixes: ["jam": base, "kite": base]
         )
     }
 
@@ -65,13 +72,13 @@ final class BackupTripsTests: XCTestCase {
             XCTAssertEqual(BackupTrips.spliced(text, sheet: sheet), text, text)
         }
         var broken = sheet
-        broken.shelfAt = .nan
+        broken.mixes["jam"] = .nan
         let text = try stateText()
         XCTAssertEqual(BackupTrips.spliced(text, sheet: broken), text)
     }
 
     func test那一欄讀不懂版本太新是空的都當沒有() {
-        let newer = #"{"v":2,"orders":{"r1":"river-1"}}"#
+        let newer = #"{"v":2,"mixes":{"jam":0}}"#
         let fields = ["7", "null", "[]", "{}", #"{"v":1}"#, newer]
         for field in fields {
             XCTAssertNil(BackupTrips.sheet(in: #"{"v":3,"trips":\#(field)}"#), field)
@@ -83,8 +90,8 @@ final class BackupTripsTests: XCTestCase {
 /// 同一欄走真的殼：匯出、匯入前的自動備份、匯入三條路。
 @MainActor
 final class BackupTripsShellTests: XCTestCase {
-    private let mine = TripSheet(orders: ["r1": "river-1"])
-    private let theirs = TripSheet(orders: ["r9": "forest-1"])
+    private let mine = TripSheet(orders: ["r1": TripBookSample.order(1)])
+    private let theirs = TripSheet(orders: ["r9": TripBookSample.order(2)])
 
     private func open(_ stage: CloudStage) async throws -> (shell: AppShell, book: TripBook) {
         let shell = try await AppShell.open(stage, CloudStage.holding("r1"))
@@ -126,7 +133,8 @@ final class BackupTripsShellTests: XCTestCase {
         shell.model.cancelImport()
         shell.model.confirmImport(incoming)
         XCTAssertEqual(shell.ids, ["r9"])
-        XCTAssertEqual(book.sheet.orders, ["r1": "river-1", "r9": "forest-1"])
+        XCTAssertEqual(book.sheet.orders, TripJoin.merged(mine, [theirs]).orders)
+        XCTAssertEqual(book.sheet.orders.count, 2)
         let names = try FileManager.default.contentsOfDirectory(atPath: shell.backups.path)
         let backup = try shell.backups.appendingPathComponent(XCTUnwrap(names.first))
         XCTAssertEqual(BackupFiles.readTrips(backup)?.orders, mine.orders)

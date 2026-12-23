@@ -2,16 +2,11 @@ import SwiftUI
 
 private typealias Art = Tokens.TribeArt
 
-/// 場景的點擊與讀屏：泡泡、擺出來的、精怪、地塊。
+/// 場景的點擊與讀屏：泡泡、精怪、地塊。
 extension PixelField {
     /// 泡泡現在看不看得到：村民出門時沒有人在等著問
     var showsAsk: Bool {
         asking && trek == nil
-    }
-
-    /// 現在畫得出來、點得到的那排：計時中讓位給人影
-    var shownShelf: [TripItem] {
-        trek == nil ? shelf : []
     }
 
     /// 還在出沒、會在地面上走的那幾隻（學會的換成儀式，不算）
@@ -26,15 +21,10 @@ extension PixelField {
         stopped || trek != nil ? Art.roamRest : date.timeIntervalSinceReferenceDate
     }
 
-    /// 點下去：照疊在前面的先後，泡泡、擺出來的、精怪，都不是才算地塊
+    /// 點下去：照疊在前面的先後，泡泡、精怪，都不是才算地塊
     func touch(_ point: CGPoint, grid: PixelFieldGrid) {
         if showsAsk, grid.askFrame.contains(point) {
             onAsk()
-            return
-        }
-        let plan = grid.shelf(count: shownShelf.count, learned: learned)
-        if let index = grid.shelfIndex(at: point, in: plan), shownShelf.indices.contains(index) {
-            onItem(shownShelf[index])
             return
         }
         let time = roamTime(Date.now)
@@ -47,11 +37,9 @@ extension PixelField {
     }
 
     /// 讀屏用的看不見的元件：一塊地一個，位置跟畫出來的格子對齊，點兩下等於點那塊地；
-    /// 還在出沒的精怪一隻一個，位置是此刻的框，不跟著走；擺出來的一樣一個，泡泡一個
+    /// 還在出沒的精怪一隻一個，位置是此刻的框，不跟著走；泡泡一個
     func spoken(_ grid: PixelFieldGrid) -> some View {
         let time = roamTime(Date.now)
-        let plan = grid.shelf(count: shownShelf.count, learned: learned)
-        let items = shownShelf.prefix(plan.count)
         return ZStack {
             ForEach(spokenPlots, id: \.self) { index in
                 unseen(grid.frame(of: index), says: label(index)) { onTap(index) }
@@ -60,9 +48,6 @@ extension PixelField {
                 unseen(grid.frame(of: kind, time: time), says: spiritLabel(kind)) {
                     onSpirit(kind)
                 }
-            }
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                unseen(grid.shelfFrame(index, in: plan), says: itemLabel(item)) { onItem(item) }
             }
             if showsAsk {
                 unseen(grid.askFrame, says: askLabel) { onAsk() }

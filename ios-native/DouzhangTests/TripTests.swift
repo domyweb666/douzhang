@@ -19,48 +19,57 @@ struct TripDice: RandomNumberGenerator {
 }
 
 /// 測試用的一串番茄：一顆接一顆往下排，順便記出門。
+/// 地圖固定用 7 號種子（LandAnswers 裡看得到整張）：家的北邊是腳印、東邊是腳印，
+/// (2,0) 是沉船的船頭、(0,1) 是迷路的旅人、(-1,-2) 是圓得過頭的石頭。
 struct TripTrail {
     static let day = Sample.key(3)
-    /// 每一筆隔十分鐘，全部排在 11 月 3 日
+    /// 每一筆隔十分鐘，全部放在 11 月 3 日
     static let begin = Moment.local(2026, 11, 3, 9)
 
     var state = Store.blank()
     var sheet = TripSheet()
     var plots: [Int: TribePlot] = [:]
-    var chosen: TripPlace?
+    var draft: UInt32 = 7
+    var target: LandSpot?
     var now = Moment.local(2026, 11, 3, 23)
     private(set) var time = TripTrail.begin
     private var count = 0
 
     var shot: TripSnapshot {
-        Trip.snapshot(state, sheet: sheet, plots: plots, chosen: chosen, now: now)
-    }
-
-    /// 現在出發的話從這裡抽。
-    var plan: TripPlan {
-        let walk = TripWalk(TripLog(state, orders: sheet.orders).steps)
-        return TripPlan(walk, people: shot.people)
+        Trip.snapshot(state, sheet: sheet, plots: plots, draft: draft, target: target, now: now)
     }
 
     var end: TripEnd? {
         shot.last?.end
     }
 
-    /// 收下一顆。find 不給就是沒有記出門。
-    mutating func keep(_ minutes: Double, flow: Double = 0, to find: TripFind? = nil) {
-        let id = step(find)
-        var bean = SyncSample.bean(id, at: time)
+    /// 最後一趟走開的格子。
+    var stops: [LandStop] {
+        guard case let .walked(stops) = end else { return [] }
+        return stops
+    }
+
+    /// 收下一顆。order 照存檔的寫法給；不給就是沒有記出門。
+    mutating func keep(_ minutes: Double, flow: Double = 0, _ order: String? = nil) {
+        keep(minutes, flow: flow, order: order.flatMap { TripWire.order($0) })
+    }
+
+    mutating func keep(_ minutes: Double, flow: Double = 0, order: TripOrder?) {
+        var bean = SyncSample.bean(step(order), at: time)
         bean.len = minutes
         bean.flow = flow
         state.days[TripTrail.day, default: DayRecord()].beans.append(bean)
     }
 
     /// 作廢一顆。
-    mutating func void(_ minute: Int, to find: TripFind) {
-        let id = step(find)
-        var entry = SyncSample.voided(id, at: time)
+    mutating func void(_ minute: Int, _ order: String) {
+        var entry = SyncSample.voided(step(TripWire.order(order)), at: time)
         entry.minute = minute
         state.days[TripTrail.day, default: DayRecord()].voids.append(entry)
+    }
+
+    func plan(_ dice: inout TripDice) -> TripOrder? {
+        Trip.depart(state, sheet: sheet, draft: draft, target: target, using: &dice)
     }
 
     /// 地上放這麼多個小東西。
@@ -71,158 +80,99 @@ struct TripTrail {
         }
     }
 
-    private mutating func step(_ find: TripFind?) -> String {
+    private mutating func step(_ order: TripOrder?) -> String {
         count += 1
         time = TripTrail.begin + Double(count) * 10 * Moment.minute
         let id = "r\(1000 + count)"
-        sheet.orders[id] = find?.id
+        sheet.orders[id] = order
         return id
     }
 }
 
-/// 一趟怎麼走：路程、紮營、帶回來、作廢、走熟了。
-final class TripWalkTests: XCTestCase {
-    private let river = TripFind(place: .river, number: 1)
-    private let forest = TripFind(place: .forest, number: 1)
-    private let mountain = TripFind(place: .mountain, number: 1)
-
-    func test路程只看地點後四樣要人夠多() {
-        XCTAssertEqual(TripPlace.allCases.map { TripRule.minutes($0) }, [15, 25, 50])
-        for place in TripPlace.allCases {
-            let need = TripFind.numbers.map { number in
-                TripRule.people(for: TripFind(place: place, number: number))
-            }
-            let more = [TripPlace.river: 2, .forest: 3, .mountain: 4][place] ?? 0
-            XCTAssertEqual(need, [1, 1, 1, 1, more, more, more, more], place.rawValue)
-        }
-    }
-
-    func test森林二十五分發現山上要兩顆五十分一顆就到() {
+/// 最後收下的那顆、人數、編號對不對得回來。
+final class TripTests: XCTestCase {
+    func test沒有出門紀錄的那顆是空的() {
         var trail = TripTrail()
-        trail.keep(25, to: forest)
-        XCTAssertEqual(trail.end, .found(forest))
-        XCTAssertEqual(trail.shot.found, [forest: trail.time])
-        trail.keep(25, to: mountain)
-        XCTAssertEqual(trail.end, .camped(.mountain, left: 25, times: 1))
-        XCTAssertEqual(trail.shot.roads.left, [.mountain: 25])
-        XCTAssertNil(trail.shot.found[mountain])
-        trail.keep(25, to: mountain)
-        XCTAssertEqual(trail.end, .found(mountain))
-        XCTAssertTrue(trail.shot.roads.left.isEmpty)
-        var long = TripTrail()
-        long.keep(50, to: mountain)
-        XCTAssertEqual(long.end, .found(mountain))
-    }
-
-    func test走到一半換地方再回來路程還在() {
-        var trail = TripTrail()
-        trail.keep(25, to: mountain)
-        trail.keep(15, to: river)
-        XCTAssertEqual(trail.end, .found(river))
-        XCTAssertEqual(trail.shot.roads.left, [.mountain: 25])
-        trail.keep(20, to: mountain)
-        XCTAssertEqual(trail.end, .camped(.mountain, left: 5, times: 2))
-        trail.keep(5, to: mountain)
-        XCTAssertEqual(trail.end, .found(mountain))
-    }
-
-    func test作廢加路程不觸發發現也沒有物資() {
-        var trail = TripTrail()
-        trail.void(20, to: forest)
-        XCTAssertEqual(trail.shot.roads.left, [.forest: 5])
         XCTAssertNil(trail.shot.last)
+        XCTAssertEqual(trail.shot.items, [.fire])
+        trail.keep(25)
+        XCTAssertEqual(trail.shot.last?.key, "r1001")
+        XCTAssertEqual(trail.shot.last?.time, trail.time)
+        XCTAssertNil(trail.end)
+        XCTAssertTrue(trail.shot.open.isEmpty)
         XCTAssertNil(trail.shot.ask)
-        XCTAssertEqual(TribeRule.whole(Tribe.powerByType(trail.state)["t1"] ?? 0), 0)
-        trail.keep(5, to: forest)
-        XCTAssertEqual(trail.end, .found(forest))
-    }
-
-    func test作廢走過頭下一顆不管多短都發現() {
-        var trail = TripTrail()
-        trail.void(40, to: forest)
-        XCTAssertTrue(trail.shot.found.isEmpty)
-        XCTAssertEqual(trail.shot.roads.left, [.forest: 0])
-        trail.keep(1, to: forest)
-        XCTAssertEqual(trail.end, .found(forest))
     }
 
     /// 不到五分鐘停掉的沒有任何紀錄，只剩一筆對不到的出門。
     func test對不到番茄的出門紀錄不算() {
         var trail = TripTrail()
-        trail.sheet.orders["r9"] = forest.id
-        XCTAssertTrue(trail.shot.found.isEmpty)
-        XCTAssertTrue(trail.shot.roads.left.isEmpty)
+        trail.sheet.orders["r9"] = TripWire.order("1,0|river-1|")
+        XCTAssertTrue(trail.shot.open.isEmpty)
+        XCTAssertEqual(trail.shot.trips, 0)
         XCTAssertNil(trail.shot.last)
-        XCTAssertNil(trail.shot.ask)
     }
 
-    func test延長的分鐘有算一顆很長也只有一個發現() {
+    func test人數是房子加提問加湊出來的不設上限() {
         var trail = TripTrail()
-        trail.keep(15, flow: 10, to: forest)
-        XCTAssertEqual(trail.end, .found(forest))
-        trail.keep(90, to: river)
-        XCTAssertEqual(trail.shot.found.count, 2)
-        XCTAssertTrue(trail.shot.roads.left.isEmpty)
+        XCTAssertEqual(trail.shot.people, 1)
+        trail.build(smalls: 3)
+        for tier in 1 ... 5 {
+            trail.plots[tier + 5] = TribeSample.plot("t3", tier: tier)
+        }
+        // 還在蓋的不算
+        trail.plots[20] = TribeSample.plot("t4", tier: 1, paid: 60)
+        XCTAssertEqual(trail.shot.people, 1 + 1 + 15)
+        trail.sheet.answers = [
+            2: TripAnswer(pick: 0, at: trail.now),
+            3: TripAnswer(pick: 0, at: trail.now),
+        ]
+        XCTAssertEqual(trail.shot.people, 19)
+        trail.keep(25, "0,1||")
+        trail.sheet.mixes = ["guest": trail.now]
+        XCTAssertEqual(trail.shot.people, 20)
     }
 
-    func test壞掉的分鐘當沒走不當掉() {
-        var trail = TripTrail()
-        trail.keep(.nan, to: forest)
-        XCTAssertEqual(trail.end, .camped(.forest, left: 25, times: 1))
-        trail.keep(-9, to: forest)
-        XCTAssertTrue(trail.shot.roads.left.isEmpty)
-        trail.keep(1e300, to: forest)
-        XCTAssertEqual(trail.end, .found(forest))
+    func test編號來回一樣而且不重複() {
+        XCTAssertEqual(TripFind.all.count, 24)
+        XCTAssertEqual(TripRule.finds.count, 24)
+        XCTAssertEqual(LandMaker.fixed.count, 10)
+        XCTAssertEqual(TripRule.loose.count, 14)
+        XCTAssertTrue(TripRule.starters.allSatisfy { TripRule.loose.contains($0) })
+        for find in TripFind.all {
+            XCTAssertEqual(TripFind(id: find.id), find)
+            XCTAssertEqual(TripRule.finds[find.id], find)
+        }
+        for odd in ["river-0", "river-9", "river-01", "river-bare-1"] {
+            XCTAssertNil(TripFind(id: odd), odd)
+        }
     }
 
-    func test兩台同時帶回同一樣後面那顆是走熟了() {
+    func test手上的東西照拿到的先後剛到手的另外算() {
         var trail = TripTrail()
-        trail.keep(25, to: forest)
-        let first = trail.time
-        trail.keep(25, to: forest)
-        XCTAssertEqual(trail.end, .familiar(.forest, times: 1))
-        XCTAssertEqual(trail.shot.found, [forest: first])
-        trail.keep(25, to: forest)
-        XCTAssertEqual(trail.end, .familiar(.forest, times: 2))
+        trail.keep(25, "0,1||")
+        trail.sheet.mixes = ["guest": trail.time + 1]
+        let first: [TripItem] = [.find(LandMaker.traveler), .made(.guest)]
+        XCTAssertEqual(trail.shot.items, [.fire] + first)
+        XCTAssertEqual(trail.shot.fresh, Set(first))
+        trail.keep(25, "0,-1|river-1|")
+        trail.sheet.answers = [1: TripAnswer(pick: 0, at: trail.time + 1)]
+        let more: [TripItem] = [.find(TripRule.starters[0]), .keep(.blade)]
+        XCTAssertEqual(trail.shot.items, [.fire] + first + more)
+        XCTAssertEqual(trail.shot.fresh, Set(more))
     }
 
-    func test沒有出門紀錄或編號不認得的那顆是空的() {
+    /// 走完整張地圖的人紀錄還是一直多：每次資料變了都要重算，不能慢。
+    func test四千筆重算不慢() {
         var trail = TripTrail()
-        trail.keep(25)
-        XCTAssertEqual(trail.shot.last?.time, trail.time)
-        XCTAssertEqual(trail.shot.last?.key, "r1001")
-        XCTAssertNil(trail.end)
-        XCTAssertTrue(trail.shot.found.isEmpty)
-        // 部落關著的那顆：下一趟照樣有，只是那顆沒有見聞
-        XCTAssertEqual(trail.shot.next, TripNext())
-        XCTAssertNil(trail.shot.ask)
-        trail.sheet.orders["r1001"] = "sea-1"
-        XCTAssertNil(trail.end)
-    }
-
-    func test刪掉一顆它帶回來的跟著不見擺出來的也不畫() {
-        var trail = TripTrail()
-        trail.keep(25, to: forest)
-        trail.keep(15, to: river)
-        trail.sheet.answers = [4: TripAnswer(pick: 1, at: trail.time)]
-        let shelf = [forest.id, "keep-drum", river.id, "keep-bone", "沒有這個"]
-        XCTAssertEqual(
-            Trip.shown(shelf, in: trail.shot),
-            [.find(forest), .keep(.drum), .find(river)]
-        )
-        trail.state.days[TripTrail.day]?.beans.removeFirst()
-        XCTAssertEqual(trail.shot.found.keys.map(\.id), [river.id])
-        XCTAssertEqual(Trip.shown(shelf, in: trail.shot), [.keep(.drum), .find(river)])
-    }
-
-    func test先後照時刻不照放在哪一天() {
-        var trail = TripTrail()
-        trail.keep(25, to: mountain)
-        trail.keep(25, to: mountain)
-        // 後收的那顆放到前一天那一格（換時區才會有）
-        let late = trail.state.days[TripTrail.day]?.beans.removeLast()
-        trail.state.days[Sample.key(2)] = DayRecord(beans: [late].compactMap { $0 })
-        XCTAssertEqual(trail.shot.found, [mountain: trail.time])
-        XCTAssertEqual(trail.end, .found(mountain))
+        var dice = TripDice(seed: 3)
+        for _ in 0 ..< TripRule.ordersMax {
+            let spot = LandSpot(x: dice.pick(Array(-5 ... 5)), y: dice.pick(Array(-5 ... 5)))
+            trail.keep(25, order: TripOrder(legs: [[spot]], gift: dice.pick(TripRule.loose)))
+        }
+        XCTAssertEqual(trail.sheet.orders.count, TripRule.ordersMax)
+        let begin = Date()
+        XCTAssertGreaterThan(trail.shot.open.count, 100)
+        // 測試是沒最佳化的版本，手機上的 16 毫秒要另外量；這裡擋的是慢了好幾十倍
+        XCTAssertLessThan(Date().timeIntervalSince(begin), 0.5)
     }
 }

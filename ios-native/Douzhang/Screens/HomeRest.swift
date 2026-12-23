@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 休息：左上標籤、中間倒數的環、村民帶回來的那張卡、「回來了」。上下怎麼分在 HomeRestStack。
+/// 休息：左上標籤、中間倒數的環、村民帶回來的那張卡（TripRestCard）、「回來了」。上下怎麼分在 HomeRestStack。
 struct HomeRest: View {
     var run: RestRun
     /// 開整頁部落

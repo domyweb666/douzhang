@@ -32,7 +32,7 @@ struct WipeAsk: ViewModifier {
                     model.wipeAll(erasingCloud: erasesCloud)
                     // 部落蓋過的、看過的也一起清（開關不動）
                     tribe?.reset()
-                    // 出門紀錄、回答過的、擺出來的也清
+                    // 出門紀錄、地圖、回答過的、湊過的也清
                     trips?.reset()
                 }
                 Button(Words.cancel, role: .cancel) {}

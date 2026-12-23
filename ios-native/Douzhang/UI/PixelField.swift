@@ -26,7 +26,7 @@ struct PixelBegan: Equatable {
 /// 不會動的（天地、地塊）與會動的（精怪、營火、村民、光點）分兩層畫：
 /// 村民每走一步只重畫上面那一層；看不到、減少動態、進背景時整幅停著。
 /// 還在出沒的精怪在兩排地中間來回走，點得到；學會的儀式站在地平線兩邊。
-/// 村民帶回來的擺在地平線前面；計時中村民出門，只留一個顧火（點擊與讀屏在 PixelFieldTouch.swift）。
+/// 計時中村民出門，只留一個顧火（點擊與讀屏在 PixelFieldTouch.swift）。
 struct PixelField: View {
     var era: TribeEra
     /// TribeSnapshot.plots，固定 TribeRule.plotCount 個；畫面上只排得到前面 rows 排
@@ -53,16 +53,11 @@ struct PixelField: View {
     var onSpirit: (TribeSpiritKind) -> Void = { _ in }
     /// 讀屏念那隻精怪的字（畫面給）
     var spiritLabel: (TribeSpiritKind) -> String = { _ in "" }
-    /// 擺在地平線前面的那排，最多 TripRule.shelfMax 樣；點到與讀屏念的字由畫面給
-    var shelf: [TripItem] = []
-    var onItem: (TripItem) -> Void = { _ in }
-    var itemLabel: (TripItem) -> String = { _ in "" }
     /// 一個村民頭上有泡泡，停在營火左邊等人點
     var asking = false
     var onAsk: () -> Void = {}
     var askLabel = ""
-    /// 有值＝村民出門了：地面只留一個顧火，遠遠的人影照 progress 走。
-    /// 這時不畫擺出來的那排：深色的小人影走在它們中間會看不見
+    /// 有值＝村民出門了：地面只留一個顧火，遠遠的人影照 progress 走
     var trek: PixelTrek?
     /// 按開始的那一刻：接下來 leaveTime 秒村民走出右邊；減少動態直接不見
     var leavingAt: Date?
@@ -114,8 +109,6 @@ struct PixelField: View {
             dark: colorScheme == .dark,
             grid: grid,
             dawn: PixelDawn.clamp(dawn),
-            shelf: shownShelf,
-            learned: learned,
             trek: trek
         )
         return Canvas { context, size in

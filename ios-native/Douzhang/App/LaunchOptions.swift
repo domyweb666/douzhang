@@ -46,12 +46,12 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "support"
     }
 
-    /// 有指定部落的哪一個畫面（下面四種）。只開畫面，不蓋東西、不動開關
+    /// 有指定部落的哪一個畫面（下面四種）：先開整頁部落再開裡面的。只開畫面，不蓋東西、不動開關
     static var tribeShot: Bool {
         value("DOUZHANG_PAGE").hasPrefix("tribe-")
     }
 
-    /// 一打開就開日記半頁（主畫面右上角的時代鈕）
+    /// 一打開就開日記半頁（整頁部落右上的日記）
     static var tribeDiary: Bool {
         value("DOUZHANG_PAGE") == "tribe-diary"
     }
@@ -68,18 +68,27 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "tribe-worship"
     }
 
-    /// "tribe-cover"：休息時一打開就開整頁部落
-    static var tribeCover: Bool {
-        value("DOUZHANG_PAGE") == "tribe-cover"
-    }
-
-    /// 出門探險的截圖走查停在哪裡（"trip-" 開頭的頁名）。跟用手點同一條路
+    /// 出門的截圖走查停在哪裡（"trip-" 開頭的頁名）。跟用手點同一條路
     enum TripShot: String {
-        /// 出門半頁、村民來問的半頁、第一樣擺出來的說明、見聞錄
-        case plan, ask, item, book
-        /// 休息：見聞卡收掉、停在提問卡；再替他選第二個，看得到什麼（只有這個會寫進走查用的存檔）
+        /// 村民來問的半頁、東西那頁、從那頁湊、看整張
+        case ask, things, whole
+        case thingsMix = "things-mix"
+        /// 休息：見聞卡看到第二格、收掉後的提問卡、替他選第二個看得到什麼
+        case restSecond = "rest-second"
         case restAsk = "rest-ask"
         case restReply = "rest-reply"
+        /// 休息：湊東西、照提示湊成、挑兩樣湊不成（後兩個與 reply 會寫進走查用的存檔）
+        case restMix = "rest-mix"
+        case restMade = "rest-made"
+        case restFlop = "rest-flop"
+
+        /// 要先把見聞卡收掉的那幾種
+        var isRest: Bool {
+            switch self {
+            case .restAsk, .restReply, .restMix, .restMade, .restFlop: true
+            case .ask, .things, .thingsMix, .whole, .restSecond: false
+            }
+        }
     }
 
     static var tripShot: TripShot? {

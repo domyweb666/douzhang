@@ -5,8 +5,8 @@ import XCTest
 @MainActor
 final class CloudTripTests: XCTestCase {
     private let now = TripBookSample.now
-    private let berry = "river-1"
-    private let hound = "forest-1"
+    private let berry = TripBookSample.order(1)
+    private let hound = TripBookSample.order(2)
 
     /// 給這支手機接一本只放記憶體的小本子，照 app 的接法。
     private func trips(for phone: TestPhone) -> TripBook {
@@ -30,14 +30,14 @@ final class CloudTripTests: XCTestCase {
         let second = trips(for: two)
         first.take([TripSheet(orders: ["r1": berry])])
         second.take([TripSheet(orders: ["r2": hound])])
-        first.choose(.mountain)
+        first.aim(LandSpot(x: 2, y: 2))
         await one.turnOn()
         await two.turnOn()
         await one.wakeUp()
         XCTAssertEqual(first.sheet.orders, ["r1": berry, "r2": hound])
         XCTAssertEqual(first.sheet, second.sheet)
-        // 上次選的只在那支手機
-        XCTAssertNil(second.chosen)
+        // 往哪走只在那支手機
+        XCTAssertNil(second.target)
         XCTAssertNotNil(stage.text("\(one.device)/trips.json"))
         XCTAssertTrue(one.drive.written.allSatisfy { $0.hasPrefix("\(one.device)/") })
         XCTAssertTrue(two.drive.written.allSatisfy { $0.hasPrefix("\(two.device)/") })
@@ -59,7 +59,7 @@ final class CloudTripTests: XCTestCase {
         let path = "\(one.device)/trips.json"
         XCTAssertEqual(Array(one.drive.written.dropFirst(before)), [path])
         // 只留在這支手機的變了：不傳
-        book.choose(.forest)
+        book.aim(LandSpot(x: 2, y: 2))
         await one.wakeUp()
         await CloudStage.moment()
         await one.idle()
@@ -106,7 +106,7 @@ final class CloudTripTests: XCTestCase {
         let second = trips(for: two)
         await two.turnOn()
         XCTAssertEqual(two.host.ids, ["r1", "r2"])
-        try stage.put(#"{"v":2,"orders":{"r1":"river-1"}}"#, at: path)
+        try stage.put(#"{"v":2,"mixes":{"jam":0}}"#, at: path)
         await two.wakeUp()
         XCTAssertTrue(second.sheet.isEmpty)
         // 換成讀得懂的：這才合進來
@@ -148,6 +148,33 @@ final class CloudTripTests: XCTestCase {
         await one.idle()
         XCTAssertFalse(stage.hasCloud)
         XCTAssertTrue(book.sheet.isEmpty)
+    }
+
+    /// 原檔讀不懂的手機：別台的照合，自己在雲端那份不准蓋掉。
+    func test原檔讀不懂的手機不蓋掉雲端那份() async throws {
+        let stage = CloudStage()
+        defer { stage.clean() }
+        let one = try stage.phone("a", bean: "r1")
+        await one.turnOn()
+        let path = "\(one.device)/trips.json"
+        let whole = try XCTUnwrap(TripWire.text(TripSheet(orders: ["r1": berry])))
+        try stage.put(whole, at: path)
+        let folder = stage.root.appendingPathComponent("trips-a")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent(TripBook.fileName)
+        try Data("{壞".utf8).write(to: url)
+        for _ in 0 ..< 2 {
+            // 第二輪是重開 app：新檔讀得懂，還是不傳
+            let book = TripBook(folder: folder)
+            one.link.trips = book
+            book.onChange = { [weak link = one.link] in link?.saved() }
+            book.answer(1, pick: 0, now: now)
+            await one.wakeUp()
+            await CloudStage.moment()
+            await one.idle()
+            XCTAssertEqual(stage.text(path), whole)
+            XCTAssertEqual(book.sheet.answers.count, 1)
+        }
     }
 
     // MARK: 路徑、讀法、帳本

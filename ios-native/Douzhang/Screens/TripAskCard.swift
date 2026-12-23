@@ -4,30 +4,26 @@ import SwiftUI
 /// 休息畫面的提問卡。題目與兩個選項放不下時整塊捲。
 struct TripAskCard: View {
     var ask: Int
-    var onPick: () -> Void
-    /// 收掉這張；true＝剛把得到的東西擺進部落
-    var onDone: (Bool) -> Void
+    var onDone: () -> Void
 
     var body: some View {
         ScrollView {
-            TripAskBody(ask: ask, onPick: onPick, onDone: onDone)
+            TripAskBody(ask: ask, onDone: onDone)
                 .background(PromptTouches())
         }
         .scrollBounceBehavior(.basedOnSize)
         .modifier(TribeCardLook())
-        // 字再放大，時間就沒有位子了
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 
-/// 待機與整頁部落：點頭上有泡泡的村民開的半頁。內容跟提問卡同一份。
+/// 整頁部落：點頭上有泡泡的村民開的半頁。內容跟提問卡同一份。
 struct TripAskSheet: View {
     var ask: Int
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         SheetCard(title: WordsTrip.askTitle) {
-            TripAskBody(ask: ask, onPick: {}, onDone: { _ in dismiss() })
+            TripAskBody(ask: ask, onDone: { dismiss() })
         }
     }
 }
@@ -36,9 +32,7 @@ struct TripAskSheet: View {
 /// 選了沒有看小本子（TripBook.sheet.answers），不自己記一份：選了不能改。
 struct TripAskBody: View {
     var ask: Int
-    var onPick: () -> Void
-    var onDone: (Bool) -> Void
-    @Environment(TribeDesk.self) private var desk
+    var onDone: () -> Void
     @Environment(TripBook.self) private var trips: TripBook?
 
     private var answers: [Int: TripAnswer] {
@@ -61,9 +55,7 @@ struct TripAskBody: View {
 
     /// 第幾個選項得到什麼。
     private func perks(_ pick: Int) -> [TripPerk] {
-        guard let options = TripAsk.question(ask)?.options,
-              options.indices.contains(pick) else { return [] }
-        return options[pick]
+        TripAsk.perks(ask, pick: pick, answers)
     }
 
     // MARK: 還沒選
@@ -105,7 +97,6 @@ struct TripAskBody: View {
     private func choose(_ pick: Int) {
         guard let trips else { return }
         let got = WordsTrip.gains(perks(pick))
-        onPick()
         trips.answer(ask, pick: pick, now: TimeText.nowMillis())
         AccessibilityNotification.Announcement(got).post()
     }
@@ -118,12 +109,7 @@ struct TripAskBody: View {
             ForEach(got.indices, id: \.self) { index in
                 gained(got[index])
             }
-            TripPillRow {
-                if let item = puttable(got) {
-                    TripPill(label: WordsTrip.put, strong: true) { put(item) }
-                }
-                TripPill(label: WordsTrip.fine) { onDone(false) }
-            }
+            TripPill(label: WordsTrip.fine, strong: true, action: onDone)
         }
     }
 
@@ -153,21 +139,5 @@ struct TripAskBody: View {
         case let .tale(ask): WordsTrip.tale(ask)
         case .folk, .hint: nil
         }
-    }
-
-    /// 得到的紀念物還可以擺：沒擺著、也沒擺滿。
-    private func puttable(_ perks: [TripPerk]) -> TripItem? {
-        guard !desk.trip.isFull else { return nil }
-        for case let .keep(keep) in perks where !desk.trip.isShown(.keep(keep)) {
-            return .keep(keep)
-        }
-        return nil
-    }
-
-    private func put(_ item: TripItem) {
-        if let trips {
-            desk.trip.put(item, book: trips, now: TimeText.nowMillis())
-        }
-        onDone(true)
     }
 }

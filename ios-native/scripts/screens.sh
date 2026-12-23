@@ -70,13 +70,14 @@ shots=(
   "32-update-offer    idle   update-offer   day  light"
   "33-update-new      idle   update-new     day  light"
   "34-update-offer-dark idle update-offer   day  dark"
-  # 部落（遊戲層「神之意志」，12-22 起首頁整頁就是部落）。01、02、13 是沒有火的空部落、有火有物資還沒蓋的。
+  # 部落（遊戲層「神之意志」）。12-23 起待機後面是迷霧地圖，部落要從左上打開整頁（tribe-cover）；
+  # 01、02、13 看到的是還沒出過門的地圖。
   # 蓋了幾樣、一個工地、農耕時代開三排（make_state 的 tribe-v2 直接寫 tribe.v2.json）
-  "35-tribe-built       tribe-v2  home  day  light"
-  "36-tribe-built-dark  tribe-v2  home  day  dark"
+  "35-tribe-built       tribe-v2  tribe-cover  day  light"
+  "36-tribe-built-dark  tribe-v2  tribe-cover  day  dark"
   # 舊存檔（tribe.v1.json）升級後自動擺好、青銅時代開四排
-  "37-tribe-bronze      tribe  home  day  light"
-  "38-tribe-bronze-dark tribe  home  day  dark"
+  "37-tribe-bronze      tribe  tribe-cover  day  light"
+  "38-tribe-bronze-dark tribe  tribe-cover  day  dark"
   # 右上角時代鈕打開的日記半頁
   "39-tribe-diary       tribe  tribe-diary  day  light"
   # 點地開的半頁三種：空地的選單、蓋到一半、蓋好的
@@ -90,7 +91,7 @@ shots=(
   "45-tribe-worship     tribe-v2  tribe-worship  day  light"
   # 休息時從那張卡打開的整頁部落
   "46-tribe-cover       rest  tribe-cover  day  light"
-  # 設定裡把部落關掉：首頁沒有場景、出門膠囊、時代鈕（這一張前後會改開關再還原，見下面）
+  # 設定裡把部落關掉：首頁沒有地圖、底板、左右上角的膠囊（名字 -plain 結尾的前後會改開關再還原，見下面）
   "47-home-plain        idle  home  day  light"
   # 計時中後面也是部落、天色跟著進度變亮（12-22 第二批）：剛開始太陽剛冒頭、清晨色；快到點太陽快到位。
   # 看時間與標籤壓在天空上、最下面那排圓鈕的小字壓在地面上清不清楚
@@ -98,15 +99,15 @@ shots=(
   "49-focus-noon        tribe-noon  home  day  light"
   "50-focus-dawn-dark   tribe-dawn  home  day  dark"
   # 兩隻精怪都還在出沒：在兩排地中間走，不擋字
-  "51-tribe-spirits     tribe-spirits  home  day  light"
+  "51-tribe-spirits     tribe-spirits  tribe-cover  day  light"
   # 半頁「這幾顆番茄蓋的」那一區看 44-tribe-done（蓋好的）與 42-tribe-site（蓋到一半），不另外拍
   # 部落第三批（12-22）：鐵器、城邦兩個新時代，地面排五排、六排，每條線多第 4、5 棟。
   # 鐵器（約 230 小時）：五排都有蓋、兩棟第 4 棟、第 6 排還沒開。看六排排不排得下、鐵器的天地、四種村民
-  "52-tribe-iron        tribe-iron  home  day  light"
-  "53-tribe-iron-dark   tribe-iron  home  day  dark"
+  "52-tribe-iron        tribe-iron  tribe-cover  day  light"
+  "53-tribe-iron-dark   tribe-iron  tribe-cover  day  dark"
   # 城邦（約 520 小時）：六排蓋了八成、三棟第 5 棟、六位神都有。看高房子蓋到後面那排好不好看
-  "54-tribe-city        tribe-city  home  day  light"
-  "55-tribe-city-dark   tribe-city  home  day  dark"
+  "54-tribe-city        tribe-city  tribe-cover  day  light"
+  "55-tribe-city-dark   tribe-city  tribe-cover  day  dark"
   # 城邦點一塊空地（第 9 塊）：選單裡要有第 4 棟（學習的渾天儀）與第 5 棟（運動的凱旋門）的名字與價錢
   "56-tribe-city-menu   tribe-city  tribe-plot-9  day  light"
   # 城邦點蓋好的第 5 棟（第 8 塊，工作的大熔爐）：20 格高的圖示沒被切、「這幾顆番茄蓋的」那一區
@@ -115,39 +116,54 @@ shots=(
   "58-focus-city        tribe-city-focus  home  day  light"
   # 設定 → 支援對話推進去的「我的回報」清單：還沒送過訊息時不連網，是空的那一頁
   "59-support-chat      idle  support  day  light"
-  # 村民出門探險（12-23）。首頁膠囊帶「還要走幾分鐘」、村民頭上有泡泡
-  "60-trip-home         trip-half  home  day  light"
-  "61-trip-home-dark    trip-half  home  day  dark"
-  # 出門半頁：走到一半的山上、人不夠多的山上（要有「再多 2 個人」）、讓他們自己挑
-  "62-trip-plan         trip-half  trip-plan  day  light"
-  "63-trip-plan-short   trip-short trip-plan  day  dark"
-  "79-trip-plan-auto    trip-auto  trip-plan  day  light"
-  # 計時中遠遠的人影走到中間、村裡只剩一個顧火；擺了一樣東西，地平線低一點
-  "64-trip-focus        trip-focus  home  day  light"
-  "65-trip-focus-dark   trip-focus  home  day  dark"
-  # 休息的見聞卡三種：帶回新東西、紮營、走熟了
-  "66-trip-found        trip-found  home  day  light"
-  "67-trip-found-dark   trip-found  home  day  dark"
-  "68-trip-camp         trip-camp   home  day  light"
-  "69-trip-known        trip-known  home  day  light"
-  # 提問：休息的卡片、選好之後看得到什麼、待機點泡泡開的半頁
-  "70-trip-rest-ask     trip-found  trip-rest-ask    day  light"
-  "71-trip-rest-reply   trip-reply  trip-rest-reply  day  light"
-  "72-trip-ask          trip-half   trip-ask  day  dark"
-  # 見聞錄：空的、一半（有「新的」與線索）、全滿
-  "73-trip-book-empty   tribe-v2        trip-book  day  light"
-  "74-trip-book-half    trip-book-half  trip-book  day  light"
-  "75-trip-book-full    trip-book-full  trip-book  day  dark"
-  # 擺滿 6 樣的城邦，與點其中一樣開的說明
-  "76-trip-city         trip-city  home  day  light"
-  "77-trip-city-dark    trip-city  home  day  dark"
-  "78-trip-item         trip-city  trip-item  day  light"
+  # 迷霧地圖（12-23）。情境在 make_state.py 的 trip-*，頁名在 LaunchOptions.TripShot
+  # 第一次打開：四周都是霧，家旁邊看得到動靜
+  "60-land-new          trip-new    home  day  light"
+  # 走了 10 趟：霧跟地分得開、腳印、帳篷；底板的字壓得清不清楚
+  "61-land-walk         trip-walk   home  day  light"
+  "62-land-walk-dark    trip-walk   home  day  dark"
+  # 選了遠的目標：目標框、虛線、「還要走幾格」
+  "63-land-aim          trip-aim    home  day  light"
+  # 看整張
+  "64-land-whole        trip-walk   trip-whole  day  light"
+  "65-land-whole-dark   trip-walk   trip-whole  day  dark"
+  # 計時中：遠遠的人影走到中間、村裡只剩一個顧火
+  "66-trip-focus        trip-focus  home  day  light"
+  # 休息的見聞卡：固定的發現、腳印、平地搭帳篷、一趟兩格的第一格與第二格、不到 10 分紮營、第一趟
+  "67-rest-find         trip-find   home  day  light"
+  "68-rest-find-dark    trip-find   home  day  dark"
+  "69-rest-track        trip-track  home  day  light"
+  "70-rest-base         trip-base   home  day  light"
+  "71-rest-pair         trip-pair   home  day  light"
+  "72-rest-second       trip-pair   trip-rest-second  day  light"
+  "73-rest-camp         trip-camp   home  day  light"
+  "74-rest-trip-first   trip-first  home  day  light"
+  # 提問：休息的卡片、選好之後看得到什麼、「有人找你」的半頁
+  "75-rest-ask          trip-find   trip-rest-ask    day  light"
+  "76-rest-reply        trip-find   trip-rest-reply  day  light"
+  "77-trip-ask          trip-walk   trip-ask  day  dark"
+  # 湊東西：清單與提示、湊成、沒湊成（還剩一次）
+  "78-rest-mix          trip-mix    trip-rest-mix   day  light"
+  "79-rest-made         trip-mix    trip-rest-made  day  light"
+  "80-rest-flop         trip-mix    trip-rest-flop  day  dark"
+  # 東西那頁，與從那頁湊
+  "81-things            trip-walk   trip-things      day  light"
+  "82-things-mix        trip-walk   trip-things-mix  day  light"
+  # 地圖走完：待機、整張、24 樣都在的東西頁
+  "83-land-done         trip-done   home        day  light"
+  "84-land-done-whole   trip-done   trip-whole  day  light"
+  "85-things-done       trip-done   trip-things  day  dark"
+  # 最大字級（名字 -huge 結尾的前後會改字級再還原）：地圖至少三排、倒數與「回來了」都在
+  "86-land-huge         trip-walk   home  day  light"
+  "87-rest-huge         trip-find   home  day  light"
+  # 走了 10 趟之後把部落關掉：沒有地圖，版面回到關掉的樣子
+  "88-land-plain        trip-walk   home  day  light"
 )
 
 for shot in "${shots[@]}"; do
   read -r name scenario page rack look <<<"$shot"
-  # 部落的開關存在 UserDefaults（tribe.isOn）：只有這一張關掉，拍完刪掉還原成預設的開
-  if [[ "$name" == "47-home-plain" ]]; then
+  # 部落的開關存在 UserDefaults（tribe.isOn）：只有 -plain 的關掉，拍完刪掉還原成預設的開
+  if [[ "$name" == *-plain ]]; then
     xcrun simctl spawn "$UDID" defaults write "$BUNDLE" tribe.isOn -bool NO
   fi
   if [[ "$scenario" == user-* ]]; then
@@ -158,6 +174,9 @@ for shot in "${shots[@]}"; do
     python3 "$HERE/make_state.py" "$scenario" "$WORK/$name"
   fi
   xcrun simctl ui "$UDID" appearance "$look"
+  if [[ "$name" == *-huge ]]; then
+    xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large
+  fi
   SIMCTL_CHILD_DOUZHANG_DATA_DIR="$WORK/$name" \
     SIMCTL_CHILD_DOUZHANG_PAGE="$page" \
     SIMCTL_CHILD_DOUZHANG_RACK="$rack" \
@@ -174,8 +193,11 @@ for shot in "${shots[@]}"; do
   esac
   xcrun simctl io "$UDID" screenshot "$OUT/$name.png" >/dev/null
   xcrun simctl terminate "$UDID" "$BUNDLE" || true
-  if [[ "$name" == "47-home-plain" ]]; then
+  if [[ "$name" == *-plain ]]; then
     xcrun simctl spawn "$UDID" defaults delete "$BUNDLE" tribe.isOn || true
+  fi
+  if [[ "$name" == *-huge ]]; then
+    xcrun simctl ui "$UDID" content_size large
   fi
   echo "截好 $name"
 done
