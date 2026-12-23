@@ -1,0 +1,52 @@
+name: Linux 先驗
+# 暫用：macOS 機器排不到時，先在 Linux 上驗格式、規矩，與不碰 Apple 框架的那幾層（規則、存檔、文字）
+on:
+  push:
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ios-native
+    steps:
+      - uses: actions/checkout@v4
+      - name: 裝工具（跟 macOS 那份同版本，驗 SHA-256）
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o f.zip https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.0/swiftformat_linux.zip
+          echo "599eb5d2d8cf43e1128e79cd72f3bc2fec1b3189c3ac7593fbe732f2568fed36  f.zip" | sha256sum -c -
+          curl -fsSL -o l.zip https://github.com/realm/SwiftLint/releases/download/0.65.1/swiftlint_linux_amd64.zip
+          echo "caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d  l.zip" | sha256sum -c -
+          mkdir -p f l && unzip -q f.zip -d f && unzip -q l.zip -d l
+          find f l -maxdepth 2 -type f -exec chmod +x {} +; find f l -maxdepth 2 -type f
+      - name: 規矩（SwiftLint）
+        run: |
+          bin="$(find "$RUNNER_TEMP/l" -type f -name 'swiftlint*' ! -name '*.txt' | head -1)"
+          "$bin" lint --strict --quiet
+      - name: 格式（SwiftFormat）
+        if: ${{ !cancelled() }}
+        run: |
+          bin="$(find "$RUNNER_TEMP/f" -type f -name 'swiftformat*' | head -1)"
+          "$bin" . > /dev/null 2>&1
+          git diff -- . > "$RUNNER_TEMP/swiftformat.patch"
+          cat "$RUNNER_TEMP/swiftformat.patch"
+          test ! -s "$RUNNER_TEMP/swiftformat.patch"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: swiftformat-patch
+          path: ${{ runner.temp }}/swiftformat.patch
+  logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: 挑檔
+        run: python3 "$(find .vibe -name linux_pkg.py | head -1)" ios-native "$RUNNER_TEMP/pkg"
+      - name: 編
+        run: swift --version && swift build --build-tests --package-path "$RUNNER_TEMP/pkg" 2>&1 | grep -vE '^\[[0-9]+/' ; exit ${PIPESTATUS[0]}
+      - name: 測
+        run: swift test --skip-build --parallel --package-path "$RUNNER_TEMP/pkg" 2>&1 | tail -150; exit ${PIPESTATUS[0]}

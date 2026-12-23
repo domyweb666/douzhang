@@ -27,6 +27,7 @@ final class WordsOldThemeTests: XCTestCase {
     private func lines(_ folder: String) throws -> [Line] {
         let base = root.appendingPathComponent(folder)
         let names = FileManager.default.enumerator(atPath: base.path)?.allObjects ?? []
+        XCTAssertFalse(names.isEmpty, "\(folder) 讀不到原始檔")
         var found: [Line] = []
         for case let name as String in names where name.hasSuffix(".swift") {
             let url = base.appendingPathComponent(name)
@@ -42,9 +43,7 @@ final class WordsOldThemeTests: XCTestCase {
 
     func test畫面上的字沒有番茄() throws {
         for folder in ["Douzhang", "DouzhangLive", "Shared"] {
-            let all = try lines(folder)
-            XCTAssertFalse(all.isEmpty, "\(folder) 讀不到原始檔")
-            for line in all {
+            for line in try lines(folder) {
                 XCTAssertFalse(
                     line.text.contains("番茄"),
                     "\(line.file):\(line.number) \(line.text)"
