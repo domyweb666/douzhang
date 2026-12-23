@@ -18,7 +18,7 @@ extension AppModel {
     func withBooks(_ text: String) -> String {
         var next = text
         if let tribe {
-            next = BackupTribe.spliced(next, plots: tribe.plots)
+            next = BackupTribe.spliced(next, sheet: tribe.sheet)
         }
         if let trips {
             next = BackupTrips.spliced(next, sheet: trips.sheet)

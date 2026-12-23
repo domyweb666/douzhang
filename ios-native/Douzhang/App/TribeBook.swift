@@ -3,7 +3,8 @@ import Observation
 import os
 
 /// 部落的小本子。物資、時代、精怪、部落史都是從番茄算的（Tribe.snapshot），這裡只記算不出來的：
-/// 哪塊地蓋了什麼、投了幾份。存成 Application Support 裡一個小 JSON（格式在 TribeSaved.swift），
+/// 哪塊地蓋了什麼、投了幾份，與樹上點過哪幾顆、換過幾次物資（2026-12-24；動作在 TribeBook+Tree）。
+/// 存成 Application Support 裡一個小 JSON（格式在 TribeSaved.swift），
 /// 跟狀態檔是兩個檔。讀不懂就當空的，物資都還在，可以再蓋。
 /// 地塊的擺法會跟著備份檔與 iCloud 同步走（2026-12-22；+Share、BackupTribe、CloudLink+Land）；
 /// 看過的建議卡、神諭與開關只留在這支手機。
@@ -20,8 +21,13 @@ final class TribeBook {
     private(set) var plots: [Int: TribePlot] = [:]
     /// 每塊地最後一次動的時刻（整毫秒）。拆掉的也留著：別台才知道是拆了，不是還沒收到
     private(set) var marks: [Int: Millis] = [:]
-    /// 匯入檔帶來、等使用者按「換掉」的地塊；沒有是 nil
-    var held: [Int: TribePlot]?
+    /// 樹的狀態：點過的節點與換物資的紀錄。整理過的（TreeJoin.settled）
+    private(set) var tree = TreeLog()
+    /// 以前地圖多搬回來的物資（Trip.hauled）。小本子自己算不出來，畫面每次重算時放進來：
+    /// 動工、送、點亮之前自己驗餘額要用同一個數，不然會比畫面上少
+    @ObservationIgnored var hauled: [String: Int] = [:]
+    /// 匯入檔帶來、等使用者按「換掉」的擺法（地塊與樹的狀態）；沒有是 nil
+    var held: TribeSheet?
     /// 上一次存檔有沒有存進去。沒存進去的不傳到 iCloud
     private(set) var isSaved = true
     /// 每次存檔之後叫：同步的接頭看要不要傳
@@ -64,21 +70,13 @@ final class TribeBook {
 
     // MARK: 三個動作
 
-    /// 在空地上蓋村民想到的建築，一次付滿。
-    @discardableResult
-    func build(
-        _ kind: CraftKind,
-        at plot: Int,
-        state: AppState,
-        trip: TripSnapshot,
-        now: Millis
-    ) -> Result<TribeDone, TribeFail> {
-        let snapshot = Tribe.snapshot(state, plots: plots, trip: trip, now: now)
-        let result = TribeLand.build(kind, at: plot, plots: plots, snapshot: snapshot, now: now)
-        return keep(result, now: now)
+    /// 現在這一本算出來的樣子。每個動作都先自己算一次、驗過才動，不信畫面傳進來的數字。
+    /// trip 只剩沒掛的地圖在傳；掛著的畫面不傳，餘額照 hauled。
+    func shot(_ state: AppState, trip: TripSnapshot? = nil, now: Millis) -> TribeSnapshot {
+        Tribe.snapshot(state, plots: plots, trip: trip, tree: tree, hauled: hauled, now: now)
     }
 
-    /// 在空地上動工。trip 沒給的話，據點與招待花掉的不會算進餘額。自己用 state 與現在的地塊算一次 snapshot 驗過才動，成功就存檔。
+    /// 在空地上動工。成功就存檔。
     @discardableResult
     func start(
         _ offer: TribeOffer,
@@ -87,7 +85,7 @@ final class TribeBook {
         trip: TripSnapshot? = nil,
         now: Millis
     ) -> Result<TribeDone, TribeFail> {
-        let snapshot = Tribe.snapshot(state, plots: plots, trip: trip, now: now)
+        let snapshot = shot(state, trip: trip, now: now)
         let result = TribeLand.start(offer, at: plot, plots: plots, snapshot: snapshot, now: now)
         return keep(result, now: now)
     }
@@ -100,11 +98,11 @@ final class TribeBook {
         trip: TripSnapshot? = nil,
         now: Millis
     ) -> Result<TribeDone, TribeFail> {
-        let snapshot = Tribe.snapshot(state, plots: plots, trip: trip, now: now)
+        let snapshot = shot(state, trip: trip, now: now)
         return keep(TribeLand.give(at: plot, plots: plots, snapshot: snapshot, now: now), now: now)
     }
 
-    /// 拆掉蓋好的、放棄在蓋的。
+    /// 拆掉蓋好的、放棄在蓋的。蓋好的大房子開出的東西點過了就不能拆（.rooted），只能搬。
     @discardableResult
     func clear(
         at plot: Int,
@@ -112,20 +110,23 @@ final class TribeBook {
         trip: TripSnapshot? = nil,
         now: Millis
     ) -> Result<TribeDone, TribeFail> {
-        let snapshot = Tribe.snapshot(state, plots: plots, trip: trip, now: now)
+        let snapshot = shot(state, trip: trip, now: now)
         return keep(TribeLand.clear(at: plot, plots: plots, snapshot: snapshot), now: now)
     }
 
-    /// 成功才換掉地塊、記下這塊地動過的時刻並存檔；失敗什麼都不動。
-    private func keep(
+    /// 成功才換掉地塊、記下動過的那幾塊地的時刻並存檔；失敗什麼都不動。
+    /// also 是這次另外動到的地（搬家搬走的那一塊）：別台才知道那裡空了。
+    func keep(
         _ result: Result<(plots: [Int: TribePlot], done: TribeDone), TribeFail>,
+        also: [Int] = [],
         now: Millis
     ) -> Result<TribeDone, TribeFail> {
         switch result {
         case let .success(moved):
-            let plot = moved.done.plot
             plots = moved.plots
-            marks[plot] = TribeJoin.stamp(now, after: marks[plot])
+            for plot in [moved.done.plot] + also {
+                marks[plot] = TribeJoin.stamp(now, after: marks[plot])
+            }
             save()
             return .success(moved.done)
         case let .failure(fail):
@@ -133,11 +134,17 @@ final class TribeBook {
         }
     }
 
+    /// 樹的狀態換掉並存檔（點亮、換物資成功之後）。
+    func keep(tree next: TreeLog) {
+        tree = TreeJoin.settled(next)
+        save()
+    }
+
     // MARK: 帶出門的擺法
 
-    /// 地塊與每塊地最後一次動的時刻。
+    /// 地塊、每塊地最後一次動的時刻、樹的狀態。
     var sheet: TribeSheet {
-        TribeSheet(plots: plots, marks: marks)
+        TribeSheet(plots: plots, marks: marks, tree: tree)
     }
 
     /// 要傳到 iCloud 的那一份；上一次沒存進去就是 nil（不傳）。
@@ -150,6 +157,7 @@ final class TribeBook {
         let tidy = TribeJoin.settled(next)
         plots = tidy.plots
         marks = tidy.marks
+        tree = tidy.tree
         save()
     }
 
@@ -178,11 +186,13 @@ final class TribeBook {
         save()
     }
 
-    /// 清除所有資料時一起清掉：地塊、動過的時刻、等著換上的、看過的都清，存一份空的新版。開關不動。
+    /// 清除所有資料時一起清掉：地塊、動過的時刻、樹上點過的與換過的、等著換上的、看過的都清，
+    /// 存一份空的新版。開關不動。
     /// 第一版的檔也刪：留著的話舊資料還在手機上（安全標準 P5）。
     func reset() {
         apply(TribeSaved())
         held = nil
+        hauled = [:]
         save()
         removeOldFile()
     }
@@ -196,6 +206,7 @@ final class TribeBook {
         read.marks = saved.marks.filter { range.contains($0.key) }
         plots = read.plots
         marks = TribeJoin.filled(read).marks
+        tree = TreeJoin.settled(TreeLog(nodes: saved.nodes, swaps: saved.swaps))
         seenCards = Set(saved.seenCards.compactMap { TribeSpiritKind(rawValue: $0) })
         seenOracleWeek = saved.seenOracleWeek
     }
@@ -204,6 +215,8 @@ final class TribeBook {
         var made = TribeSaved()
         made.plots = plots
         made.marks = marks
+        made.nodes = tree.nodes
+        made.swaps = tree.swaps
         made.seenCards = seenCards.map(\.rawValue).sorted()
         made.seenOracleWeek = seenOracleWeek
         return made

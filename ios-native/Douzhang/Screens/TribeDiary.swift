@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// 部落的日記：整頁部落右上的「日記」打開的半頁（TribeScreen 包一層 NavigationStack），自己帶標題與關閉鈕。
-/// 一共專注多久、精怪與建議卡、神諭、村民記下的、發生過的事（含帶回來的、湊出來的東西）。
+/// 部落的日記：待機左上的時代鈕、整頁部落右上的「日記」打開的半頁（外面包一層 NavigationStack），
+/// 自己帶標題與關閉鈕。一共專注多久、精怪與建議卡、神諭、發生過的事。
+/// 地圖 12-24 退場：村民記下的、帶回來的、湊出來的、據點與客人那幾種紀錄不再列（看不懂是哪來的）；
+/// 紀錄本身還在出門紀錄的檔裡，沒有刪。
 struct TribeDiary: View {
     var snapshot: TribeSnapshot
     var book: TribeBook
-    @Environment(TribeDesk.self) private var desk: TribeDesk?
     @Environment(\.dismiss) private var dismiss
     /// 開著哪一張建議卡
     @State private var advice: TribeSpirit?
@@ -26,10 +27,7 @@ struct TribeDiary: View {
                 if let oracle = snapshot.oracle {
                     TribeOracleCard(oracle: oracle, isNew: oracleIsNew)
                 }
-                if let tales = desk?.trips?.tales, !tales.isEmpty {
-                    TripTales(tales: tales)
-                }
-                history
+                TribeHistory(events: snapshot.history)
             }
             .padding(.horizontal, Tokens.Layout.screenMargin)
             .padding(.top, Tokens.Space.s)
@@ -49,15 +47,6 @@ struct TribeDiary: View {
         .sheet(item: $advice) { spirit in
             TribeAdvice(kind: spirit.kind)
         }
-    }
-
-    private var history: some View {
-        TribeHistory(
-            events: snapshot.history,
-            found: desk?.trips?.found ?? [:],
-            made: desk?.trips?.made ?? [:],
-            deeds: desk?.trips?.deeds ?? []
-        )
     }
 
     /// 記下神諭是不是新的，然後當作看過。
@@ -125,7 +114,7 @@ struct TribeAdvice: View {
     }
 }
 
-/// 日記裡「村民記下的」：回答某幾題多出來的一段，新的在上。
+/// 日記裡「村民記下的」：回答某幾題多出來的一段，新的在上。地圖退場後日記不再掛，下一批跟地圖檔一起刪。
 struct TripTales: View {
     var tales: [TripTale]
 

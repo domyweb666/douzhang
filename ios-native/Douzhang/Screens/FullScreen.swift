@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 完整版的整頁（付費頁）：上面的聚焦預覽與六樣可捲，下面決定的那一塊固定。
+/// 完整版的整頁（付費頁）：上面的聚焦預覽與五樣可捲，下面決定的那一塊固定。
 /// 只從設定頁「完整版」那一列進來，付完或關掉都回到那裡；關閉鍵一打開就在。
 /// 做到一半不出現：開著的時候下一顆自己開始了，就收起來（什麼時候收由 FullCue 決定）。
 struct FullScreen: View {
@@ -57,7 +57,6 @@ struct FullScreen: View {
             FullPreview(width: width, height: width * part)
                 .padding(.top, gap)
             VStack(alignment: .leading, spacing: Tokens.Layout.group) {
-                item(Words.fullLand, Words.fullLandNote)
                 item(Words.zenEnter, Words.fullZenNote)
                 item(Words.cloudRow, Words.fullCloudNote)
                 item(Words.shieldRow, Words.fullShieldNote)

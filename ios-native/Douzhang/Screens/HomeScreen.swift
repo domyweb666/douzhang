@@ -10,11 +10,11 @@ enum HomeSheet: Identifiable, Hashable {
 }
 
 /// 主畫面。三態：待機、計時中、休息（鈴響是另一頁 BellScreen）。
-/// 待機：後面是霧裡的地圖（12-23 起），點一格決定往哪走；下面一塊底板放在做什麼、大時間（點了改長度）、
-/// 一行狀態、背景音、開始、標籤。
+/// 待機：整頁後面是部落（12-24 從地圖換回來）；在做什麼、大時間（點了改長度）、
+/// 背景音、開始、標籤、物資列浮在天空上，下面是可以點的地。左上時代鈕開日記，右上開科技樹。
 /// 計時中與休息是「番茄就是時鐘」：左上標籤，中間一圈進度環圍著那顆番茄，時間在環下面。
 /// 計時中點畫面空白處就記一筆、點左上膠囊改在做什麼、右上結束；下面一排背景音、記一筆、聚焦。
-/// 計時中後面也是部落，只看不能點，天色跟著進度變亮、村民出門去；休息有一張卡講村民帶回什麼（HomeRest）。
+/// 計時中後面也是部落，只看不能點，天色跟著進度變亮；休息有一張卡講這趟換到什麼，點了開整頁部落（HomeRest）。
 struct HomeScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Purchases.self) private var shop
@@ -22,13 +22,14 @@ struct HomeScreen: View {
     /// 開著改長度的整頁刻度尺
     @State private var dialing = false
     /// 部落的畫面共用的那一份（算好的內容、開著哪塊地、那句話）
-    @State private var desk = TribeDesk()
-    /// 開著整頁部落（左上的部落、家那一格、休息畫面打開的）
+    /// 首頁這一份不算地圖（12-24 退場），以前多搬回來的物資單獨算
+    @State private var desk = TribeDesk(mapped: false)
+    /// 開著整頁部落（休息畫面那張卡打開的；從休息開樹選了要蓋的，樹收好之後也開它）
     @State private var inTribe = false
 
     var body: some View {
         content
-            // 部落：角落的膠囊、最上面那句話、整頁部落；設定裡關掉就都不畫（HomeTribe 自己判斷）
+            // 部落：時代鈕與日記、科技樹、最上面那句話、整頁部落；設定裡關掉就都不畫（HomeTribe 自己判斷）
             .modifier(HomeTribe(desk: desk, cover: $inTribe))
             // 手感層：作廢的番茄變回種子、記下的紙條飛進口袋、拖著放開的那顆接著掉。只是畫，不擋操作
             .modifier(HomeFeel(sheetOpen: sheet != nil))
@@ -74,10 +75,10 @@ struct HomeScreen: View {
                 onTime: { dialing = true },
                 onSound: { sheet = .sound }
             )
-            // 地圖在後面：只在待機掛上。空白處的點擊會穿過前景落到格子上。
-            // 整頁部落蓋在上面時，底下這一個停著
-            .backgroundPreferenceValue(TribeSkylineKey.self) { dock in
-                HomeLand(dock: dock, covered: inTribe) { inTribe = true }
+            // 整頁部落在後面：只在待機掛上。空白處的點擊會穿過前景落到地塊上。
+            // 整頁部落或樹頁蓋在上面時，底下這一個停著、不開半頁
+            .backgroundPreferenceValue(TribeSkylineKey.self) { skyline in
+                HomeTribeBack(skyline: skyline, covered: inTribe || desk.tree.isOpen)
             }
         }
     }

@@ -1,10 +1,10 @@
 import Foundation
 
 extension BackupFiles {
-    /// 匯入檔裡部落的擺法。跟 readImport 分開讀：那邊只管番茄，簽名與行為都不動。
+    /// 匯入檔裡部落的擺法（地塊與樹的狀態）。跟 readImport 分開讀：那邊只管番茄，簽名與行為都不動。
     /// 檔太大、讀不到、沒有那一欄、讀不懂都是 nil（現有的擺法留著）。
-    static func readTribe(_ url: URL) -> [Int: TribePlot]? {
-        importText(url).flatMap { BackupTribe.plots(in: $0) }
+    static func readTribe(_ url: URL) -> TribeSheet? {
+        importText(url).flatMap { BackupTribe.sheet(in: $0) }
     }
 
     /// 匯入檔的原文；太大、讀不到是 nil。

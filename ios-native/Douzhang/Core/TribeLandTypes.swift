@@ -17,6 +17,8 @@ struct TribePlot: Equatable, Codable {
     var doneAt: Millis?
     /// 只有新建築有：哪個標籤付了幾份，拆掉照這個退
     var parts: [String: Int]?
+    /// 動工那一刻的價錢跟原價不一樣（學了折扣）才記；沒有就是原價。之後再學到折扣，這一棟不變
+    var cost: Int?
 }
 
 /// 地上的一樣東西（畫面與像素圖看的）。
@@ -35,6 +37,10 @@ struct TribeBuilt: Equatable {
     var laterFirst: Bool
     /// 新建築是哪一種；標籤線的房子、小東西是 nil
     var craft: CraftKind?
+    /// 蓋好的大房子，它開出的東西（同一排的技術、祭典、下一棟的蓋法）點過了：不能拆，只能搬
+    var isRooted = false
+    /// 這一棟開出樹上的哪幾顆：同一排的技術、祭典、下一棟的蓋法。小東西與新建築是空的
+    var opens: [TreeNode] = []
 
     var isDone: Bool {
         paid >= cost
@@ -62,9 +68,9 @@ struct TribeStock: Equatable, Identifiable {
     var goods: TribeGoods
     var tagName: String
     var color: TomatoColor
-    /// 從番茄算出來的累計（已套每日上限，取整數）
+    /// 進來的：從番茄算的累計（已套每日上限，取整數）、技術多給的、以前地圖搬回來的、換進來的
     var earned: Int
-    /// 已經投進地塊的
+    /// 出去的：投進地塊的、樹上點節點付的、換出去的
     var spent: Int
     /// max(0, earned - spent)。紀錄變少（匯入、同步）時不會是負的
     var balance: Int
@@ -80,8 +86,10 @@ struct TribeOffer: Equatable, Identifiable {
     var tier: Int
     var cost: Int
     var balance: Int
-    /// 大房子：balance > 0；小東西：balance >= cost
+    /// 大房子：balance > 0；小東西：balance >= cost。要先學會的（gate 有值）一律 false
     var canStart: Bool
+    /// 有值＝這一棟還不會蓋，要先到樹上點這一顆。cost 照樣是蓋的價錢，學的價錢在樹上那一格
+    var gate: TreeNode?
 
     var id: String {
         "\(typeId)-\(tier)"
@@ -99,25 +107,28 @@ struct TribeGain: Equatable {
     var tagName: String
     var color: TomatoColor
     var minutes: Double
-    /// 進倉庫幾份；今天超過上限是 0
+    /// 進倉庫幾份（含技術多給的）；今天超過上限是 0
     var amount: Int
     /// 有史以來第一顆：點起營火
     var isFirst: Bool
     /// 這顆讓部落到了新時代（多開一排地）；沒有是 nil
     var era: TribeEra?
+    /// amount 裡面有幾份是技術多給的
+    var bonus = 0
 }
 
 enum TribeDeed: Equatable {
-    case started, gave, cleared
+    /// moved：搬到另一塊空地，不動物資
+    case started, gave, cleared, moved
 }
 
 /// 動作成功的結果。畫面靠它決定講哪句、要不要震、怎麼拜。
 struct TribeDone: Equatable {
     var deed: TribeDeed
     var plot: Int
-    /// 動作之後這塊地上的東西；cleared 是拆掉之前的樣子
+    /// 動作之後這塊地上的東西；cleared 是拆掉之前的樣子。moved 的 plot 是搬過去的那一塊
     var built: TribeBuilt
-    /// 這次動了幾份（送出去或退回來）
+    /// 這次動了幾份（送出去或退回來）；moved 是 0
     var moved: Int
     /// started／gave 之後付滿了。cleared 一律 false
     var finished: Bool
@@ -144,4 +155,10 @@ enum TribeFail: Error, Equatable {
     case nothingToGive
     /// 拆：要先拆後面那一棟
     case laterFirst
+    /// 拆：它開出的東西點過了，只能搬
+    case rooted
+    /// 點亮、換物資：還沒開（旁邊或上面那一棟沒蓋好、還沒學會以物易物）
+    case notOpen
+    /// 點亮、換物資：紀錄滿了
+    case full
 }

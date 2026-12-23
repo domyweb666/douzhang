@@ -82,6 +82,24 @@ final class TribeBookTests: XCTestCase {
         XCTAssertTrue(book().plots.isEmpty)
     }
 
+    func test第二棟要先在樹上學會學了蓋了都存起來() throws {
+        let rich = TribeSample.have(["t2": 500])
+        let first = book()
+        _ = try first.start(house, at: 0, state: rich, now: now).get()
+        let second = TribeSample.offer("t2", tier: 2)
+        XCTAssertEqual(first.start(second, at: 1, state: rich, now: now), .failure(.notOffered))
+        let key = TreeKey.node(TreeNode(typeId: "t2", branch: .learn, row: 1))
+        XCTAssertEqual(try first.light(key, state: rich, now: now).get().paid, ["t2": 50])
+        XCTAssertEqual(first.light(key, state: rich, now: now), .failure(.alreadyDone))
+        XCTAssertEqual(try first.start(second, at: 1, state: rich, now: now).get().moved, 300)
+        // 重開讀回來：地塊與點過的那一顆都在，餘額是 500 − 100 − 50 − 300
+        let again = book()
+        XCTAssertEqual(again.plots, first.plots)
+        XCTAssertEqual(again.tree, first.tree)
+        XCTAssertFalse(again.tree.isEmpty)
+        XCTAssertEqual(again.shot(rich, now: now).stocks.first { $0.id == "t2" }?.balance, 50)
+    }
+
     func test動作失敗時地塊不變也不寫檔() {
         let first = book()
         let none = first.start(TribeSample.offer("t1", tier: 0), at: 0, state: state, now: now)
@@ -115,7 +133,7 @@ final class TribeBookTests: XCTestCase {
         XCTAssertEqual(upgraded.plots.keys.sorted(), [0, 1, 2])
         XCTAssertEqual(upgraded.plots[0]?.typeId, "t1")
         XCTAssertEqual(upgraded.plots[2]?.tier, 2)
-        XCTAssertEqual(upgraded.plots[2]?.paid, 900)
+        XCTAssertEqual(upgraded.plots[2]?.paid, 300)
         XCTAssertEqual(upgraded.plots[2]?.doneAt, 2000)
         XCTAssertTrue(upgraded.hasSeenCard(.chatter))
         XCTAssertEqual(upgraded.seenOracleWeek, "2026-11-09")
@@ -171,11 +189,11 @@ final class TribeBookTests: XCTestCase {
         book().start(house, at: 7, state: state, now: now)
         let data = try Data(contentsOf: fileURL)
         let saved = try JSONDecoder().decode(TribeSaved.self, from: data)
-        XCTAssertEqual(saved.version, 2)
+        XCTAssertEqual(saved.version, 3)
         XCTAssertEqual(saved.plots.keys.sorted(), [7])
         // 版本欄在檔裡叫 v，地塊的鍵是字串（make_state.py 照這個寫）
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        XCTAssertEqual(object["v"] as? Int, 2)
+        XCTAssertEqual(object["v"] as? Int, 3)
         let plots = try XCTUnwrap(object["plots"] as? [String: Any])
         let plot = try XCTUnwrap(plots["7"] as? [String: Any])
         XCTAssertEqual(plot["typeId"] as? String, "t2")

@@ -1,6 +1,7 @@
 import SwiftUI
 
 private typealias Art = Tokens.TribeArt
+private typealias Show = Tokens.TreeShowArt
 
 /// 畫場景時每一步都要的兩樣：格子（含螢幕一點幾個像素）、顏色。
 struct PixelStage {
@@ -51,14 +52,20 @@ struct PixelFieldPainter {
     var trek: PixelTrek?
     /// 客人留下的東西（PixelGuests.swift）
     var goodies: [Int] = []
+    /// 點過的祭典：這一層只畫不會動的彩虹與小花（PixelShowSky.swift、PixelShowGround.swift）
+    var shows = PixelShows()
+    /// 選地模式：空地的「＋」變金色
+    var planting = false
 
     func draw(_ context: inout GraphicsContext, size: CGSize) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
         let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
         // 天空 → 太陽與雲 → 地面（PixelFieldSky.swift）：還在地平線下面的太陽被地面蓋住
         drawHeaven(&context, size: size, stage: stage)
+        drawRainbow(&context, stage: stage)
         drawSky(&context, stage: stage)
         drawEarth(&context, size: size, stage: stage)
+        drawFlowers(&context, stage: stage)
         drawHorizon(&context, stage: stage)
         drawTrek(&context, stage: stage)
         drawGoodies(isBack: true, &context, stage: stage)
@@ -123,7 +130,9 @@ struct PixelFieldPainter {
         var path = Path()
         path.addRect(grid.rect(x: mid - half * unit, y: line, cols: Art.markArm, rows: 1))
         path.addRect(grid.rect(x: mid, y: line - half * unit, cols: 1, rows: Art.markArm))
-        let tone = Art.mark.rgb(dark: dark).color.opacity(Art.markOpacity)
+        let tone = planting
+            ? Show.plant.rgb(dark: dark).color.opacity(Show.plantOpacity)
+            : Art.mark.rgb(dark: dark).color.opacity(Art.markOpacity)
         context.fill(path, with: .color(tone))
     }
 

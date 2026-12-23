@@ -121,11 +121,11 @@ final class TribeUIWordsTests: XCTestCase {
 
     func test蓋好的字() {
         let house = built(paid: 300)
-        XCTAssertEqual(WordsTribeUI.madeOf(house), "300 份\(stone)蓋的，是你用「工作」專注 5 小時換來的。")
+        XCTAssertEqual(WordsTribeUI.madeOf(house), "300 份\(stone)蓋的。")
         XCTAssertEqual(WordsTribeUI.godLine(.forge), "\(WordsTribe.godName(.forge))管這一棟。")
         XCTAssertEqual(WordsTribeUI.tearDown(house), "拆掉，300 份全部退回")
         let small = built(tier: 0, paid: 50, cost: 50)
-        XCTAssertEqual(WordsTribeUI.madeOf(small), "50 份\(stone)蓋的，是你用「工作」專注 50 分換來的。")
+        XCTAssertEqual(WordsTribeUI.madeOf(small), "50 份\(stone)蓋的。")
     }
 
     func test動作之後的四種說法() {
@@ -189,6 +189,47 @@ final class TribeUIWordsTests: XCTestCase {
         for line in lines {
             XCTAssertFalse(line.isEmpty)
             for banned in ["村子", "解鎖", "開啟", "旅程", " 0 份"] {
+                XCTAssertFalse(line.contains(banned), "\(line) 裡有 \(banned)")
+            }
+        }
+    }
+}
+
+/// 科技樹接上部落的字：技術多給的、要先學會、選地、搬家。
+extension TribeUIWordsTests {
+    func test技術多給的寫在括號裡() {
+        var got = gain(38)
+        got.bonus = 13
+        XCTAssertEqual(WordsTribeUI.gain(got), "\(stone) +38（多的 13 份是技術給的）")
+        got.isFirst = true
+        XCTAssertEqual(WordsTribeUI.gain(got), "部落點起了營火。\(stone) +38")
+    }
+
+    func test要先學會選地與搬家的字() {
+        let house = offer(tier: 2, cost: 300)
+        XCTAssertEqual(WordsTribeUI.gateCost(house, learn: 50), "要先學會蓋法，\(stone) 50 份")
+        XCTAssertEqual(
+            WordsTribeUI.gateSpoken(house, learn: 50),
+            "\(WordsTribeUI.offerName(house))，要先學會蓋法，\(stone) 50 份，看樹"
+        )
+        XCTAssertEqual(WordsTribeUI.plantBar(axe), "點一塊空地，蓋\(axe)")
+        XCTAssertEqual(WordsTribeUI.moveBar(axe), "點一塊空地，把\(axe)搬過去")
+        XCTAssertEqual(WordsTribeUI.plantShort(house), "\(stone)一份都沒有，先用「工作」專注")
+        let house300 = built(paid: 300)
+        let moved = TribeDone(deed: .moved, plot: 1, built: house300, moved: 0, finished: false)
+        XCTAssertEqual(WordsTribeUI.moved(moved), "\(axe)搬過去了")
+        // 小東西沒有開出什麼
+        XCTAssertEqual(WordsTribeUI.openedNames(built(tier: 0, paid: 50, cost: 50)), "")
+    }
+
+    func test新的字沒有催的也沒有紅字的說法() {
+        let lines = [
+            WordsTribeUI.seeTree, WordsTribeUI.toTree, WordsTribeUI.moveHouse,
+            WordsTribeUI.rooted, WordsTribeUI.plantCancel,
+        ]
+        for line in lines {
+            XCTAssertFalse(line.isEmpty)
+            for banned in ["解鎖", "開啟", "旅程", "連續", "快", "！"] {
                 XCTAssertFalse(line.contains(banned), "\(line) 裡有 \(banned)")
             }
         }

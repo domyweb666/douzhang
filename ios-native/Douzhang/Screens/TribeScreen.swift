@@ -1,68 +1,56 @@
 import SwiftUI
 
-/// 整頁部落：待機左上的「部落」、地圖上家那一格、休息畫面打開的。
-/// 場景是 TribeYard；上面一排時代名、「日記」與「關閉」，再一排物資，最下面一顆「用物資」。
-/// 那顆鈕有自己的一條，不疊在場景上：營火、村民與客人都在場景最下面那一排。
+/// 整頁部落：休息畫面那張卡打開的（休息那頁沒有地）；從休息開樹選了要蓋的，也在這裡選地。
+/// 場景是 TribeYard；上面一排時代名、「科技樹」「日記」與「關閉」，再一排物資，學會以物易物多一顆「換物資」。
 /// 共用同一份 TribeDesk：在這裡蓋的，關掉回去首頁就是那個樣子。
 /// 休息到點回到待機，這一頁留著（正蓋到一半不把人趕走）；開始計時、響了才自己收（HomeTribe）。
+/// 日記掛在日記鈕、換物資掛在它那顆鈕、精怪的說明掛在 header、地塊的半頁在 TribeYard、
+/// 樹頁掛在後面一塊看不見的底上，各在不同的 View 上才不會互相擋。
 struct TribeScreen: View {
     @Environment(TribeDesk.self) private var desk
     @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.displayScale) private var displayScale
     @State private var diary = false
+    @State private var swapping = false
 
     var body: some View {
         ZStack(alignment: .top) {
             Tokens.Colors.background.ignoresSafeArea()
-            VStack(spacing: .zero) {
-                GeometryReader { proxy in
-                    TribeYard(
-                        horizonY: TribeScreen.horizon(proxy.size, displayScale: displayScale),
-                        paused: false
-                    )
-                }
-                .ignoresSafeArea(edges: [.top, .horizontal])
-                spend
+            GeometryReader { proxy in
+                TribeYard(
+                    horizonY: TribeScreen.horizon(proxy.size, displayScale: displayScale),
+                    paused: desk.tree.isOpen
+                )
             }
+            .ignoresSafeArea(edges: [.top, .horizontal])
             header
         }
-        // 有話要問的村民、用物資
-        .background { TripPanelHost(desk: desk) }
-        .overlay(alignment: .top) {
-            TribeToastLine(toast: desk.toast)
-                .padding(.horizontal, Tokens.Layout.screenMargin)
-        }
-        .task { await openCamp() }
+        .background { treeHost }
         .task { await openForShot() }
     }
 
-    private var spend: some View {
-        BigButton(label: WordsSpend.title) { openSpend(nil) }
-            .padding(.horizontal, Tokens.Layout.screenMargin)
-            .padding(.vertical, Tokens.Layout.group)
-            // 字再放大，鈕的高度放不下
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    /// 這一頁自己開的樹頁（首頁那一個在整頁部落開著時不開）。選了要蓋的，樹頁收掉就在這一頁選地。
+    private var treeHost: some View {
+        @Bindable var tree = desk.tree
+        return Color.clear
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .fullScreenCover(isPresented: $tree.isOpen) {
+                TreeScreen().environment(desk)
+            }
     }
 
-    private func openSpend(_ spot: LandSpot?) {
-        guard desk.snapshot?.hasFire == true else {
-            desk.say(WordsTribeUI.needFire)
-            return
-        }
-        desk.trip.panel = .spend(spot)
-    }
-
-    /// 從地圖點了據點進來的：這一頁升好了才開半頁，還在升的時候開會被系統丟掉。
-    private func openCamp() async {
-        guard let spot = desk.trip.takeCamp() else { return }
-        try? await Task.sleep(for: .seconds(Tokens.Motion.pageSettle))
-        if !Task.isCancelled {
-            openSpend(spot)
+    private var treePill: some View {
+        SoftPill(
+            label: WordsTree.pill(ready: desk.snapshot?.tree.ready ?? 0),
+            a11yLabel: WordsTree.pillSpoken(ready: desk.snapshot?.tree.ready ?? 0)
+        ) {
+            desk.tree.open(at: nil)
         }
     }
 
-    /// 日記的半頁掛在自己這顆鈕上（精怪的說明掛在 header、地塊的掛在 TribeYard），才不會互相擋。
+    /// 日記的半頁掛在自己這顆鈕上，才不會跟別的半頁互相擋。
     private var diaryPill: some View {
         SoftPill(label: WordsTribeUI.diary, a11yLabel: WordsTribeUI.diary) { diary = true }
             .sheet(isPresented: $diary) { diarySheet }
@@ -73,10 +61,21 @@ struct TribeScreen: View {
             NavigationStack {
                 TribeDiary(snapshot: shot, book: book)
             }
-            .environment(desk)
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(Tokens.Shape.radiusSheet)
+        }
+    }
+
+    /// 學會以物易物才有。半頁掛在自己這顆鈕上。
+    @ViewBuilder private var swapPill: some View {
+        if desk.snapshot?.tree.swapRate != nil {
+            SoftPill(label: WordsTree.swapTitle, a11yLabel: WordsTree.swapTitle) {
+                swapping = true
+            }
+            .sheet(isPresented: $swapping) {
+                TreeSwapSheet().environment(desk)
+            }
         }
     }
 
@@ -93,32 +92,36 @@ struct TribeScreen: View {
         if LaunchOptions.tribeWorship {
             desk.pose()
         }
-        if LaunchOptions.tribeRejoice {
-            desk.poseSky()
-        }
-        if LaunchOptions.tribeSpend {
-            openSpend(nil)
+        if LaunchOptions.tribeSwap {
+            swapping = true
         }
     }
 
-    /// 只佔最上面那一塊；下面的地照樣點得到。
+    /// 只佔最上面那一塊；下面的地照樣點得到。選地模式那一條與那句話接在物資列下面。
     private var header: some View {
         VStack(spacing: Tokens.Layout.group) {
-            HStack(spacing: Tokens.Layout.group) {
+            HStack(spacing: Tokens.Layout.item) {
                 if let era = desk.snapshot?.era {
                     Text(WordsTribe.eraName(era))
                         .font(Tokens.Fonts.title3)
                         .foregroundStyle(Tokens.Colors.textPrimary)
                         .lineLimit(1)
+                        .minimumScaleFactor(Tokens.Home.shrink)
                         .accessibilityAddTraits(.isHeader)
                 }
                 Spacer(minLength: .zero)
+                treePill
                 diaryPill
                 SoftPill(label: Words.close, a11yLabel: Words.close) { dismiss() }
             }
             if let shot = desk.snapshot {
                 TribeStockRow(stocks: shot.stocks, bump: desk.bump)
             }
+            swapPill
+            if !desk.tree.isOpen, let line = desk.placingLine {
+                TribePlantBar(text: line) { desk.stopPlacing() }
+            }
+            TribeToastLine(toast: desk.toast)
         }
         .padding(.horizontal, Tokens.Layout.screenMargin)
         .padding(.top, Tokens.Space.m)

@@ -108,8 +108,8 @@ enum PixelFolk {
         }
     }
 
-    /// 三角波：0 → 1 → 0，一圈是 1
-    private static func wave(_ turns: Double) -> Double {
+    /// 三角波：0 → 1 → 0，一圈是 1（祭典裡跑的人也用它，PixelShowFolk.swift）
+    static func wave(_ turns: Double) -> Double {
         let part = turns - turns.rounded(.down)
         return 1 - abs(part * 2 - 1)
     }

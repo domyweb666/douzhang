@@ -54,7 +54,7 @@ jobs:
           for turn in 1 2 3 4 5; do
             swift build --build-tests > "$RUNNER_TEMP/out" 2>&1 && exit 0
             bad="$(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/out" | grep -oE 'Tests/DouzhangTests/[^:]+\.swift:[0-9]+:[0-9]+: error' | cut -d: -f1 | sort -u)"
-            if [ -z "$bad" ] || echo "$bad" | grep -qE '/(Trip|Land|Mix|Tribe)'; then break; fi
+            if [ -z "$bad" ] || echo "$bad" | grep -qE '/(Trip|Land|Mix|Tribe|Tree)'; then break; fi
             echo "沒帶的測試：$bad"; rm $bad
           done
           grep -vE '^\[[0-9]+/' "$RUNNER_TEMP/out"; exit 1

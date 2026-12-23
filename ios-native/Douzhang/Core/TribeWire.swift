@@ -4,8 +4,9 @@ import Foundation
 /// 純函式。來源不可信（別台的檔、手改過的備份）：一塊地不對只跳過那一塊，不拖垮整份。
 enum TribeWire {
     static let fileName = "tribe.json"
-    /// 2 加了新建築與付的明細。1 讀得懂；舊版看到 2 整檔不讀，才不會把建築當成房子改壞
-    static let formatVersion = 2
+    /// 2 加了新建築與付的明細。3（2026-12-24）房子降價、加樹的狀態（nodes、swaps）與地塊的 cost。
+    /// 1、2 讀得懂；舊版看到 3 整檔不讀，才不會把新價錢蓋好的房子當成沒蓋完再送物資進去
+    static let formatVersion = 3
 
     /// 檔裡的一塊：地上的東西與最後一次動的時刻，可能只有其中一樣
     private struct Entry {
@@ -17,7 +18,7 @@ enum TribeWire {
 
     /// 雲端檔的字。鍵排序過，同樣的內容每次寫出來一樣，才比得出有沒有變。
     static func text(_ sheet: TribeSheet) -> String? {
-        var content = object(plots: sheet.plots)
+        var content = object(sheet)
         var marks = JSONObject()
         for (index, mark) in sheet.marks {
             marks[String(index)] = mark.rounded(.down)
@@ -26,7 +27,14 @@ enum TribeWire {
         return json(content)
     }
 
-    /// 備份檔裡那一欄：只有版本與地塊，不帶時刻（匯入那一刻全部重新蓋）。
+    /// 備份檔裡那一欄：版本、地塊、樹的狀態，不帶地塊的時刻（匯入那一刻全部重新蓋）。
+    static func object(_ sheet: TribeSheet) -> JSONObject {
+        var content = object(plots: sheet.plots)
+        TreeWire.write(sheet.tree, into: &content)
+        return content
+    }
+
+    /// 只有版本與地塊。
     static func object(plots: [Int: TribePlot]) -> JSONObject {
         var list = JSONObject()
         for (index, plot) in plots {
@@ -56,6 +64,9 @@ enum TribeWire {
         if let parts = plot.parts {
             object["parts"] = parts
         }
+        if let cost = plot.cost {
+            object["cost"] = cost
+        }
         return object
     }
 
@@ -69,7 +80,7 @@ enum TribeWire {
               isKnown(object["v"]) else { return nil }
         let plots = JSONRead.object(object["plots"]) ?? [:]
         let marks = JSONRead.object(object["marks"]) ?? [:]
-        var sheet = TribeSheet()
+        var sheet = TribeSheet(tree: TreeWire.read(object))
         for key in Set(plots.keys).union(marks.keys) {
             guard let index = slot(key), let found = entry(plots[key], marks[key]) else { continue }
             sheet.plots[index] = found.plot
@@ -78,7 +89,14 @@ enum TribeWire {
         return TribeJoin.settled(TribeJoin.filled(sheet))
     }
 
-    /// 備份檔裡的那一欄。不是物件、沒有版本、版本比自己新回 nil；讀得懂的回清理過的地塊（可能是空的）。
+    /// 備份檔裡的那一欄：地塊與樹的狀態，沒有地塊的時刻。
+    /// 不是物件、沒有版本、版本比自己新回 nil；讀得懂的回清理過的（可能是空的）。
+    static func backup(_ value: Any?) -> TribeSheet? {
+        guard let found = plots(value), let object = JSONRead.object(value) else { return nil }
+        return TribeSheet(plots: found, tree: TreeWire.read(object))
+    }
+
+    /// 備份檔那一欄裡的地塊。不是物件、沒有版本、版本比自己新回 nil；讀得懂的回清理過的地塊（可能是空的）。
     static func plots(_ value: Any?) -> [Int: TribePlot]? {
         guard let object = JSONRead.object(value), isKnown(object["v"]) else { return nil }
         var found: [Int: TribePlot] = [:]
@@ -101,36 +119,51 @@ enum TribeWire {
     }
 
     /// 地塊與時刻有寫的都要對，哪一樣不對就整塊不收（nil）。
+    /// 地圖的新建築（第 2 版的檔才有）不收地上的東西，只留時刻：等於那一刻拆掉了，別台會跟著拿掉。
     private static func entry(_ rawPlot: Any?, _ rawMark: Any?) -> Entry? {
         var found = Entry()
-        if let rawPlot {
-            guard let plot = readPlot(rawPlot) else { return nil }
-            found.plot = plot
-        }
         if let rawMark {
             guard let mark = readTime(rawMark) else { return nil }
             found.mark = mark
         }
+        if let craft = JSONRead.object(rawPlot), isCraft(craft) {
+            found.mark = found.mark ?? readTime(craft["doneAt"]) ?? readTime(craft["startedAt"])
+            return found
+        }
+        if let rawPlot {
+            guard let plot = readPlot(rawPlot) else { return nil }
+            found.plot = plot
+        }
         return found
     }
 
-    /// 標籤編號非空、不會太長；第幾棟是認得的；份數夾在 0 到那一樣的價錢；時刻在收的範圍內。
+    private static func isCraft(_ object: JSONObject) -> Bool {
+        JSONRead.string(object["typeId"]).map { CraftKind.isCraft(typeId: $0) } ?? false
+    }
+
+    /// 標籤編號非空、不會太長；第幾棟是認得的；時刻在收的範圍內。
+    /// 記的價錢要是整數、落在原價打七折到原價之間，不對就當沒有這一欄（用原價）；
+    /// 份數夾在 0 到那一樣的價錢。
     private static func readPlot(_ value: Any?) -> TribePlot? {
         guard let object = JSONRead.object(value),
               let typeId = JSONRead.string(object["typeId"]),
               !typeId.isEmpty, typeId.count <= Params.cloudTribeIdChars,
               let tier = JSONRead.int(object["tier"]),
-              let cost = TribeLand.cost(typeId, tier: tier),
+              let base = TribeLand.cost(typeId, tier: tier),
               let paid = JSONRead.int(object["paid"]),
               let startedAt = readTime(object["startedAt"]) else { return nil }
         var plot = TribePlot(
             typeId: typeId,
             tier: tier,
-            paid: min(max(paid, 0), cost),
+            paid: paid,
             startedAt: startedAt,
             doneAt: nil,
-            parts: TribePurse.read(object["parts"])
+            parts: TribePurse.read(object["parts"]),
+            cost: JSONRead.int(object["cost"])
         )
+        let cost = TribeLand.price(plot) ?? base
+        plot.cost = cost == base ? nil : cost
+        plot.paid = min(max(paid, 0), cost)
         if let rawDone = object["doneAt"] {
             guard let doneAt = readTime(rawDone) else { return nil }
             plot.doneAt = doneAt

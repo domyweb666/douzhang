@@ -31,7 +31,7 @@ targets:
     info:
       path: Douzhang/Info.plist
       properties:
-        CFBundleDisplayName: 部落出門了
+        CFBundleDisplayName: 專注部落
         # 沒宣告語言時 App 用英文的日期格式與系統按鈕字（米說 2026-11-02 踩過）
         CFBundleDevelopmentRegion: zh-Hant
         CFBundleLocalizations:
@@ -89,7 +89,7 @@ targets:
     info:
       path: DouzhangLive/Info.plist
       properties:
-        CFBundleDisplayName: 部落出門了
+        CFBundleDisplayName: 專注部落
         CFBundleDevelopmentRegion: zh-Hant
         CFBundleLocalizations:
           - zh-Hant

@@ -4,19 +4,25 @@ import Foundation
 /// 純函式，只讀不寫；物資與時代全部從收下的番茄重新算，所以同步、匯入、換手機之後自然是對的。
 /// 只有「蓋在哪塊地、投了幾份」算不出來，那是 TribeBook 記的。
 enum Tribe {
-    /// plots 是 TribeBook.plots（已清理過）。trip 要用同一份 plots 先算好（Trip.snapshot）：
-    /// 據點、招待花掉的與多搬回來的都在那裡面，沒給的話餘額會比真的多。
+    /// plots 是 TribeBook.plots（已清理過），tree 是 TribeBook.tree。
+    /// 掛著的畫面不傳 trip（地圖 12-24 收起來了）：花在據點、招待、乾糧的就等於退了；
+    /// 以前地圖多搬回來的物資用 hauled 傳進來（Trip.hauled），沒給的話餘額會比真的少。
+    /// trip 只剩沒掛的地圖檔在傳，要用同一份 plots 先算好（Trip.snapshot）。
     static func snapshot(
         _ state: AppState,
         plots: [Int: TribePlot],
         trip: TripSnapshot? = nil,
+        tree: TreeLog = TreeLog(),
+        hauled: [String: Int] = [:],
         now: Millis
     ) -> TribeSnapshot {
         let beans = sortedBeans(state)
         let total = beans.reduce(0.0) { $0 + minutes($1) }
         let era = TribeRule.era(minutes: total)
-        let stocks = TribeLand.stocks(state, plots: plots, trip: trip)
-        let land = TribeLand.states(state, plots: plots, stocks: stocks, era: era)
+        let stocks = TribeLand.stocks(state, plots: plots, trip: trip, tree: tree, hauled: hauled)
+        let land = TribeLand.states(state, plots: plots, stocks: stocks, era: era, tree: tree)
+        // 村民數：有 trip 是地圖的算法；沒有就照科技樹的（蓋好的樣數與技術給的）
+        let folk = TribeLand.folk(land, extra: TreeEffects(tree).folk)
         return TribeSnapshot(
             era: era,
             totalHours: total / TribeRule.minutesPerHour,
@@ -24,14 +30,15 @@ enum Tribe {
             hasFire: !beans.isEmpty,
             stocks: stocks,
             plots: land,
-            offers: TribeLand.offers(stocks: stocks, plots: plots),
+            offers: TribeLand.offers(stocks: stocks, plots: plots, tree: tree),
             openRows: TribeRule.openRows(era),
-            folk: trip.map { min(TribeRule.folkMax, $0.people) } ?? TribeLand.folk(land),
-            lastGain: lastGain(state),
+            folk: trip.map { min(TribeRule.folkMax, $0.people) } ?? folk,
+            lastGain: lastGain(state, tree: tree),
             spirits: spirits(state),
             oracle: oracle(state, now: now),
             history: history(state, beans: beans, plots: plots),
-            craftOffers: TribeLand.craftOffers(trip?.made ?? [:], stocks: stocks, plots: plots)
+            craftOffers: TribeLand.craftOffers(trip?.made ?? [:], stocks: stocks, plots: plots),
+            tree: Tree.shot(stocks: stocks, plots: plots, tree: tree)
         )
     }
 

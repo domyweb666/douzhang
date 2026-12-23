@@ -10,14 +10,14 @@ struct DouzhangApp: App {
     @State private var updates = UpdateNoticeCenter(config: .douzhang)
     /// 遊戲層「部落」存在手機上的那一點點（蓋了幾棟、開關）
     @State private var tribe = TribeBook.standard()
-    /// 村民出門的紀錄：哪一顆去了哪裡、回答過什麼
+    /// 村民出門的紀錄（12-24 起村民不出門了，不再記新的）：存檔、備份、iCloud 照樣讀、照樣帶，
+    /// 以前多搬回來的物資也從這裡算
     @State private var trips = TripBook.standard()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                .modifier(TripWatch())
                 .environment(model)
                 .environment(shop)
                 .environment(updates)

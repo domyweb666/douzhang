@@ -158,12 +158,19 @@ final class TribeLandTests: XCTestCase {
         plots[2] = TribeSample.plot("t1", tier: 0)
         XCTAssertEqual(TribeSample.shot(Store.blank(), plots: plots).folk, 2)
         XCTAssertEqual(TribeLand.people(plots), 2)
-        // 畫面最多畫八個，真的人數不設上限
+        // 畫面上的村民：蓋好的每兩樣多一個，大房子與小東西一樣算（七樣是 1 + 3）；
+        // 真的人數照舊是第幾棟帶幾個人，只剩沒掛的地圖在用
         for tier in 1 ... 5 {
             plots[tier + 5] = TribeSample.plot("t3", tier: tier)
         }
-        XCTAssertEqual(TribeSample.shot(Store.blank(), plots: plots).folk, 8)
+        XCTAssertEqual(TribeSample.shot(Store.blank(), plots: plots).folk, 4)
         XCTAssertEqual(TribeLand.people(plots), 17)
+        // 畫面最多畫八個：十七樣是 1 + 8，夾住
+        for index in 11 ... 20 {
+            plots[index] = TribeSample.plot("t1", tier: 0)
+        }
+        XCTAssertEqual(TribeSample.shot(Store.blank(), plots: plots).folk, TribeRule.folkMax)
+        XCTAssertEqual(TribeRule.folkMax, 8)
     }
 
     func test空地選單新的線出第一棟與小東西有工地或五棟都好只出小東西() {
@@ -172,12 +179,18 @@ final class TribeLandTests: XCTestCase {
         XCTAssertEqual(fresh.offers.prefix(4).map(\.id), ["t1-1", "t1-0", "t2-1", "t2-0"])
         XCTAssertEqual(fresh.offers.count, 10)
         XCTAssertEqual(fresh.offers.filter { $0.tier > 0 }.map(\.cost), [100, 100, 100, 100, 100])
+        // 第一棟開局就會蓋
+        XCTAssertTrue(fresh.offers.allSatisfy { $0.gate == nil })
         let site = TribeSample.shot(state, plots: [0: TribeSample.plot("t2", tier: 1, paid: 10)])
         XCTAssertEqual(tiers(site, "t2"), [0])
         XCTAssertEqual(tiers(site, "t1"), [1, 0])
         let one = TribeSample.shot(state, plots: [0: TribeSample.plot("t2", tier: 1)])
         XCTAssertEqual(tiers(one, "t2"), [2, 0])
-        XCTAssertEqual(one.offers.first { $0.id == "t2-2" }?.cost, 900)
+        // 第二棟照樣列、價錢照寫，但要先到樹上學那一顆才動得了工
+        let second = one.offers.first { $0.id == "t2-2" }
+        XCTAssertEqual(second?.cost, 300)
+        XCTAssertEqual(second?.gate, TreeNode(typeId: "t2", branch: .learn, row: 1))
+        XCTAssertEqual(second?.canStart, false)
         let all = [
             0: TribeSample.plot("t2", tier: 1),
             1: TribeSample.plot("t2", tier: 2),
@@ -226,7 +239,7 @@ final class TribeLandTests: XCTestCase {
         XCTAssertEqual(TribeRule.whole(.infinity), Int(TribeRule.goodsMax))
         XCTAssertEqual(TribeRule.whole(360.5), 360)
         XCTAssertEqual(TribeRule.whole(0.99), 0)
-        XCTAssertEqual([-1, 0, 1, 3, 6].map { TribeRule.cost(tier: $0) }, [nil, 50, 100, 2400, nil])
+        XCTAssertEqual([-1, 0, 1, 3, 6].map { TribeRule.cost(tier: $0) }, [nil, 50, 100, 600, nil])
     }
 
     func test沒有番茄沒有火一個村民三十六塊地() {

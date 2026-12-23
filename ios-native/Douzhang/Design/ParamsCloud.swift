@@ -10,8 +10,9 @@ extension Params {
     static let cloudVoidMinutes = 0 ... 525_600
     /// 讀雲端檔收的時刻：1970 到 2096 年的毫秒
     static let cloudTimes = 0.0 ... 4e12
-    /// 別台的部落擺法檔最大多少位元組：36 塊地寫滿約 5 KB，超過的不讀
-    static let cloudTribeBytes = 64 * 1024
+    /// 別台的部落擺法檔最大多少位元組，超過的不讀：36 塊地寫滿約 5 KB，
+    /// 加上樹的節點 1,000 顆與換物資 2,000 筆約 140 KB（2026-12-24 從 64 KB 放寬）
+    static let cloudTribeBytes = 512 * 1024
     /// 別台的出門紀錄檔最大多少位元組：出門 4,000 筆約 640 KB、花物資 4,000 筆約 800 KB，超過的不讀
     static let cloudTripBytes = 2 * 1024 * 1024
     /// 擺法檔裡標籤編號最多幾個字

@@ -83,7 +83,7 @@ final class AppModelTribeTests: XCTestCase {
         let before = book.sheet
         try shell.model.importPicked(.success(importFile(stage, plots: [7: small])))
         XCTAssertNotNil(shell.model.pendingImport)
-        XCTAssertEqual(book.held, [7: small])
+        XCTAssertEqual(book.held, TribeSheet(plots: [7: small]))
         // 還沒按之前什麼都沒換
         XCTAssertEqual(book.sheet, before)
         shell.model.cancelImport()
@@ -139,7 +139,7 @@ final class AppModelTribeTests: XCTestCase {
         let incoming = try XCTUnwrap(shell.model.pendingImport)
         shell.model.confirmImport(incoming)
         let backup = try autoBackup(shell)
-        XCTAssertEqual(BackupFiles.readTribe(backup), original)
+        XCTAssertEqual(BackupFiles.readTribe(backup)?.plots, original)
         let state = try BackupFiles.readImport(backup).get()
         XCTAssertEqual(SyncSample.beans(state).map(\.id), ["r1"])
         // 後悔了：把那份自動備份匯回來，番茄與擺法都回來

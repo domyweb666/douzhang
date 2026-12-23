@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 
 /// 物資列：一個標籤一個膠囊，標籤色的小方塊＋「石頭 120」。待機那頁在開始鈕下面，整頁部落在最上面。
@@ -114,5 +115,61 @@ struct TribeToastLine: View {
         .animation(reduceMotion ? nil : Tokens.Motion.transition, value: toast)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// 選地模式最上面那一條：跟那句話同一種反色的底，但不會自己消失，右邊一顆「取消」。
+/// 進去時讀屏念一次。只有這一條收點擊，旁邊的空白照樣落到地上。
+struct TribePlantBar: View {
+    var text: String
+    var onCancel: () -> Void
+
+    var body: some View {
+        HStack(spacing: Tokens.Layout.item) {
+            Text(text)
+                .font(Tokens.Fonts.sub)
+                .foregroundStyle(Tokens.Colors.background)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: onCancel) {
+                Text(Words.cancel)
+                    .font(Tokens.Fonts.chip)
+                    .foregroundStyle(Tokens.Colors.background)
+                    .frame(minHeight: Tokens.Shape.tapMin)
+                    .padding(.horizontal, Tokens.Layout.cardPad)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(WordsTribeUI.plantCancel)
+        }
+        .padding(.leading, Tokens.Layout.cardPad)
+        .background(
+            Tokens.Colors.textPrimary,
+            in: RoundedRectangle(cornerRadius: Tokens.Shape.radiusCard)
+        )
+        // 字再放大，這一條會蓋到地上
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .onAppear { AccessibilityNotification.Announcement(text).post() }
+    }
+}
+
+/// 地塊半頁「這幾趟蓋的」那一區（TribeSourceList）要的資料：半頁打開時算一次留著。
+/// 動工、送、拆成功後半頁滑下去的那一下不重算，才不會先閃掉（跟 TribePlotSheet.held 同一個理由）。
+struct TribePlotSources: View {
+    var plot: Int
+    var tagName: String
+    @Environment(AppModel.self) private var model
+    @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TribeDesk.self) private var desk
+    @State private var held: [TribeSource]?
+
+    var body: some View {
+        TribeSourceList(sources: held ?? found, tagName: tagName)
+            .onAppear { held = found }
+    }
+
+    private var found: [TribeSource] {
+        guard let book else { return [] }
+        return desk.sources(at: plot, state: model.state, book: book)
     }
 }

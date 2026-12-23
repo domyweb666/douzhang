@@ -228,3 +228,72 @@ final class TribeDeskTests: XCTestCase {
         XCTAssertTrue(TribeStockRow.rows(Array(stocks[1 ... 1]), first: "t1").isEmpty)
     }
 }
+
+/// 科技樹接上部落的那幾件事：從半頁去樹上看、選地模式、搬家。
+extension TribeDeskTests {
+    private var firstHouse: TreeNode {
+        TreeNode(typeId: "t2", branch: .learn, row: 0)
+    }
+
+    func test從半頁去樹上看要等半頁收好才開樹頁() {
+        let desk = makeDesk(worked(60), book: makeBook())
+        desk.tap(0)
+        desk.seeTree(.node(firstHouse))
+        XCTAssertNil(desk.picked)
+        XCTAssertFalse(desk.tree.isOpen)
+        desk.sheetClosed()
+        XCTAssertTrue(desk.tree.isOpen)
+        // 沒有排著要看的：半頁自己滑掉不會開樹頁
+        desk.tree.isOpen = false
+        desk.sheetClosed()
+        XCTAssertFalse(desk.tree.isOpen)
+    }
+
+    func test選地模式點空地就動工點到有東西的地不做事() {
+        let record = worked(60)
+        let book = makeBook()
+        let desk = makeDesk(record, book: book)
+        XCTAssertNil(desk.placingLine)
+        desk.tree.planting = firstHouse
+        XCTAssertEqual(desk.placingLine, WordsTribeUI.plantBar(axe))
+        desk.place(at: 0, state: record, book: book, trips: nil, now: now)
+        XCTAssertNil(desk.tree.planting)
+        XCTAssertEqual(desk.toast?.text, "\(axe)動工了，先送了 60 份")
+        // 那塊地有工地了：再點它不做事，選地模式留著
+        desk.tree.planting = firstHouse
+        desk.place(at: 0, state: record, book: book, trips: nil, now: now)
+        XCTAssertEqual(desk.tree.planting, firstHouse)
+        desk.stopPlacing()
+        XCTAssertFalse(desk.placing)
+    }
+
+    func test蓋好的房子搬到別塊空地只講一句() throws {
+        let record = worked(120)
+        let book = makeBook()
+        let desk = makeDesk(record, book: book)
+        desk.tap(0)
+        try desk.start(offer(desk, tier: 1), state: record, book: book, now: now)
+        let left = balance(desk)
+        desk.tap(0)
+        desk.beginMove(from: 0)
+        XCTAssertNil(desk.picked)
+        XCTAssertEqual(desk.tree.moving, 0)
+        XCTAssertEqual(desk.placingLine, WordsTribeUI.moveBar(axe))
+        desk.place(at: 1, state: record, book: book, trips: nil, now: now)
+        XCTAssertNil(desk.tree.moving)
+        XCTAssertEqual(desk.toast?.text, "\(axe)搬過去了")
+        XCTAssertEqual(desk.snapshot?.plots[0], .empty)
+        // 搬家不花物資
+        XCTAssertEqual(balance(desk), left)
+    }
+
+    func test全部收掉連選地模式與排著要看的那一顆() {
+        let desk = makeDesk(worked(60), book: makeBook())
+        desk.tree.planting = firstHouse
+        desk.seeTree(.node(firstHouse))
+        desk.closeAll()
+        XCTAssertFalse(desk.placing)
+        desk.sheetClosed()
+        XCTAssertFalse(desk.tree.isOpen)
+    }
+}

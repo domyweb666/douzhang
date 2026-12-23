@@ -5,17 +5,17 @@ struct TribePick: Identifiable {
     var id: Int
 }
 
-/// 部落的場景加上點地的半頁：整頁部落、計時中的背景用的是同一個。
+/// 部落的場景加上點地的半頁：待機後面、整頁部落、計時中的背景用的是同一個。
 /// 給多大畫多大，自己不管安全區；地面從 horizonY 開始（這個 View 自己的座標）。
 /// 點地、動工、送物資都交給 TribeDesk，這裡只把它算好的東西交給像素圖（PixelField）。
-/// 蓋好的那一下輕震一次，一個動作最多這一次；收下番茄那一下的震照舊由 RootView 發。
+/// 蓋好的那一下輕震一次，一個動作最多這一次；收下那一下的震照舊由 RootView 發。
 /// 最上面那句話不在這裡畫：這一層鋪到安全區外面，那句話由 HomeTribe 與 TribeScreen 疊在安全區裡。
 /// 點到還在出沒的精怪也交給 TribeDesk（meet）；牠的說明半頁一樣由 HomeTribe 與 TribeScreen 掛。
-/// 點頭上有泡泡的村民，開的半頁由 TripPanelHost 掛（首頁一個、整頁部落一個）。
+/// 選地模式（從樹回來要蓋一棟、要搬一棟）：空地的「＋」變金色，點空地直接動工或搬過去，不開半頁。
 /// 計時中後面那一個（HomeTribeDawn）是 locked：只看不能點，天色照 dawn 走。
 struct TribeYard: View {
     var horizonY: CGFloat
-    /// 這一頁現在看不到（滑到別頁、被整頁部落蓋住）：停掉走動
+    /// 這一頁現在看不到（滑到別頁、被整頁部落或樹頁蓋住）：停掉走動
     var paused: Bool
     /// 整頁部落蓋在上面時，底下那一個是 false：半頁只有一份（TribeDesk.picked），
     /// 兩個場景同時活著不能各開各的、也不能各震各的
@@ -24,10 +24,10 @@ struct TribeYard: View {
     var dawn: Double?
     /// 計時中後面那一個是 true：不收點擊、不開半頁、不震、不拜
     var locked = false
-    /// 有值＝村民出門了：遠遠的人影走到哪。leavingAt 是按開始的那一刻，村民從那時走出畫面
-    var trek: PixelTrek?
-    var leavingAt: Date?
     @Environment(TribeDesk.self) private var desk
+    @Environment(AppModel.self) private var model
+    @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TripBook.self) private var trips: TripBook?
 
     /// 這一個場景開不開半頁、收不收點擊、震不震
     private var active: Bool {
@@ -40,11 +40,16 @@ struct TribeYard: View {
                 field(shot)
             }
         }
-        .sheet(item: pick) { item in
+        .sheet(item: pick, onDismiss: sheetClosed) { item in
             TribePlotSheet(plot: item.id).environment(desk)
         }
         .haptic(.impact(weight: .light), trigger: desk.finished) { _ in active }
         .allowsHitTesting(!locked)
+    }
+
+    /// 半頁收好了才開樹頁（「看樹」「去樹上看」）。
+    private func sheetClosed() {
+        desk.sheetClosed()
     }
 
     private var pick: Binding<TribePick?> {
@@ -64,7 +69,7 @@ struct TribeYard: View {
         var scene = PixelField(
             era: shot.era,
             plots: shot.plots,
-            folk: desk.trips.map { min(TribeRule.folkMax, $0.people) } ?? shot.folk,
+            folk: shot.folk,
             hasFire: shot.hasFire,
             spirits: shot.spirits.filter { !$0.learned && $0.count >= 1 }.map(\.kind),
             learned: shot.spirits.filter(\.learned).map(\.kind),
@@ -73,42 +78,27 @@ struct TribeYard: View {
             worship: locked ? nil : desk.worship,
             paused: paused,
             label: { index in TribeYard.spoken(shot, index) },
-            onTap: { index in desk.tap(index) }
+            onTap: { index in touch(index) }
         )
         scene.dawn = dawn
         scene.spiritLabel = { kind in WordsTribeUI.spiritSpoken(kind) }
         if active {
             scene.onSpirit = { kind in desk.meet(kind) }
         }
-        addTrip(to: &scene)
+        // 點過的祭典開的畫面；計時中後面那一個也畫，動不動由像素圖自己看 paused 與 dawn
+        scene.shows = shot.tree.shows
+        scene.planting = active && desk.placing
         return scene
     }
 
-    /// 出門的那幾樣：有話要問的村民、計時中的人影。
-    private func addTrip(to scene: inout PixelField) {
-        scene.trek = trek
-        scene.leavingAt = leavingAt
-        addGuests(to: &scene)
-        guard active, let ask = desk.trips?.ask else { return }
-        scene.asking = true
-        scene.askLabel = WordsTrip.askSpoken
-        scene.onAsk = { desk.trip.panel = .ask(ask) }
-    }
-
-    /// 等著招待的客人與他們留下的東西。計時中也看得到，只是點不到。
-    private func addGuests(to scene: inout PixelField) {
-        guard let shot = desk.trips else { return }
-        let waiting = shot.guests
-        scene.guests = waiting.map(\.who)
-        scene.goodies = shot.goodies.map(\.who)
-        guard active else { return }
-        if !shot.goodies.isEmpty {
-            scene.goodyLabel = WordsGuest.shelf(shot.goodies)
+    /// 平常點地開半頁；選地模式點空地就在那裡蓋或搬過去。
+    private func touch(_ index: Int) {
+        guard desk.placing, let book else {
+            desk.tap(index)
+            return
         }
-        scene.guestLabel = { who in
-            waiting.first { $0.who == who }.map { WordsGuest.spoken($0) } ?? ""
-        }
-        scene.onGuest = { desk.trip.panel = .spend(nil) }
+        let now = TimeText.nowMillis()
+        desk.place(at: index, state: model.state, book: book, trips: trips, now: now)
     }
 
     /// 讀屏念那塊地的字。

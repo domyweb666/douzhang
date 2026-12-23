@@ -1,54 +1,6 @@
 @testable import Douzhang
 import XCTest
 
-/// 測試用的一塊部落：紀錄加地塊，三個動作照 TribeLand 走，成功才換掉地塊。
-struct TribeYardSample {
-    var state: AppState
-    var plots: [Int: TribePlot] = [:]
-
-    init(_ amounts: [String: Int]) {
-        state = TribeSample.have(amounts)
-    }
-
-    var shot: TribeSnapshot {
-        TribeSample.shot(state, plots: plots)
-    }
-
-    func balance(_ typeId: String) -> Int? {
-        shot.stocks.first { $0.id == typeId }?.balance
-    }
-
-    func built(_ plot: Int) -> TribeBuilt? {
-        TribeSample.built(shot.plots[plot])
-    }
-
-    mutating func start(_ typeId: String, tier: Int, at plot: Int) -> Result<TribeDone, TribeFail> {
-        let offer = TribeSample.offer(typeId, tier: tier)
-        let now = TribeSample.now
-        return keep(TribeLand.start(offer, at: plot, plots: plots, snapshot: shot, now: now))
-    }
-
-    mutating func give(at plot: Int) -> Result<TribeDone, TribeFail> {
-        keep(TribeLand.give(at: plot, plots: plots, snapshot: shot, now: TribeSample.now))
-    }
-
-    mutating func clear(at plot: Int) -> Result<TribeDone, TribeFail> {
-        keep(TribeLand.clear(at: plot, plots: plots, snapshot: shot))
-    }
-
-    private mutating func keep(
-        _ result: Result<(plots: [Int: TribePlot], done: TribeDone), TribeFail>
-    ) -> Result<TribeDone, TribeFail> {
-        switch result {
-        case let .success(moved):
-            plots = moved.plots
-            return .success(moved.done)
-        case let .failure(fail):
-            return .failure(fail)
-        }
-    }
-}
-
 /// 動工：先看能不能，再看付多少。
 final class TribeStartTests: XCTestCase {
     func test沒有火不能動工() {
@@ -186,19 +138,21 @@ final class TribeLateTests: XCTestCase {
         XCTAssertEqual(yard.shot.era, .stone)
         let fourth = yard.shot.offers.filter { $0.typeId == "t2" }
         XCTAssertEqual(fourth.map(\.tier), [4, 0])
-        XCTAssertEqual(fourth.first?.cost, 4800)
+        XCTAssertEqual(fourth.first?.cost, 900)
         XCTAssertEqual(yard.start("t2", tier: 5, at: 3), .failure(.notOffered))
+        // 第四棟還沒學：列著，但動不了工
+        XCTAssertEqual(yard.start("t2", tier: 4, at: 3), .failure(.notOffered))
         yard.plots[3] = TribeSample.plot("t2", tier: 4, paid: 100)
         XCTAssertEqual(yard.shot.offers.filter { $0.typeId == "t2" }.map(\.tier), [0])
-        XCTAssertEqual(yard.built(3)?.cost, 4800)
+        XCTAssertEqual(yard.built(3)?.cost, 900)
         yard.plots[3] = TribeSample.plot("t2", tier: 4)
         let fifth = yard.shot.offers.filter { $0.typeId == "t2" }
         XCTAssertEqual(fifth.map(\.tier), [5, 0])
-        XCTAssertEqual(fifth.first?.cost, 9600)
+        XCTAssertEqual(fifth.first?.cost, 1200)
         XCTAssertEqual(yard.built(2)?.laterFirst, true)
         yard.plots[4] = TribeSample.plot("t2", tier: 5)
         XCTAssertEqual(yard.shot.offers.filter { $0.typeId == "t2" }.map(\.tier), [0])
-        XCTAssertEqual(yard.built(4)?.cost, 9600)
+        XCTAssertEqual(yard.built(4)?.cost, 1200)
         XCTAssertEqual(yard.built(4)?.isDone, true)
     }
 }
@@ -231,6 +185,8 @@ final class TribeGiveTests: XCTestCase {
     func test蓋好的沒物資的空地都送不了() throws {
         var yard = TribeYardSample(["t2": 350])
         _ = try yard.start("t2", tier: 1, at: 0).get()
+        // 學第二棟花 50，剩 200：第二棟只付得到一部分
+        _ = try yard.learn("t2", tier: 2).get()
         _ = try yard.start("t2", tier: 2, at: 1).get()
         XCTAssertEqual(yard.give(at: 0), .failure(.alreadyDone))
         XCTAssertEqual(yard.give(at: 1), .failure(.nothingToGive))
@@ -268,13 +224,23 @@ final class TribeGiveTests: XCTestCase {
     func test有後面一棟時要先拆後面的() throws {
         var yard = TribeYardSample(["t2": 1200])
         _ = try yard.start("t2", tier: 1, at: 0).get()
+        _ = try yard.learn("t2", tier: 2).get()
         _ = try yard.start("t2", tier: 2, at: 1).get()
         XCTAssertEqual(yard.built(0)?.laterFirst, true)
         XCTAssertEqual(yard.clear(at: 0), .failure(.laterFirst))
         XCTAssertEqual(yard.plots.count, 2)
-        XCTAssertEqual(try yard.clear(at: 1).get().moved, 900)
-        XCTAssertEqual(try yard.clear(at: 0).get().moved, 100)
-        XCTAssertEqual(yard.balance("t2"), 1200)
+        XCTAssertEqual(try yard.clear(at: 1).get().moved, 300)
+        // 第二棟的蓋法是第一棟開出來的，學過了：第一棟不能拆，只能搬。學的那 50 份不退
+        XCTAssertEqual(yard.built(0)?.isRooted, true)
+        XCTAssertEqual(yard.clear(at: 0), .failure(.rooted))
+        XCTAssertEqual(yard.balance("t2"), 1050)
+        // 改版前就蓋到第二棟的人沒點過那一顆：拆了後面的，前面的照舊可以拆、全退
+        var old = TribeYardSample(["t2": 400])
+        old.plots = [0: TribeSample.plot("t2", tier: 1), 1: TribeSample.plot("t2", tier: 2)]
+        XCTAssertEqual(old.clear(at: 0), .failure(.laterFirst))
+        XCTAssertEqual(try old.clear(at: 1).get().moved, 300)
+        XCTAssertEqual(try old.clear(at: 0).get().moved, 100)
+        XCTAssertEqual(old.balance("t2"), 400)
     }
 
     func test拆掉第一棟之後選單又出第一棟() throws {

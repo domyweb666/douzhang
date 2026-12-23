@@ -51,7 +51,24 @@ final class TribeWireTests: XCTestCase {
             again.marks[index] = sheet.marks[index]
         }
         XCTAssertEqual(TribeWire.text(again), text)
-        XCTAssertTrue(text.contains(#""v":2"#))
+        XCTAssertTrue(text.contains(#""v":3"#))
+        // 樹上沒點過：檔裡不多那兩欄
+        XCTAssertFalse(text.contains(TreeWire.nodesKey))
+        XCTAssertFalse(text.contains(TreeWire.swapsKey))
+    }
+
+    func test樹的狀態跟著擺法一起寫一起讀() throws {
+        var sheet = sample()
+        sheet.tree = TreeLog(
+            nodes: ["learn:1:t2": TreeBuy(parts: ["t2": 50], time: base)],
+            swaps: ["1797000000123": TreeSwap(from: "t1", into: "t2", gave: 20, got: 10)]
+        )
+        let text = try XCTUnwrap(TribeWire.text(sheet))
+        XCTAssertEqual(read(text), sheet)
+        // 沒蓋東西、只點過節點的也寫得出去、讀得回來
+        let bare = TribeSheet(tree: sheet.tree)
+        XCTAssertFalse(bare.isEmpty)
+        XCTAssertEqual(try read(XCTUnwrap(TribeWire.text(bare))), bare)
     }
 
     func test小數的時刻寫出去是整毫秒() throws {
@@ -82,7 +99,7 @@ final class TribeWireTests: XCTestCase {
     func test沒有版本版本太新不是物件太大整檔不讀() {
         let bad = [
             #"{"plots":{"0":\#(good)}}"#,
-            #"{"v":3,"plots":{"0":\#(good)}}"#,
+            #"{"v":4,"plots":{"0":\#(good)}}"#,
             #"{"v":"1","plots":{}}"#,
             #"{"v":1.5,"plots":{}}"#,
             "[]",
@@ -96,6 +113,12 @@ final class TribeWireTests: XCTestCase {
         // 只有版本：讀得懂，是空的
         XCTAssertEqual(read(#"{"v":1}"#), TribeSheet())
         XCTAssertEqual(read(file(plots: #""0":\#(good)"#))?.plots.count, 1)
+        // 第 2 版（加樹之前）與現在的第 3 版都讀
+        for version in [2, 3] {
+            let text = #"{"v":\#(version),"plots":{"0":\#(good)}}"#
+            XCTAssertEqual(read(text)?.plots.count, 1, text)
+        }
+        XCTAssertEqual(TribeWire.formatVersion, 3)
     }
 
     // MARK: 一塊一塊驗
@@ -116,8 +139,10 @@ final class TribeWireTests: XCTestCase {
         let sheet = read(file(plots: #""0":\#(fourth),"30":\#(fifth)"#))
         XCTAssertEqual(sheet?.plots.keys.sorted(), [0, 30])
         XCTAssertEqual(sheet?.plots[0]?.tier, 4)
+        // 降價之前付的 4800 夾成現在的價錢，多付的自己回到餘額
+        XCTAssertEqual(sheet?.plots[0]?.paid, 900)
         XCTAssertEqual(sheet?.plots[30]?.paid, TribeRule.cost(tier: 5))
-        XCTAssertEqual(sheet?.plots[30]?.paid, 9600)
+        XCTAssertEqual(sheet?.plots[30]?.paid, 1200)
     }
 
     func test份數不對的那塊跳過別塊照收() {

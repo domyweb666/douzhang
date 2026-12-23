@@ -23,6 +23,11 @@ final class TribeBookShareTests: XCTestCase {
         TribePlot(typeId: "t3", tier: 0, paid: 50, startedAt: now, doneAt: now)
     }
 
+    /// 樹上點過一顆（工作那條線第一排的技術）
+    private var lit: TreeLog {
+        TreeLog(nodes: ["tech:0:t2": TreeBuy(parts: ["t2": 40], time: now)])
+    }
+
     override func tearDownWithError() throws {
         if FileManager.default.fileExists(atPath: folder.path) {
             try FileManager.default.removeItem(at: folder)
@@ -116,7 +121,7 @@ final class TribeBookShareTests: XCTestCase {
         let first = book()
         first.start(house, at: 3, state: state, now: now)
         first.take([TribeSheet(marks: [9: now + 5])])
-        first.hold([7: small])
+        first.hold(TribeSheet(plots: [7: small]))
         XCTAssertEqual(first.plots.keys.sorted(), [3])
         let later = now + Moment.minute
         first.adoptHeld(now: later)
@@ -136,9 +141,27 @@ final class TribeBookShareTests: XCTestCase {
         first.hold(nil)
         first.adoptHeld(now: now + 9)
         XCTAssertEqual(first.sheet, before)
-        first.hold([7: small])
+        first.hold(TribeSheet(plots: [7: small]))
         first.dropHeld()
         first.adoptHeld(now: now + 9)
+        XCTAssertEqual(first.sheet, before)
+    }
+
+    func test匯入的樹是合進來不是換掉檔裡只有樹時地塊留著() {
+        let first = book()
+        first.start(house, at: 3, state: state, now: now)
+        first.keep(tree: lit)
+        // 舊備份沒點過這一顆、點過另一顆：換掉地塊，兩顆都在
+        let other = TreeLog(nodes: ["rite:0:t2": TreeBuy(parts: ["t2": 30], time: now + 7)])
+        first.hold(TribeSheet(plots: [7: small], tree: other))
+        first.adoptHeld(now: now + Moment.minute)
+        XCTAssertEqual(first.plots, [7: small])
+        XCTAssertEqual(first.tree.nodes.keys.sorted(), ["rite:0:t2", "tech:0:t2"])
+        XCTAssertEqual(book().sheet, first.sheet)
+        // 檔裡只有樹的狀態：現有的地塊與時刻都不動
+        let before = first.sheet
+        first.hold(TribeSheet(tree: lit))
+        first.adoptHeld(now: now + 2 * Moment.minute)
         XCTAssertEqual(first.sheet, before)
     }
 
@@ -148,10 +171,12 @@ final class TribeBookShareTests: XCTestCase {
         let first = book()
         first.start(house, at: 3, state: state, now: now)
         first.clear(at: 3, state: state, now: now)
-        first.hold([7: small])
+        first.hold(TribeSheet(plots: [7: small]))
+        first.keep(tree: lit)
         XCTAssertFalse(first.sheet.isEmpty)
         first.reset()
         XCTAssertTrue(first.sheet.isEmpty)
+        XCTAssertTrue(first.tree.isEmpty)
         XCTAssertNil(first.held)
         XCTAssertTrue(book().sheet.isEmpty)
     }

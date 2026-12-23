@@ -1,24 +1,41 @@
 import Foundation
 
-/// 備份檔裡部落的那一欄：頂層多一個 "tribe": { "v": 1, "plots": { … } }。純函式。
+/// 備份檔裡部落的那一欄：頂層多一個 "tribe": { "v": 3, "plots": { … }, "nodes": { … }, "swaps": { … } }。
+/// 純函式。
 /// 自動備份寫的是狀態檔的原文，所以用「插一段字」的，不重新編碼：原文一個字都不改。
 /// 舊版 app 不認得這一欄，匯入時照舊只讀番茄。
 enum BackupTribe {
     static let key = "tribe"
 
-    /// 在原文最後一個 } 前插入 ,"tribe":{…}。地上是空的不插。
+    /// 在原文最後一個 } 前插入 ,"tribe":{…}。地塊與樹的狀態都空才不插：沒蓋東西但點過節點的也要帶。
     /// 任何一步不對就回原文：原文不是物件、是空物件、已經有這一欄、插完解析出來跟原本的不一樣。
-    static func spliced(_ text: String, plots: [Int: TribePlot]) -> String {
-        guard !plots.isEmpty, let before = parsed(text), !before.isEmpty, before[key] == nil,
+    static func spliced(_ text: String, sheet: TribeSheet) -> String {
+        // 地塊的時刻不進備份（匯入那一刻全部重新蓋），所以只看地塊與樹
+        let wanted = TribeSheet(
+            plots: TribeLand.clean(sheet.plots),
+            tree: TreeJoin.settled(sheet.tree)
+        )
+        guard !wanted.isEmpty, let before = parsed(text), !before.isEmpty, before[key] == nil,
               let end = text.lastIndex(of: "}"),
-              let piece = TribeWire.json(TribeWire.object(plots: plots)) else { return text }
+              let piece = TribeWire.json(TribeWire.object(wanted)) else { return text }
         var next = text
         next.insert(contentsOf: ",\"\(key)\":\(piece)", at: end)
-        // 插壞了的備份等於沒有備份：再解析一次，番茄那邊要一模一樣、地塊要讀得回同一份
+        // 插壞了的備份等於沒有備份：再解析一次，番茄那邊要一模一樣、地塊與樹要讀得回同一份
         guard var after = parsed(next) else { return text }
-        let hasPlots = TribeWire.plots(after[key]) == TribeLand.clean(plots)
+        let isSame = TribeWire.backup(after[key]) == wanted
         after[key] = nil
-        return hasPlots && NSDictionary(dictionary: after).isEqual(to: before) ? next : text
+        return isSame && NSDictionary(dictionary: after).isEqual(to: before) ? next : text
+    }
+
+    /// 只帶地塊的舊寫法：樹的狀態不會進備份，新的程式一律用上面那個。
+    static func spliced(_ text: String, plots: [Int: TribePlot]) -> String {
+        spliced(text, sheet: TribeSheet(plots: plots))
+    }
+
+    /// 匯入檔裡的擺法：地塊與樹的狀態。沒有這一欄、讀不懂、版本比自己新、整理完兩樣都空的回 nil。
+    static func sheet(in text: String) -> TribeSheet? {
+        guard let found = TribeWire.backup(parsed(text)?[key]), !found.isEmpty else { return nil }
+        return found
     }
 
     /// 匯入檔裡的地塊。沒有這一欄、讀不懂、版本比自己新、清理完是空的都回 nil。

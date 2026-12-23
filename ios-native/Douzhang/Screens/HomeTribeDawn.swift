@@ -1,18 +1,16 @@
 import SwiftUI
 
-/// 計時中主畫面後面的部落：跟整頁部落是同一個場景，地面矮一點（讓出環與時間的位置）。
+/// 計時中主畫面後面的部落：跟待機、整頁部落是同一個場景，地面矮一點（讓出環與時間的位置）。
 /// 太陽照進度從地平線下面升上來，天色從清晨色變成平常的天空色。不能點、不開半頁、讀屏略過。
 /// 進度跟中間那一圈（FocusRing）同一個算法；每 dawnBeat 秒算一次、量化成 dawnSteps 階，
 /// 階數沒變場景就不重畫。延長（endAt 變了）自然跟著算。部落關掉就不畫。
-/// 按下開始的那一刻村民走出畫面，之後遠遠的人影跟著同一個進度從左走到右。
-/// 往外撐掉頁面的內距與安全區（HomeLand 也這樣）；frame 是計時中那一頁內容的框。
+/// 村民留在家（12-24 起不出門了），所以不給人影、不給出發的時刻。
+/// 往外撐掉頁面的內距與安全區（HomeTribeBack 的做法）；frame 是計時中那一頁內容的框。
 struct HomeTribeDawn: View {
     var run: FocusRun
     var frame: Anchor<CGRect>?
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
-    @Environment(TribeDesk.self) private var desk: TribeDesk?
-    @Environment(TripBook.self) private var trips: TripBook?
     @Environment(PagerMotion.self) private var pager: PagerMotion?
 
     private var away: Bool {
@@ -25,16 +23,13 @@ struct HomeTribeDawn: View {
             GeometryReader { proxy in
                 let horizonY = HomeTribeDawn.horizon(proxy[frame])
                 TimelineView(.periodic(from: .now, by: Tokens.TribePage.dawnBeat)) { _ in
-                    let dawn = HomeTribeDawn.stepped(
-                        Grow.progress(.focus(run), now: TimeText.nowMillis())
-                    )
                     TribeYard(
                         horizonY: horizonY,
                         paused: away,
-                        dawn: dawn,
-                        locked: true,
-                        trek: trek(dawn),
-                        leavingAt: Store.date(run.startedAt)
+                        dawn: HomeTribeDawn.stepped(
+                            Grow.progress(.focus(run), now: TimeText.nowMillis())
+                        ),
+                        locked: true
                     )
                 }
             }
@@ -44,15 +39,7 @@ struct HomeTribeDawn: View {
         }
     }
 
-    /// 這一顆村民有出門才有人影：出發時排好了的（地圖走完之後去搬東西也算）。
-    /// 計時到一半才打開部落的那顆沒有出門，村民留在家。
-    private func trek(_ progress: Double) -> PixelTrek? {
-        guard let shot = desk?.trips, let trips,
-              trips.sheet.orders[run.id] != nil else { return nil }
-        return PixelTrek(count: HomeTribeDawn.walkers(shot.people), progress: progress)
-    }
-
-    /// 留一個人顧火，其他都出門；最多畫 trekMost 個，最少一個。
+    /// 出門時畫幾個人影。村民不出門之後畫面沒有在用，留給還沒刪的地圖檔與它的測試。
     static func walkers(_ people: Int) -> Int {
         min(Tokens.TribeArt.trekMost, max(1, people - 1))
     }

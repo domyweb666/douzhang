@@ -108,7 +108,8 @@ struct TribeSnapshot: Equatable {
     var stocks: [TribeStock]
     /// 固定 plotCount 個，照 index
     var plots: [TribePlotState]
-    /// 全部可能蓋的，照 stocks 的順序，每條線先大房子（有的話）再小東西
+    /// 全部可能蓋的，照 stocks 的順序，每條線先大房子（有的話）再小東西。
+    /// 下一棟還不會蓋的也在裡面（gate 有值）
     var offers: [TribeOffer]
     var openRows: Int
     var folk: Int
@@ -120,6 +121,8 @@ struct TribeSnapshot: Equatable {
     var oracle: TribeOracle?
     /// 新的在前，最多 TribeRule.historyMax 條
     var history: [TribeEvent]
-    /// 湊出來了、還沒蓋的建築，照價錢
+    /// 湊出來了、還沒蓋的建築，照價錢。地圖收起來之後掛著的畫面不傳 trip，這裡永遠是空的
     var craftOffers: [CraftOffer] = []
+    /// 科技樹現在的樣子
+    var tree = TreeShot()
 }

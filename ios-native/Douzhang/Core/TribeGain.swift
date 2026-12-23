@@ -3,9 +3,10 @@ import Foundation
 /// 物資：每分鐘 1 份，進那顆的標籤的倉庫；一天的上限跟神力同一套（TribePower.swift）。
 /// 這裡算累計幾份，還有最後收下的那顆換到什麼（休息卡與首頁那句話用）。
 extension Tribe {
-    /// 每個標籤累計幾份：神力取整數。
-    static func earned(_ state: AppState) -> [String: Int] {
-        powerByType(state).mapValues { TribeRule.whole($0) }
+    /// 每個標籤累計幾份：神力取整數，加上技術多給的（TreeGain.swift）。
+    static func earned(_ state: AppState, tree: TreeLog = TreeLog()) -> [String: Int] {
+        let base = powerByType(state).mapValues { TribeRule.whole($0) }
+        return base.merging(bonus(state, tree: tree).byType) { $0 + $1 }
     }
 
     /// 一顆自己的編號；很舊的資料沒有，用收下時刻補。部落史與 lastGain 用同一個。
@@ -14,7 +15,8 @@ extension Tribe {
     }
 
     /// 最後收下的那顆換到什麼。沒有番茄、那個標籤刪掉了都回 nil。
-    static func lastGain(_ state: AppState) -> TribeGain? {
+    /// amount 含技術多給的，另外寫在 bonus：休息卡才講得出「多的幾份是技術給的」。
+    static func lastGain(_ state: AppState, tree: TreeLog = TreeLog()) -> TribeGain? {
         let beans = sortedBeans(state)
         guard let last = beans.last else { return nil }
         let type = owner(state, last)
@@ -22,6 +24,7 @@ extension Tribe {
         // 取整數要在累計上取：一顆 0.5 份不能每次都被捨掉
         let after = powerByType(state)[type.id] ?? 0
         let before = after - dayPower(used: usedBefore(state, last), add: minutes(last))
+        let extra = bonus(state, tree: tree).byBean[key(of: last)] ?? 0
         return TribeGain(
             key: key(of: last),
             time: last.keptAt,
@@ -30,9 +33,10 @@ extension Tribe {
             tagName: type.name,
             color: type.color,
             minutes: minutes(last),
-            amount: max(0, TribeRule.whole(after) - TribeRule.whole(before)),
+            amount: max(0, TribeRule.whole(after) - TribeRule.whole(before)) + extra,
             isFirst: beans.count == 1,
-            era: eraReached(beans)
+            era: eraReached(beans),
+            bonus: extra
         )
     }
 

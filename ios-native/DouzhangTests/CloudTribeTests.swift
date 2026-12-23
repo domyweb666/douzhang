@@ -78,6 +78,23 @@ final class CloudTribeTests: XCTestCase {
         XCTAssertEqual(landFiles(one), [])
     }
 
+    func test沒蓋東西但點過節點的也傳另一台合得到() async throws {
+        let stage = CloudStage()
+        defer { stage.clean() }
+        let one = try stage.phone("a")
+        let two = try stage.phone("b")
+        let first = tribe(for: one)
+        let second = tribe(for: two)
+        first.keep(tree: TreeLog(nodes: ["tech:0:t2": TreeBuy(parts: ["t2": 40], time: now)]))
+        XCTAssertTrue(first.plots.isEmpty)
+        await one.turnOn()
+        await two.turnOn()
+        await one.wakeUp()
+        XCTAssertFalse(landFiles(one).isEmpty)
+        XCTAssertEqual(second.tree, first.tree)
+        XCTAssertEqual(second.tree.nodes.keys.sorted(), ["tech:0:t2"])
+    }
+
     func test擺法沒變不重寫變了只多寫擺法檔() async throws {
         let stage = CloudStage()
         defer { stage.clean() }
@@ -115,7 +132,7 @@ final class CloudTribeTests: XCTestCase {
         await two.turnOn()
         XCTAssertEqual(two.host.ids, ["r1", "r2"])
         let small = #"{"typeId":"t3","tier":0,"paid":50,"startedAt":1000,"doneAt":1000}"#
-        try stage.put(#"{"v":3,"plots":{"5":\#(small)},"marks":{"3":9e11}}"#, at: path)
+        try stage.put(#"{"v":4,"plots":{"5":\#(small)},"marks":{"3":9e11}}"#, at: path)
         two.host.keep("r3")
         await two.wakeUp()
         XCTAssertEqual(two.host.ids, ["r1", "r2", "r3"])

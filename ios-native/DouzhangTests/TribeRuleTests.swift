@@ -48,8 +48,13 @@ enum TribeSample {
         return state
     }
 
-    static func shot(_ state: AppState, plots: [Int: TribePlot] = [:]) -> TribeSnapshot {
-        Tribe.snapshot(state, plots: plots, now: now)
+    /// tree 是樹上點過的：第 2 棟起要先學會才動得了工，要蓋的測試自己帶。
+    static func shot(
+        _ state: AppState,
+        plots: [Int: TribePlot] = [:],
+        tree: TreeLog = TreeLog()
+    ) -> TribeSnapshot {
+        Tribe.snapshot(state, plots: plots, tree: tree, now: now)
     }
 
     /// 現在設定裡有的標籤才有；刪掉的回 nil。
@@ -215,7 +220,7 @@ final class TribeEraTests: XCTestCase {
         XCTAssertEqual(eras.map { TribeRule.openRows($0) }, [2, 3, 4, 5, 6])
         XCTAssertEqual(TribeRule.plotCount, 36)
         XCTAssertEqual(TribeRule.tiers, 5)
-        XCTAssertEqual((4 ... 6).map { TribeRule.cost(tier: $0) }, [4800, 9600, nil])
+        XCTAssertEqual((4 ... 6).map { TribeRule.cost(tier: $0) }, [900, 1200, nil])
     }
 
     func test沒有番茄是石器而且不會壞() {

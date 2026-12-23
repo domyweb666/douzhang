@@ -33,7 +33,9 @@ enum WordsTribeUI {
             return got.isFirst ? fireLit + stop + spent : spent
         }
         let plus = "\(WordsTribe.goodsName(got.goods)) +\(got.amount)"
-        return got.isFirst ? fireLit + stop + plus : "\(plus)，進倉庫了"
+        guard !got.isFirst else { return fireLit + stop + plus }
+        // 技術多給的講清楚是哪來的，不然會以為算錯
+        return got.bonus > 0 ? "\(plus)（多的 \(got.bonus) 份是技術給的）" : "\(plus)，進倉庫了"
     }
 
     static func eraOpened(_ era: TribeEra) -> String {
@@ -119,9 +121,9 @@ enum WordsTribeUI {
         "拆掉，\(built.paid) 份全部退回"
     }
 
+    /// 有折扣、有技術多給的之後，份數換不回專注了多久，所以只寫份數。
     static func madeOf(_ built: TribeBuilt) -> String {
-        let time = Words.duration(Double(built.cost))
-        return "\(built.cost) 份\(goods(built))蓋的，是你用「\(built.tagName)」專注 \(time)換來的。"
+        "\(built.cost) 份\(goods(built))蓋的。"
     }
 
     static func godLine(_ god: TribeGod) -> String {
@@ -130,8 +132,14 @@ enum WordsTribeUI {
 
     // MARK: 動作之後那句話
 
+    /// 大房子蓋好會在樹上開出東西，接在後面講。
     static func built(_ done: TribeDone) -> String {
-        done.built.craft.map { WordsSpend.built($0) } ?? "\(thing(done.built))蓋好了"
+        if let craft = done.built.craft {
+            return WordsSpend.built(craft)
+        }
+        let line = "\(thing(done.built))蓋好了"
+        let names = openedNames(done.built)
+        return names.isEmpty ? line : "\(line)，開出：\(names)"
     }
 
     static func begun(_ done: TribeDone) -> String {
@@ -204,5 +212,53 @@ enum WordsTribeUI {
     /// 每一件事前面的日期：「12月20日」。
     static func historyDay(_ time: Millis) -> String {
         Words.monthDay(Store.dayKey(time))
+    }
+}
+
+/// 科技樹接上部落的字：空地清單「要先學會」、蓋好的開出什麼、搬家、選地模式。
+extension WordsTribeUI {
+    static let seeTree = "看樹"
+    static let toTree = "去樹上看"
+    static let moveHouse = "搬到別塊地"
+    /// 開出的技術、祭典或蓋法學過了，按拆只出這一句
+    static let rooted = "它開出的東西學過了，拆不掉，可以搬到別塊地"
+    /// 選地模式「取消」念什麼
+    static let plantCancel = "取消，不選地了"
+
+    /// 空地清單：下一棟還不會蓋。「要先學會蓋法，穀子 50 份」。
+    static func gateCost(_ offer: TribeOffer, learn: Int) -> String {
+        "要先學會蓋法，\(WordsTribe.goodsName(offer.goods)) \(learn) 份"
+    }
+
+    static func gateSpoken(_ offer: TribeOffer, learn: Int) -> String {
+        "\(offerName(offer))，\(gateCost(offer, learn: learn))，\(seeTree)"
+    }
+
+    /// 這一棟在樹上開出的那幾顆的名字，用頓號接；小東西、沒開出東西的回空字串。
+    static func openedNames(_ built: TribeBuilt) -> String {
+        guard built.tier >= 1, !built.opens.isEmpty else { return "" }
+        return WordsTreeNodes.opened(built.god, row: built.tier - 1).joined(separator: "、")
+    }
+
+    /// 蓋好的房子半頁那一行：「它開出了：引水、祈雨、倉庫的蓋法」。
+    static func opened(_ built: TribeBuilt) -> String {
+        "它開出了：\(openedNames(built))"
+    }
+
+    static func plantBar(_ name: String) -> String {
+        "點一塊空地，蓋\(name)"
+    }
+
+    static func moveBar(_ name: String) -> String {
+        "點一塊空地，把\(name)搬過去"
+    }
+
+    /// 選了地才發現那種物資一份都沒有。
+    static func plantShort(_ offer: TribeOffer) -> String {
+        "\(WordsTribe.goodsName(offer.goods))一份都沒有，先用「\(offer.tagName)」專注"
+    }
+
+    static func moved(_ done: TribeDone) -> String {
+        "\(WordsTribe.thingName(done.built.god, tier: done.built.tier))搬過去了"
     }
 }

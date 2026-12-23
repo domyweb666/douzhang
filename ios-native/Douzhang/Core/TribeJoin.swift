@@ -2,6 +2,7 @@ import Foundation
 
 /// 幾台的擺法合成一份。純函式。逐塊地「後改的贏」：每塊地各自比最後一次動的時刻，
 /// 晚的那邊整塊拿過來，拆掉（空的）也算一種樣子。物資不在這裡，物資是從番茄算的。
+/// 樹的狀態另外合（TreeJoin）：節點與換物資的紀錄取聯集。地塊、節點、換物資三樣各合各的。
 enum TribeJoin {
     /// 一台眼裡的一塊地：最後一次動的時刻，與那時地上的東西（nil 是拆掉了）
     private struct Claim {
@@ -25,7 +26,8 @@ enum TribeJoin {
         let tidy = whole(sheet)
         return TribeSheet(
             plots: TribeLand.clean(tidy.plots),
-            marks: tidy.marks.filter { range.contains($0.key) }
+            marks: tidy.marks.filter { range.contains($0.key) },
+            tree: TreeJoin.settled(tidy.tree)
         )
     }
 
@@ -48,6 +50,7 @@ enum TribeJoin {
     /// 兩份都要先補過時刻、取過整毫秒：有地塊就一定有時刻，比出來才不看左右順序。
     private static func joined(_ left: TribeSheet, _ right: TribeSheet) -> TribeSheet {
         var next = left
+        next.tree = TreeJoin.joined(TreeJoin.settled(left.tree), TreeJoin.settled(right.tree))
         for (index, mark) in right.marks {
             let theirs = Claim(mark: mark, plot: right.plots[index])
             let mine = left.marks[index].map { Claim(mark: $0, plot: left.plots[index]) }
@@ -78,6 +81,7 @@ enum TribeJoin {
             String(plot.paid),
             String(plot.startedAt),
             plot.doneAt.map { String($0) } ?? "",
+            plot.cost.map { String($0) } ?? "",
         ] + TribePurse.words(plot.parts ?? [:])
     }
 
@@ -85,7 +89,8 @@ enum TribeJoin {
     private static func whole(_ sheet: TribeSheet) -> TribeSheet {
         TribeSheet(
             plots: sheet.plots.mapValues { whole($0) },
-            marks: sheet.marks.mapValues { $0.rounded(.down) }
+            marks: sheet.marks.mapValues { $0.rounded(.down) },
+            tree: sheet.tree
         )
     }
 

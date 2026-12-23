@@ -4,7 +4,7 @@ import SwiftUI
 /// 開始鈕那排疊在它上面；剩下的上面那塊給「在做什麼」與大時間，在裡面置中。
 /// 小手機或字放大時，上面的字放不下就先縮下面那塊，最少留 Home.pileMin。
 /// 兩個子畫面照順序：上面那塊、開始鈕那排。
-/// 部落關掉時才用（12-23 起部落開著是地圖加底板，HomeDock），下面那塊空著；算法與代號的名字沒動。
+/// 部落開著時下面那塊留給後面的地面（12-24 地圖退場，待機換回部落）；關掉就空著。算法與代號的名字沒動。
 struct HomeIdleStack: Layout {
     /// 下面要留多高。height 是整頁的高，shutter 是開始鈕那排的高，top 是上面那塊至少要的高。
     static func pileRoom(height: CGFloat, shutter: CGFloat, top: CGFloat) -> CGFloat {

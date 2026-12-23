@@ -66,8 +66,12 @@ struct PixelField: View {
     var goodyLabel = ""
     /// 有值＝村民出門了：地面只留一個顧火，遠遠的人影照 progress 走
     var trek: PixelTrek?
-    /// 按開始的那一刻：接下來 leaveTime 秒村民走出右邊；減少動態直接不見
+    /// 按開始的那一刻：接下來 leaveTime 秒村民走出右邊；減少動態直接不見。沒有 trek 時不看它
     var leavingAt: Date?
+    /// 點過的祭典（TreeShot.shows）：哪幾種畫面開著；值是標籤編號，冒煙與發亮只畫在那幾條線的房子上
+    var shows: [TreeShow: [String]] = [:]
+    /// 選地模式：空地的「＋」變金色
+    var planting = false
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
@@ -117,7 +121,9 @@ struct PixelField: View {
             grid: grid,
             dawn: PixelDawn.clamp(dawn),
             trek: trek,
-            goodies: goodies
+            goodies: goodies,
+            shows: PixelShows(list: shows),
+            planting: planting
         )
         return Canvas { context, size in
             painter.draw(&context, size: size)
@@ -125,20 +131,24 @@ struct PixelField: View {
         .accessibilityHidden(true)
     }
 
-    /// 會動的那一層。平常一拍走一步，崇拜中快一點，走出門那一段再快一點。
+    /// 會動的那一層。平常一拍走一步，崇拜中快一點，走出門那一段再快一點；
+    /// 點過會動的祭典就照祭典的拍子（PixelShow.swift）。
     /// 出門之後整層停著：計時中不一直重畫
     private func front(_ grid: PixelFieldGrid) -> some View {
         let rite = playing(grid)
         let leaving = isLeaving
+        // 哪幾種祭典、哪幾棟冒煙在這裡先算好：裡面每一拍只填第幾拍，不重找一次
+        let fest = showFrame(grid, rite: rite)
         let usual = rite == nil ? Art.walkBeat : Art.riteBeat
-        let gap = leaving ? Art.leaveBeat : usual
+        let gap = leaving ? Art.leaveBeat : fest.gap(usual)
         let rests = stopped || (trek != nil && !leaving)
         return TimelineView(.animation(minimumInterval: gap, paused: rests)) { timeline in
             folkCanvas(
                 grid,
                 rite: rite,
                 date: timeline.date,
-                outing: outing(leaving: leaving, date: timeline.date)
+                outing: outing(leaving: leaving, date: timeline.date),
+                fest: fest
             )
         }
         .accessibilityHidden(true)
@@ -148,10 +158,13 @@ struct PixelField: View {
         _ grid: PixelFieldGrid,
         rite: PixelRite?,
         date: Date,
-        outing: PixelOuting?
+        outing: PixelOuting?,
+        fest: PixelShowFrame
     ) -> some View {
         // TimelineView 停著的時候它的時刻會留在過去：至少從這次崇拜開始那一刻算，舉手那格才出得來
         let time = max(date.timeIntervalSinceReferenceDate, rite?.start ?? 0)
+        var show = fest
+        show.tick = PixelShow.tick(time, still: fest.still)
         let painter = PixelFolkPainter(
             era: era,
             folk: folk,
@@ -166,7 +179,8 @@ struct PixelField: View {
             grid: grid,
             asking: showsAsk,
             outing: outing,
-            guests: guests
+            guests: guests,
+            show: show
         )
         return Canvas { context, _ in
             painter.draw(&context)

@@ -46,12 +46,13 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "support"
     }
 
-    /// 有指定部落的哪一個畫面（下面四種）：先開整頁部落再開裡面的。只開畫面，不蓋東西、不動開關
+    /// 有指定部落的哪一個畫面（下面幾種）：待機直接在首頁的部落開，休息先開整頁部落再開裡面的。
+    /// 只開畫面，不蓋東西、不動開關
     static var tribeShot: Bool {
         value("DOUZHANG_PAGE").hasPrefix("tribe-")
     }
 
-    /// 一打開就開日記半頁（整頁部落右上的日記）
+    /// 一打開就開日記半頁（待機左上的時代鈕、整頁部落右上的日記）
     static var tribeDiary: Bool {
         value("DOUZHANG_PAGE") == "tribe-diary"
     }
@@ -68,14 +69,44 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "tribe-worship"
     }
 
-    /// "tribe-rejoice"：花完物資的樣子，全部的人朝天空拜，定格，那句話留著
-    static var tribeRejoice: Bool {
-        value("DOUZHANG_PAGE") == "tribe-rejoice"
+    /// "tribe-cover"：待機也開整頁部落（平常只有休息那張卡打得開）
+    static var tribeCover: Bool {
+        value("DOUZHANG_PAGE") == "tribe-cover"
     }
 
-    /// "tribe-spend"：一打開就開「用物資」半頁
-    static var tribeSpend: Bool {
-        value("DOUZHANG_PAGE") == "tribe-spend"
+    /// "tribe-planting"：進選地模式（挑第一棟會蓋、地上還沒有的）。休息時照真的那條路：樹頁收好才開整頁部落
+    static var tribePlanting: Bool {
+        value("DOUZHANG_PAGE") == "tribe-planting"
+    }
+
+    /// "tribe-swap"：整頁部落一打開就開換物資半頁（要學會以物易物才有）
+    static var tribeSwap: Bool {
+        value("DOUZHANG_PAGE") == "tribe-swap"
+    }
+
+    /// 樹頁的截圖走查停在哪裡。跟用手點同一條路
+    enum TreePage: String {
+        /// 停在上次看的那一頁（第一次是現在選著的標籤）、「合」那一頁、選一顆還差幾份的
+        case plain = "tree"
+        case join = "tree-join"
+        case short = "tree-short"
+
+        /// 樹頁要停在哪一顆；nil 就照樹頁自己的預設
+        func key(in shot: TreeShot?) -> TreeKey? {
+            switch self {
+            case .plain:
+                return nil
+            case .join:
+                return .join(.plow)
+            case .short:
+                let cells = shot?.lines.flatMap { $0.trunk + $0.tech + $0.rite } ?? []
+                return cells.first { $0.state == .open && $0.need > 0 }.map { .node($0.node) }
+            }
+        }
+    }
+
+    static var treePage: TreePage? {
+        TreePage(rawValue: value("DOUZHANG_PAGE"))
     }
 
     /// 出門的截圖走查停在哪裡（"trip-" 開頭的頁名）。跟用手點同一條路

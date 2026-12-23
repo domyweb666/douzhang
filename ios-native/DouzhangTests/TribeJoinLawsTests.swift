@@ -20,6 +20,7 @@ private struct LandDice {
 
 /// 擺法合併的性質：交換、冪等任意輸入都成立；結合只在清理沒有丟地塊時成立
 /// （丟了會留下「拆掉」的記號，先後不同記號落在不同地方，再同步一輪就一樣）。
+/// 每一份都帶著樹的狀態（節點、換物資）：那兩樣是取聯集，跟地塊各合各的，三條性質一樣要過。
 final class TribeJoinLawsTests: XCTestCase {
     private let rounds = 400
     private let base = TribeSample.now
@@ -43,6 +44,26 @@ final class TribeJoinLawsTests: XCTestCase {
         )
     }
 
+    /// 樹上點過的與換過的。鍵只有幾個：兩台才常常撞同一顆、同一筆，時刻與付的也常常不一樣。
+    private func tree(_ dice: inout LandDice) -> TreeLog {
+        var log = TreeLog()
+        for key in ["learn:1:t1", "tech:0:t2", "join:plow"] where dice.pick([true, false]) {
+            let parts = [dice.pick(["t1", "t2"]): dice.pick([30, 40])]
+            log.nodes[key] = TreeBuy(parts: parts, time: base + dice.pick([0, 1, 2]))
+        }
+        for stamp in ["1000", "1001"] where dice.pick([true, false]) {
+            let from = dice.pick(["t1", "t2"])
+            let got = dice.pick([10, 20])
+            log.swaps[stamp] = TreeSwap(
+                from: from,
+                into: from == "t1" ? "t2" : "t1",
+                gave: got * TreeRule.swapRate,
+                got: got
+            )
+        }
+        return log
+    }
+
     /// 一台手機上的一份（整理過的，跟真的小本子交出來的一樣）：每塊地可能沒意見、拆掉了、有東西。
     private func sheet(_ dice: inout LandDice, isLoose: Bool = true) -> TribeSheet {
         var sheet = TribeSheet()
@@ -58,6 +79,7 @@ final class TribeJoinLawsTests: XCTestCase {
                 sheet.marks[index] = mark
             }
         }
+        sheet.tree = tree(&dice)
         return TribeJoin.settled(sheet)
     }
 

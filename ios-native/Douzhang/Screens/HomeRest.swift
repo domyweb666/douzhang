@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// 休息：左上標籤、中間倒數的環、村民帶回來的那張卡（TripRestCard）、「回來了」。上下怎麼分在 HomeRestStack。
+/// 休息：左上標籤、中間倒數的環、這趟換到什麼的那張卡（TribeGainCard，點了開整頁部落）、「回來了」。
+/// 右上的「科技樹」由 HomeTribe 疊上去。上下怎麼分在 HomeRestStack。
 struct HomeRest: View {
     var run: RestRun
     /// 開整頁部落
@@ -13,10 +14,10 @@ struct HomeRest: View {
                 type: Machine.typeOf(model.state, run.typeId),
                 tint: model.state.tint(typeId: run.typeId)
             )
-            // 跟右上的「部落」、下面的卡片同一個上限：再大會疊到「部落」
+            // 跟右上的「科技樹」、下面的卡片同一個上限：再大會疊到「科技樹」
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             RestRing(run: run)
-            TripRestCard(run: run, onTribe: onTribe)
+            TribeGainCard(run: run, onOpen: onTribe)
             BigButton(label: Words.backFromRestButton) { model.backFromRest() }
         }
         .padding(.top, Tokens.Space.m)

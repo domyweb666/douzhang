@@ -86,9 +86,6 @@ extension Words {
     static let fullCloudNote = "開著同步，換手機紀錄還在。要登入 iCloud"
     /// 5-4：上面那行是 shieldRow
     static let fullShieldNote = "要允許螢幕使用時間"
-    /// 寫明是哪兩區：之後的地區另外賣，不能讓買的人以為都包含
-    static let fullLand = "第二、第三個地區"
-    static let fullLandNote = "第一個地區免費。走完了，還有兩塊地可以去"
     static let fullThemes = "另外六套主題"
     static let fullThemesNote = "藕紫免費"
     /// 5-2：寫了就不能再向買過的人收這一樣的錢

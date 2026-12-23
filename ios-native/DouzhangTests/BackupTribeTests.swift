@@ -12,6 +12,14 @@ final class BackupTribeTests: XCTestCase {
         ]
     }
 
+    /// 樹上點過一顆、換過一次物資
+    private var tree: TreeLog {
+        TreeLog(
+            nodes: ["learn:1:t2": TreeBuy(parts: ["t2": 50], time: base)],
+            swaps: ["1797000000123": TreeSwap(from: "t1", into: "t2", gave: 20, got: 10)]
+        )
+    }
+
     private func stateText(doing: String = "") throws -> String {
         var state = SyncSample.state("2026-11-24", SyncSample.bean("r1", at: base))
         state.doing = doing
@@ -36,6 +44,33 @@ final class BackupTribeTests: XCTestCase {
         XCTAssertNil(BackupTribe.plots(in: text))
         // 插過的不再插第二次
         XCTAssertEqual(BackupTribe.spliced(next, plots: plots), next)
+    }
+
+    func test點過的節點與換過的物資跟著插進去讀得回來() throws {
+        let text = try stateText()
+        let sheet = TribeSheet(plots: plots, marks: [0: base + 9, 5: base], tree: tree)
+        let next = BackupTribe.spliced(text, sheet: sheet)
+        XCTAssertTrue(next.hasPrefix(String(text.dropLast())))
+        XCTAssertEqual(try StateDecoding.parseBackup(next), try StateDecoding.parseBackup(text))
+        // 地塊的時刻不進備份：匯入那一刻全部重新蓋
+        XCTAssertEqual(BackupTribe.sheet(in: next), TribeSheet(plots: plots, tree: tree))
+        XCTAssertEqual(BackupTribe.plots(in: next), plots)
+        XCTAssertEqual(BackupTribe.spliced(next, sheet: sheet), next)
+        // 只帶地塊的舊寫法讀出來樹是空的
+        let old = BackupTribe.spliced(text, plots: plots)
+        XCTAssertEqual(BackupTribe.sheet(in: old), TribeSheet(plots: plots))
+        XCTAssertNil(BackupTribe.sheet(in: text))
+    }
+
+    func test沒蓋東西但點過節點的也帶地塊與樹都空才不插() throws {
+        let text = try stateText()
+        let bare = BackupTribe.spliced(text, sheet: TribeSheet(tree: tree))
+        XCTAssertNotEqual(bare, text)
+        XCTAssertEqual(BackupTribe.sheet(in: bare), TribeSheet(tree: tree))
+        XCTAssertEqual(try StateDecoding.parseBackup(bare), try StateDecoding.parseBackup(text))
+        // 只剩拆掉的時刻：沒有東西好帶
+        XCTAssertEqual(BackupTribe.spliced(text, sheet: TribeSheet(marks: [3: base])), text)
+        XCTAssertEqual(BackupTribe.spliced(text, sheet: TribeSheet()), text)
     }
 
     func test原文不是物件是空物件已經有這一欄都回原文() {
@@ -97,6 +132,7 @@ final class BackupTribeTests: XCTestCase {
             "{}",
             #"{"plots":{}}"#,
             #"{"v":9,"plots":{"0":{"typeId":"t1","tier":0,"paid":50,"startedAt":1000}}}"#,
+            #"{"v":4,"plots":{"0":{"typeId":"t1","tier":0,"paid":50,"startedAt":1000}}}"#,
             #"{"v":1,"plots":{}}"#,
             #"{"v":1,"plots":{"0":\#(unpaid)}}"#,
             #"{"v":1,"plots":{"40":{"typeId":"t1","tier":0,"paid":50,"startedAt":1000}}}"#,
@@ -104,6 +140,7 @@ final class BackupTribeTests: XCTestCase {
         for field in fields {
             let text = #"{"v":3,"settings":{},"days":{},"tribe":\#(field)}"#
             XCTAssertNil(BackupTribe.plots(in: text), field)
+            XCTAssertNil(BackupTribe.sheet(in: text), field)
         }
         XCTAssertNil(BackupTribe.plots(in: #"{"v":3,"settings":{},"days":{}}"#))
         XCTAssertNil(BackupTribe.plots(in: "{壞"))

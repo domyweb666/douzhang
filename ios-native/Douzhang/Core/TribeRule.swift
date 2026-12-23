@@ -5,9 +5,10 @@ enum TribeRule {
     static let minutesPerHour = 60.0
     /// 到每個時代要的總專注時數，跟 TribeEra 的順序對齊
     static let eraHours: [Double] = [0, 20, 80, 200, 500]
-    /// 一條線第 1 到第 5 棟各要幾份（不是累計）。第一棟 12-23 從 300 降到 100：
-    /// 房子開始帶人來，25 分的番茄 4 顆就要蓋得起第一棟。以前付的 300 由 TribeLand.clean 夾掉
-    static let houseCosts = [100, 900, 2400, 4800, 9600]
+    /// 一條線第 1 到第 5 棟各要幾份（不是累計）。第一棟 12-23 從 300 降到 100；
+    /// 12-24 加科技樹，後四棟從 900／2400／4800／9600 降成現在這組（學蓋法另外算，TreeRule）。
+    /// 地塊只記付了幾份，價錢每次從這裡拿：以前多付的由 TribeLand.clean 夾掉，自己回到餘額
+    static let houseCosts = [100, 300, 600, 900, 1200]
     /// 小東西一律幾份，要付滿
     static let smallCost = 50
     /// 地面格子。前四排（編號 0...23）是 1.1.0 (119) 以前就有的，後兩排是鐵器、城邦開的
@@ -18,6 +19,8 @@ enum TribeRule {
     /// 小東西每幾樣多一個人；畫面最多畫幾個村民
     static let folkPerSmall = 2
     static let folkMax = 8
+    /// 畫面上的村民：蓋好的每幾樣多一個（大房子、小東西都算）
+    static let folkPerBuilt = 2
     /// 物資的上限（壞資料不能讓 Int 轉換當掉）
     static let goodsMax = 1_000_000_000.0
     /// 一天前幾分鐘全額、到幾分鐘為止減半、之後不給
@@ -119,6 +122,7 @@ enum TribeRule {
 
     /// 部落幾個人：一個起跳，小東西每兩樣多一個，大房子第幾棟就帶幾個人來。
     /// built 是蓋好的每一樣各是第幾棟（0 是小東西）。不設上限：去深處看的是真的人數。
+    /// 12-24 起只有沒掛的地圖（第二隊、搬運）用這個；畫面上的村民數看 TribeLand.folk。
     static func people(built: [Int]) -> Int {
         let smalls = built.filter { $0 == 0 }.count
         let brought = built.filter { $0 > 0 }.reduce(0, +)

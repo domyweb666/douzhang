@@ -99,7 +99,8 @@ final class TripBuyWireTests: XCTestCase {
         XCTAssertEqual(TripLedger(made.buys, seed: 7).raises.count, 1)
     }
 
-    func test兩台各蓋同一種建築留一棟另一棟的物資回來() {
+    /// 地圖收起來了（規格 4.2）：建築合起來一律拆掉、物資全退，那塊地的時刻留著讓別台跟著拿掉。
+    func test兩台各蓋過地圖的建築合起來都拆掉物資全回來() {
         func sheet(_ index: Int, _ typeId: String) -> TribeSheet {
             let plot = TribePlot(
                 typeId: CraftKind.coop.typeId,
@@ -113,9 +114,10 @@ final class TripBuyWireTests: XCTestCase {
         }
         let made = TribeJoin.merged(sheet(2, "t1"), [sheet(9, "t2")])
         XCTAssertEqual(made, TribeJoin.merged(sheet(9, "t2"), [sheet(2, "t1")]))
-        XCTAssertEqual(TribeLand.crafts(made.plots), [.coop])
-        XCTAssertEqual(TribeLand.spent(made.plots), ["t1": 80])
-        // 同一塊地同一刻：兩台留下同一棟
+        XCTAssertEqual(made.plots, [:])
+        XCTAssertEqual(TribeLand.spent(made.plots), [:])
+        XCTAssertEqual(made.marks, [2: base + 2, 9: base + 9])
+        // 同一塊地同一刻：兩台算出同一份
         let same = [sheet(2, "t1"), sheet(2, "t2")]
         XCTAssertEqual(
             TribeJoin.merged(same[0], [same[1]]),
@@ -164,7 +166,8 @@ final class TripBuyWireTests: XCTestCase {
         XCTAssertEqual(Array(book.sheet.orders.keys), ["r1"])
     }
 
-    func test備份檔來回花費與建築都在() throws {
+    /// 花費照帶；地圖的建築不進備份，舊備份裡的讀進來丟掉、別的地塊照收（規格 4.2）。
+    func test備份檔來回花費還在地圖的建築不帶() throws {
         let plain = try StateEncoding.text(Store.blank())
         let coop = TribePlot(
             typeId: CraftKind.coop.typeId,
@@ -175,19 +178,26 @@ final class TripBuyWireTests: XCTestCase {
             parts: ["t1": 50, "t2": 30]
         )
         let half = BackupTrips.spliced(plain, sheet: sample())
-        let text = BackupTribe.spliced(half, plots: [4: coop])
+        let small = TribePlot(typeId: "t3", tier: 0, paid: 50, startedAt: base, doneAt: base)
+        XCTAssertEqual(BackupTribe.spliced(half, plots: [4: coop]), half)
+        let text = BackupTribe.spliced(half, plots: [4: coop, 6: small])
         XCTAssertEqual(BackupTrips.sheet(in: text), sample())
-        XCTAssertEqual(BackupTribe.plots(in: text), [4: coop])
+        XCTAssertEqual(BackupTribe.plots(in: text), [6: small])
+        let craft = #"{"typeId":"craft-coop","tier":1,"paid":80,"startedAt":1000,"doneAt":1000}"#
+        let house = #"{"typeId":"t3","tier":0,"paid":50,"startedAt":1000,"doneAt":1000}"#
+        let old = #"{"v":3,"tribe":{"v":2,"plots":{"4":\#(craft),"6":\#(house)}}}"#
+        XCTAssertEqual(BackupTribe.plots(in: old)?.keys.sorted(), [6])
     }
 
-    func test建築的明細寫壞就當沒花建築照留() {
+    /// 第 2 版的檔裡地圖的建築（規格 4.2）：明細對不對都不收，只留那塊地的時刻，等於那一刻拆掉了。
+    func test第二版的檔裡地圖的建築不收只留拆掉的時刻() {
         let head = #""typeId":"craft-coop","tier":1,"paid":80,"startedAt":1000,"doneAt":1000"#
-        let odd = [#"{"t1":81}"#, #"{"t1":-1}"#, #"{"t1":"80"}"#, "7", #"{"t1":60,"t2":60}"#]
+        let odd = [#"{"t1":80}"#, #"{"t1":81}"#, #"{"t1":-1}"#, "7", #"{"t1":50,"t2":30}"#]
         for parts in odd {
             let text = #"{"v":2,"plots":{"3":{\#(head),"parts":\#(parts)}}}"#
             let sheet = TribeWire.sheet(Data(text.utf8))
-            XCTAssertEqual(TribeLand.crafts(sheet?.plots ?? [:]), [.coop], parts)
-            XCTAssertEqual(TribeLand.spent(sheet?.plots ?? [:]), [:], parts)
+            XCTAssertEqual(sheet?.plots, [:], parts)
+            XCTAssertEqual(sheet?.marks, [3: 1000], parts)
         }
         // 沒付滿的、第幾棟不對的、比自己新的建築：不收
         for (from, into) in [(":80", ":79"), (":1,", ":2,"), ("coop", "moon")] {

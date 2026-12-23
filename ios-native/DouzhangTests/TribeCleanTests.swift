@@ -44,6 +44,58 @@ final class TribeCleanTests: XCTestCase {
         XCTAssertEqual(site, [0: raw("t2", 1, 100, done: 1000)])
     }
 
+    /// 12-24 後四棟從 900／2400／4800／9600 降成 300／600／900／1200（規格第 3 節那張表）。
+    func test後四棟降價多付的回倉庫超過新價錢的工地直接蓋好() {
+        let cleaned = TribeLand.clean([
+            0: raw("t2", 1, 100, done: 2000),
+            1: raw("t2", 2, 900, done: 2000),
+            2: raw("t3", 3, 2400, done: 2000),
+            3: raw("t1", 4, 4800, done: 2000),
+            4: raw("t1", 5, 9600, done: 2000),
+            5: raw("t1", 0, 50, done: 2000),
+            // 還在蓋的：沒超過新價錢的不動；超過的直接蓋好，時刻用動工那一刻
+            6: raw("t4", 3, 500),
+            7: raw("t5", 3, 700),
+        ])
+        XCTAssertEqual((0 ... 5).map { cleaned[$0]?.paid }, [100, 300, 600, 900, 1200, 50])
+        XCTAssertTrue((0 ... 5).allSatisfy { cleaned[$0]?.doneAt == 2000 })
+        XCTAssertEqual(cleaned[6], raw("t4", 3, 500))
+        XCTAssertEqual(cleaned[7], raw("t5", 3, 600, done: 1000))
+        // 舊地塊不補價錢那一欄；同一份清兩次一樣
+        XCTAssertTrue(cleaned.values.allSatisfy { $0.cost == nil })
+        XCTAssertEqual(TribeLand.clean(cleaned), cleaned)
+        // 多付的自己回到餘額：第 2 棟回 600、第 3 棟回 1800、超過的工地回 100
+        let state = TribeSample.have(["t2": 1000, "t3": 2400, "t5": 700])
+        let stocks = TribeSample.shot(state, plots: cleaned).stocks
+        XCTAssertEqual(stocks.first { $0.id == "t2" }?.balance, 600)
+        XCTAssertEqual(stocks.first { $0.id == "t3" }?.balance, 1800)
+        XCTAssertEqual(stocks.first { $0.id == "t5" }?.balance, 100)
+    }
+
+    /// 地圖收起來了（12-24）：九種新建築讀進來一律丟掉，付的明細跟著不見，物資回到各自的標籤。
+    func test地圖的建築丟掉付的物資回到各自的標籤() {
+        let coop = TribePlot(
+            typeId: CraftKind.coop.typeId,
+            tier: TribeLand.craftTier,
+            paid: CraftKind.coop.cost,
+            startedAt: 1000,
+            doneAt: 1000,
+            parts: ["t1": 50, "t2": 30]
+        )
+        let small = raw("t1", 0, 50, done: 2000)
+        let state = TribeSample.have(["t1": 120, "t2": 40])
+        // 還沒清理（沒掛的地圖當場蓋的）：照明細扣
+        let before = TribeSample.shot(state, plots: [3: coop, 4: small]).stocks
+        XCTAssertEqual(before.prefix(2).map(\.balance), [20, 10])
+        let cleaned = TribeLand.clean([3: coop, 4: small])
+        XCTAssertEqual(cleaned, [4: small])
+        let after = TribeSample.shot(state, plots: cleaned).stocks
+        XCTAssertEqual(after.prefix(2).map(\.balance), [70, 40])
+        for kind in CraftKind.allCases {
+            XCTAssertNil(TribeLand.cost(kind.typeId, tier: TribeLand.craftTier), kind.rawValue)
+        }
+    }
+
     func test小東西沒付滿的丟掉() {
         let cleaned = TribeLand.clean([
             0: raw("t1", 0, 49),

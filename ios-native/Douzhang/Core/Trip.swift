@@ -48,6 +48,19 @@ enum Trip {
         return settled(shot, base, newest: newest, hauls: Tribe.hauls(state, asked: walk.hauls))
     }
 
+    /// 以前地圖多搬回來的物資：標籤 → 份數。地圖收起來之後（2026-12-24）部落只跟地圖拿這一個數字。
+    /// 算法跟 snapshot 的 hauled 那一欄一樣：整份走一遍、只取這一欄。每一趟搬得動幾份是出門那一刻
+    /// 寫在那一趟裡的，所以地圖的建築被拆掉、據點不算了，這個數字都不變。沒出過門就不用走。
+    static func hauled(
+        _ state: AppState,
+        sheet: TripSheet,
+        plots: [Int: TribePlot]
+    ) -> [String: Int] {
+        guard !sheet.orders.isEmpty else { return [:] }
+        let base = TripNow(state, sheet: sheet, plots: plots, draft: 0)
+        return Tribe.hauls(state, asked: base.walk.hauls).byType
+    }
+
     /// 部落接上地圖的那幾欄。
     private static func settled(
         _ shot: TripSnapshot,

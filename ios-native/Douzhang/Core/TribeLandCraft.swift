@@ -5,10 +5,11 @@ import Foundation
 extension TribeLand {
     static let craftTier = 1
 
-    /// 這塊地上的東西要幾份；不認得的（第幾棟不對、比自己新的建築）回 nil。
+    /// 這塊地上的東西原價幾份；第幾棟不對回 nil。
+    /// 新建築（craft- 開頭）12-24 起一律回 nil：地圖收起來了，讀檔與 TribeLand.clean 靠這個把它們丟掉，
+    /// 付的明細跟著地塊一起不見，物資就回到各自的標籤。當場蓋（build）不經過這裡，沒掛的檔照樣編得過。
     static func cost(_ typeId: String, tier: Int) -> Int? {
-        guard CraftKind.isCraft(typeId: typeId) else { return TribeRule.cost(tier: tier) }
-        return tier == craftTier ? CraftKind(typeId: typeId)?.cost : nil
+        CraftKind.isCraft(typeId: typeId) ? nil : TribeRule.cost(tier: tier)
     }
 
     /// 蓋好的建築。

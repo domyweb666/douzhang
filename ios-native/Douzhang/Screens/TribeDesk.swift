@@ -2,31 +2,25 @@ import Accessibility
 import Foundation
 import Observation
 
-/// 最上面那句話。id 每講一句加 1：同一句連講兩次也算新的。
-struct TribeToast: Equatable, Identifiable {
-    var id: Int
-    var text: String
-}
-
-/// 哪一種物資的數字要跳一下。seq 每次加 1：同一種連跳兩次也算新的。
-struct TribeBump: Equatable {
-    var typeId: String
-    var seq: Int
-}
-
-/// 首頁、休息卡、整頁部落共用的那一份：算好的 snapshot、開著哪塊地、那句話、拜的訊號。
+/// 首頁、休息卡、整頁部落、樹頁共用的那一份：算好的 snapshot、開著哪塊地、那句話、拜的訊號。
 /// HomeScreen 用 @State 拿著，HomeTribe 用 .environment 傳下去（PagerMotion 的做法）。
-/// snapshot 要掃整份紀錄：只在紀錄、標籤、地塊變了時算（refresh），不在每次重畫時算。
+/// snapshot 要掃整份紀錄：只在紀錄、標籤、地塊、樹變了時算（refresh），不在每次重畫時算。
 /// 那句話、跳一下、拜的訊號都自己收掉：畫面換來換去，不會有哪一個晚出現的把舊的再演一遍。
+/// 那句話與跳一下的型別、選地模式、截圖用的定格在 TribeDesk+More.swift；
+/// 動工、送、拆在 TribeDeskSpend.swift。
 @MainActor
 @Observable
 final class TribeDesk {
     private(set) var snapshot: TribeSnapshot?
-    /// 出門那一份：地圖走到哪、帶回什麼、開著哪張半頁（TripDesk.swift）
+    /// 出門那一份（TripDesk.swift）。地圖 12-24 退場：首頁那一個不再算，shot 永遠是 nil；
+    /// 型別留給還沒刪的地圖檔
     let trip = TripDesk()
     var trips: TripSnapshot? {
         trip.shot
     }
+
+    /// 科技樹那一份：開著沒、停在哪一頁、選地模式（TreeDesk.swift）
+    let tree = TreeDesk()
 
     /// 半頁開著的那一塊
     var picked: Int?
@@ -38,35 +32,73 @@ final class TribeDesk {
     private(set) var finished = 0
     /// 哪一種物資的數字要跳一下；每次換一個新的 TribeBump 才會再跳
     private(set) var bump: TribeBump?
+    /// 地塊的半頁收好之後要開樹頁、停在這一顆（seeTree、sheetClosed）
+    @ObservationIgnored var treeNext: TreeKey?
 
+    /// 還算不算出門那一份。首頁給 false：不算，以前多搬回來的物資單獨算（Trip.hauled）。
+    /// 預設 true 留給還沒刪的地圖檔與它們的測試，下一批跟地圖一起拿掉
+    private let mapped: Bool
     @ObservationIgnored private var said = 0
     @ObservationIgnored private var rites = 0
     @ObservationIgnored private var bumps = 0
-    /// 已經講過「進倉庫了」的那顆
+    /// 已經講過「進倉庫了」的那趟
     @ObservationIgnored private var greeted = ""
-    /// 上次兩份一起算時的地塊與出門紀錄：同一個動作不算兩次
+    /// 上次算的時候的地塊、樹、出門紀錄：同一個動作不算兩次
     @ObservationIgnored private var seenPlots: [Int: TribePlot]?
+    @ObservationIgnored private var seenTree: TreeLog?
     @ObservationIgnored private var seenSheet: TripSheet?
+    /// 最後一次拿到的出門紀錄：沒帶 trips 來重算的（樹頁）照這一份算搬回來的
+    @ObservationIgnored private var past: TripSheet?
     @ObservationIgnored private var fading: Task<Void, Never>?
     @ObservationIgnored private var calming: Task<Void, Never>?
 
-    /// 紀錄、標籤、地塊變了才叫；不在每次重畫時算。出門那一份同一個時機算（trips 有給的話），
-    /// 只有選的那格變了時由 HomeTrip 單獨算那一份。先算出門再算部落：花掉的、搬回來的、蓋得出來的看前者。
+    init(mapped: Bool = true) {
+        self.mapped = mapped
+    }
+
+    /// 紀錄、標籤、地塊、樹變了才叫；不在每次重畫時算。算完把樹那一份交給 TreeDesk。
+    /// trips 有給：首頁那一個只拿它算以前搬回來的；還在算地圖的那一種先算出門再算部落。
     func refresh(_ state: AppState, book: TribeBook, trips: TripBook? = nil, now: Millis) {
-        if let trips {
+        if mapped, let trips {
             trip.refresh(state, book: trips, plots: book.plots, now: now)
         }
+        past = trips?.sheet ?? past
         seenPlots = book.plots
+        seenTree = book.tree
         seenSheet = trips?.sheet
-        let next = Tribe.snapshot(state, plots: book.plots, trip: trip.shot, now: now)
+        let carried = hauled(state, plots: book.plots)
+        if !mapped {
+            // 小本子動工、送、點亮時自己驗餘額，算不出搬回來的：不給它，驗的會比畫面少
+            book.hauled = carried
+        }
+        let next = Tribe.snapshot(
+            state,
+            plots: book.plots,
+            trip: trip.shot,
+            tree: book.tree,
+            hauled: carried,
+            now: now
+        )
         if next != snapshot {
             snapshot = next
         }
+        tree.refresh(snapshot?.tree)
+    }
+
+    /// 以前地圖多搬回來的物資。還在算地圖的那一種已經含在出門那一份裡，不重複給。
+    private func hauled(_ state: AppState, plots: [Int: TribePlot]) -> [String: Int] {
+        guard !mapped, let past else { return [:] }
+        return Trip.hauled(state, sheet: past, plots: plots)
     }
 
     /// 現在這兩份已經是照這些算的。
     func isCurrent(plots: [Int: TribePlot], sheet: TripSheet) -> Bool {
         snapshot != nil && seenSheet == sheet && seenPlots == plots
+    }
+
+    /// 連樹一起看：在部落裡蓋、在樹上點的當下已經算過，畫面的 onChange 不用再算一次。
+    func isFresh(_ book: TribeBook, sheet: TripSheet?) -> Bool {
+        snapshot != nil && seenSheet == sheet && seenPlots == book.plots && seenTree == book.tree
     }
 
     /// 點了一塊地：沒有火、還沒開 → 只出那句話；其他 → 開那塊地的半頁。
@@ -83,61 +115,8 @@ final class TribeDesk {
         picked = plot
     }
 
-    // trips 要給：動作之後兩份都重算，拆掉或蓋好一棟，地圖那一份的人數與效果也跟著變。
-
-    func start(
-        _ offer: TribeOffer,
-        state: AppState,
-        book: TribeBook,
-        trips: TripBook? = nil,
-        now: Millis
-    ) {
-        guard let plot = picked else { return }
-        catchUp(state, book: book, trips: trips, now: now)
-        let result = book.start(offer, at: plot, state: state, trip: trip.shot, now: now)
-        settle(result, state: state, book: book, trips: trips, now: now)
-    }
-
-    func give(state: AppState, book: TribeBook, trips: TripBook? = nil, now: Millis) {
-        guard let plot = picked else { return }
-        catchUp(state, book: book, trips: trips, now: now)
-        let result = book.give(at: plot, state: state, trip: trip.shot, now: now)
-        settle(result, state: state, book: book, trips: trips, now: now)
-    }
-
-    /// 拆掉、不蓋了是同一個動作。
-    func clear(state: AppState, book: TribeBook, trips: TripBook? = nil, now: Millis) {
-        guard let plot = picked else { return }
-        catchUp(state, book: book, trips: trips, now: now)
-        let result = book.clear(at: plot, state: state, trip: trip.shot, now: now)
-        settle(result, state: state, book: book, trips: trips, now: now)
-    }
-
-    /// 在點的那塊地蓋一棟湊出來才想得到的。
-    func build(
-        _ kind: CraftKind,
-        state: AppState,
-        book: TribeBook,
-        trips: TripBook,
-        now: Millis
-    ) {
-        catchUp(state, book: book, trips: trips, now: now)
-        guard let plot = picked, let shot = trip.shot else { return }
-        let result = book.build(kind, at: plot, state: state, trip: shot, now: now)
-        settle(result, state: state, book: book, trips: trips, now: now)
-    }
-
-    /// 不是蓋在地上的那幾種花費（據點、招待、乾糧）：全部的人朝天空拜，震一下，講一句。
-    func rejoice(_ text: String) {
-        rites += 1
-        worship = PixelWorship(plot: nil, full: true, seq: rites)
-        finished += 1
-        say(text, seconds: Tokens.TribePage.toastLong)
-        calm()
-    }
-
-    /// 剛收下的那顆：收下不到 gainWindowMs 而且這顆還沒講過，就出那句話、那種物資跳一下。不拜。
-    /// 那顆有出門就講帶了什麼回來，沒有才講物資。
+    /// 剛收下的那趟：收下不到 gainWindowMs 而且這趟還沒講過，就出那句話、那種物資跳一下。不拜。
+    /// 還在算地圖的那一種，那趟有出門就講帶了什麼回來。
     func greet(now: Millis) {
         guard let gain = snapshot?.lastGain, gain.key != greeted,
               now - gain.time < Tokens.TribePage.gainWindowMs else { return }
@@ -146,11 +125,13 @@ final class TribeDesk {
         say(trip.welcome(gain) ?? WordsTribeUI.gainFull(gain))
     }
 
-    /// 開始計時、響了、部落關掉：半頁（地塊的、精怪的、出門的）與那句話都收掉。
+    /// 開始計時、響了、部落關掉：半頁（地塊的、精怪的、出門的）、樹頁、選地模式與那句話都收掉。
     func closeAll() {
         picked = nil
         met = nil
+        treeNext = nil
         trip.closeAll()
+        tree.closeAll()
         fading?.cancel()
         fading = nil
         if toast != nil {
@@ -161,7 +142,7 @@ final class TribeDesk {
     // MARK: 動作之後
 
     /// 成功與失敗都先重算一次（失敗多半是畫面拿著舊的），成功就收掉半頁。
-    private func settle(
+    func settle(
         _ result: Result<TribeDone, TribeFail>,
         state: AppState,
         book: TribeBook,
@@ -178,20 +159,17 @@ final class TribeDesk {
         }
     }
 
-    /// 動工、送物資：村民拜一次，蓋好了是全體拜加輕震。拆掉只有那種物資跳一下。
+    /// 動工、送物資：村民拜一次，蓋好了是全體拜加輕震。拆掉只有那種物資跳一下。搬家只講一句。
     private func cheer(_ done: TribeDone) {
         switch done.deed {
         case .started, .gave:
-            rites += 1
-            worship = PixelWorship(plot: done.plot, full: done.finished, seq: rites)
-            if done.finished {
-                finished += 1
-            }
+            bow(at: done.plot, full: done.finished, shakes: done.finished)
             say(line(done))
-            calm()
         case .cleared:
             nudge(done.built.typeId)
             say(WordsTribeUI.refunded(done))
+        case .moved:
+            say(WordsTribeUI.moved(done))
         }
     }
 
@@ -202,7 +180,7 @@ final class TribeDesk {
         return done.deed == .started ? WordsTribeUI.begun(done) : WordsTribeUI.raised(done)
     }
 
-    /// 三種失敗各一句；其他的畫面本來就不會讓人按到，不出字。
+    /// 四種失敗各一句；其他的畫面本來就不會讓人按到，不出字。
     private func explain(_ fail: TribeFail) {
         switch fail {
         case .noFire:
@@ -213,6 +191,9 @@ final class TribeDesk {
             // 半頁先收：那句話在最上面，才不會被半頁後面那層暗色壓住
             picked = nil
             say(WordsTribeUI.laterFirst)
+        case .rooted:
+            picked = nil
+            say(WordsTribeUI.rooted)
         default:
             break
         }
@@ -242,6 +223,19 @@ final class TribeDesk {
         }
     }
 
+    /// 村民拜一次。plot 是 nil＝不是蓋在地上的事（樹上點亮一顆），在營火旁邊朝天空拜；
+    /// full 是全部的人，不然是最近的一兩個；shakes 才輕震；hold 是截圖用的定格，不收掉。
+    func bow(at plot: Int?, full: Bool, shakes: Bool, hold: Bool = false) {
+        rites += 1
+        worship = PixelWorship(plot: plot, full: full, seq: rites, hold: hold)
+        if shakes {
+            finished += 1
+        }
+        if !hold {
+            calm()
+        }
+    }
+
     private func nudge(_ typeId: String) {
         bumps += 1
         bump = TribeBump(typeId: typeId, seq: bumps)
@@ -257,28 +251,5 @@ final class TribeDesk {
                 worship = nil
             }
         }
-    }
-}
-
-/// 截圖走查用的定格。
-extension TribeDesk {
-    /// 截圖走查：村民朝第一樣蓋好的東西定格在舉手那一格。
-    func pose() {
-        let plot = snapshot?.plots.firstIndex { state in
-            if case .done = state {
-                return true
-            }
-            return false
-        }
-        guard let plot else { return }
-        rites += 1
-        worship = PixelWorship(plot: plot, full: true, seq: rites, hold: true)
-    }
-
-    /// 截圖走查：花完物資的樣子（rejoice），定格在舉手那一格，那句話留到拍完。
-    func poseSky() {
-        rites += 1
-        worship = PixelWorship(plot: nil, full: true, seq: rites, hold: true)
-        say(WordsSpend.raised(WordsSpend.campSide(.home, among: []), to: 1, folk: 1), seconds: 60)
     }
 }

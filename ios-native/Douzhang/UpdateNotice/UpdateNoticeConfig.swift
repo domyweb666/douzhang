@@ -9,7 +9,7 @@ struct UpdateNoticeConfig {
     var country: String
     /// 存在 UserDefaults 的鍵都加這個前綴，免得跟 app 自己的撞名
     var keyPrefix: String
-    /// 提示內文裡的 app 名字（「部落出門了 1.3.0 可以更新了」）
+    /// 提示內文裡的 app 名字（「專注部落 1.3.0 可以更新了」）
     var appName: String
 
     /// 現在跑的這一版（CFBundleShortVersionString）。讀不到就是空字串，後面一律當比不了、不提示

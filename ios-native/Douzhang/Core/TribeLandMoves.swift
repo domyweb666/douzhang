@@ -1,6 +1,7 @@
 import Foundation
 
 /// 地塊的三個動作：動工、送物資、拆掉（不蓋了）。純函式，回新的整份地塊與結果，不存檔。
+/// 第四個動作搬家在 TreeMoves.swift。
 /// snapshot 要是用同一份 plots 剛算的：能不能做、餘額多少都照它，不信畫面傳進來的數字。
 extension TribeLand {
     /// 在空地上動工。大房子有多少先送多少；小東西要一次付滿。
@@ -21,7 +22,8 @@ extension TribeLand {
         guard plots[plot] == nil else { return .failure(.taken) }
         // 傳進來的那一列可能是舊的：用現在清單裡同一列的價錢與餘額
         let match = snapshot.offers.first { $0.typeId == offer.typeId && $0.tier == offer.tier }
-        guard let listed = match else { return .failure(.notOffered) }
+        // 還不會蓋的那一列只是給人看要先學哪一顆，不能動工
+        guard let listed = match, listed.gate == nil else { return .failure(.notOffered) }
         if let need = shortfall(listed) {
             return .failure(.short(need: need))
         }
@@ -62,6 +64,8 @@ extension TribeLand {
         case let .site(built), let .done(built):
             // 後面那一棟還在就拆前面的，順序會亂
             guard !built.laterFirst else { return .failure(.laterFirst) }
+            // 它開出的東西點過了：拆了拿回物資、技術照用，等於白拿。只能搬
+            guard !built.isRooted else { return .failure(.rooted) }
             var next = plots
             next[plot] = nil
             let done = TribeDone(
@@ -106,7 +110,9 @@ extension TribeLand {
             tier: offer.tier,
             paid: paid,
             startedAt: now,
-            doneAt: finished ? now : nil
+            doneAt: finished ? now : nil,
+            // 動工這一刻的價錢記下來，之後再學到折扣這一棟也不變；跟原價一樣就不用記
+            cost: offer.cost == TribeRule.cost(tier: offer.tier) ? nil : offer.cost
         )
         let built = TribeBuilt(
             typeId: offer.typeId,
@@ -119,7 +125,8 @@ extension TribeLand {
             cost: offer.cost,
             // 沒付滿就是餘額送光了
             canGive: 0,
-            laterFirst: finished && hasLater(next, typeId: offer.typeId, tier: offer.tier)
+            laterFirst: finished && hasLater(next, typeId: offer.typeId, tier: offer.tier),
+            opens: opens(offer.typeId, tier: offer.tier)
         )
         let done = TribeDone(
             deed: .started,

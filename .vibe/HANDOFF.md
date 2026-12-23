@@ -4,6 +4,23 @@
 > 位置：worktree `E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`（Swift 還是 ea36284，1.1.0 (123) 的內容）
 > 上一份（地圖上 TestFlight）：`.vibe/handoff/archive/HANDOFF-2026-12-23-地圖上TestFlight-覆寫前.md`
 
+## 🧩 12-24 動工中（多米在新對話說「繼續」，照規格第 8 節派了四個子代理；這段是即時進度）
+
+- [x] 甲：規則與存檔的程式寫完（沒編譯）。多拆兩個檔：`Core/TreeEffects.swift`、`App/TribeBook+Tree.swift`。測試沒寫，分給戊、己
+- [x] 乙：場景 22 種寫完（沒編譯）。多拆 `UI/PixelShowFolk.swift`
+- [ ] 丙：樹頁與字（`Screens/Tree*`、`UI/TreeNodeView`、`WordsTree*`、`TokensTree`）
+- [x] 丁：首頁與退地圖、改名、付費頁剩五列、新功能頁、截圖腳本寫完（沒編譯）。`TribeDesk(mapped:)`：首頁給 false
+- [ ] 戊：`CC-科技樹/gen_answers.mjs`、`TreeAnswers.swift`、六個新測試檔
+- [ ] 己：既有測試改成新價錢／學會才能蓋／版本 3／村民數；`TripBuyWireTests` 三條跟規格 4.2 衝突
+- [ ] 庚：`make_state.py` 五個 tree 情境、`TribeSource`（風險 12）、`安全標準` 補字
+- 丙回來後要補：`TreeScreen.swift:140` 點亮後叫村民拜（丁提的：`desk.bow(at: nil, full: 是不是合, shakes: false)`）
+- 調度已改：`App/AppModel+Tribe.swift:21` 備份帶整份擺法（含樹）
+- [ ] 四人回來：對名字、合成一個 commit、`Y-工具/linux/ci_linux.sh` 先驗、再推分支跑 macOS
+- [ ] 綠了之後補「擺法檔讀不懂先另存、不傳」（歸甲，規格風險 3）
+- 子代理都不 commit；工作資料夾裡沒 commit 的 Swift 改動就是他們寫到一半的東西，不要 `git checkout`／`reset` 掉。
+- `linux.yml` 已加上 `Tree` 開頭的測試不准被拿掉。
+- 沒排進這一輪：工地每滿四分之一村民拜一次（規格風險 1 的建議，多米沒定）。
+
 ## 完成
 
 - 多米 12-23 試過 1.1.0 (123) 說：不喜歡開拓地圖，喜歡舊的「給物資搭建房子、可以點科技樹」。

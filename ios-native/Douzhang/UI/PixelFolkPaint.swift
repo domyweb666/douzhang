@@ -24,6 +24,8 @@ struct PixelFolkPainter {
     var outing: PixelOuting?
     /// 等著招待的客人（PixelGuests.swift）
     var guests: [Int] = []
+    /// 點過的祭典這一格要畫的（PixelShow.swift）；預設什麼都沒有
+    var show = PixelShowFrame()
 
     func draw(_ context: inout GraphicsContext) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
@@ -33,20 +35,24 @@ struct PixelFolkPainter {
         let beats = time / Art.walkBeat
         let moving = !still && beats.isFinite
         let beat = moving ? Int(beats.truncatingRemainder(dividingBy: 2).magnitude) : 0
+        drawShowsBack(&context, stage: stage)
         drawSpirit(.chatter, left: true, beat: beat, &context, stage: stage)
         drawSpirit(.knocker, left: false, beat: beat, &context, stage: stage)
         if hasFire {
             let fire = beat == 1 ? PixelArtScenery.campfireAlt : PixelArtScenery.campfire
             stage.stamp(fire, &context, col: grid.fireCol(width: fire.width), foot: grid.frontFoot)
+            drawFlame(&context, stage: stage)
         }
         drawCorner(beat: beat, &context, stage: stage)
         drawGuests(beat: beat, &context, stage: stage)
         if let outing {
             drawOuting(outing, &context, stage: stage)
         } else {
+            drawExtras(step: beat == 1, &context, stage: stage)
             drawFolk(step: beat == 1, &context, stage: stage)
         }
         drawSparks(&context, stage: stage)
+        drawShowsFront(&context, stage: stage)
     }
 
     /// 這個時代右下角那樣東西（麥田、大旗、鐵砧、噴泉）：最前面那一排的右邊，畫在村民後面。
@@ -65,6 +71,8 @@ struct PixelFolkPainter {
     private func drawFolk(step: Bool, _ context: inout GraphicsContext, stage: PixelStage) {
         let count = min(max(asking ? 1 : 0, folk), TribeRule.folkMax)
         let looks = PixelArt.folkLooks(era)
+        // 祭典的舉手與跳：沒有在拜的時候才有，拜的那幾秒照拜的走
+        let hop = rite == nil ? PixelShow.hop(show) : nil
         // 有話要問的是第 0 個，最後畫：別人走過去時蓋不到他與泡泡
         let order = asking ? Array((0 ..< count).reversed()) : Array(0 ..< count)
         for index in order {
@@ -75,12 +83,15 @@ struct PixelFolkPainter {
                 rite: rite,
                 still: still
             )
-            let sprite = PixelArt.folk(index, pose: stance.pose, step: step, looks: looks)
             let asks = asking && index == 0
+            let lift = asks ? nil : hop
+            let pose = lift == nil ? stance.pose : .raise
+            let sprite = PixelArt.folk(index, pose: pose, step: step, looks: looks)
             let col = asks
                 ? grid.askCol(width: sprite.width)
                 : grid.col(stance.share, width: sprite.width)
-            stage.stamp(sprite, &context, col: col, foot: grid.frontFoot)
+            let foot = grid.frontFoot - (lift ?? 0) * grid.unit
+            stage.stamp(sprite, &context, col: col, foot: foot)
             if asks {
                 drawBubble(over: sprite, col: col, &context, stage: stage)
             }

@@ -61,7 +61,7 @@ final class SyncTribeFilesTests: XCTestCase {
         let text = try XCTUnwrap(TribeWire.text(sheet()))
         let own = "\(SyncSample.phone)/tribe.json"
         XCTAssertNil(read(own, text))
-        XCTAssertNil(read(path, #"{"v":3,"plots":{},"marks":{}}"#))
+        XCTAssertNil(read(path, #"{"v":4,"plots":{},"marks":{}}"#))
         XCTAssertNil(read(path, "{壞"))
         let big = Data(count: Params.cloudTribeBytes + 1)
         XCTAssertNil(SyncFiles.piece(path, big, except: SyncSample.phone))

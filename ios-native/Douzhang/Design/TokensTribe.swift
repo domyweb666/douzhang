@@ -14,7 +14,7 @@ extension Tokens {
         static let gainWindowMs = 3000.0
         /// 「發生過的事」左邊日期那一欄多寬（跟著字級放大）
         static let dateColumn: CGFloat = 68
-        /// 開始鈕那塊（含出門膠囊）的下緣到地平線
+        /// 開始鈕那塊（含物資列）的下緣到地平線
         static let skyGap = Tokens.Layout.group
         /// 物資膠囊前面那個標籤色的小方塊：多大、圓角
         static let chipDot: CGFloat = 9
@@ -32,6 +32,8 @@ extension Tokens {
         static let toastSeconds = 2.0
         /// 花完物資那句比較長，多留一會
         static let toastLong = 4.0
+        /// 首頁最上面那句話與選地那一條往下放多少：讓開左右上角那一排膠囊
+        static let toastDrop = Tokens.Space.m + Tokens.Shape.tapMin + Tokens.Space.s
         /// 拜的訊號留多久（秒）就收掉，比拜完久：之後才出現的場景不會把舊的那一次再演一遍
         static let worshipKeep = 5.0
         /// 整頁部落：畫面太矮時，地平線最高到整頁高的幾成（上面要放關閉鈕與物資列）

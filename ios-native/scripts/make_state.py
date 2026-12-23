@@ -22,6 +22,12 @@ link-* 部落接上地圖（BB 規格），也寫 trips.v1.json：
   以下用擺了二十幾樣的城邦：link-guest 24 樣到齊、還有霧、一位客人在等、地圖亮一格、有草屋與石頭屋，
   link-goody 休息，剛拿到客人的東西，link-clear 休息，霧散光的一趟（有多搬、這趟剛到一位客人），
   link-full 九棟建築、14 樣客人的東西、又來了兩位客人在等、據點全是石頭屋，
+tree-* 科技樹（CC 規格 7.4），不出門；擺法檔寫第 3 版（多 nodes、swaps、marks、地塊的 cost），價錢照 12-24 的新表：
+  tree-first 第一天、第一棟剛蓋好：同一排的技術與祭典點得起，下一棟的蓋法還差 5 份，
+  tree-mid 選著的那條線到第 3 排（工地記著打折後的價錢）、有一顆還差幾十份；另一條線第 2 棟還沒學、
+    再一條線第 2 棟學會了還沒蓋；第 3 塊是空地，tree-rest 同上在休息，
+  tree-join 犁要的兩棟都蓋好、兩邊都付得起；曆書還差一棟、慶典沒有自訂標籤，
+  tree-all 六條線五棟都蓋好、節點全部點過（多一個自訂標籤）、換過一次物資，
 empty 全新安裝（不寫檔）。
 格式跟 app 存的一樣（Core/StateEncoding.swift）。時刻用現在往回推，所以每次造出來的都是「今天」。
 """
@@ -250,8 +256,141 @@ if scenario == "link-hut":
         add(now - hours * HOUR, 25, "t1")
     plots = {}
 
-# 有幾個標籤（下面的 names 照這個取）
-TYPE_IDS = [f"t{number}" for number in range(1, 7 if scenario in CITY else 6)]
+# 科技樹（CC 規格 7.4 的截圖情境）。擺法檔寫第 3 版，鍵名照 App/TribeSaved.swift、Core/TreeTypes.swift：
+# nodes 的鍵是 TreeKey.text（「learn／tech／rite:第幾排（0 起）:標籤」與「join:plow／almanac／feast」），
+# 值是 parts（哪個標籤付幾份）與 time；swaps 的鍵是換的那一刻的整毫秒，值是 from、to、gave、got（gave 要是 got 的兩倍）。
+# 價錢是 12-24 的新表（TribeRule.smallCost 與 houseCosts、TreeRule 的三張表），不是上面 COSTS 那一組舊的
+TREES = ("tree-first", "tree-mid", "tree-rest", "tree-join", "tree-all")
+HOUSE_COSTS = [50, 100, 300, 600, 900, 1200]
+NODE_COSTS = {
+    "learn": [0, 50, 80, 120, 150], "tech": [40, 120, 220, 320, 400], "rite": [30, 90, 160, 240, 300],
+}
+JOIN_SIDE = 100
+# 樹的狀態。None 是這個情境的擺法檔照舊寫第 2 版（舊存檔升級上來的樣子）
+tree = {"nodes": {}, "swaps": {}} if scenario in TREES else None
+
+
+def ago(back):
+    return now - back * DAY
+
+
+def feed(backs, plan):
+    """backs 那幾天每天照 plan 收幾趟（分鐘、標籤），從當地早上八點排起（整天落在同一個日期鍵裡）"""
+    for back in backs:
+        base = midnight - back * DAY + 8 * HOUR
+        for index, (length, type_id) in enumerate(plan):
+            add(base + index * 70 * MIN, length, type_id)
+
+
+def house(type_id, tier, when, paid=None, cost=None):
+    """一塊地。paid 不給就是付滿蓋好的。cost 是動工時學到折扣之後的價錢，沒打折就不寫這一欄（TribeLand.tidy）"""
+    price = cost or HOUSE_COSTS[tier]
+    made = {"typeId": type_id, "tier": tier, "paid": price if paid is None else paid, "startedAt": when}
+    if cost:
+        made["cost"] = cost
+    if made["paid"] >= price:
+        made["doneAt"] = when
+    return made
+
+
+def light(branch, row, type_id, when):
+    """點亮一顆，照原價付"""
+    tree["nodes"][f"{branch}:{row}:{type_id}"] = {"parts": {type_id: NODE_COSTS[branch][row]}, "time": when}
+
+
+if scenario == "tree-first":
+    # 第一天收了六趟一共 145 份，第一棟（100）兩分鐘前蓋好，剩 45 份：
+    # 同一排的技術（40）與祭典（30）點得起，下一棟的蓋法（50）還差 5 份
+    days.clear()
+    for index, length in enumerate([25, 25, 25, 25, 25, 20]):
+        add(now - (6 - index) * 40 * MIN, length, "t1")
+    plots = {"0": house("t1", 1, now - 2 * MIN)}
+
+if scenario in ("tree-mid", "tree-rest"):
+    # 選著的標籤（t1）那條線到第 3 排：第 1、2 棟蓋好，第 3 棟是工地（先學了「便宜一成」才動工，記 540），
+    # 第 2 排的祭典（90）開了、還差幾十份。t2 第 1 棟蓋好、第 2 棟還沒學（空地清單的「要先學會」）；
+    # t3 第 2 棟學會了還沒蓋（選地模式挑的是它）。第 3 塊是空地。點過的幾顆都不多給物資，餘額才好算：
+    # t1 賺 950（今天那顆有放就 975）花 920
+    for back in range(14, 30):
+        feed([back], [(50, "t1"), (25, "t2") if back % 2 else (30, "t3")])
+    plots = {
+        "0": house("t1", 1, ago(12)),
+        "1": house("t1", 2, ago(8)),
+        "2": house("t2", 1, ago(10)),
+        "6": house("t3", 1, ago(9)),
+        "7": house("t1", 3, ago(2), paid=200, cost=540),
+    }
+    light("tech", 0, "t1", ago(11))
+    light("rite", 0, "t1", ago(11) + HOUR)
+    light("learn", 1, "t1", ago(9))
+    light("tech", 1, "t1", ago(7))
+    light("learn", 2, "t1", ago(3))
+    light("learn", 1, "t3", ago(1))
+    if scenario == "tree-rest":
+        # 剛收下、正在休息的那一趟：一分鐘前收的
+        add(now - 26 * MIN, 25, "t1")
+
+if scenario == "tree-join":
+    # 「合」那一頁：犁要的兩棟（t1、t2 的第 2 棟）都蓋好、兩邊各剩 100 份以上，開著等人點；
+    # 曆書還差 t4 的第 2 棟；慶典要自訂標籤，這裡沒有
+    feed(range(14, 26), [(50, "t1"), (50, "t2"), (45, "t3"), (25, "t4")])
+    plots = {
+        "0": house("t1", 1, ago(11)), "1": house("t1", 2, ago(6)),
+        "2": house("t2", 1, ago(10)), "4": house("t2", 2, ago(5)),
+        "6": house("t3", 1, ago(9)), "7": house("t3", 2, ago(4)),
+        "8": house("t4", 1, ago(8)),
+    }
+    for type_id, back in (("t1", 7), ("t2", 6), ("t3", 5)):
+        light("learn", 1, type_id, ago(back))
+
+# 全部點過的城邦：CITY_PLOTS 的 29 樣，再把運動、學習、自訂標籤缺的六棟補在空著的地上（剩第 35 塊空著）
+ALL_PLOTS = CITY_PLOTS + [
+    (5, "t6", 3), (9, "t4", 4), (16, "t5", 5), (19, "t6", 4), (26, "t4", 5), (30, "t6", 5),
+]
+if scenario == "tree-all":
+    # 六條線五棟都蓋好，84 顆節點加三顆「合」全部點過：22 種祭典的畫面都開著，也學了以物易物（換物資半頁）。
+    # 100 天每天六個標籤各 60 分，一個標籤 6000 份；一條線全點完 5420 份，加「合」的一邊 100 份。
+    # 房子照原價蓋（當成先蓋完才點技術）；只有第 34 塊的小東西記著學過技術的價錢（30 份）。
+    # 每一排：蓋法在動工前一小時學的，技術與祭典在蓋好後一、兩小時點的
+    feed(range(14, 114), [(60, f"t{number}") for number in range(1, 7)])
+    plots = {}
+    for order, (where, type_id, tier) in enumerate(ALL_PLOTS):
+        when = now - (3 * (len(ALL_PLOTS) - 1 - order) + 2) * DAY
+        plots[str(where)] = house(type_id, tier, when, cost=30 if where == 34 else None)
+        if tier > 1:
+            light("learn", tier - 1, type_id, when - HOUR)
+        if tier:
+            light("tech", tier - 1, type_id, when + HOUR)
+            light("rite", tier - 1, type_id, when + 2 * HOUR)
+    assert len(plots) == len(ALL_PLOTS), "同一塊地放了兩樣"
+    for kind, sides in (("plow", ("t1", "t2")), ("almanac", ("t3", "t4")), ("feast", ("t5", "t6"))):
+        tree["nodes"][f"join:{kind}"] = {"parts": dict.fromkeys(sides, JOIN_SIDE), "time": ago(1)}
+    # 換過一次：工作的石頭 20 份換自訂標籤的陶土 10 份
+    tree["swaps"][str(now - 20 * HOUR)] = {"from": "t2", "to": "t6", "gave": 20, "got": 10}
+
+# 有幾個標籤（下面的 names 照這個取）。城邦與全部點過的多一個自訂標籤
+SIX = CITY + ("tree-all",)
+TYPE_IDS = [f"t{number}" for number in range(1, 7 if scenario in SIX else 6)]
+
+if tree is not None:
+    # 自己先對一次帳：鍵名寫錯、算錯份數時 app 不會報錯，只會拍到不對的畫面。
+    # 技術多給的沒算進來，所以這裡的餘額只會比 app 算的少
+    left, _ = land_hand.Purse(days, TYPE_IDS).left(now, plots, {}, {})
+    for paid in tree["nodes"].values():
+        for type_id, amount in paid["parts"].items():
+            left[type_id] -= amount
+    for swap in tree["swaps"].values():
+        left[swap["from"]] -= swap["gave"]
+        left[swap["to"]] += swap["got"]
+    assert min(left.values()) >= 0, f"{scenario} 有標籤花得比賺的多：{left}"
+    wanted = {
+        "tree-first": 40 <= left["t1"] < 50,
+        "tree-mid": left["t1"] < 90 and left["t2"] >= 50 and left["t3"] > 0,
+        "tree-rest": left["t1"] < 90 and left["t3"] > 0,
+        "tree-join": min(left["t1"], left["t2"]) >= JOIN_SIDE,
+        "tree-all": left["t2"] >= 20,
+    }
+    assert wanted[scenario], f"{scenario} 的餘額不是這個情境要的：{left}"
 
 # 迷霧地圖：把收下的番茄照先後走一遍，寫一份 trips.v1.json（App/TripSaved.swift）。
 # 番茄沒寫編號，app 讀進來會用 r＋開始時刻當編號，出門紀錄的鍵照它寫。
@@ -475,13 +614,17 @@ if scenario in TRIPS:
         plan = walk.depart(land_hand.Hand(walk, sheet, start, plots), None, rng)
         sheet["orders"][land_map.key_of(start)] = land_map.order_text(plan)
     save_trips(sheet, far_target(walk, sheet) if scenario == "trip-aim" else None)
-elif scenario in TRIBE_V2 + CITY + ("idle", "tribe", "tribe-iron"):
+elif scenario in TRIBE_V2 + CITY + TREES + ("idle", "tribe", "tribe-iron"):
     # 還沒出過門：待機後面那張地圖每次都要一樣，種子先寫好
     save_trips({"orders": {}, "answers": {}, "mixes": {}, "buys": {}})
 
 if plots is not None:
     # 走的時候蓋的建築也在裡面，所以走完才寫
     tribe = {"v": 2, "plots": plots, "seenCards": [], "seenOracleWeek": ""}
+    if tree is not None:
+        # 第 3 版：樹的兩欄，加每塊地最後一次動的時刻（app 自己存的檔也有；這裡就是動工或蓋好那一刻）
+        marks = {where: made.get("doneAt", made["startedAt"]) for where, made in plots.items()}
+        tribe.update({"v": 3, "marks": marks, **tree})
     (out / "tribe.v2.json").write_text(json.dumps(tribe), encoding="utf-8")
 
 current = None
@@ -522,7 +665,7 @@ elif scenario == "bell":
         # 多行的專注筆記：收據上只露前三行
         "draft": "第一節改完了。\n開頭那段太長，砍掉一半。\n例子換成上週那個客戶的。\n下次從第二節的圖開始。",
     }
-elif scenario in ("rest", "rest-first") + RESTS:
+elif scenario in ("rest", "rest-first", "tree-rest") + RESTS:
     current = {
         "phase": "rest", "typeId": "t1", "len": REST_MINUTES.get(scenario, 25), "restStart": now - 1 * MIN,
         "endAt": now + 4 * MIN, "long": False, "msg": "收下了，這趟是完整的。",
@@ -532,7 +675,7 @@ names = ["專注", "工作", "閱讀", "學習", "運動"]
 lengths = [25, 50, 30, 45, 10]
 # 12-15 番茄五色：五個標籤各一色
 colors = ["red", "pink", "orange", "yellow", "green"]
-if scenario in CITY:
+if scenario in SIX:
     # 城邦多一個自訂標籤：預設五個以外的都歸無名之神（TribeRule.presetGods），六位神才都有房子
     names.append("畫畫")
     lengths.append(25)
