@@ -150,6 +150,7 @@ final class TripWordsTests: XCTestCase {
         XCTAssertEqual(WordsTrip.welcome(brought, era: nil), "他們回來了，帶了野莓")
         XCTAssertEqual(WordsTrip.welcome(.walked([stop()]), era: nil), "他們從森林回來了")
         XCTAssertEqual(WordsTrip.welcome(.walked([]), era: nil), "他們回來了")
+        XCTAssertEqual(WordsTrip.welcome(.hauled, era: nil), "他們搬了一趟東西回來")
         // 不到一分鐘的不寫 0
         XCTAssertTrue(WordsTrip.camp(0.4).contains("這 1 分鐘"))
         XCTAssertEqual(WordsTrip.thingsTitle(made: 0), "他們的東西")

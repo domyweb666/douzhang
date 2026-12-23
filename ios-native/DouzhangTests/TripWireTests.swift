@@ -27,28 +27,48 @@ final class TripWireTests: XCTestCase {
     }
 
     func test一趟寫成一個字串() {
-        XCTAssertEqual(sample().orders["r1"].map { TripWire.text($0) }, "0,-1;1,-2+2,-2|forest-1|w")
-        XCTAssertEqual(sample().orders["r2"].map { TripWire.text($0) }, "6,0||")
-        for text in ["0,-1;0,-2;1,-2+2,-2|forest-1|w", "6,0||", "0,0|river-8|"] {
+        XCTAssertEqual(
+            sample().orders["r1"].map { TripWire.text($0) },
+            "0,-1;1,-2+2,-2|forest-1|w||"
+        )
+        XCTAssertEqual(sample().orders["r2"].map { TripWire.text($0) }, "6,0||||")
+        let good = [
+            "0,-1;0,-2;1,-2+2,-2|forest-1|wfs|5|-3,4",
+            "6,0||||",
+            "0,0|river-8|f|500|",
+            "||||",
+            "|||10|",
+        ]
+        for text in good {
             XCTAssertEqual(TripWire.order(text).map { TripWire.text($0) }, text)
         }
+    }
+
+    func test不是自己的寫法就不收() {
         let odd = [
             "",
             "0,1",
-            "0,1|",
+            "0,1||",
             "0,1|||",
-            "|river-1|",
-            "0,1|sea-1|",
-            "0,1||W",
-            "0,1||ww",
-            "01,2||",
-            "+1,2||",
-            "1, 2||",
-            "1||",
-            "1,2,3||",
-            "1,2;||",
-            "1,2+||",
-            "-0,1||",
+            "0,1|||||",
+            "0,1|sea-1|||",
+            "0,1||W||",
+            "0,1||ww||",
+            "0,1||sf||",
+            "0,1|||0|",
+            "0,1|||05|",
+            "0,1|||+5|",
+            "0,1|||x|",
+            "0,1||||3",
+            "0,1||||03,4",
+            "01,2||||",
+            "+1,2||||",
+            "1, 2||||",
+            "1||||",
+            "1,2,3||||",
+            "1,2;||||",
+            "1,2+||||",
+            "-0,1||||",
         ]
         for text in odd {
             XCTAssertNil(TripWire.order(text), text)
@@ -81,7 +101,7 @@ final class TripWireTests: XCTestCase {
     }
 
     func test版本太新沒有版本不是物件太大整檔不讀() {
-        let orders = #""orders":{"r1":"0,1|river-1|"}"#
+        let orders = #""orders":{"r1":"0,1|river-1|||"}"#
         let bad = [
             #"{"v":2,\#(orders)}"#,
             #"{"v":"1",\#(orders)}"#,
@@ -97,7 +117,7 @@ final class TripWireTests: XCTestCase {
         XCTAssertEqual(read(#"{"v":1}"#), TripSheet())
         XCTAssertNil(TripWire.sheet(nil))
         XCTAssertNil(TripWire.sheet("x"))
-        // 內容是對的，只是後面的空白撐過 512 KB
+        // 內容是對的，只是後面的空白撐過 2 MB
         let good = Data(#"{"v":1,\#(orders)}"#.utf8)
         let room = Params.cloudTripBytes - good.count
         XCTAssertNotNil(TripWire.sheet(good + Data(repeating: 0x20, count: room)))
@@ -107,20 +127,25 @@ final class TripWireTests: XCTestCase {
     func test壞的出門紀錄只跳過那一筆() {
         let long = String(repeating: "r", count: TripRule.orderIdChars + 1)
         let orders = [
-            #""r1":"0,1|river-1|""#,
-            #""r2":"0,1|sea-1|""#,
+            #""r1":"0,1|river-1|||""#,
+            #""r2":"0,1|sea-1|||""#,
             #""r3":7"#,
             #""r4":null"#,
-            #" "":"0,1||""#,
-            #""\#(long)":"0,1||""#,
-            #""r5":"0,1;0,2||w""#,
-            #""r6":"0,201||""#,
-            #""r7":"0,1;0,1;0,1;0,1;0,1;0,1||""#,
-            #""r8":"0,1+0,2+0,3||""#,
+            #" "":"0,1||||""#,
+            #""\#(long)":"0,1||||""#,
+            #""r5":"0,1;0,2||w||""#,
+            #""r6":"0,201||||""#,
+            #""r7":"0,1;0,1;0,1;0,1;0,1;0,1;0,1;0,1||||""#,
+            #""r8":"0,1+0,2+0,3||||""#,
+            #""r9":"|river-1|||""#,
+            #""s1":"0,1|||501|""#,
+            #""s2":"0,1||||0,201""#,
+            #""s3":"||||""#,
+            #""s4":"0,1||""#,
         ]
         let sheet = read(#"{"v":1,"orders":{\#(orders.joined(separator: ","))}}"#)
-        XCTAssertEqual(sheet?.orders.keys.sorted(), ["r1", "r5"])
-        XCTAssertEqual(sheet?.orders["r5"].map { TripWire.text($0) }, "0,1;0,2||w")
+        XCTAssertEqual(sheet?.orders.keys.sorted(), ["r1", "r5", "s3"])
+        XCTAssertEqual(sheet?.orders["r5"].map { TripWire.text($0) }, "0,1;0,2||w||")
     }
 
     func test壞的答案只跳過那一題() {

@@ -22,11 +22,16 @@ extension Tokens {
         /// 物資列最多幾個、一排幾個
         static let chipMax = 6
         static let chipPerRow = 3
+        /// 輔助使用的大字級一排幾個；還是放不下時字最多縮到幾倍
+        static let chipPerRowBig = 2
+        static let chipShrink: CGFloat = 0.5
         /// 數字跳一下：放大到幾倍、停多久（秒）再縮回去
         static let chipBump: CGFloat = 1.25
         static let chipBumpHold = 0.18
         /// 最上面那句話留多久（秒）
         static let toastSeconds = 2.0
+        /// 花完物資那句比較長，多留一會
+        static let toastLong = 4.0
         /// 拜的訊號留多久（秒）就收掉，比拜完久：之後才出現的場景不會把舊的那一次再演一遍
         static let worshipKeep = 5.0
         /// 整頁部落：畫面太矮時，地平線最高到整頁高的幾成（上面要放關閉鈕與物資列）

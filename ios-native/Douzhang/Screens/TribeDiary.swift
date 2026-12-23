@@ -29,11 +29,7 @@ struct TribeDiary: View {
                 if let tales = desk?.trips?.tales, !tales.isEmpty {
                     TripTales(tales: tales)
                 }
-                TribeHistory(
-                    events: snapshot.history,
-                    found: desk?.trips?.found ?? [:],
-                    made: desk?.trips?.made ?? [:]
-                )
+                history
             }
             .padding(.horizontal, Tokens.Layout.screenMargin)
             .padding(.top, Tokens.Space.s)
@@ -53,6 +49,15 @@ struct TribeDiary: View {
         .sheet(item: $advice) { spirit in
             TribeAdvice(kind: spirit.kind)
         }
+    }
+
+    private var history: some View {
+        TribeHistory(
+            events: snapshot.history,
+            found: desk?.trips?.found ?? [:],
+            made: desk?.trips?.made ?? [:],
+            deeds: desk?.trips?.deeds ?? []
+        )
     }
 
     /// 記下神諭是不是新的，然後當作看過。

@@ -6,15 +6,19 @@ enum TripRule {
     static let ordersMax = 4000
     /// 湊成的紀錄最多留幾筆。比自己新的版本的配方也留著，所以比現在的配方多很多
     static let mixesMax = 1000
+    /// 花掉物資的紀錄最多留幾筆：多的丟掉最新的
+    static let buysMax = 4000
     /// 番茄編號、配方編號最多幾個字
     static let orderIdChars = 64
 
     /// 平常幾趟會抽到一次隨機的發現
     static let luck = 10
+    /// 有雞舍的話
+    static let coopLuck = 4
     /// 連續幾趟沒發現，下一趟就一定有
     static let dryMax = 2
     /// 沒帶回來的每一樣至少留幾格霧給它。剩的格子不夠就一定有，不然地圖走完會有拿不到的
-    static let rush = 6
+    static let rush = 8
     /// 第一題等第幾趟收下：第一次休息留給湊東西
     static let firstAskTrips = 2
 

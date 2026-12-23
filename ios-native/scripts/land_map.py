@@ -2,10 +2,12 @@
 
 產生地圖照 .vibe/update-feel-1220/Z-迷霧地圖/logic.js 的 dice32、tryWorld；
 怎麼走、帶回什麼、湊得成什麼照 Core/LandWalk、LandRoute、Trip、MixRule、TripAsk。
+手上有什麼、部落幾個人、客人、據點與花掉的物資在 land_hand.py。
 配方與題目直接從 Swift 檔讀，那邊改了這裡不用跟著抄。
 東西的編號用存檔的寫法：fire、river-1、keep-blade、mix-jam。格子是 (x, y)，家是 (0, 0)。
 """
 import copy
+import dataclasses
 import functools
 import pathlib
 import re
@@ -14,7 +16,7 @@ import time
 
 NATIVE = pathlib.Path(__file__).resolve().parent.parent
 MASK = 0xFFFFFFFF
-REACH, TURNS, LEGS_MAX = 5, 64, 5
+REACH, TURNS, LEGS_MAX, RUSH = 5, 64, 7, 8
 HOME = (0, 0)
 PLACES = ["river", "forest", "mountain"]
 FINDS = [f"{place}-{number}" for place in PLACES for number in range(1, 9)]
@@ -194,6 +196,17 @@ def mix_ready(held):
     return [row for row in recipes() if row[1] in held and row[2] in held]
 
 
+@functools.lru_cache(maxsize=16)
+def sign_spots(seed):
+    """[(格子, 動靜)]：平地的煙與十樣固定的發現"""
+    found = {}
+    for spot, tile in make_world(seed).items():
+        sign = "smoke" if tile["kind"] == "base" else SIGNS.get(tile["find"])
+        if sign:
+            found[spot] = sign
+    return list(found.items())
+
+
 # ---- 走 ----
 
 def steps(minutes):
@@ -209,32 +222,84 @@ def key_of(start):
     return f"r{int(start)}"
 
 
-class Walk:
-    """照收下的先後一趟一趟走（Core/LandWalk.swift）。"""
+@dataclasses.dataclass
+class Order:
+    """出發時排好的一趟（TripTypes.swift 的 TripOrder）"""
 
-    def __init__(self, seed):
+    legs: list
+    gift: str = None
+    wheel: bool = False
+    food: bool = False
+    near: bool = False
+    haul: int = 0
+    team: tuple = None
+
+    def more(self, count):
+        """照分鐘走 count 步的話，本事再多幾步（LandRule.more）"""
+        return (self.wheel and count > 1) + self.near + self.food if count else 0
+
+    def eats(self, count):
+        """乾糧有沒有真的多走一步（LandRule.eats）"""
+        return self.food and len(self.legs) >= count + self.more(count)
+
+
+class Walk:
+    """照收下的先後一趟一趟走（Core/LandWalk.swift）。news 是招待過、東西還沒拿的，先招待的在前。"""
+
+    def __init__(self, seed, news=()):
+        self.seed = seed
         self.world = make_world(seed)
         self.open = {}
         self.edge = set(around(HOME))
         self.pointed = set()
         self.stand = HOME
         self.found = {}
-        self.trips = self.dry = self.kept = 0
+        self.trips = self.dry = self.kept = self.eaten = 0
         self.carry = 0
-        self.last_kept = self.last_walked = None
+        self.last_kept = None
+        self.walked = []
+        self.full_at = self.clear_at = None
+        self.news = list(news)
+        self.goodies = []
+        self.hauls = {}
+        # 紮營是 None、只搬東西是 "hauled"、走了是那幾格
         self.ends = {}
 
     def copy(self):
         made = copy.copy(self)
-        for name in ("open", "edge", "pointed", "found", "ends"):
+        for name in ("open", "edge", "pointed", "found", "news", "goodies"):
             setattr(made, name, copy.copy(getattr(self, name)))
         return made
 
+    @property
+    def last_walked(self):
+        return self.walked[-1] if self.walked else None
+
+    @property
+    def fog(self):
+        return len(self.world) - 1 - len(self.open)
+
+    @property
+    def lit(self):
+        """亮著的格子 → 哪位客人。同一格有兩位的，先招待的在前"""
+        found = {}
+        for item in self.news:
+            if item["spot"] in self.open:
+                found.setdefault(item["spot"], item)
+        return found
+
+    def blank(self, spot, kind="sight"):
+        return {
+            "spot": spot, "kind": kind, "find": None, "way": None, "guest": None, "team": False,
+        }
+
     def enter(self, spot, now=0):
         tile = self.world.get(spot)
-        if spot == HOME or spot in self.open or tile is None:
+        if spot == HOME or tile is None:
             return None
-        stop = {"spot": spot, "kind": tile["kind"], "find": None, "way": None}
+        if spot in self.open:
+            return self.fetch(spot, now)
+        stop = self.blank(spot, tile["kind"])
         self.open[spot] = stop
         self.edge.discard(spot)
         self.pointed.discard(spot)
@@ -253,7 +318,17 @@ class Walk:
                 self.pointed.add(stop["way"])
         return stop
 
-    def take(self, bean, legs, gift, wheel):
+    def fetch(self, spot, now):
+        """走過的路，一步就到：拿客人的東西。沒有亮著就略過"""
+        item = next((i for i in self.news if i["spot"] == spot and i["time"] <= now), None)
+        if item is None:
+            return None
+        self.news.remove(item)
+        self.goodies.append({**item, "got": now})
+        self.stand = spot
+        return {**self.blank(spot), "guest": item}
+
+    def take(self, bean, plan):
         """收下一顆：照實際分鐘走前面幾步"""
         now, key = bean["t"], key_of(bean["start"])
         minutes = self.carry + minutes_of(bean)
@@ -266,41 +341,67 @@ class Walk:
             return
         self.carry = 0
         self.trips += 1
-        self.last_walked = now
-        walked = legs[:count + 1 if wheel and count > 1 else count]
-        stops = [stop for leg in walked for spot in leg if (stop := self.enter(spot, now))]
-        if gift and gift not in self.found:
+        self.walked.append(now)
+        self.hauls[key] = plan.haul
+        self.eaten += plan.eats(count)
+        self.ends[key] = self.travel(plan, count + plan.more(count), now)
+        if self.full_at is None and len(self.found) == len(FINDS):
+            self.full_at = self.trips
+        if self.clear_at is None and not self.edge:
+            self.clear_at = self.trips
+
+    def travel(self, plan, count, now):
+        if not plan.legs:
+            self.dry += 1
+            return "hauled"
+        stops = [stop for leg in plan.legs[:count] for spot in leg if (stop := self.enter(spot, now))]
+        if plan.gift and plan.gift not in self.found:
             has_find = any(stop["find"] for stop in stops)
             if not has_find or (self.trips == 1 and not mix_ready({"fire", *self.found})):
-                self.give(gift, legs, stops, now)
+                self.give(plan, stops, has_find, now)
+        if plan.team and plan.team not in self.open:
+            back = self.stand
+            stop = self.enter(plan.team, now)
+            self.stand = back
+            if stop:
+                stop["team"] = True
+                stops.append(stop)
         self.dry = 0 if any(stop["find"] for stop in stops) else self.dry + 1
-        self.ends[key] = stops
+        return stops
 
-    def give(self, gift, legs, stops, now):
-        if not stops:
-            spot = next((s for leg in legs for s in leg if s in self.open), None)
+    def give(self, plan, stops, has_find, now):
+        free = [stop for stop in stops if not stop["find"] and not stop["guest"]]
+        if free:
+            next((s for s in free if s["kind"] != "base"), free[0])["find"] = plan.gift
+        else:
+            spot = None if has_find else self.spare(plan, {stop["spot"] for stop in stops})
             if spot is None:
                 return
-            stops.append({"spot": spot, "kind": self.world[spot]["kind"], "find": gift, "way": None})
-        else:
-            empty = [stop for stop in stops if not stop["find"]]
-            if not empty:
-                return
-            next((s for s in empty if s["kind"] != "base"), empty[0])["find"] = gift
-        self.found[gift] = now
+            stops.append({**self.blank(spot), "find": plan.gift})
+        self.found[plan.gift] = now
+
+    def spare(self, plan, taken):
+        """走過的一格：先看這趟排的，再看離北邊近的、上面沒有東西的"""
+        planned = [s for leg in plan.legs for s in leg if s in self.open and s not in taken]
+        others = [
+            s for s in sorted(self.open, key=order) if not self.open[s]["find"] and s not in taken
+        ]
+        return next(iter(planned + others), None)
 
     def signs(self, gear):
         seen = {}
-        for spot, tile in self.world.items():
-            sign = "smoke" if tile["kind"] == "base" else SIGNS.get(tile["find"])
-            if spot in self.open or not sign:
+        reach = 2 + gear["sight"]
+        extra = {spot for spot, level in gear["camps"].items() if level >= 1}
+        for spot, sign in sign_spots(self.seed):
+            if spot in self.open:
                 continue
-            reach = 2 + gear["sight"]
+            tile = self.world[spot]
             if (
-                (tile["find"] and tile["bio"] in gear["reveals"]) or gap(spot, HOME) <= reach
+                gear["wide"] or (tile["find"] and tile["bio"] in gear["reveals"])
+                or gap(spot, HOME) <= reach + (HOME in extra)
                 or any(
-                    gap(spot, stop["spot"]) <= reach + (stop["kind"] == "base")
-                    for stop in self.open.values()
+                    gap(spot, here) <= reach + (stop["kind"] == "base") + (here in extra)
+                    for here, stop in self.open.items()
                 )
             ):
                 seen[spot] = sign
@@ -309,26 +410,33 @@ class Walk:
     def score(self, spot, goals):
         return min((gap(spot, goal) for goal in goals), default=0) * 10 + gap(spot, self.stand)
 
+    def usable(self, target):
+        return target is not None and (target not in self.open or target in self.lit)
+
     def next_to(self, target):
+        if target in self.lit:
+            return target
         return min(self.edge, key=lambda s: (self.score(s, [target]), order(s)), default=None)
 
     def step(self, gear, target, rng):
-        if target and target not in self.open:
+        if self.usable(target):
             return self.next_to(target)
         goals = self.pointed | set(self.signs(gear))
         picks = [
             (self.score(s, goals) * 100 + rng.randrange(300), s)
             for s in sorted(self.edge, key=order)
         ]
-        return min(picks, default=(0, None), key=lambda pick: pick[0])[1]
+        if picks:
+            return min(picks, key=lambda pick: pick[0])[1]
+        return next((item["spot"] for item in self.news if item["spot"] in self.open), None)
 
     def is_done(self):
         return not self.edge and all(find in self.found for find in LOOSE)
 
-    def draw(self, bio, rng):
+    def draw(self, bio, luck, rng):
         left = [find for find in LOOSE if find not in self.found]
-        rushed = len(left) * 6 >= len(self.world) - 1 - len(self.open)
-        lucky = rng.randrange(10) == 0
+        rushed = len(left) * RUSH >= self.fog
+        lucky = rng.randrange(luck) == 0
         if not left or not (self.trips == 0 or lucky or rushed or self.dry >= 2):
             return None
         if self.trips == 0:
@@ -337,29 +445,39 @@ class Walk:
             near = [find for find in left if find.split("-")[0] == bio]
         return rng.choice(near or left)
 
-    def depart(self, gear, target, rng):
-        """出發那一刻排好（Trip.depart）：(步, 抽到的, 石輪)。走完了回 None"""
-        ahead = self.copy()
+    def depart(self, hand, target, rng):
+        """出發那一刻排好（Trip.depart）。hand 是 land_hand.Hand：那一刻的本事、人數、據點"""
+        plan = self.path(hand, target, rng)
+        plan.wheel = hand.gear["wheel"]
+        plan.haul = hand.haul
+        plan.food = hand.has_food and len(plan.legs) > 1
+        plan.near = hand.is_near(plan.legs)
+        plan.team = hand.team(plan.legs)
+        return plan
+
+    def path(self, hand, target, rng):
+        ahead, gear = self.copy(), hand.gear
         spot = ahead.step(gear, target, rng)
         if spot is None:
-            gift = self.draw("meadow", rng)
-            return ([[self.stand]], gift, gear["wheel"]) if gift else None
-        gift = self.draw(self.world[spot]["bio"], rng)
+            gift = self.draw("meadow", hand.luck, rng)
+            return Order([[self.stand]], gift) if gift else Order([])
+        gift = self.draw(self.world[spot]["bio"], hand.luck, rng)
         legs, sailed = [], False
         while spot is not None and len(legs) < LEGS_MAX:
-            ahead.enter(spot)
+            is_fog = spot not in ahead.open
+            ahead.enter(spot, float("inf"))
             leg = [spot]
-            if gear["boat"] and not sailed and self.world[spot]["bio"] == "river":
+            if gear["boat"] and not sailed and is_fog and self.world[spot]["bio"] == "river":
                 down = [
                     s for s in around(spot) if s in ahead.edge and self.world[s]["bio"] == "river"
                 ]
                 if down:
                     leg.append(rng.choice(down))
-                    ahead.enter(leg[1])
+                    ahead.enter(leg[1], float("inf"))
                     sailed = True
             legs.append(leg)
             spot = ahead.step(gear, target, rng)
-        return legs, gift, gear["wheel"]
+        return Order(legs, gift)
 
 
 # ---- 存檔的寫法 ----
@@ -368,72 +486,32 @@ def spot_text(spot):
     return f"{spot[0]},{spot[1]}"
 
 
-def order_text(legs, gift, wheel):
-    path = ";".join("+".join(spot_text(spot) for spot in leg) for leg in legs)
-    return f"{path}|{gift or ''}|{'w' if wheel else ''}"
+def read_spot(text):
+    x, y = text.split(",")
+    return int(x), int(y)
+
+
+def order_text(plan):
+    """走法|抽到|記號|份數|隊伍（TripWire.text）"""
+    path = ";".join("+".join(spot_text(spot) for spot in leg) for leg in plan.legs)
+    marks = "w" * plan.wheel + "f" * plan.food + "s" * plan.near
+    team = spot_text(plan.team) if plan.team else ""
+    return f"{path}|{plan.gift or ''}|{marks}|{plan.haul or ''}|{team}"
 
 
 def read_order(text):
     """只收 app 自己寫得出來的寫法"""
-    path, gift, wheel = text.split("|")
-    legs = [
-        [tuple(int(part) for part in spot.split(",")) for spot in leg.split("+")]
-        for leg in path.split(";")
-    ]
-    if order_text(legs, gift, wheel == "w") != text or gift and gift not in FINDS:
+    path, gift, marks, haul, team = text.split("|")
+    legs = [[read_spot(spot) for spot in leg.split("+")] for leg in path.split(";") if path]
+    plan = Order(
+        legs, gift or None, "w" in marks, "f" in marks, "s" in marks, int(haul or 0),
+        read_spot(team) if team else None,
+    )
+    if order_text(plan) != text or gift and gift not in FINDS:
         raise ValueError(f"寫法不對 {text}")
-    return legs, gift or None, wheel == "w"
-
-
-# ---- 手上有什麼 ----
-
-class Hand:
-    """到某一刻為止手上的東西與本事（Trip.swift 的 TripNow、LandGear）。"""
-
-    def __init__(self, walk, sheet, now):
-        answers = {int(ask): a for ask, a in sheet["answers"].items() if a["at"] <= now}
-        self.answers = answers
-        self.items = {"fire": 0, **walk.found}
-        self.gear = {"wheel": False, "boat": False, "sight": 0, "reveals": set()}
-        for ask in answers:
-            for kind, what in perks(ask, answers):
-                if kind == "keep":
-                    self.items[f"keep-{what}"] = answers[ask]["at"]
-                elif kind == "hint":
-                    self.gear["reveals"].add(what)
-        mixes = {kind: at for kind, at in sheet["mixes"].items() if at <= now}
-        self.made = {}
-        while ready := [r for r in mix_ready(self.items) if r[0] in mixes and r[0] not in self.made]:
-            made, _, _, effect = ready[0]
-            self.made[made] = self.items[f"mix-{made}"] = mixes[made]
-            if effect in ("wheel", "boat"):
-                self.gear[effect] = True
-            elif effect == "sight":
-                self.gear["sight"] += 1
-            elif effect.startswith("reveal"):
-                self.gear["reveals"].add(effect.split()[1])
-        since = walk.last_walked
-        fresh = {i for i, at in self.items.items() if since is not None and at >= since}
-        ready = [row for row in mix_ready(self.items) if row[0] not in self.made]
-        self.hint = next((r for r in ready if r[1] in fresh or r[2] in fresh), None) or next(
-            iter(ready), None
-        )
-        self.ask = next_ask(answers, walk, now)
-
-
-def day_key(ms):
-    return time.strftime("%Y-%m-%d", time.localtime(ms / 1000))
-
-
-def next_ask(answers, walk, now):
-    """現在等著問的題號（TripAsk.next）"""
-    ask = next((ask for ask in range(1, 13) if ask not in answers), None)
-    if walk.last_kept is None or ask is None:
-        return None
-    if not answers:
-        return ask if walk.kept >= 2 else None
-    before = max(answer["at"] for answer in answers.values())
-    return ask if day_key(now) > day_key(before) and walk.last_kept > before else None
+    if len(legs) > LEGS_MAX or not 0 <= plan.haul <= 500 or not legs and (gift or team):
+        raise ValueError(f"app 不收 {text}")
+    return plan
 
 
 # ---- 比對 ----
@@ -441,7 +519,7 @@ def next_ask(answers, walk, now):
 def compare():
     text = (NATIVE / "DouzhangTests/LandAnswers.swift").read_text(encoding="utf-8")
     blocks = re.findall(
-        r"seed: (\d+),\s+lands: \[(.*?)\],\s+things: \[(.*?)\],\s+rolls: (\d+)", text, re.S
+        r"seed: ([\d_]+),\s+lands: \[(.*?)\],\s+things: \[(.*?)\],\s+rolls: ([\d_]+)", text, re.S
     )
     bad = 0 if len(blocks) == 9 else 1
     lands = {"meadow": "m", "river": "r", "forest": "f", "mountain": "h"}

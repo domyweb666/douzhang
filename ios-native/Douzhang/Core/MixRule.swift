@@ -23,6 +23,28 @@ extension MixRule {
         return fresh ?? ready.first
     }
 
+    /// 手上的哪一樣跟它湊得起來。
+    static func partner(of item: TripItem, in hands: Set<TripItem>) -> TripItem? {
+        for recipe in all {
+            if recipe.first == item, hands.contains(recipe.second) {
+                return recipe.second
+            }
+            if recipe.second == item, hands.contains(recipe.first) {
+                return recipe.first
+            }
+        }
+        return nil
+    }
+
+    /// 看得到整種地形的動靜，只在那種地形還有固定的發現沒找到時有用。
+    static func isUseful(_ recipe: MixRecipe, _ shot: TripSnapshot) -> Bool {
+        guard case let .reveal(place)? = recipe.effect else { return true }
+        return shot.map.tiles.contains { spot, tile in
+            guard case let .find(find) = tile.kind else { return false }
+            return find.place == place && shot.open[spot] == nil
+        }
+    }
+
     /// 用得到這一樣的配方都湊成了（一個配方都沒有的也算）。
     static func isSpent(_ item: TripItem, made: Set<MixKind>) -> Bool {
         all.allSatisfy { recipe in

@@ -222,6 +222,9 @@ final class TribeDeskTests: XCTestCase {
         }
         let rows = TribeStockRow.rows(stocks, first: "t4")
         XCTAssertEqual(rows.map { $0.map(\.id) }, [["t4", "t1", "t3"], ["t5", "t6", "t7"]])
+        let big = TribeStockRow.rows(stocks, first: "t4", perRow: 2)
+        XCTAssertTrue(big.allSatisfy { $0.count <= 2 })
+        XCTAssertEqual(big.flatMap(\.self), rows.flatMap(\.self))
         XCTAssertTrue(TribeStockRow.rows(Array(stocks[1 ... 1]), first: "t1").isEmpty)
     }
 }

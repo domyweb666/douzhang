@@ -51,7 +51,7 @@ final class TribeWireTests: XCTestCase {
             again.marks[index] = sheet.marks[index]
         }
         XCTAssertEqual(TribeWire.text(again), text)
-        XCTAssertTrue(text.contains(#""v":1"#))
+        XCTAssertTrue(text.contains(#""v":2"#))
     }
 
     func test小數的時刻寫出去是整毫秒() throws {
@@ -82,7 +82,7 @@ final class TribeWireTests: XCTestCase {
     func test沒有版本版本太新不是物件太大整檔不讀() {
         let bad = [
             #"{"plots":{"0":\#(good)}}"#,
-            #"{"v":2,"plots":{"0":\#(good)}}"#,
+            #"{"v":3,"plots":{"0":\#(good)}}"#,
             #"{"v":"1","plots":{}}"#,
             #"{"v":1.5,"plots":{}}"#,
             "[]",

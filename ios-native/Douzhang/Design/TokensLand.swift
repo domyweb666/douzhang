@@ -190,6 +190,15 @@ extension Tokens {
         static let blinkLap = 28
         static let blinkOpen = 24
 
+        // MARK: 客人說有東西的、手上配得上的
+
+        /// 亮著的格子上面那塊牌子、牌子上的驚嘆號
+        static let litPlate = LandBox(7, 1, 10, 10)
+        static let litShape = [LandBox(11, 2, 2, 5), LandBox(11, 8, 2, 2)]
+        /// 小「＋」與外面那圈深色：格子的右上角，不壓到動靜
+        static let fitShape = [LandBox(18, 4, 5, 1), LandBox(20, 2, 1, 5)]
+        static let fitEdge = [LandBox(17, 3, 7, 3), LandBox(19, 1, 3, 7)]
+
         // MARK: 目標
 
         /// 框是會轉的虛線：一段幾個像素、其中畫幾個

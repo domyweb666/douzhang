@@ -64,30 +64,55 @@ final class TribeBook {
 
     // MARK: 三個動作
 
-    /// 在空地上動工。自己用 state 與現在的地塊算一次 snapshot 驗過才動，成功就存檔。
+    /// 在空地上蓋村民想到的建築，一次付滿。
+    @discardableResult
+    func build(
+        _ kind: CraftKind,
+        at plot: Int,
+        state: AppState,
+        trip: TripSnapshot,
+        now: Millis
+    ) -> Result<TribeDone, TribeFail> {
+        let snapshot = Tribe.snapshot(state, plots: plots, trip: trip, now: now)
+        let result = TribeLand.build(kind, at: plot, plots: plots, snapshot: snapshot, now: now)
+        return keep(result, now: now)
+    }
+
+    /// 在空地上動工。trip 沒給的話，據點與招待花掉的不會算進餘額。自己用 state 與現在的地塊算一次 snapshot 驗過才動，成功就存檔。
     @discardableResult
     func start(
         _ offer: TribeOffer,
         at plot: Int,
         state: AppState,
+        trip: TripSnapshot? = nil,
         now: Millis
     ) -> Result<TribeDone, TribeFail> {
-        let snapshot = Tribe.snapshot(state, plots: plots, now: now)
+        let snapshot = Tribe.snapshot(state, plots: plots, trip: trip, now: now)
         let result = TribeLand.start(offer, at: plot, plots: plots, snapshot: snapshot, now: now)
         return keep(result, now: now)
     }
 
     /// 送物資到工地。
     @discardableResult
-    func give(at plot: Int, state: AppState, now: Millis) -> Result<TribeDone, TribeFail> {
-        let snapshot = Tribe.snapshot(state, plots: plots, now: now)
+    func give(
+        at plot: Int,
+        state: AppState,
+        trip: TripSnapshot? = nil,
+        now: Millis
+    ) -> Result<TribeDone, TribeFail> {
+        let snapshot = Tribe.snapshot(state, plots: plots, trip: trip, now: now)
         return keep(TribeLand.give(at: plot, plots: plots, snapshot: snapshot, now: now), now: now)
     }
 
     /// 拆掉蓋好的、放棄在蓋的。
     @discardableResult
-    func clear(at plot: Int, state: AppState, now: Millis) -> Result<TribeDone, TribeFail> {
-        let snapshot = Tribe.snapshot(state, plots: plots, now: now)
+    func clear(
+        at plot: Int,
+        state: AppState,
+        trip: TripSnapshot? = nil,
+        now: Millis
+    ) -> Result<TribeDone, TribeFail> {
+        let snapshot = Tribe.snapshot(state, plots: plots, trip: trip, now: now)
         return keep(TribeLand.clear(at: plot, plots: plots, snapshot: snapshot), now: now)
     }
 

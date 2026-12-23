@@ -26,7 +26,12 @@ struct TribePlotSheet: View {
             switch shot.plots[plot] {
             case .empty: TribeMenu(shot: shot)
             case let .site(built): TribeSiteBody(built: built, plot: plot)
-            case let .done(built): TribeDoneBody(built: built, plot: plot)
+            case let .done(built):
+                if let craft = built.craft {
+                    TribeCraftBody(kind: craft, built: built)
+                } else {
+                    TribeDoneBody(built: built, plot: plot)
+                }
             // 還沒開的地不會開半頁（TribeDesk.tap 只出那句話）
             case .locked: EmptyView()
             }
@@ -36,10 +41,12 @@ struct TribePlotSheet: View {
 
 /// 空地：現在蓋得起的每一樣一列，點了就在這塊地動工。蓋不起的不列，最下面一句講還有幾樣。
 /// 最上面是倉庫裡的物資：首頁的物資列 12-23 起換成出門膠囊，要看多少在這裡看。
+/// 再來是村民湊出東西才想到的（TribeCraftMenu），蓋不起也列，寫還差幾份。
 struct TribeMenu: View {
     var shot: TribeSnapshot
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TripBook.self) private var trips: TripBook?
     @Environment(TribeDesk.self) private var desk
 
     var body: some View {
@@ -49,6 +56,7 @@ struct TribeMenu: View {
             VStack(alignment: .leading, spacing: .zero) {
                 TribeStockRow(stocks: shot.stocks)
                     .padding(.bottom, Tokens.Layout.group)
+                TribeCraftMenu(offers: shot.craftOffers)
                 if ready.isEmpty {
                     note(WordsTribeUI.menuShort)
                 }
@@ -119,7 +127,8 @@ struct TribeMenu: View {
 
     private func start(_ offer: TribeOffer) {
         guard let book else { return }
-        desk.start(offer, state: model.state, book: book, now: TimeText.nowMillis())
+        let now = TimeText.nowMillis()
+        desk.start(offer, state: model.state, book: book, trips: trips, now: now)
     }
 }
 
@@ -130,6 +139,7 @@ struct TribeSiteBody: View {
     var plot: Int
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TripBook.self) private var trips: TripBook?
     @Environment(TribeDesk.self) private var desk
 
     var body: some View {
@@ -166,12 +176,12 @@ struct TribeSiteBody: View {
 
     private func give() {
         guard let book else { return }
-        desk.give(state: model.state, book: book, now: TimeText.nowMillis())
+        desk.give(state: model.state, book: book, trips: trips, now: TimeText.nowMillis())
     }
 
     private func clear() {
         guard let book else { return }
-        desk.clear(state: model.state, book: book, now: TimeText.nowMillis())
+        desk.clear(state: model.state, book: book, trips: trips, now: TimeText.nowMillis())
     }
 }
 
@@ -203,6 +213,7 @@ struct TribeDoneBody: View {
     var plot: Int
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TripBook.self) private var trips: TripBook?
     @Environment(TribeDesk.self) private var desk
 
     var body: some View {
@@ -235,6 +246,6 @@ struct TribeDoneBody: View {
 
     private func clear() {
         guard let book else { return }
-        desk.clear(state: model.state, book: book, now: TimeText.nowMillis())
+        desk.clear(state: model.state, book: book, trips: trips, now: TimeText.nowMillis())
     }
 }

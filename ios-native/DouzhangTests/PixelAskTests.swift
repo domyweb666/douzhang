@@ -169,4 +169,33 @@ final class PixelTouchTests: XCTestCase {
         field.touch(center(grid.askFrame), grid: grid)
         XCTAssertFalse(log.calls.contains("ask"))
     }
+
+    // MARK: 客人
+
+    func test點客人叫客人點地還是地() {
+        var field = makeField()
+        field.guests = [4, 9]
+        let record = log
+        field.onGuest = { record.calls.append("guest") }
+        for seat in 0 ..< 2 {
+            field.touch(center(grid.guestFrame(seat)), grid: grid)
+        }
+        XCTAssertEqual(log.calls, ["guest", "guest"])
+        log.calls = []
+        for plot in 0 ..< grid.shown {
+            field.touch(center(grid.frame(of: plot)), grid: grid)
+        }
+        XCTAssertEqual(log.calls, (0 ..< grid.shown).map { "plot-\($0)" })
+    }
+
+    func test出門時客人點不到() {
+        var field = makeField()
+        field.guests = [4]
+        let record = log
+        field.onGuest = { record.calls.append("guest") }
+        field.trek = PixelTrek(count: 2, progress: 0.5)
+        XCTAssertFalse(field.showsGuests)
+        field.touch(center(grid.guestFrame(0)), grid: grid)
+        XCTAssertFalse(log.calls.contains("guest"))
+    }
 }

@@ -107,6 +107,7 @@ struct TripPanelHost: View {
         switch which {
         case let .ask(ask): TripAskSheet(ask: ask)
         case .things: ThingsPage()
+        case let .spend(spot): SpendSheet(first: spot)
         }
     }
 }

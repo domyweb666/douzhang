@@ -106,4 +106,9 @@ struct LandStop: Equatable, Sendable {
     /// 腳印指的方向；不是腳印、都找完了是 nil
     var way: LandWay?
     var roll: Int
+    /// 另一隊自己走開的；isThird 叫第三隊，不然是第二隊
+    var isTeam = false
+    var isThird = false
+    /// 去拿客人東西的那一站
+    var guest: TripGuest?
 }

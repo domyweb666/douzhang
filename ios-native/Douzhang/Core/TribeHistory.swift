@@ -56,7 +56,9 @@ extension Tribe {
                 time: time,
                 typeId: plot.typeId,
                 god: TribeRule.god(plot.typeId),
-                tagName: Machine.typeOf(state, plot.typeId).name,
+                // 建築不屬於哪個標籤，別寫成「已刪除的標籤」
+                tagName: CraftKind.isCraft(typeId: plot.typeId)
+                    ? "" : Machine.typeOf(state, plot.typeId).name,
                 tier: plot.tier,
                 plot: index
             )

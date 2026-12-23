@@ -20,6 +20,6 @@ extension AppModel {
             trips.stay(run)
             return
         }
-        trips.depart(run, state: state)
+        trips.depart(run, state: state, plots: tribe.plots)
     }
 }

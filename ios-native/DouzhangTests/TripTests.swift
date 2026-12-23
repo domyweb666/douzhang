@@ -51,7 +51,7 @@ struct TripTrail {
 
     /// 收下一顆。order 照存檔的寫法給；不給就是沒有記出門。
     mutating func keep(_ minutes: Double, flow: Double = 0, _ order: String? = nil) {
-        keep(minutes, flow: flow, order: order.flatMap { TripWire.order($0) })
+        keep(minutes, flow: flow, order: order.flatMap { TripTrail.order($0) })
     }
 
     mutating func keep(_ minutes: Double, flow: Double = 0, order: TripOrder?) {
@@ -61,15 +61,28 @@ struct TripTrail {
         state.days[TripTrail.day, default: DayRecord()].beans.append(bean)
     }
 
+    /// 只寫走法、抽到的、記號三段的，後面兩段（搬幾份、隊伍）補空的。
+    static func order(_ text: String) -> TripOrder? {
+        let bars = text.filter { $0 == "|" }.count
+        return TripWire.order(bars == 2 ? text + "||" : text)
+    }
+
     /// 作廢一顆。
     mutating func void(_ minute: Int, _ order: String) {
-        var entry = SyncSample.voided(step(TripWire.order(order)), at: time)
+        var entry = SyncSample.voided(step(TripTrail.order(order)), at: time)
         entry.minute = minute
         state.days[TripTrail.day, default: DayRecord()].voids.append(entry)
     }
 
     func plan(_ dice: inout TripDice) -> TripOrder? {
-        Trip.depart(state, sheet: sheet, draft: draft, target: target, using: &dice)
+        Trip.depart(
+            state,
+            sheet: sheet,
+            plots: plots,
+            draft: draft,
+            target: target,
+            using: &dice
+        )
     }
 
     /// 地上放這麼多個小東西。
@@ -106,7 +119,7 @@ final class TripTests: XCTestCase {
     /// 不到五分鐘停掉的沒有任何紀錄，只剩一筆對不到的出門。
     func test對不到番茄的出門紀錄不算() {
         var trail = TripTrail()
-        trail.sheet.orders["r9"] = TripWire.order("1,0|river-1|")
+        trail.sheet.orders["r9"] = TripTrail.order("1,0|river-1|")
         XCTAssertTrue(trail.shot.open.isEmpty)
         XCTAssertEqual(trail.shot.trips, 0)
         XCTAssertNil(trail.shot.last)

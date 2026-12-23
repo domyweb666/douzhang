@@ -7,6 +7,8 @@ struct HomeTrip: ViewModifier {
     var desk: TribeDesk
     /// 整頁部落蓋在上面：半頁由那一頁自己開
     var covered: Bool
+    /// 開整頁部落：在地圖上點了還能改建的據點
+    var onTribe: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(TripBook.self) private var trips: TripBook?
@@ -25,7 +27,8 @@ struct HomeTrip: ViewModifier {
             }
             .background { TripPanelHost(desk: desk, presents: !covered) }
             .background { wholeHost }
-            .onChange(of: trips?.sheet) { _, _ in refresh() }
+            // 花掉與搬回來的物資也在出門紀錄裡，部落那一份跟著算；剛算過的不再算一次
+            .onChange(of: trips?.sheet) { _, _ in refreshBoth() }
             .onChange(of: trips?.target) { _, _ in refresh() }
             // 提問要隔天才問：放著過夜再打開，換了一天就重算
             .onChange(of: scenePhase) { _, next in
@@ -34,7 +37,7 @@ struct HomeTrip: ViewModifier {
                 }
             }
             // 整頁部落開或關、開始計時、響了、休息完：半頁跟著收
-            .onChange(of: covered) { _, _ in desk.trip.closeAll() }
+            .onChange(of: covered) { _, opens in desk.trip.closeAll(keepsCamp: opens) }
             .onChange(of: model.phase) { _, _ in desk.trip.closeAll() }
             .task { await openForShot() }
     }
@@ -45,9 +48,22 @@ struct HomeTrip: ViewModifier {
         return Color.clear
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .fullScreenCover(isPresented: $trip.inWhole) {
+            .fullScreenCover(isPresented: $trip.inWhole, onDismiss: openCamp) {
                 LandScreen().environment(desk)
             }
+    }
+
+    /// 整張收好了才開整頁部落：一個還沒收就開下一個，系統會丟掉後面那個。
+    private func openCamp() {
+        if desk.trip.camp != nil, model.phase == .idle {
+            onTribe()
+        }
+    }
+
+    private func refreshBoth() {
+        guard let book, book.isOn, let trips,
+              !desk.isCurrent(plots: book.plots, sheet: trips.sheet) else { return }
+        desk.refresh(model.state, book: book, trips: trips, now: TimeText.nowMillis())
     }
 
     private func refresh() {
@@ -61,6 +77,10 @@ struct HomeTrip: ViewModifier {
         guard let shot = LaunchOptions.tripShot else { return }
         try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
         switch shot {
+        case .lit:
+            aim(desk.trips?.news.keys.min { $0.isBefore($1) })
+        case .match:
+            aim(desk.trips.flatMap { LandScene($0).fits.min { $0.isBefore($1) } })
         case .ask:
             desk.trip.panel = desk.trips?.ask.map { .ask($0) }
         case .things, .thingsMix:
@@ -69,6 +89,13 @@ struct HomeTrip: ViewModifier {
             desk.trip.inWhole = true
         case .restAsk, .restReply, .restMix, .restMade, .restFlop, .restSecond:
             break
+        }
+    }
+
+    /// 截圖走查：替他點這一格，底板那行就講這格。
+    private func aim(_ spot: LandSpot?) {
+        if let trips, let spot {
+            desk.trip.touch(spot, book: trips)
         }
     }
 }

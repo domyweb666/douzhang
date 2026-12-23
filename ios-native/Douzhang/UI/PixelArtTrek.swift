@@ -29,5 +29,18 @@ enum PixelArtTrek {
         "....k....",
     ])
 
-    static let all: [PixelSprite] = [stride, pass, bubble]
+    /// 等著招待的客人頭上的泡泡：一碗熱的。跟有話要問的那顆分得開
+    static let meal = PixelSprite([
+        ".kkkkkkk.",
+        "kwAwAwAAk",
+        "kwwAwAwAk",
+        "kwoooooAk",
+        "kwBBBBBAk",
+        "kwwBBBwAk",
+        ".kkkwkkk.",
+        "...kwk...",
+        "....k....",
+    ])
+
+    static let all: [PixelSprite] = [stride, pass, bubble, meal]
 }

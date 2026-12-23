@@ -22,6 +22,8 @@ struct PixelFolkPainter {
     var asking = false
     /// 村民正在出門、或已經出門了；nil＝都在家
     var outing: PixelOuting?
+    /// 等著招待的客人（PixelGuests.swift）
+    var guests: [Int] = []
 
     func draw(_ context: inout GraphicsContext) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
@@ -38,6 +40,7 @@ struct PixelFolkPainter {
             stage.stamp(fire, &context, col: grid.fireCol(width: fire.width), foot: grid.frontFoot)
         }
         drawCorner(beat: beat, &context, stage: stage)
+        drawGuests(beat: beat, &context, stage: stage)
         if let outing {
             drawOuting(outing, &context, stage: stage)
         } else {
@@ -113,9 +116,13 @@ struct PixelFolkPainter {
     private func drawSparks(_ context: inout GraphicsContext, stage: PixelStage) {
         guard let rite else { return }
         let rises = PixelFolk.sparks(time: time, rite: rite, still: still)
-        let plot = rite.worship.plot
-        guard !rises.isEmpty, grid.shows(plot) else { return }
         let spark = PixelArtSmalls.spark
+        guard !rises.isEmpty else { return }
+        guard let plot = rite.worship.plot else {
+            drawSkySparks(rises, &context, stage: stage)
+            return
+        }
+        guard grid.shows(plot) else { return }
         let left = grid.left(of: plot)
         let foot = grid.foot(of: plot)
         let room = Art.plotWide - spark.width

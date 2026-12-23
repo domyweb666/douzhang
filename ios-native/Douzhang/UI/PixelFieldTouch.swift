@@ -9,6 +9,11 @@ extension PixelField {
         asking && trek == nil
     }
 
+    /// 客人點不點得到：村民出門時沒有人在家招待
+    var showsGuests: Bool {
+        trek == nil && !guests.isEmpty
+    }
+
     /// 還在出沒、會在地面上走的那幾隻（學會的換成儀式，不算）
     private var roaming: [TribeSpiritKind] {
         TribeSpiritKind.allCases.filter { spirits.contains($0) && !learned.contains($0) }
@@ -25,6 +30,10 @@ extension PixelField {
     func touch(_ point: CGPoint, grid: PixelFieldGrid) {
         if showsAsk, grid.askFrame.contains(point) {
             onAsk()
+            return
+        }
+        if let onGuest, showsGuests, grid.isGuest(point, count: guests.count) {
+            onGuest()
             return
         }
         let time = roamTime(Date.now)
@@ -52,7 +61,26 @@ extension PixelField {
             if showsAsk {
                 unseen(grid.askFrame, says: askLabel) { onAsk() }
             }
+            if let onGuest, showsGuests {
+                ForEach(guests.indices, id: \.self) { seat in
+                    let frame = grid.guestFrame(seat)
+                    unseen(frame, says: guestLabel(guests[seat])) { onGuest() }
+                }
+            }
+            if !goodies.isEmpty, !goodyLabel.isEmpty {
+                shelf(grid)
+            }
         }
+    }
+
+    /// 客人留下的東西：讀屏念一次有哪些，沒有動作
+    private func shelf(_ grid: PixelFieldGrid) -> some View {
+        let frame = grid.goodyFrame
+        return Color.clear
+            .frame(width: frame.width, height: frame.height)
+            .accessibilityElement()
+            .accessibilityLabel(goodyLabel)
+            .position(x: frame.midX, y: frame.midY)
     }
 
     private func unseen(

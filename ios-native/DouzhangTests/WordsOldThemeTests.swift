@@ -54,7 +54,7 @@ final class WordsOldThemeTests: XCTestCase {
 
     /// 出門、地圖、湊東西那幾個檔的「一顆蛋」「那顆圓石頭」是真的在數東西，不算
     func test計數不用顆() throws {
-        let real = ["WordsTrip", "WordsMix", "WordsLand"]
+        let real = ["WordsTrip", "WordsMix", "WordsLand", "WordsGuest"]
         let words = try lines("Douzhang/Design").filter { line in
             line.file.hasPrefix("Words") && !real.contains { line.file.hasPrefix($0) }
         }

@@ -18,7 +18,7 @@ final class TripJoinTests: XCTestCase {
     }
 
     private func order(_ text: String) -> TripOrder {
-        TripWire.order(text) ?? TripOrder(legs: [])
+        TripTrail.order(text) ?? TripOrder(legs: [])
     }
 
     // MARK: 誰贏
@@ -114,7 +114,11 @@ final class TripJoinTests: XCTestCase {
     func test步數座標抽到的不對就丟那一筆還沒做的地區留著() {
         let home = LandSpot.home
         let odd = [
-            TripOrder(legs: []),
+            TripOrder(legs: [], gift: TripFind(place: .river, number: 1)),
+            TripOrder(legs: [], team: home),
+            TripOrder(legs: [[home]], haul: -1),
+            TripOrder(legs: [[home]], haul: CrewRule.haulMax + 1),
+            TripOrder(legs: [[home]], team: LandSpot(x: 0, y: -201)),
             TripOrder(legs: [[]]),
             TripOrder(legs: [[home, home, home]]),
             TripOrder(legs: Array(repeating: [home], count: LandRule.legsMax + 1)),
@@ -127,6 +131,9 @@ final class TripJoinTests: XCTestCase {
         }
         let far = TripSheet(orders: ["r1": order("6,0;200,-200|mountain-8|w")])
         XCTAssertEqual(TripJoin.settled(far), far)
+        // 沒有要走的：只搬東西
+        let idle = TripSheet(orders: ["r1": TripOrder(legs: [], haul: CrewRule.haulMax)])
+        XCTAssertEqual(TripJoin.settled(idle), idle)
     }
 
     func test出門紀錄超過上限丟編號小的怎麼合都一樣() {
@@ -150,7 +157,7 @@ final class TripJoinTests: XCTestCase {
     /// 沒整理過的一份，會有壞的、帶小數的；時刻與編號只有幾種，才常常撞在一起。
     private func sheet(_ dice: inout TripDice) -> TripSheet {
         var made = TripSheet()
-        let texts = ["0,-1||", "0,-1|river-1|w", "1,0;2,0+3,0||", "300,0||"]
+        let texts = ["0,-1||", "0,-1|river-1|wf|5|3,4", "||||5|", "1,0;2,0+3,0||", "300,0||"]
         let orders = texts.map { order($0) }
         if dice.pick([true, false]) {
             let time = base + dice.pick([0, 0.5, 1, Double.nan])

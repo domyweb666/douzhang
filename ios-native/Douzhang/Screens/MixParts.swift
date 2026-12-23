@@ -44,6 +44,8 @@ struct MixMade: View {
     var recipe: MixRecipe
     /// false＝效果已經用不到了，不寫
     var useful: Bool
+    /// 村民因此想到的新建築
+    var craft: CraftKind?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var risen = false
 
@@ -74,6 +76,10 @@ struct MixMade: View {
                 Text(WordsMix.effect(effect))
                     .font(Tokens.Fonts.chip)
                     .foregroundStyle(Tokens.Colors.accentText)
+            }
+            if let craft {
+                Text(WordsSpend.idea(craft))
+                    .font(Tokens.Fonts.sub)
             }
         }
         .foregroundStyle(Tokens.Colors.textPrimary)

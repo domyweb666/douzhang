@@ -108,13 +108,13 @@ struct LandBrush {
         switch thing {
         case .bare, .sight:
             break
-        case let .home(flag):
+        case let .home(flag, level):
             if let flag {
                 stamp(PixelArt.keep(flag), Land.homeFlag, at: origin)
             }
-            stamp(PixelArtSmalls.tent, Land.homeTent, at: origin)
-        case .base:
-            stamp(PixelArtSmalls.tent, Land.thingSpot, at: origin)
+            stamp(PixelArt.camp(level: level), Land.homeTent, at: origin)
+        case let .base(level):
+            stamp(PixelArt.camp(level: level), Land.thingSpot, at: origin)
         case let .find(find):
             stamp(PixelArt.find(find), Land.thingSpot, at: origin)
         }

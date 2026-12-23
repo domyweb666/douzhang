@@ -78,7 +78,7 @@ enum TribeJoin {
             String(plot.paid),
             String(plot.startedAt),
             plot.doneAt.map { String($0) } ?? "",
-        ]
+        ] + TribePurse.words(plot.parts ?? [:])
     }
 
     /// 時刻取整毫秒：本機帶小數、寫進檔的沒有，不取整同一塊地會一台一個樣。

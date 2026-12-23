@@ -12,6 +12,7 @@ enum WordsMix {
     static let again = "還可以再試一次。"
     static let enough = "今天先這樣"
     static let keep = "放進部落"
+    static let more = "再湊一樣"
     static let start = "湊湊看"
     static let tried = "湊過了"
     static let spent = "用完了"

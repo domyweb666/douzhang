@@ -7,6 +7,12 @@ struct LandScene: Equatable, Sendable {
     /// 往目標走的第一格：虛線從這裡開始
     var next: LandSpot?
     var people: Int
+    /// 家與走到的平地各改到第幾級：0 帳篷、1 草屋、2 石頭屋
+    var camps: [LandSpot: Int]
+    /// 亮著的格子：客人說那裡有東西
+    var lit: Set<LandSpot>
+    /// 動靜旁邊畫小「＋」的：手上有東西配得上
+    var fits: Set<LandSpot>
     /// 還沒給看的格子 → 霧散了幾成，0 是還蓋著
     var veil: [LandSpot: Double] = [:]
     /// 插在家的旗（第 12 題選的）；還沒選是 nil
@@ -19,6 +25,9 @@ struct LandScene: Equatable, Sendable {
         target = shot.target
         next = shot.next
         people = shot.people
+        camps = shot.camps
+        lit = Set(shot.news.keys)
+        fits = Set(shot.matches.filter { $0.value != LandMatch.none }.keys)
         let flags: [TripKeep] = [.riverFlag, .mountainFlag]
         flag = flags.first { shot.items.contains(.keep($0)) }
     }
@@ -58,11 +67,11 @@ struct LandScene: Equatable, Sendable {
 
     private func thing(_ spot: LandSpot) -> LandThing {
         if spot == .home {
-            return .home(flag)
+            return .home(flag, level: camps[.home] ?? 0)
         }
         guard let stop = open[spot] else { return .bare }
         if stop.isBase {
-            return .base
+            return .base(level: camps[spot] ?? 0)
         }
         if let find = stop.find {
             return .find(find)
@@ -94,8 +103,8 @@ enum LandThing: Equatable, Sendable {
     case bare
     /// 風景：樹、山、花
     case sight
-    case home(TripKeep?)
-    case base
+    case home(TripKeep?, level: Int)
+    case base(level: Int)
     case find(TripFind)
 }
 

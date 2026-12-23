@@ -27,6 +27,9 @@ struct LandLivePainter {
                 shown(spot, at: origin, frame: frame, brush: &brush)
             } else if scene.open[spot] == nil, let sign = scene.signs[spot] {
                 brush.sign(sign, index: LandBrush.index(spot), frame: frame, at: origin)
+                if scene.fits.contains(spot) {
+                    brush.fit(at: origin)
+                }
             }
         }
         if !scene.hasShut, let target = scene.target {
@@ -51,6 +54,9 @@ struct LandLivePainter {
             let fire = isHigh ? PixelArtScenery.campfireAlt : PixelArtScenery.campfire
             brush.stamp(fire, Land.homeFire, at: origin)
         }
+        if scene.lit.contains(spot) {
+            brush.lit(frame: frame, at: origin)
+        }
         if let share = scene.veil[spot], share < 1 {
             brush.veil(share, spot: spot, bio: yard.bio, at: origin)
         }
@@ -73,7 +79,10 @@ struct LandLivePainter {
                 brush.fill(.gold, dot, at: start)
             }
         }
-        brush.stamp(PixelArtScenery.flag, Land.goalFlag, at: window.origin(target))
+        // 亮著的那格已經有記號，再插旗會疊在一起
+        if !scene.lit.contains(target) {
+            brush.stamp(PixelArtScenery.flag, Land.goalFlag, at: window.origin(target))
+        }
     }
 
     /// 家外面的村民，輪流換腳
@@ -149,6 +158,26 @@ extension LandBrush {
         guard beat % Land.blinkLap < Land.blinkOpen else { return }
         for eye in Land.shadowEyes {
             fill(.gold, eye, at: origin)
+        }
+    }
+
+    /// 客人說有東西的那格：一塊深色牌子寫著驚嘆號，一上一下。靠形狀認，不只靠顏色
+    mutating func lit(frame: Int, at origin: LandSpot) {
+        let lift = frame / Land.slow % 2
+        let spot = LandSpot(x: origin.x, y: origin.y - lift)
+        fill(.shadow, Land.litPlate, at: spot)
+        for box in Land.litShape {
+            fill(.gold, box, at: spot)
+        }
+    }
+
+    /// 手上有東西配得上：動靜右上角一個小「＋」，外面一圈深色才跟霧分得開
+    mutating func fit(at origin: LandSpot) {
+        for box in Land.fitEdge {
+            fill(.shadow, box, at: origin)
+        }
+        for box in Land.fitShape {
+            fill(.gold, box, at: origin)
         }
     }
 

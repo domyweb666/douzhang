@@ -4,8 +4,8 @@ private typealias Art = Tokens.TribeArt
 
 /// 外面叫村民拜一次：seq 變了就播一次
 struct PixelWorship: Equatable {
-    /// 朝哪一塊地
-    var plot: Int
+    /// 朝哪一塊地；nil＝不是蓋在部落的地上（據點、招待、乾糧），在營火旁邊朝天空拜
+    var plot: Int?
     /// true＝剛蓋好：全體拜。false＝只送了一部分：最近的 1–2 個拜
     var full: Bool
     /// 每次加 1
@@ -57,6 +57,13 @@ struct PixelField: View {
     var asking = false
     var onAsk: () -> Void = {}
     var askLabel = ""
+    /// 等著招待的客人（第幾位的長相），站在營火右邊；點哪一位都叫 onGuest
+    var guests: [Int] = []
+    var onGuest: (() -> Void)?
+    var guestLabel: (Int) -> String = { _ in "" }
+    /// 客人留下的東西，照先後。只畫最新的幾樣，不收點擊
+    var goodies: [Int] = []
+    var goodyLabel = ""
     /// 有值＝村民出門了：地面只留一個顧火，遠遠的人影照 progress 走
     var trek: PixelTrek?
     /// 按開始的那一刻：接下來 leaveTime 秒村民走出右邊；減少動態直接不見
@@ -109,7 +116,8 @@ struct PixelField: View {
             dark: colorScheme == .dark,
             grid: grid,
             dawn: PixelDawn.clamp(dawn),
-            trek: trek
+            trek: trek,
+            goodies: goodies
         )
         return Canvas { context, size in
             painter.draw(&context, size: size)
@@ -157,7 +165,8 @@ struct PixelField: View {
             dark: colorScheme == .dark,
             grid: grid,
             asking: showsAsk,
-            outing: outing
+            outing: outing,
+            guests: guests
         )
         return Canvas { context, _ in
             painter.draw(&context)
@@ -168,7 +177,7 @@ struct PixelField: View {
     private func playing(_ grid: PixelFieldGrid) -> PixelRite? {
         guard let began, let worship, worship.seq == began.seq else { return nil }
         let width = PixelArtSpirits.villager.width
-        let target = grid.share(under: worship.plot, width: width)
+        let target = worship.plot.map { grid.share(under: $0, width: width) } ?? Art.skyShare
         return PixelRite(worship: worship, start: began.start, target: target)
     }
 
