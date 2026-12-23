@@ -210,7 +210,7 @@ function drawScene(c,t){cx=c;const w=c.canvas.width,h=c.canvas.height,{sky,low,g
   for(let k=0;k<5;k++)box(["#8fc9e6","#a3d3ea","#b8deee","#cde8f0","#e2f1ee"][k],0,k*band,w,band);
   for(let x=0;x<w;x++){const u=Math.round(6+Math.sin(x*.07)*3+Math.sin(x*.031+2)*3);box("#8fbf66",x,sky-u,1,u+1)}
   box("#a3cf78",0,sky,w,h-sky);for(let k=0;k<110;k++)box("#8fbf66",Math.floor(hash(k,400)*w),sky+2+Math.floor(hash(k,410)*(h-sky)),2,1);
-  const all=homes(),things=all.map((a,k)=>({art:a.art,...plot(k)}));for(let k=all.length;k<SLOT.length;k++){const p=plot(k),wild=["tree","pine","rock"];things.push({art:wild[k%3],x:p.x-6,y:p.y},{art:wild[(k+1)%3],x:p.x+8,y:p.y+5})}
+  const all=homes(),things=all.map((a,k)=>({art:a.art,...plot(k)}));for(let k=all.length;k<SLOT.length;k++){const p=plot(k),wild=["tree","pine","rock"];for(let n=0;n<3;n++)if(n===0||hash(k,440+n)<.55)things.push({art:wild[Math.floor(hash(k,450+n)*2.6)],x:Math.round(p.x+(n-1)*11+(hash(k,460+n)-.5)*10-(k===1?6:0)),y:Math.round(p.y+(hash(k,470+n)-.5)*18)})}
   things.push({art:!still&&(frame>>2)%2?"campfireAlt":"campfire",x:Math.round(w/3),y:plot(0).y+3});
   const past=(t-rite)/1000,on=past>=0&&past<2.9,n=Math.min(g.folk,14);
   for(let k=0;k<n;k++){const lane=[1,2,0,3][k%4],x=Math.round(hash(k,420)*(w-20)+10+(still||on?0:Math.sin(t/2300+k*2.1)*9)),pose=on?(past<.5||past>2.4||Math.floor((past-.5)/.32)%2===0?"Raise":"Bow"):!still&&(frame+k*3>>2)%2?"Step":"";things.push({art:PEOPLE[k%4]+pose,x,y:Math.min(low-1,Math.round(sky+22+lane*gapY+gapY*.42+hash(k,430)*gapY*.25))})}
