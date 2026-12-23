@@ -16,6 +16,8 @@ DEFINE = re.compile(
     r"(?:class|struct|enum|protocol|actor|typealias) (\w+)",
     re.M,
 )
+# 用到 WordsFull（StoreKit）與連線的，不帶
+DROP = {"FullOffer", "UpdateLookup"}
 # 住在碰得到 Apple 框架的檔裡、但自己很乾淨的型別：只抄那一段出來
 LIFT = {
     "RackMode": "Douzhang/Screens/RackScreen.swift",
@@ -53,6 +55,15 @@ extension URL {
     static var applicationSupportDirectory: URL { temporaryDirectory.appendingPathComponent("support") }
     static var documentsDirectory: URL { temporaryDirectory.appendingPathComponent("documents") }
     static var temporaryDirectory: URL { URL(fileURLWithPath: NSTemporaryDirectory()) }
+    func startAccessingSecurityScopedResource() -> Bool { true }
+    func stopAccessingSecurityScopedResource() {}
+}
+/// Linux 沒有 CoreFoundation 的型別編號：布林解出來是 Bool，或包著 Bool 的 NSNumber
+func CFBooleanGetTypeID() -> Int { 1 }
+func CFGetTypeID(_ value: Any) -> Int {
+    if type(of: value) == Bool.self { return 1 }
+    guard let number = value as? NSNumber else { return 0 }
+    return String(cString: number.objCType) == "c" || String(cString: number.objCType) == "B" ? 1 : 0
 }
 '''
 PACKAGE = '''// swift-tools-version: 6.0
@@ -91,7 +102,7 @@ def usable(files, known, outside):
     for path, text in files.items():
         for name in DEFINE.findall(text):
             where.setdefault(name, set()).add(path)
-    good = {p for p, text in files.items() if set(IMPORT.findall(text)) <= FREE | {"Douzhang"}}
+    good = {p for p, text in files.items() if p.stem not in DROP and set(IMPORT.findall(text)) <= FREE | {"Douzhang"}}
     why = {p: "import" for p in files if p not in good}
     while True:
         drop = {}
