@@ -186,4 +186,24 @@ final class SpendDeskTests: XCTestCase {
         desk.trip.touch(north, book: trips)
         XCTAssertNil(trips.target)
     }
+
+    /// 走到的那格不留著當目標：之後有客人的東西放在那裡，要使用者自己點。
+    func test走到了就放掉目標() {
+        let trips = makeTrips(TripSheet(land: LandSeed(seed: seed, time: now - 5000)))
+        let state = record()
+        let book = TribeBook(folder: nil, defaults: nil)
+        let desk = makeDesk(state, book, trips)
+        desk.trip.touch(north, book: trips)
+        desk.refresh(state, book: book, trips: trips, now: now)
+        XCTAssertEqual(trips.target, north)
+        trips.take([makeSheet(north)])
+        desk.refresh(state, book: book, trips: trips, now: now)
+        XCTAssertNil(trips.target)
+        var sheet = trips.sheet
+        sheet.buys["guest:0"] = TripBuy(parts: ["t2": 80], time: now - 1000, spot: north)
+        trips.take([sheet])
+        desk.refresh(state, book: book, trips: trips, now: now)
+        XCTAssertNotNil(desk.trips?.news[north])
+        XCTAssertNil(desk.trips?.target)
+    }
 }

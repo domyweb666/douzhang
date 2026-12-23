@@ -36,6 +36,11 @@ enum LandRule {
         let wheel = order.wheel && count > 1
         return [wheel, order.isNear, order.hasFood].filter { $0 }.count
     }
+
+    /// 帶著的乾糧有沒有真的多走一步。排好的路本來就走得完就不算吃掉，留著下次用。
+    static func eats(_ order: TripOrder, steps count: Int) -> Bool {
+        order.hasFood && order.legs.count >= count + more(order, steps: count)
+    }
 }
 
 extension LandSpot {

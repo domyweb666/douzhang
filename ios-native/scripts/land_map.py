@@ -238,6 +238,10 @@ class Order:
         """照分鐘走 count 步的話，本事再多幾步（LandRule.more）"""
         return (self.wheel and count > 1) + self.near + self.food if count else 0
 
+    def eats(self, count):
+        """乾糧有沒有真的多走一步（LandRule.eats）"""
+        return self.food and len(self.legs) >= count + self.more(count)
+
 
 class Walk:
     """照收下的先後一趟一趟走（Core/LandWalk.swift）。news 是招待過、東西還沒拿的，先招待的在前。"""
@@ -339,7 +343,7 @@ class Walk:
         self.trips += 1
         self.walked.append(now)
         self.hauls[key] = plan.haul
-        self.eaten += plan.food
+        self.eaten += plan.eats(count)
         self.ends[key] = self.travel(plan, count + plan.more(count), now)
         if self.full_at is None and len(self.found) == len(FINDS):
             self.full_at = self.trips

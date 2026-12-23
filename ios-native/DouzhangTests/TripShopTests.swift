@@ -87,7 +87,7 @@ final class TripShopTests: XCTestCase {
         XCTAssertNil(TripShop.quote(.camp(.home), trail.shot))
         trail.buy(.food(0))
         XCTAssertNil(TripShop.quote(.food, trail.shot))
-        trail.keep(25, "3,-1||f")
+        trail.keep(25, "3,-1;4,-1||f")
         XCTAssertEqual(TripShop.quote(.food, trail.shot)?.key, .food(1))
     }
 

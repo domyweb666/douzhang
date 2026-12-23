@@ -149,6 +149,21 @@ final class TripCraftTests: XCTestCase {
         }
     }
 
+    func test乾糧沒有多走到就留著() {
+        for (minutes, legs, isEaten) in [
+            (50.0, "0,-1;1,-1", false),
+            (25, "0,-1;1,-1", true),
+            (50, "0,-1;1,-1;2,-1", true),
+        ] {
+            var trail = TripTrail()
+            trail.raise([.stall])
+            trail.buy(.food(0))
+            trail.keep(minutes, "\(legs)||f")
+            XCTAssertEqual(trail.shot.hasFood, !isEaten, "\(minutes) \(legs)")
+            XCTAssertEqual(trail.shot.eaten, isEaten ? 1 : 0)
+        }
+    }
+
     func test紮營什麼加成都不給乾糧還在() {
         var trail = TripTrail()
         trail.raise([.stall])

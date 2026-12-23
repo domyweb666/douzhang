@@ -91,10 +91,11 @@ enum Trip {
         plots: [Int: TribePlot] = [:],
         draft: UInt32,
         target: LandSpot?,
+        now: Millis = .infinity,
         using dice: inout some RandomNumberGenerator
     ) -> TripOrder {
         let base = TripNow(state, sheet: sheet, plots: plots, draft: draft)
-        var order = path(base, target: target, using: &dice)
+        var order = path(base, target: target, now: now, using: &dice)
         order.wheel = base.gear.wheel
         order.haul = CrewRule.haul(people: base.people, crafts: base.crafts)
         // 只有一步可走就不帶：多的那一步用不到，乾糧留著
@@ -112,9 +113,11 @@ enum Trip {
     private static func path(
         _ base: TripNow,
         target: LandSpot?,
+        now: Millis,
         using dice: inout some RandomNumberGenerator
     ) -> TripOrder {
         var walk = base.walk
+        walk.forget(after: now)
         let gear = base.gear
         guard let first = step(walk, gear, target, &dice) else {
             // 兩台各走各的，地圖走完了可能還有沒抽到的：回走過的地方帶

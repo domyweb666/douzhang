@@ -46,6 +46,10 @@ final class TripDesk {
         if next != shot {
             shot = next
         }
+        // 走到了、拿到了就放掉：留著的話，下一位客人的東西放在同一格時會自己變成目標
+        if book.target != nil, next.target == nil {
+            book.aim(nil)
+        }
     }
 
     /// 上次算完之後換了一天。

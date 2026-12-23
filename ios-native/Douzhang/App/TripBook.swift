@@ -100,6 +100,7 @@ final class TripBook {
             plots: plots,
             draft: draft,
             target: target,
+            now: run.startedAt,
             using: &dice
         )
         // 別台的地圖先到就用別台的

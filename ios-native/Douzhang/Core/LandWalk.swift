@@ -82,6 +82,11 @@ struct LandWalk {
         }
     }
 
+    /// 這一刻之後才招待的先不看（另一台的時鐘比較快）：現在出發拿不到，會白跑。
+    mutating func forget(after now: Millis) {
+        news.removeAll { $0.time > now }
+    }
+
     /// 還沒走開的有幾格
     var fogCount: Int {
         max(0, map.tiles.count - 1 - open.count)
@@ -124,7 +129,7 @@ extension LandWalk {
         trips += 1
         walked.append(step.time)
         hauls[step.key] = step.order.haul
-        if step.order.hasFood {
+        if LandRule.eats(step.order, steps: count) {
             eaten += 1
         }
         ends[step.key] = travel(step, count: count + LandRule.more(step.order, steps: count))
