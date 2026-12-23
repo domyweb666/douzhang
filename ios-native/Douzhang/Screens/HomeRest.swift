@@ -13,6 +13,8 @@ struct HomeRest: View {
                 type: Machine.typeOf(model.state, run.typeId),
                 tint: model.state.tint(typeId: run.typeId)
             )
+            // 跟右上的「部落」、下面的卡片同一個上限：再大會疊到「部落」
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             RestRing(run: run)
             TripRestCard(run: run, onTribe: onTribe)
             BigButton(label: Words.backFromRestButton) { model.backFromRest() }
