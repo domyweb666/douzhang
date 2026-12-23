@@ -1,6 +1,6 @@
 > **2026-12-23 收費定了**：第一區免費，完整版 NT$390 付一次，含第二、第三區。規格在 `AA-迷霧地圖規格.md` 第 14 節，蓋掉舊的 290。付費頁的字與測試商品改好了，還沒編過；App Store Connect 還是 290。第二、第三區沒做完不准送審。
 
-# Handoff：迷霧地圖＋湊東西在 macOS 編過、1175 條測試 0 紅、截圖看過；修了一處字級重疊，等最後一輪
+# Handoff：迷霧地圖＋湊東西全綠、已併回 feat-20261222-village（本機，沒推），等多米說要不要打 tfn-21
 
 > 產出時間：2026-12-23 08:30，08:55 更新
 > 新程式：`E:/豆帳/.claude/worktrees/mist`，分支 `feat-20261223-mist`（只在本機，沒推）
@@ -47,7 +47,7 @@
 ## ⏭️ 下一步從哪繼續
 
 1. `git status`、`git fetch`、`git log -3`，兩個資料夾都看，確認沒有別的對話動過
-2. `gh run view 51225362367`，下載 `screens` 看 87。改了程式先跑 `ci_linux.sh ci-linux-mist -f`，綠了再推 Intel
+2. run 51225362367（e745410，含收費與字級修正）全綠，1175 條 0 紅。87 那張拍到空白，字級修正沒親眼看到。已併回 `feat-20261222-village`，兩條都沒推。多米說打包才推，tag 用 `tfn-21`
 3. 新版編到全綠：格式紅就下載 `swiftformat-patch` 套上。沒把握的地方：`LandMaker` 帶 `inout` 的閉包、`LandCanvas` 同時是 `View` 和 `Equatable`、`LandPlates` 的 `nonisolated static`、`LandScroll` 傳 `scenePhase`、`HomeDock` 的 `@ViewBuilder` 欄位
 4. 下載 `screens`，看 01–88。特別看 86、87（最大字級）、64、65（整張）、35–38 與 51–58（部落改從整頁拍）
 5. 綠了、截圖沒問題：`mist` 併回 `feat-20261222-village`，刪遠端暫用分支，給多米驗收表，問他要不要打 TestFlight（下一個 tag 是 `tfn-21`，單獨推，commit 不能帶 `[skip ci]`）
