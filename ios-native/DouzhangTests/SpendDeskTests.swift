@@ -23,7 +23,7 @@ final class SpendDeskTests: XCTestCase {
     }
 
     private func makeSheet(_ spot: LandSpot, gift: TripFind? = nil) -> TripSheet {
-        var sheet = TripSheet(land: LandSeed(seed: seed, time: Moment.local(2026, 11, 1)))
+        var sheet = TripSheet(land: LandSeed(seed: seed, time: Moment.local(2026, 11, 1, 0)))
         sheet.orders["a1"] = TripOrder(legs: [[spot]], gift: gift)
         return sheet
     }
