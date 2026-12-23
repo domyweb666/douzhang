@@ -171,6 +171,13 @@ final class TribeDesk {
         worship = PixelWorship(plot: plot, full: true, seq: rites, hold: true)
     }
 
+    /// 截圖走查：花完物資的樣子（rejoice），定格在舉手那一格，那句話留到拍完。
+    func poseSky() {
+        rites += 1
+        worship = PixelWorship(plot: nil, full: true, seq: rites, hold: true)
+        say(WordsSpend.raised(WordsSpend.campSide(.home, among: []), to: 1, folk: 1), seconds: 60)
+    }
+
     // MARK: 動作之後
 
     /// 成功與失敗都先重算一次（失敗多半是畫面拿著舊的），成功就收掉半頁。

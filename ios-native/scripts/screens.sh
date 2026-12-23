@@ -197,6 +197,8 @@ shots=(
   "110-craft-menu-huge  link-craft  tribe-plot-3  day  light"
   "111-rest-goody-huge  link-goody  home          day  light"
   "112-tribe-full-huge  link-full   tribe-cover   day  light"
+  # 花完物資：全部的人朝天空拜，上面那句話
+  "113-rejoice          link-guest  tribe-rejoice  day  light"
 )
 
 for shot in "${shots[@]}"; do

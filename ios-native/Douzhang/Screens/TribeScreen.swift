@@ -93,6 +93,9 @@ struct TribeScreen: View {
         if LaunchOptions.tribeWorship {
             desk.pose()
         }
+        if LaunchOptions.tribeRejoice {
+            desk.poseSky()
+        }
         if LaunchOptions.tribeSpend {
             openSpend(nil)
         }

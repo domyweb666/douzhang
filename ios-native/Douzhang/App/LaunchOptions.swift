@@ -68,6 +68,11 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "tribe-worship"
     }
 
+    /// "tribe-rejoice"：花完物資的樣子，全部的人朝天空拜，定格，那句話留著
+    static var tribeRejoice: Bool {
+        value("DOUZHANG_PAGE") == "tribe-rejoice"
+    }
+
     /// "tribe-spend"：一打開就開「用物資」半頁
     static var tribeSpend: Bool {
         value("DOUZHANG_PAGE") == "tribe-spend"
