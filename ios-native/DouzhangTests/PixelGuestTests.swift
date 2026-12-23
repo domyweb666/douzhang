@@ -5,12 +5,18 @@ import XCTest
 final class PixelGuestTests: XCTestCase {
     private let art = Tokens.TribeArt.self
 
+    private struct Phone {
+        var size: CGSize
+        var line: CGFloat
+        var scale: CGFloat
+    }
+
     /// 131 格寬的、剛好 120 格的、一格只有兩點的小手機；排四排與六排
     private var grids: [PixelFieldGrid] {
-        let phones: [(size: CGSize, line: CGFloat, scale: CGFloat)] = [
-            (CGSize(width: 393, height: 874), 562, 3),
-            (CGSize(width: 402, height: 874), 520, 3),
-            (CGSize(width: 375, height: 667), 455, 2),
+        let phones = [
+            Phone(size: CGSize(width: 393, height: 874), line: 562, scale: 3),
+            Phone(size: CGSize(width: 402, height: 874), line: 520, scale: 3),
+            Phone(size: CGSize(width: 375, height: 667), line: 455, scale: 2),
         ]
         return phones.flatMap { phone in
             [TribeRule.shownRowsMin, TribeRule.gridRows].map { rows in
