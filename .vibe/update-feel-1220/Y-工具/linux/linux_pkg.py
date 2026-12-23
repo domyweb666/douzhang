@@ -48,6 +48,13 @@ public struct Logger: Sendable {
     public func fault(_ message: OSLogMessage) {}
 }
 '''
+SHIM_URL = '''/// Linux 的 Foundation 沒有這幾個捷徑
+extension URL {
+    static var applicationSupportDirectory: URL { temporaryDirectory.appendingPathComponent("support") }
+    static var documentsDirectory: URL { temporaryDirectory.appendingPathComponent("documents") }
+    static var temporaryDirectory: URL { URL(fileURLWithPath: NSTemporaryDirectory()) }
+}
+'''
 PACKAGE = '''// swift-tools-version: 6.0
 import PackageDescription
 let package = Package(
@@ -119,7 +126,7 @@ good, why, where = usable(app, set(app_lift), shared)
 gone = shared | {n for n, homes in where.items() if not homes & good and n not in app_lift}
 picked, skipped, _ = usable(tests, set(test_lift), gone)
 
-put("Sources/Douzhang", app, good, "import Foundation\n" + "".join(app_lift.values()))
+put("Sources/Douzhang", app, good, "import Foundation\n" + "".join(app_lift.values()) + SHIM_URL)
 put("Tests/DouzhangTests", tests, picked, "@testable import Douzhang\nimport Foundation\n" + "".join(test_lift.values()))
 (OUT / "Sources/os").mkdir(parents=True, exist_ok=True)
 (OUT / "Sources/os/Logger.swift").write_text(SHIM_OS, encoding="utf-8")
