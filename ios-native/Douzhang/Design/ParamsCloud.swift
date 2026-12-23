@@ -12,10 +12,13 @@ extension Params {
     static let cloudTimes = 0.0 ... 4e12
     /// 別台的部落擺法檔最大多少位元組：36 塊地寫滿約 5 KB，超過的不讀
     static let cloudTribeBytes = 64 * 1024
-    /// 別台的出門紀錄檔最大多少位元組：4,000 筆寫滿約 470 KB，超過的不讀
-    static let cloudTripBytes = 512 * 1024
+    /// 別台的出門紀錄檔最大多少位元組：出門 4,000 筆約 640 KB、花物資 4,000 筆約 800 KB，超過的不讀
+    static let cloudTripBytes = 2 * 1024 * 1024
     /// 擺法檔裡標籤編號最多幾個字
     static let cloudTribeIdChars = 64
+    /// 一次花費最多記幾種標籤、一種收幾份
+    static let cloudPartsMost = 200
+    static let cloudPart = 0 ... 100_000
 
     // MARK: 搬檔案（App/Cloud*）
 

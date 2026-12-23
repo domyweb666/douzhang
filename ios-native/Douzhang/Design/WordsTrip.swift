@@ -26,8 +26,17 @@ enum WordsTrip {
     /// 帶東西回來的那格前面加「帶回來：」，其他就是那格的名字。
     static func cardTitle(_ stop: LandStop) -> String {
         let title = WordsLand.title(stop)
-        return stop.find == nil ? title : "帶回來：\(title)"
+        return stop.find == nil && stop.guest == nil ? title : "帶回來：\(title)"
     }
+
+    /// 隊伍自己走開的那格，標題上面的小字。
+    static func team(_ stop: LandStop) -> String? {
+        guard stop.isTeam else { return nil }
+        return "\(stop.isThird ? "第三隊" : "第二隊")自己走開的"
+    }
+
+    static let hauledTitle = "霧都散了"
+    static let hauledLine = "他們去搬了一趟東西回來。"
 
     /// 不到一分鐘的也寫 1，不出現 0。
     static func camp(_ minutes: Double) -> String {
@@ -35,10 +44,11 @@ enum WordsTrip {
         return "生了一堆火，聊到睡著。這 \(whole) 分鐘留到下一趟。"
     }
 
-    /// 卡片最下面的小字：「石頭 +25」。第一趟與今天領完了的照原本那句。
-    static func goods(_ gain: TribeGain) -> String {
+    /// 卡片最下面的小字：「石頭 +25，多搬了 5 份」。第一趟與今天領完了的照原本那句。
+    static func goods(_ gain: TribeGain, haul: Int = 0) -> String {
         guard gain.amount > 0, !gain.isFirst else { return WordsTribeUI.gain(gain) }
-        return "\(WordsTribe.goodsName(gain.goods)) +\(gain.amount)"
+        let plus = "\(WordsTribe.goodsName(gain.goods)) +\(gain.amount)"
+        return haul > 0 ? "\(plus)，多搬了 \(haul) 份" : plus
     }
 
     /// 收下後直接回待機時，最上面那句話。那趟到了新時代就接著講。
@@ -48,12 +58,18 @@ enum WordsTrip {
     }
 
     private static func welcome(_ end: TripEnd) -> String {
-        guard case let .walked(stops) = end else {
-            return "他們在門口紮營，下一趟接著走"
+        switch end {
+        case let .walked(stops): welcome(stops)
+        case .camped: "他們在門口紮營，下一趟接著走"
+        case .hauled: "他們搬了一趟東西回來"
         }
-        let finds = stops.compactMap(\.find).map { name($0) }
-        if !finds.isEmpty {
-            return "他們回來了，帶了\(finds.joined(separator: "、"))"
+    }
+
+    private static func welcome(_ stops: [LandStop]) -> String {
+        let brought = stops.filter { $0.find != nil || $0.guest != nil }
+        if !brought.isEmpty {
+            let names = brought.map { WordsLand.title($0) }
+            return "他們回來了，帶了\(names.joined(separator: "、"))"
         }
         if stops.contains(where: \.isBase) {
             return "他們回來了，在外面搭了一座帳篷"

@@ -118,10 +118,14 @@ struct TripFace {
         case let .camped(minutes)?:
             title = WordsTrip.campTitle
             line = WordsTrip.camp(minutes)
-            sprite = PixelArt.camp()
+            sprite = PixelArt.camp(level: 0)
         case .walked?:
             title = WordsTrip.backTitle
             line = WordsTrip.backLine
+            sprite = PixelArtSpirits.villager
+        case .hauled?:
+            title = WordsTrip.hauledTitle
+            line = WordsTrip.hauledLine
             sprite = PixelArtSpirits.villager
         case nil:
             title = gain.map { WordsTribeUI.gain($0) }
@@ -129,9 +133,12 @@ struct TripFace {
     }
 
     private static func sprite(_ stop: LandStop) -> PixelSprite {
+        if let guest = stop.guest {
+            return PixelArt.goody(guest.who)
+        }
         if let find = stop.find {
             return PixelArt.find(find)
         }
-        return stop.isBase ? PixelArt.camp() : PixelArt.bio(stop.bio)
+        return stop.isBase ? PixelArt.camp(level: 0) : PixelArt.bio(stop.bio)
     }
 }

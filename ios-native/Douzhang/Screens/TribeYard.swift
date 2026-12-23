@@ -88,10 +88,27 @@ struct TribeYard: View {
     private func addTrip(to scene: inout PixelField) {
         scene.trek = trek
         scene.leavingAt = leavingAt
+        addGuests(to: &scene)
         guard active, let ask = desk.trips?.ask else { return }
         scene.asking = true
         scene.askLabel = WordsTrip.askSpoken
         scene.onAsk = { desk.trip.panel = .ask(ask) }
+    }
+
+    /// 等著招待的客人與他們留下的東西。計時中也看得到，只是點不到。
+    private func addGuests(to scene: inout PixelField) {
+        guard let shot = desk.trips else { return }
+        let waiting = shot.guests
+        scene.guests = waiting.map(\.who)
+        scene.goodies = shot.goodies.map(\.who)
+        guard active else { return }
+        if !shot.goodies.isEmpty {
+            scene.goodyLabel = WordsGuest.shelf(shot.goodies)
+        }
+        scene.guestLabel = { who in
+            waiting.first { $0.who == who }.map { WordsGuest.spoken($0) } ?? ""
+        }
+        scene.onGuest = { desk.trip.panel = .spend(nil) }
     }
 
     /// 讀屏念那塊地的字。

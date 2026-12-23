@@ -4,7 +4,8 @@ import Foundation
 /// 純函式。來源不可信（別台的檔、手改過的備份）：一塊地不對只跳過那一塊，不拖垮整份。
 enum TribeWire {
     static let fileName = "tribe.json"
-    static let formatVersion = 1
+    /// 2 加了新建築與付的明細。1 讀得懂；舊版看到 2 整檔不讀，才不會把建築當成房子改壞
+    static let formatVersion = 2
 
     /// 檔裡的一塊：地上的東西與最後一次動的時刻，可能只有其中一樣
     private struct Entry {
@@ -51,6 +52,9 @@ enum TribeWire {
         ]
         if let doneAt = plot.doneAt {
             object["doneAt"] = doneAt.rounded(.down)
+        }
+        if let parts = plot.parts {
+            object["parts"] = parts
         }
         return object
     }
@@ -115,7 +119,8 @@ enum TribeWire {
         guard let object = JSONRead.object(value),
               let typeId = JSONRead.string(object["typeId"]),
               !typeId.isEmpty, typeId.count <= Params.cloudTribeIdChars,
-              let tier = JSONRead.int(object["tier"]), let cost = TribeRule.cost(tier: tier),
+              let tier = JSONRead.int(object["tier"]),
+              let cost = TribeLand.cost(typeId, tier: tier),
               let paid = JSONRead.int(object["paid"]),
               let startedAt = readTime(object["startedAt"]) else { return nil }
         var plot = TribePlot(
@@ -123,7 +128,8 @@ enum TribeWire {
             tier: tier,
             paid: min(max(paid, 0), cost),
             startedAt: startedAt,
-            doneAt: nil
+            doneAt: nil,
+            parts: TribePurse.read(object["parts"])
         )
         if let rawDone = object["doneAt"] {
             guard let doneAt = readTime(rawDone) else { return nil }

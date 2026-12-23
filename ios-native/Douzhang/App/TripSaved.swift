@@ -23,13 +23,16 @@ struct TripSaved: Equatable {
 struct TripTries: Equatable {
     var key = ""
     var left = 0
+    /// 鼓樓多給的那兩次是不是已經給了
+    var isExtra = false
 }
 
 extension TripTries {
     init?(_ value: Any?) {
         guard let object = JSONRead.object(value), let key = JSONRead.string(object["key"]),
               let left = JSONRead.int(object["left"]) else { return nil }
-        self.init(key: key, left: min(max(left, 0), MixRule.tries))
+        let isExtra = JSONRead.bool(object["extra"], or: false)
+        self.init(key: key, left: min(max(left, 0), MixRule.tries), isExtra: isExtra)
     }
 }
 
@@ -53,7 +56,11 @@ extension TripSaved {
 
     /// 寫不出去的（時刻是 NaN 這類）回 nil。
     var text: String? {
-        let left: JSONObject = ["key": tries.key, "left": tries.left]
+        let left: JSONObject = [
+            "key": tries.key,
+            "left": tries.left,
+            "extra": tries.isExtra,
+        ]
         var object: JSONObject = [
             "v": TripSaved.formatVersion,
             "sheet": TripWire.object(sheet),

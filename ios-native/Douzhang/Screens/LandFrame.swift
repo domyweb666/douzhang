@@ -88,12 +88,17 @@ struct LandSpoken: View {
 
     var body: some View {
         VStack(spacing: .zero) {
+            ForEach(LandSpoken.lit(shot), id: \.self) { spot in
+                if let guest = shot.news[spot] {
+                    aimItem(WordsLand.litSpoken(spot, guest: guest), spot: spot)
+                }
+            }
             ForEach(LandSpoken.fog(shot), id: \.self) { spot in
-                item(LandSpoken.text(spot, in: shot)) { onTap(spot) }
-                    .accessibilityValue(shot.target == spot ? WordsLand.aimed : "")
-                    .accessibilityHint(
-                        shot.target == spot ? WordsLand.unaimHint : WordsLand.aimHint
-                    )
+                aimItem(LandSpoken.text(spot, in: shot), spot: spot)
+            }
+            ForEach(LandSpoken.camps(shot), id: \.self) { spot in
+                item(WordsLand.campSpoken(spot, level: shot.camps[spot] ?? 0)) { onTap(spot) }
+                    .accessibilityHint(WordsLand.campHint)
             }
             if !shot.open.isEmpty {
                 item(WordsLand.walked(shot.open.count), action: onWalked)
@@ -107,6 +112,13 @@ struct LandSpoken: View {
         }
     }
 
+    private func aimItem(_ text: String, spot: LandSpot) -> some View {
+        let isAimed = shot.target == spot
+        return item(text) { onTap(spot) }
+            .accessibilityValue(isAimed ? WordsLand.aimed : "")
+            .accessibilityHint(isAimed ? WordsLand.unaimHint : WordsLand.aimHint)
+    }
+
     private func item(_ text: String, action: @escaping () -> Void) -> some View {
         Rectangle()
             .accessibilityLabel(text)
@@ -116,7 +128,24 @@ struct LandSpoken: View {
 
     /// 走得到的邊緣，加上遠一點但看得到動靜的。離上次停的地方近的先念。
     static func fog(_ shot: TripSnapshot) -> [LandSpot] {
-        shot.edge.union(shot.signs.keys).sorted { one, two in
+        sorted(shot.edge.union(shot.signs.keys), shot)
+    }
+
+    /// 亮著的格子：客人說那裡有東西。
+    static func lit(_ shot: TripSnapshot) -> [LandSpot] {
+        sorted(Set(shot.news.keys), shot)
+    }
+
+    /// 外面還能改建的據點。家從左上的「部落」進。
+    static func camps(_ shot: TripSnapshot) -> [LandSpot] {
+        let open = shot.camps.filter { spot, level in
+            spot != .home && CampRule.cost(level: level + 1, crafts: shot.crafts) != nil
+        }
+        return sorted(Set(open.keys), shot)
+    }
+
+    private static func sorted(_ spots: Set<LandSpot>, _ shot: TripSnapshot) -> [LandSpot] {
+        spots.sorted { one, two in
             let near = one.gap(shot.stand)
             let far = two.gap(shot.stand)
             return near == far ? (one.y, one.x) < (two.y, two.x) : near < far
@@ -126,7 +155,12 @@ struct LandSpoken: View {
     /// 地形只有邊緣那一圈看得出來，更裡面的只講動靜，跟眼睛看到的一樣。
     static func text(_ spot: LandSpot, in shot: TripSnapshot) -> String {
         let bio = shot.edge.contains(spot) ? shot.map.tiles[spot]?.bio : nil
-        return WordsLand.fog(spot, bio: bio, sign: shot.signs[spot])
+        return WordsLand.fog(
+            spot,
+            bio: bio,
+            sign: shot.signs[spot],
+            match: shot.matches[spot]
+        )
     }
 
     /// 走過的，新的先念。

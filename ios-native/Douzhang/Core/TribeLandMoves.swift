@@ -78,7 +78,7 @@ extension TribeLand {
     // MARK: 細節
 
     /// 第幾塊地現在怎樣；index 不在範圍內回 nil。
-    private static func state(at plot: Int, in snapshot: TribeSnapshot) -> TribePlotState? {
+    static func state(at plot: Int, in snapshot: TribeSnapshot) -> TribePlotState? {
         let isInside = (0 ..< TribeRule.plotCount).contains(plot)
         guard isInside, snapshot.plots.indices.contains(plot) else { return nil }
         return snapshot.plots[plot]

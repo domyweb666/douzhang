@@ -41,7 +41,7 @@ struct HomeTribe: ViewModifier {
             }
             .background { spiritHost }
             // 東西、提問、整張地圖，與出門紀錄變了的重算
-            .modifier(HomeTrip(desk: desk, covered: cover))
+            .modifier(HomeTrip(desk: desk, covered: cover) { cover = true })
             .fullScreenCover(isPresented: $cover) {
                 TribeScreen().environment(desk)
             }
@@ -49,7 +49,7 @@ struct HomeTribe: ViewModifier {
             .onChange(of: cover) { _, _ in desk.met = nil }
             .onChange(of: model.state.days, initial: true) { _, _ in refresh() }
             .onChange(of: model.state.settings.types) { _, _ in refresh() }
-            .onChange(of: book?.plots) { _, _ in refresh() }
+            .onChange(of: book?.plots) { _, _ in refreshPlots() }
             .onChange(of: book?.isOn) { _, _ in refresh() }
             .onChange(of: canShow) { _, can in
                 if !can {
@@ -97,6 +97,14 @@ struct HomeTribe: ViewModifier {
         if model.phase == .idle {
             desk.greet(now: now)
         }
+    }
+
+    /// 在部落裡蓋東西的當下已經算過一次，不再算第二次。
+    private func refreshPlots() {
+        if let book, let trips, desk.isCurrent(plots: book.plots, sheet: trips.sheet) {
+            return
+        }
+        refresh()
     }
 
     private func closeAll() {

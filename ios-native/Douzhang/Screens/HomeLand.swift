@@ -83,6 +83,10 @@ struct HomeLand: View {
         if let trips {
             desk.trip.touch(spot, book: trips)
         }
+        // 還能改建的據點：開整頁部落，半頁由那一頁接著開
+        if desk.trip.camp != nil {
+            onHome()
+        }
     }
 }
 

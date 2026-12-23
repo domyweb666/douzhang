@@ -69,8 +69,9 @@ struct LandCard: View {
         LandStrip(
             shot: shot,
             spot: stop.spot,
-            later: stops.dropFirst(index + 1).map(\.spot),
-            plays: isFresh && !reduceMotion,
+            // 拿客人東西的那格早就走開過，不用蓋霧
+            later: stops.dropFirst(index + 1).filter { $0.guest == nil }.map(\.spot),
+            plays: isFresh && !reduceMotion && stop.guest == nil,
             wait: index == 0 ? Tokens.Motion.pageSettle : Tokens.LandPage.veilWait
         )
         .id(index)
@@ -105,6 +106,11 @@ struct LandCard: View {
     private var lines: some View {
         let now = face
         return VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
+            if let team = stop.flatMap({ WordsTrip.team($0) }) {
+                Text(team)
+                    .font(Tokens.Fonts.caption)
+                    .foregroundStyle(Tokens.Colors.textSecondary)
+            }
             if let title = now.title {
                 Text(title)
                     .font(Tokens.Fonts.bodyStrong)
@@ -127,11 +133,12 @@ struct LandCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// 換到的物資、到了新時代，只寫在第一張。
+    /// 換到的物資、到了新時代、這趟才到的客人，只寫在第一張。
     private var smalls: [String] {
-        guard index == 0, let gain else { return [] }
-        let goods = last.end == nil ? nil : WordsTrip.goods(gain)
-        return [goods, gain.era.map { WordsTribeUI.eraOpened($0) }].compactMap { $0 }
+        guard index == 0 else { return [] }
+        let goods = last.end == nil ? nil : gain.map { WordsTrip.goods($0, haul: last.haul) }
+        let era = gain?.era.map { WordsTribeUI.eraOpened($0) }
+        return [goods, era, last.came.map { WordsGuest.arrived($0) }].compactMap { $0 }
     }
 
     // MARK: 往下看
@@ -144,7 +151,8 @@ struct LandCard: View {
         risen = false
         index += 1
         if let stop {
-            let text = "\(WordsTrip.cardTitle(stop))。\(WordsLand.line(stop))"
+            let team = WordsTrip.team(stop).map { "\($0)，" } ?? ""
+            let text = "\(team)\(WordsTrip.cardTitle(stop))。\(WordsLand.line(stop))"
             AccessibilityNotification.Announcement(text).post()
         }
     }
@@ -171,7 +179,7 @@ struct LandCard: View {
         let wait = index == 0 ? Tokens.Motion.pageSettle : Tokens.LandPage.veilWait
         try? await Task.sleep(for: .seconds(wait))
         guard !Task.isCancelled else { return }
-        if stop?.find != nil {
+        if stop?.find != nil || stop?.guest != nil {
             cheers += 1
         }
         withAnimation(reduceMotion ? nil : Tokens.Motion.celebrate) {

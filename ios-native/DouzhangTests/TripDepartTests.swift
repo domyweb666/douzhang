@@ -143,7 +143,7 @@ final class TripFullTests: XCTestCase {
             var dice = TripDice(seed: UInt64(seed))
             var dry = 0
             var shot = trail.shot
-            while let order = trail.plan(&dice) {
+            while !trail.shot.isDone, let order = trail.plan(&dice) {
                 let before = shot.found.count
                 let isLoose = TripRule.loose.contains { shot.found[$0] == nil }
                 trail.keep(minutes, order: order)

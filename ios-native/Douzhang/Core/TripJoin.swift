@@ -19,14 +19,20 @@ enum TripJoin {
             next.land = LandSeed(seed: land.seed, time: when)
         }
         let orders = sheet.orders.filter { isId($0.key) && isOrder($0.value) }
-        next.orders = capped(orders, to: TripRule.ordersMax)
+        // 先丟只搬東西的，再丟最舊的：走過格子的丟了，地圖會蓋回霧
+        next.orders = capped(orders, to: TripRule.ordersMax) { one, two in
+            let first = orders[one]?.legs.isEmpty ?? true
+            let second = orders[two]?.legs.isEmpty ?? true
+            return first == second ? SyncJoin.precedes(one, two) : first
+        }
         for (id, raw) in sheet.answers {
             next.answers[id] = settled(raw, ask: id)
         }
         for (id, time) in sheet.mixes where isId(id) {
             next.mixes[id] = wholeTime(time)
         }
-        next.mixes = capped(next.mixes, to: TripRule.mixesMax)
+        next.mixes = capped(next.mixes, to: TripRule.mixesMax) { SyncJoin.precedes($0, $1) }
+        next.buys = settled(sheet.buys)
         return next
     }
 
@@ -34,28 +40,35 @@ enum TripJoin {
 
     /// 番茄編號、配方編號只收 ASCII（自己產的都是）：別的字有「看起來一樣、位元組不一樣」的寫法，
     /// 會讓兩台合出來的檔不一樣。不認得的配方是比自己新的版本湊的，留著不丟。
-    private static func isId(_ id: String) -> Bool {
+    static func isId(_ id: String) -> Bool {
         !id.isEmpty && id.utf8.count <= TripRule.orderIdChars && id.utf8.allSatisfy { $0 < 0x80 }
     }
 
     /// 步數、一步幾格、座標、抽到的都要對。還沒做的地區留著：那是比自己新的版本走出去的。
     private static func isOrder(_ order: TripOrder) -> Bool {
-        let range = -LandRule.farthest ... LandRule.farthest
-        let isWalkable = (1 ... LandRule.legsMax).contains(order.legs.count)
+        let isWalkable = order.legs.count <= LandRule.legsMax
             && order.legs.allSatisfy { leg in
-                (1 ... LandRule.legSpots).contains(leg.count)
-                    && leg.allSatisfy { range.contains($0.x) && range.contains($0.y) }
+                (1 ... LandRule.legSpots).contains(leg.count) && leg.allSatisfy(\.isInReach)
             }
-        return isWalkable && order.gift.map { TripFind.numbers.contains($0.number) } ?? true
+        // 沒有要走的那種只搬東西，不會抽到什麼
+        let isPlain = order.gift == nil && order.team == nil
+        return isWalkable && (isPlain || !order.legs.isEmpty)
+            && (0 ... CrewRule.haulMax).contains(order.haul)
+            && order.team?.isInReach ?? true
+            && order.gift.map { TripFind.numbers.contains($0.number) } ?? true
     }
 
-    /// 只留編號最大的那些。全部裡面排得進前幾名的，在每一份裡也都排得進，所以先截後截都一樣。
-    private static func capped<Value>(_ all: [String: Value], to most: Int) -> [String: Value] {
+    /// 超過的照 dropsFirst 排，丟前面那些。
+    /// 全部裡面排得進前幾名的，在每一份裡也都排得進，所以先截後截都一樣。
+    static func capped<Value>(
+        _ all: [String: Value],
+        to most: Int,
+        dropsFirst: (String, String) -> Bool
+    ) -> [String: Value] {
         let extra = all.count - most
         guard extra > 0 else { return all }
         var next = all
-        let sorted = all.keys.sorted { SyncJoin.precedes($0, $1) }
-        for id in sorted.prefix(extra) {
+        for id in all.keys.sorted(by: dropsFirst).prefix(extra) {
             next[id] = nil
         }
         return next
@@ -69,7 +82,7 @@ enum TripJoin {
     }
 
     /// 範圍外的（含 NaN、無限大）回 nil。
-    private static func wholeTime(_ value: Millis) -> Millis? {
+    static func wholeTime(_ value: Millis) -> Millis? {
         Params.cloudTimes.contains(value) ? value.rounded(.down) : nil
     }
 
@@ -82,6 +95,7 @@ enum TripJoin {
         next.orders.merge(right.orders) { isSmaller($1, $0) ? $1 : $0 }
         next.answers.merge(right.answers) { isEarlier($1, $0) ? $1 : $0 }
         next.mixes.merge(right.mixes) { min($0, $1) }
+        next.buys.merge(right.buys) { isEarlier($1, $0) ? $1 : $0 }
         return next
     }
 

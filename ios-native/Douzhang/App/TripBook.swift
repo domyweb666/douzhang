@@ -29,7 +29,7 @@ final class TripBook {
     /// 部落關著時開始的那一顆
     @ObservationIgnored private var stayed: String
     /// 匯入檔帶來、等使用者按「換掉」的那一份
-    @ObservationIgnored private var held: TripSheet?
+    @ObservationIgnored var held: TripSheet?
     /// 原檔讀不懂，還沒搬到旁邊：搬成之前不准寫
     @ObservationIgnored private var isUnread = false
     /// 旁邊還有讀不懂的原檔：手上這份不完整
@@ -78,32 +78,40 @@ final class TripBook {
         save()
     }
 
-    /// 這一顆怎麼走、會抽到什麼，出發這一刻就排好記下來。已經記過、地圖走完了的都不動。
-    func depart(_ run: FocusRun, state: AppState) {
+    /// 這一顆怎麼走、會抽到什麼，出發這一刻就排好記下來。已經記過的不動；地圖走完了也照記，去搬東西。
+    /// plots 是部落的地塊：建築的本事、人數都看它。
+    func depart(_ run: FocusRun, state: AppState, plots: [Int: TribePlot] = [:]) {
         var dice = SystemRandomNumberGenerator()
-        depart(run, state: state, using: &dice)
+        depart(run, state: state, plots: plots, using: &dice)
     }
 
     /// 亂數從外面給的那一個：測試用固定種子。
     func depart(
         _ run: FocusRun,
         state: AppState,
+        plots: [Int: TribePlot] = [:],
         using dice: inout some RandomNumberGenerator
     ) {
-        guard isNew(run), let order = Trip.depart(
+        guard isNew(run) else { return }
+        var next = sheet
+        next.orders[run.id] = Trip.depart(
             state,
             sheet: sheet,
+            plots: plots,
             draft: draft,
             target: target,
             using: &dice
-        ) else { return }
-        var next = sheet
-        next.orders[run.id] = order
+        )
         // 別台的地圖先到就用別台的
         if next.land == nil {
             next.land = LandSeed(seed: draft, time: run.startedAt.rounded(.down))
         }
-        sheet = TripJoin.settled(next)
+        adopt(TripJoin.settled(next))
+    }
+
+    /// 整份換掉並存檔。
+    func adopt(_ next: TripSheet) {
+        sheet = next
         save()
     }
 
@@ -134,7 +142,9 @@ final class TripBook {
     func triesLeft(_ shot: TripSnapshot) -> Int {
         // 第一趟就紮營時手上只有營火，沒有東西可以湊
         guard shot.items.count > 1, let key = turn(shot) else { return 0 }
-        return tries.key == key ? tries.left : MixRule.tries
+        guard tries.key == key else { return MixRule.tries }
+        // 鼓樓拆了，多給的那兩次就沒了
+        return tries.isExtra && !shot.crafts.contains(.drums) ? 0 : tries.left
     }
 
     /// 湊過沒成。
@@ -154,17 +164,19 @@ final class TripBook {
               shot.items.contains(one), shot.items.contains(two) else { return nil }
         guard let recipe = MixRule.recipe(one, two) else {
             tried.insert(MixRule.pair(one, two))
-            tries = TripTries(key: key, left: left - 1)
+            let isExtra = tries.key == key && tries.isExtra
+            tries = TripTries(key: key, left: left - 1, isExtra: isExtra)
             save()
             return .missed(left: left - 1)
         }
         let made = recipe.made
         guard shot.made[made] == nil, sheet.mixes[made.rawValue] == nil else { return nil }
         sheet.mixes[made.rawValue] = now.rounded(.down)
-        // 湊成一樣就收工
-        tries = TripTries(key: key, left: 0)
+        // 湊成一樣就收工；有鼓樓的話同一次休息再給一輪
+        let isOver = tries.key == key && tries.isExtra || !shot.crafts.contains(.drums)
+        tries = TripTries(key: key, left: isOver ? 0 : MixRule.tries, isExtra: !isOver)
         save()
-        return .made(recipe, useful: TripBook.isUseful(recipe, shot))
+        return .made(recipe, useful: MixRule.isUseful(recipe, shot))
     }
 
     /// 次數算在哪一顆頭上。最後收下的那顆沒出門就往前找走開過格子的。
@@ -176,15 +188,6 @@ final class TripBook {
         }
         return shot.open.values.max { $0.trip < $1.trip }?.key
     }
-
-    /// 看得到整種地形的動靜，只在那種地形還有固定的發現沒找到時有用。
-    private static func isUseful(_ recipe: MixRecipe, _ shot: TripSnapshot) -> Bool {
-        guard case let .reveal(place)? = recipe.effect else { return true }
-        return shot.map.tiles.contains { spot, tile in
-            guard case let .find(find) = tile.kind else { return false }
-            return find.place == place && shot.open[spot] == nil
-        }
-    }
 }
 
 // MARK: 同步、匯入、讀寫
@@ -194,32 +197,6 @@ extension TripBook {
     /// 手上這份少了以前的，傳了會蓋掉自己在雲端完整的那一份。
     var cloudSheet: TripSheet? {
         isSaved && !isUnread && !hasCopies ? sheet : nil
-    }
-
-    /// 別台的合進來。有變才換、才存。
-    func take(_ remotes: [TripSheet]) {
-        guard !remotes.isEmpty else { return }
-        let merged = TripJoin.merged(sheet, remotes)
-        guard merged != TripJoin.merged(sheet, []) else { return }
-        sheet = merged
-        save()
-    }
-
-    /// 匯入檔帶的先拿著，等使用者按「換掉」。檔裡沒有、讀不懂是 nil：到時候現有的留著。
-    func hold(_ sheet: TripSheet?) {
-        held = sheet
-    }
-
-    /// 按了「換掉」：走跟同步同一條合併，不是整份換掉。番茄換掉之後，對不到番茄的紀錄自然不算。
-    /// 每一筆照檔裡原本的時刻比，所以用不到 now；留著是跟 TribeBook 同一個叫法。
-    func adoptHeld(now _: Millis) {
-        guard let incoming = held else { return }
-        held = nil
-        take([incoming])
-    }
-
-    func dropHeld() {
-        held = nil
     }
 
     /// 清除所有資料時一起清掉，連只留在這支手機的與讀不懂的原檔。地圖也換一張。

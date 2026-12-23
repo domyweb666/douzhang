@@ -13,15 +13,19 @@ enum Trip {
         target: LandSpot? = nil,
         now: Millis
     ) -> TripSnapshot {
-        let base = TripNow(state, sheet: sheet, draft: draft, now: now)
+        let base = TripNow(state, sheet: sheet, plots: plots, draft: draft)
         let walk = base.walk
         let goal = walk.usable(target)
         let next = goal.flatMap { walk.next(to: $0) }
-        return TripSnapshot(
+        let signs = walk.signs(base.gear)
+        let newest = base.newest
+        // 走完之後部落關著時收下的沒有出門，但照樣算走過一趟，不然剩的題目永遠等不到
+        let later = base.isDone ? newest?.time : nil
+        let shot = TripSnapshot(
             map: walk.map,
             open: walk.open,
             edge: walk.edge,
-            signs: walk.signs(base.gear),
+            signs: signs,
             trips: walk.trips,
             stand: walk.stand,
             target: goal,
@@ -32,53 +36,115 @@ enum Trip {
             made: base.made,
             items: base.items.map(\.item),
             fresh: base.fresh,
-            people: TribeLand.people(plots) + base.gains.folk + base.gear.folk,
+            people: base.people,
             tales: base.gains.tales,
-            ask: base.ask,
-            last: base.last
+            ask: TripAsk.next(
+                sheet.answers,
+                trips: walk.kept,
+                lastTrip: [walk.lastKept, later].compactMap { $0 }.max(),
+                now: now
+            )
         )
+        return settled(shot, base, newest: newest, hauls: Tribe.hauls(state, asked: walk.hauls))
     }
 
-    /// 出發那一刻排好這趟。地圖走完、東西也都帶回來了回 nil。
-    /// 在假的狀態上一步一步走，所以走到一半看得到的新動靜、腳印都算數。
+    /// 部落接上地圖的那幾欄。
+    private static func settled(
+        _ shot: TripSnapshot,
+        _ base: TripNow,
+        newest: TripLast?,
+        hauls: TribeHauls
+    ) -> TripSnapshot {
+        var next = shot
+        next.camps = base.camps
+        next.crafts = base.crafts
+        next.guests = base.guests()
+        next.news = base.walk.lit
+        next.goodies = base.walk.goodies.map(\.guest)
+        next.hosted = base.ledger.hosts.count
+        next.hasFood = base.hasFood
+        next.eaten = base.walk.eaten
+        next.haul = CrewRule.haul(people: base.people, crafts: base.crafts)
+        next.matches = base.matches(shot.signs)
+        next.spent = base.ledger.spent
+        next.hauled = hauls.byType
+        next.deeds = base.deeds
+        guard var last = newest else { return next }
+        last.end = base.walk.ends[last.key]
+        last.haul = hauls.byBean[last.key] ?? 0
+        switch last.end {
+        case .walked?, .hauled?: last.came = base.guests(onlyNew: true).first
+        case .camped?, nil: break
+        }
+        next.last = last
+        return next
+    }
+
+    /// 出發那一刻排好這趟。在假的狀態上一步一步走，所以走到一半看得到的新動靜、腳印都算數。
     /// 不管這顆多長都排滿：出發時還不知道會不會延長，收下時照實際分鐘走前面幾步。
+    /// 出發時有的本事寫進這趟，之後買了、拆了都不影響它。
     /// 排好的只進出門紀錄，不進 TripSnapshot：收下之前畫面不能知道。
     static func depart(
         _ state: AppState,
         sheet: TripSheet,
+        plots: [Int: TribePlot] = [:],
         draft: UInt32,
         target: LandSpot?,
         using dice: inout some RandomNumberGenerator
-    ) -> TripOrder? {
-        let base = TripNow(state, sheet: sheet, draft: draft, now: 0)
+    ) -> TripOrder {
+        let base = TripNow(state, sheet: sheet, plots: plots, draft: draft)
+        var order = path(base, target: target, using: &dice)
+        order.wheel = base.gear.wheel
+        order.haul = CrewRule.haul(people: base.people, crafts: base.crafts)
+        // 只有一步可走就不帶：多的那一步用不到，乾糧留著
+        order.hasFood = base.hasFood && order.legs.count > 1
+        if let first = order.legs.first?.first {
+            order.isNear = base.camps.contains { spot, level in
+                level == CampRule.levels.upperBound && spot.gap(first) <= CampRule.near
+            }
+        }
+        order.team = team(base, avoiding: order.legs)
+        return order
+    }
+
+    /// 走哪幾格、抽到什麼。沒有地方走、東西也都帶回來了，就是空的一趟：只搬東西。
+    private static func path(
+        _ base: TripNow,
+        target: LandSpot?,
+        using dice: inout some RandomNumberGenerator
+    ) -> TripOrder {
         var walk = base.walk
         let gear = base.gear
         guard let first = step(walk, gear, target, &dice) else {
             // 兩台各走各的，地圖走完了可能還有沒抽到的：回走過的地方帶
-            guard let gift = draw(walk, bio: .meadow, using: &dice) else { return nil }
-            return TripOrder(legs: [[walk.stand]], gift: gift, wheel: gear.wheel)
+            guard let gift = draw(base, bio: .meadow, using: &dice) else {
+                return TripOrder(legs: [])
+            }
+            return TripOrder(legs: [[walk.stand]], gift: gift)
         }
-        let gift = draw(walk, bio: walk.map.tiles[first]?.bio ?? .meadow, using: &dice)
+        let gift = draw(base, bio: walk.map.tiles[first]?.bio ?? .meadow, using: &dice)
         var legs: [[LandSpot]] = []
         var spot: LandSpot? = first
         var hasSailed = false
         while let here = spot, legs.count < LandRule.legsMax {
-            walk.enter(here)
+            let isFog = walk.open[here] == nil
+            // 時刻給無限大：已經招待過的都拿得到
+            walk.enter(here, time: .infinity)
             var leg = [here]
-            let isRiver = walk.map.tiles[here]?.bio == .river
+            let isRiver = isFog && walk.map.tiles[here]?.bio == .river
             let canSail = gear.boat && isRiver && !hasSailed
             if canSail, let down = walk.downstream(from: here, using: &dice) {
-                walk.enter(down)
+                walk.enter(down, time: .infinity)
                 leg.append(down)
                 hasSailed = true
             }
             legs.append(leg)
             spot = step(walk, gear, target, &dice)
         }
-        return TripOrder(legs: legs, gift: gift, wheel: gear.wheel)
+        return TripOrder(legs: legs, gift: gift)
     }
 
-    /// 目標走到了就改成自己挑。
+    /// 目標走到了就改成自己挑；沒有霧了就去拿客人說的東西，先招待的先去。
     private static func step(
         _ walk: LandWalk,
         _ gear: LandGear,
@@ -88,81 +154,41 @@ enum Trip {
         if let goal = walk.usable(target) {
             return walk.next(to: goal)
         }
-        return walk.wander(gear, using: &dice)
+        return walk.wander(gear, using: &dice) ?? walk.nextNews
+    }
+
+    /// 另一隊自己走開的那格：離最後改建的據點最近的，一樣近時有動靜的優先。
+    /// 避開這趟排好的每一格，不管最後走不走得到：隊伍要真的多走一格。
+    private static func team(_ base: TripNow, avoiding legs: [[LandSpot]]) -> LandSpot? {
+        guard CrewRule.hasTeam(people: base.people, trip: base.walk.trips + 1) else { return nil }
+        let signs = base.walk.signs(base.gear)
+        let from = base.base
+        func rank(_ spot: LandSpot) -> Int {
+            spot.gap(from) * 2 + (signs[spot] == nil ? 1 : 0)
+        }
+        return base.walk.edge
+            .subtracting(legs.joined())
+            .sorted { $0.isBefore($1) }
+            .min { rank($0) < rank($1) }
     }
 
     /// 這趟要不要送一樣隨機的。一定有的：第一趟、連兩趟沒發現、剩的格子快不夠送。
     /// 先從第一格的地形抽，那裡抽完了才從別的地形抽。
     private static func draw(
-        _ walk: LandWalk,
+        _ base: TripNow,
         bio: LandBio,
         using dice: inout some RandomNumberGenerator
     ) -> TripFind? {
+        let walk = base.walk
+        let luck = base.crafts.contains(.coop) ? TripRule.coopLuck : TripRule.luck
         let left = TripRule.loose.filter { walk.found[$0] == nil }
         let isFirst = walk.trips == 0
-        let isLucky = Int.random(in: 0 ..< TripRule.luck, using: &dice) == 0
+        let isLucky = Int.random(in: 0 ..< luck, using: &dice) == 0
         let isRushed = left.count * TripRule.rush >= walk.fogCount
         guard isFirst || isLucky || isRushed || walk.dry >= TripRule.dryMax else { return nil }
         let near = left.filter { find in
             isFirst ? TripRule.starters.contains(find) : find.place == bio.place
         }
         return (near.isEmpty ? left : near).randomElement(using: &dice)
-    }
-}
-
-/// 照紀錄算到現在的樣子。畫面與出發都從這裡開始，兩邊看到的才會一樣。
-private struct TripNow {
-    let walk: LandWalk
-    let gains: TripGains
-    let made: [MixKind: Millis]
-    let gear: LandGear
-    /// 手上有的，營火在最前，照拿到的先後
-    let items: [TripGot]
-    let isDone: Bool
-    let last: TripLast?
-    let ask: Int?
-
-    init(_ state: AppState, sheet: TripSheet, draft: UInt32, now: Millis) {
-        let log = TripLog(state, orders: sheet.orders)
-        let walk = LandWalk(map: LandMaker.map(sheet.land?.seed ?? draft), steps: log.steps)
-        let gains = TripAsk.gains(sheet.answers)
-        let raw = TripNow.raw(walk, gains)
-        let made = MixRule.made(sheet.mixes, from: raw.map(\.item))
-        let mixed = MixKind.allCases.compactMap { kind in
-            made[kind].map { TripGot(item: .made(kind), time: $0) }
-        }
-        let isDone = walk.edge.isEmpty
-            && TripRule.loose.allSatisfy { walk.found[$0] != nil }
-        self.walk = walk
-        self.gains = gains
-        self.made = made
-        gear = LandGear(made: Set(made.keys), hints: gains.hints)
-        items = (raw + mixed).stableSorted { $0.time }
-        self.isDone = isDone
-        last = log.newest.map { newest in
-            TripLast(key: newest.key, time: newest.time, end: walk.ends[newest.key])
-        }
-        // 走完之後不再記出門，但收下的照樣算走過一趟，不然剩的題目永遠等不到
-        let newest = isDone ? log.newest?.time : nil
-        ask = TripAsk.next(
-            sheet.answers,
-            trips: walk.kept,
-            lastTrip: [walk.lastKept, newest].compactMap { $0 }.max(),
-            now: now
-        )
-    }
-
-    /// 最後一趟之後才到手的。
-    var fresh: Set<TripItem> {
-        guard let since = walk.lastWalked else { return [] }
-        return Set(items.filter { $0.time >= since }.map(\.item))
-    }
-
-    /// 營火、帶回來的、回答得到的。營火一開始就有，排在最前。
-    private static func raw(_ walk: LandWalk, _ gains: TripGains) -> [TripGot] {
-        let finds = walk.finds.map { find in
-            TripGot(item: .find(find), time: walk.found[find] ?? 0)
-        }
-        return [TripGot(item: .fire, time: -.infinity)] + finds + gains.keeps
     }
 }

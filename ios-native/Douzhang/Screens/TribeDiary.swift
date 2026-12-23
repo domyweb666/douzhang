@@ -32,7 +32,8 @@ struct TribeDiary: View {
                 TribeHistory(
                     events: snapshot.history,
                     found: desk?.trips?.found ?? [:],
-                    made: desk?.trips?.made ?? [:]
+                    made: desk?.trips?.made ?? [:],
+                    deeds: desk?.trips?.deeds ?? []
                 )
             }
             .padding(.horizontal, Tokens.Layout.screenMargin)

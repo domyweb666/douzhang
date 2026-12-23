@@ -10,6 +10,10 @@ struct LandGear: Equatable {
     var reveals: Set<TripPlace> = []
     /// 多了幾個人
     var folk = 0
+    /// 據點蓋到第幾級：草屋起動靜看得遠一格
+    var camps: [LandSpot: Int] = [:]
+    /// 整張地圖的動靜都看得到
+    var isWide = false
 
     init(made: Set<MixKind> = [], hints: Set<TripPlace> = []) {
         reveals = hints
@@ -28,6 +32,11 @@ struct LandGear: Equatable {
         case nil: break
         }
     }
+
+    /// 住在那裡的人多看幾格
+    func sight(at spot: LandSpot) -> Int {
+        (camps[spot] ?? 0) >= 1 ? CampRule.sight : 0
+    }
 }
 
 /// 往哪走、看得到什麼。
@@ -37,7 +46,7 @@ extension LandWalk {
         var seen: [LandSpot: LandSign] = [:]
         for (spot, tile) in map.tiles where open[spot] == nil {
             guard let sign = LandMaker.sign(tile.kind) else { continue }
-            if isRevealed(tile, gear) || isNear(spot, reach: LandRule.sight + gear.sight) {
+            if gear.isWide || isRevealed(tile, gear) || isNear(spot, gear) {
                 seen[spot] = sign
             }
         }
@@ -49,24 +58,35 @@ extension LandWalk {
         return gear.reveals.contains(place)
     }
 
-    private func isNear(_ spot: LandSpot, reach: Int) -> Bool {
-        spot.gap(.home) <= reach || open.values.contains { stop in
-            spot.gap(stop.spot) <= reach + (stop.isBase ? LandRule.tentSight : 0)
+    private func isNear(_ spot: LandSpot, _ gear: LandGear) -> Bool {
+        let reach = LandRule.sight + gear.sight
+        return spot.gap(.home) <= reach + gear.sight(at: .home) || open.values.contains { stop in
+            let tent = stop.isBase ? LandRule.tentSight : 0
+            return spot.gap(stop.spot) <= reach + tent + gear.sight(at: stop.spot)
         }
     }
 
-    /// 還走得過去的目標；走到了、不在地圖上的是 nil。
+    /// 還走得過去的目標；走到了、不在地圖上的是 nil。亮著的格子開過了也算。
     func usable(_ target: LandSpot?) -> LandSpot? {
-        guard let target, target != .home, open[target] == nil,
-              map.tiles[target] != nil else { return nil }
+        guard let target, target != .home, map.tiles[target] != nil,
+              open[target] == nil || lit[target] != nil else { return nil }
         return target
     }
 
-    /// 有目標：離它最近的邊緣，一樣近就離上次停的地方近的。沒有亂數，畫面也用它先講下一格。
+    /// 亮著的格子一步就到（走過的路）。霧裡的：離它最近的邊緣，一樣近就離上次停的地方近的。
+    /// 沒有亂數，畫面也用它先講下一格。
     func next(to target: LandSpot) -> LandSpot? {
-        edge.sorted { $0.isBefore($1) }.min { one, two in
+        if lit[target] != nil {
+            return target
+        }
+        return edge.sorted { $0.isBefore($1) }.min { one, two in
             score(one, [target]) < score(two, [target])
         }
+    }
+
+    /// 沒有霧的時候要去拿的那一格：先招待的先去。
+    var nextNews: LandSpot? {
+        news.first { open[$0.spot] != nil }?.spot
     }
 
     /// 沒有目標：往看得到的動靜或腳印指的地方；都沒有就從上次停的附近隨便挑。

@@ -8,13 +8,15 @@ enum TribeGoods: String, CaseIterable {
 /// 存在手機上的一塊地。index 是字典的鍵：row * gridColumns + col，0...35。
 struct TribePlot: Equatable, Codable {
     var typeId: String
-    /// 0＝小東西；1...5＝那條線的第幾棟
+    /// 0＝小東西；1...5＝那條線的第幾棟；新建築一律 1
     var tier: Int
     /// 已經投進來幾份
     var paid: Int
     var startedAt: Millis
     /// 付滿那一刻；還在蓋是 nil
     var doneAt: Millis?
+    /// 只有新建築有：哪個標籤付了幾份，拆掉照這個退
+    var parts: [String: Int]?
 }
 
 /// 地上的一樣東西（畫面與像素圖看的）。
@@ -31,6 +33,8 @@ struct TribeBuilt: Equatable {
     var canGive: Int
     /// 蓋好的大房子，同一條線後面還有更高的一棟（蓋好或在蓋）：要先拆後面的
     var laterFirst: Bool
+    /// 新建築是哪一種；標籤線的房子、小東西是 nil
+    var craft: CraftKind?
 
     var isDone: Bool {
         paid >= cost

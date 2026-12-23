@@ -44,11 +44,11 @@ struct HomeTribeDawn: View {
         }
     }
 
-    /// 這一顆村民有出門才有人影：出發時排好了，或是地圖走完了、去熟的地方走走。
+    /// 這一顆村民有出門才有人影：出發時排好了的（地圖走完之後去搬東西也算）。
     /// 計時到一半才打開部落的那顆沒有出門，村民留在家。
     private func trek(_ progress: Double) -> PixelTrek? {
         guard let shot = desk?.trips, let trips,
-              trips.sheet.orders[run.id] != nil || shot.isDone else { return nil }
+              trips.sheet.orders[run.id] != nil else { return nil }
         return PixelTrek(count: HomeTribeDawn.walkers(shot.people), progress: progress)
     }
 

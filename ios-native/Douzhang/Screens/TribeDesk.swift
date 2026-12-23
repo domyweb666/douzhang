@@ -44,19 +44,29 @@ final class TribeDesk {
     @ObservationIgnored private var bumps = 0
     /// 已經講過「進倉庫了」的那顆
     @ObservationIgnored private var greeted = ""
+    /// 上次兩份一起算時的地塊與出門紀錄：同一個動作不算兩次
+    @ObservationIgnored private var seenPlots: [Int: TribePlot]?
+    @ObservationIgnored private var seenSheet: TripSheet?
     @ObservationIgnored private var fading: Task<Void, Never>?
     @ObservationIgnored private var calming: Task<Void, Never>?
 
     /// 紀錄、標籤、地塊變了才叫；不在每次重畫時算。出門那一份同一個時機算（trips 有給的話），
-    /// 只有出門紀錄變了時由 HomeTrip 單獨算那一份。
+    /// 只有選的那格變了時由 HomeTrip 單獨算那一份。先算出門再算部落：花掉的、搬回來的、蓋得出來的看前者。
     func refresh(_ state: AppState, book: TribeBook, trips: TripBook? = nil, now: Millis) {
         if let trips {
             trip.refresh(state, book: trips, plots: book.plots, now: now)
         }
-        let next = Tribe.snapshot(state, plots: book.plots, now: now)
+        seenPlots = book.plots
+        seenSheet = trips?.sheet
+        let next = Tribe.snapshot(state, plots: book.plots, trip: trip.shot, now: now)
         if next != snapshot {
             snapshot = next
         }
+    }
+
+    /// 現在這兩份已經是照這些算的。
+    func isCurrent(plots: [Int: TribePlot], sheet: TripSheet) -> Bool {
+        snapshot != nil && seenSheet == sheet && seenPlots == plots
     }
 
     /// 點了一塊地：沒有火、還沒開 → 只出那句話；其他 → 開那塊地的半頁。
@@ -73,23 +83,53 @@ final class TribeDesk {
         picked = plot
     }
 
-    func start(_ offer: TribeOffer, state: AppState, book: TribeBook, now: Millis) {
+    // trips 要給：動作之後兩份都重算，拆掉或蓋好一棟，地圖那一份的人數與效果也跟著變。
+
+    func start(
+        _ offer: TribeOffer,
+        state: AppState,
+        book: TribeBook,
+        trips: TripBook? = nil,
+        now: Millis
+    ) {
         guard let plot = picked else { return }
-        let result = book.start(offer, at: plot, state: state, now: now)
-        settle(result, state: state, book: book, now: now)
+        let result = book.start(offer, at: plot, state: state, trip: trip.shot, now: now)
+        settle(result, state: state, book: book, trips: trips, now: now)
     }
 
-    func give(state: AppState, book: TribeBook, now: Millis) {
+    func give(state: AppState, book: TribeBook, trips: TripBook? = nil, now: Millis) {
         guard let plot = picked else { return }
-        let result = book.give(at: plot, state: state, now: now)
-        settle(result, state: state, book: book, now: now)
+        let result = book.give(at: plot, state: state, trip: trip.shot, now: now)
+        settle(result, state: state, book: book, trips: trips, now: now)
     }
 
     /// 拆掉、不蓋了是同一個動作。
-    func clear(state: AppState, book: TribeBook, now: Millis) {
+    func clear(state: AppState, book: TribeBook, trips: TripBook? = nil, now: Millis) {
         guard let plot = picked else { return }
-        let result = book.clear(at: plot, state: state, now: now)
-        settle(result, state: state, book: book, now: now)
+        let result = book.clear(at: plot, state: state, trip: trip.shot, now: now)
+        settle(result, state: state, book: book, trips: trips, now: now)
+    }
+
+    /// 在點的那塊地蓋一棟湊出來才想得到的。
+    func build(
+        _ kind: CraftKind,
+        state: AppState,
+        book: TribeBook,
+        trips: TripBook,
+        now: Millis
+    ) {
+        guard let plot = picked, let shot = trip.shot else { return }
+        let result = book.build(kind, at: plot, state: state, trip: shot, now: now)
+        settle(result, state: state, book: book, trips: trips, now: now)
+    }
+
+    /// 不是蓋在地上的那幾種花費（據點、招待、乾糧）：全部的人朝天空拜，震一下，講一句。
+    func rejoice(_ text: String) {
+        rites += 1
+        worship = PixelWorship(plot: nil, full: true, seq: rites)
+        finished += 1
+        say(text, seconds: Tokens.TribePage.toastLong)
+        calm()
     }
 
     /// 剛收下的那顆：收下不到 gainWindowMs 而且這顆還沒講過，就出那句話、那種物資跳一下。不拜。
@@ -134,9 +174,10 @@ final class TribeDesk {
         _ result: Result<TribeDone, TribeFail>,
         state: AppState,
         book: TribeBook,
+        trips: TripBook?,
         now: Millis
     ) {
-        refresh(state, book: book, now: now)
+        refresh(state, book: book, trips: trips, now: now)
         switch result {
         case let .success(done):
             picked = nil
@@ -194,15 +235,15 @@ final class TribeDesk {
 
     // MARK: 那句話、跳一下、拜的訊號
 
-    /// 出一句話，讀屏也念；過 toastSeconds 自己收掉，跳一下的訊號一起收。
-    private func say(_ text: String) {
+    /// 出一句話，讀屏也念；過 seconds 秒自己收掉，跳一下的訊號一起收。
+    func say(_ text: String, seconds: Double = Tokens.TribePage.toastSeconds) {
         said += 1
         let mine = said
         toast = TribeToast(id: mine, text: text)
         AccessibilityNotification.Announcement(text).post()
         fading?.cancel()
         fading = Task {
-            try? await Task.sleep(for: .seconds(Tokens.TribePage.toastSeconds))
+            try? await Task.sleep(for: .seconds(seconds))
             if !Task.isCancelled, toast?.id == mine {
                 toast = nil
                 bump = nil

@@ -30,15 +30,17 @@ enum TribeLand {
 
     /// 一塊地自己的數字修好；救不回來的回 nil。前面缺一棟的大房子照留，不沒收。
     private static func tidy(_ raw: TribePlot) -> TribePlot? {
-        guard !raw.typeId.isEmpty, let cost = TribeRule.cost(tier: raw.tier) else { return nil }
+        guard !raw.typeId.isEmpty,
+              let cost = TribeLand.cost(raw.typeId, tier: raw.tier) else { return nil }
         var plot = raw
+        plot.parts = fairParts(raw, cost: cost)
         plot.paid = min(max(raw.paid, 0), cost)
         if plot.paid >= cost {
             plot.doneAt = raw.doneAt ?? raw.startedAt
             return plot
         }
-        // 小東西沒有蓋到一半
-        guard raw.tier > 0 else { return nil }
+        // 小東西與新建築沒有蓋到一半
+        guard raw.tier > 0, !CraftKind.isCraft(typeId: raw.typeId) else { return nil }
         plot.doneAt = nil
         return plot
     }
@@ -49,19 +51,28 @@ enum TribeLand {
     static func spent(_ plots: [Int: TribePlot]) -> [String: Int] {
         var sums: [String: Int] = [:]
         for plot in plots.values {
-            sums[plot.typeId, default: 0] += max(0, plot.paid)
+            if CraftKind.isCraft(typeId: plot.typeId) {
+                sums.merge(plot.parts ?? [:]) { $0 + $1 }
+            } else {
+                sums[plot.typeId, default: 0] += max(0, plot.paid)
+            }
         }
         return sums
     }
 
     /// 只列現在設定裡有的標籤，照設定的順序。
-    static func stocks(_ state: AppState, plots: [Int: TribePlot]) -> [TribeStock] {
+    /// trip 帶著據點、招待花掉的與多搬回來的，沒給就只算地塊。
+    static func stocks(
+        _ state: AppState,
+        plots: [Int: TribePlot],
+        trip: TripSnapshot? = nil
+    ) -> [TribeStock] {
         let earned = Tribe.earned(state)
         let used = spent(plots)
         return state.settings.types.map { type in
             let god = TribeRule.god(type.id)
-            let have = earned[type.id] ?? 0
-            let gone = used[type.id] ?? 0
+            let have = (earned[type.id] ?? 0) + (trip?.hauled[type.id] ?? 0)
+            let gone = (used[type.id] ?? 0) + (trip?.spent[type.id] ?? 0)
             return TribeStock(
                 id: type.id,
                 god: god,
@@ -103,6 +114,9 @@ enum TribeLand {
         plots: [Int: TribePlot],
         stocks: [TribeStock]
     ) -> TribeBuilt {
+        if let kind = CraftKind(typeId: plot.typeId) {
+            return craft(kind, paid: plot.paid)
+        }
         let type = Machine.typeOf(state, plot.typeId)
         let god = TribeRule.god(plot.typeId)
         let cost = TribeRule.cost(tier: plot.tier) ?? TribeRule.smallCost
@@ -129,20 +143,23 @@ enum TribeLand {
 
     /// 畫面上幾個村民：只算蓋好的，在蓋的不算；最多 folkMax 個。
     static func folk(_ plots: [TribePlotState]) -> Int {
-        let built = plots.compactMap { state -> Int? in
+        let done = plots.compactMap { state -> TribeBuilt? in
             guard case let .done(built) = state else { return nil }
-            return built.tier
+            return built
         }
-        return min(TribeRule.folkMax, TribeRule.people(built: built))
+        let built = done.filter { $0.craft == nil }.map(\.tier)
+        let brought = done.compactMap { $0.craft?.folk }.reduce(0, +)
+        return min(TribeRule.folkMax, TribeRule.people(built: built) + brought)
     }
 
     /// 部落真的有幾個人，不設上限。plots 是清理過的。
     static func people(_ plots: [Int: TribePlot]) -> Int {
         let built = plots.values.compactMap { plot -> Int? in
-            guard let cost = TribeRule.cost(tier: plot.tier), plot.paid >= cost else { return nil }
+            guard !CraftKind.isCraft(typeId: plot.typeId),
+                  let cost = TribeRule.cost(tier: plot.tier), plot.paid >= cost else { return nil }
             return plot.tier
         }
-        return TribeRule.people(built: built)
+        return TribeRule.people(built: built) + crafts(plots).reduce(0) { $0 + $1.folk }
     }
 
     // MARK: 空地能蓋什麼

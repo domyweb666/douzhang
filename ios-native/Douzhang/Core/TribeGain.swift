@@ -56,3 +56,42 @@ extension Tribe {
         return reached > was ? reached : nil
     }
 }
+
+/// 多搬回來的物資，都是從番茄重新算的。
+struct TribeHauls: Equatable {
+    /// 標籤 → 份數，給倉庫算餘額
+    var byType: [String: Int] = [:]
+    /// 番茄編號 → 份數
+    var byBean: [String: Int] = [:]
+}
+
+extension Tribe {
+    /// asked 是每一趟搬得動幾份（番茄編號 → 份數）。進那顆自己的標籤，最多跟那顆換到的一樣多：
+    /// 超過每日上限的那顆換到 0，也就搬不到，刷短顆沒有好處。
+    static func hauls(_ state: AppState, asked: [String: Int]) -> TribeHauls {
+        var left = asked.filter { $0.value > 0 }
+        var found = TribeHauls()
+        guard !left.isEmpty else { return found }
+        var power: [String: Double] = [:]
+        for key in state.days.keys.sorted() {
+            let beans = (state.days[key]?.beans ?? []).stableSorted { $0.keptAt }
+            var used = 0.0
+            for bean in beans {
+                let add = minutes(bean)
+                let typeId = owner(state, bean).id
+                let before = power[typeId] ?? 0
+                let after = before + dayPower(used: used, add: add)
+                used += add
+                power[typeId] = after
+                // 同一顆只算一次
+                guard let most = left.removeValue(forKey: bean.id) else { continue }
+                let gain = max(0, TribeRule.whole(after) - TribeRule.whole(before))
+                let amount = min(most, gain)
+                guard amount > 0 else { continue }
+                found.byBean[bean.id] = amount
+                found.byType[typeId, default: 0] += amount
+            }
+        }
+        return found
+    }
+}

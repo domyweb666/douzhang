@@ -36,8 +36,14 @@ struct MixBoard: View {
         VStack(spacing: Tokens.Layout.group) {
             switch ending {
             case let .made(recipe, useful)?:
-                MixMade(recipe: recipe, useful: useful)
-                TripPill(label: WordsMix.keep, strong: true, action: onDone)
+                MixMade(recipe: recipe, useful: useful, craft: craft(recipe))
+                TripPillRow {
+                    // 有鼓樓的，同一次休息可以再湊一樣
+                    if (trips?.triesLeft(shot) ?? 0) > 0 {
+                        TripPill(label: WordsMix.more) { ending = nil }
+                    }
+                    TripPill(label: WordsMix.keep, strong: true, action: onDone)
+                }
             case let .enough(line)?:
                 heading(WordsMix.enough, line: line)
                 TripPill(label: WordsTrip.fine, strong: true, action: onDone)
@@ -187,13 +193,19 @@ struct MixBoard: View {
         case let .made(recipe, useful)?:
             ending = .made(recipe, useful: useful)
             cheers += 1
-            say("\(WordsMix.made(recipe.made))。\(WordsMix.line(recipe.made))")
+            let idea = craft(recipe).map { WordsSpend.idea($0) } ?? ""
+            say("\(WordsMix.made(recipe.made))。\(WordsMix.line(recipe.made))\(idea)")
         case let .missed(left)?:
             missed(WordsMix.flop(one, two), left: left)
         case nil:
             // 湊成過的不算一次
             note = madeBefore(one, two).map { WordsMix.already($0) }
         }
+    }
+
+    /// 湊出這一樣才想得到、還沒蓋的建築。
+    private func craft(_ recipe: MixRecipe) -> CraftKind? {
+        CraftKind.allCases.first { $0.source == recipe.made && !shot.crafts.contains($0) }
     }
 
     private func missed(_ line: String, left: Int) {

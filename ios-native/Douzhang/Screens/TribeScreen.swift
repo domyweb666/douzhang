@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// 整頁部落：待機左上的「部落」、地圖上家那一格、休息畫面打開的。
-/// 場景是 TribeYard，鋪滿整個螢幕；上面一排時代名、「日記」與「關閉」，再一排物資。
+/// 場景是 TribeYard；上面一排時代名、「日記」與「關閉」，再一排物資，最下面一顆「用物資」。
+/// 那顆鈕有自己的一條，不疊在場景上：營火、村民與客人都在場景最下面那一排。
 /// 共用同一份 TribeDesk：在這裡蓋的，關掉回去首頁就是那個樣子。
 /// 休息到點回到待機，這一頁留著（正蓋到一半不把人趕走）；開始計時、響了才自己收（HomeTribe）。
 struct TribeScreen: View {
@@ -14,22 +15,51 @@ struct TribeScreen: View {
     var body: some View {
         ZStack(alignment: .top) {
             Tokens.Colors.background.ignoresSafeArea()
-            GeometryReader { proxy in
-                TribeYard(
-                    horizonY: TribeScreen.horizon(proxy.size, displayScale: displayScale),
-                    paused: false
-                )
+            VStack(spacing: .zero) {
+                GeometryReader { proxy in
+                    TribeYard(
+                        horizonY: TribeScreen.horizon(proxy.size, displayScale: displayScale),
+                        paused: false
+                    )
+                }
+                .ignoresSafeArea(edges: [.top, .horizontal])
+                spend
             }
-            .ignoresSafeArea()
             header
         }
-        // 有話要問的村民
+        // 有話要問的村民、用物資
         .background { TripPanelHost(desk: desk) }
         .overlay(alignment: .top) {
             TribeToastLine(toast: desk.toast)
                 .padding(.horizontal, Tokens.Layout.screenMargin)
         }
+        .task { await openCamp() }
         .task { await openForShot() }
+    }
+
+    private var spend: some View {
+        BigButton(label: WordsSpend.title) { openSpend(nil) }
+            .padding(.horizontal, Tokens.Layout.screenMargin)
+            .padding(.vertical, Tokens.Layout.group)
+            // 字再放大，鈕的高度放不下
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private func openSpend(_ spot: LandSpot?) {
+        guard desk.snapshot?.hasFire == true else {
+            desk.say(WordsTribeUI.needFire)
+            return
+        }
+        desk.trip.panel = .spend(spot)
+    }
+
+    /// 從地圖點了據點進來的：這一頁升好了才開半頁，還在升的時候開會被系統丟掉。
+    private func openCamp() async {
+        guard let spot = desk.trip.takeCamp() else { return }
+        try? await Task.sleep(for: .seconds(Tokens.Motion.pageSettle))
+        if !Task.isCancelled {
+            openSpend(spot)
+        }
     }
 
     /// 日記的半頁掛在自己這顆鈕上（精怪的說明掛在 header、地塊的掛在 TribeYard），才不會互相擋。
@@ -62,6 +92,9 @@ struct TribeScreen: View {
         }
         if LaunchOptions.tribeWorship {
             desk.pose()
+        }
+        if LaunchOptions.tribeSpend {
+            openSpend(nil)
         }
     }
 

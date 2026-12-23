@@ -49,6 +49,8 @@ struct PixelFieldPainter {
     var dawn = 1.0
     /// 計時中遠遠的人影（PixelTrek.swift）
     var trek: PixelTrek?
+    /// 客人留下的東西（PixelGuests.swift）
+    var goodies: [Int] = []
 
     func draw(_ context: inout GraphicsContext, size: CGSize) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
@@ -59,10 +61,12 @@ struct PixelFieldPainter {
         drawEarth(&context, size: size, stage: stage)
         drawHorizon(&context, stage: stage)
         drawTrek(&context, stage: stage)
+        drawGoodies(isBack: true, &context, stage: stage)
         // 照編號由小到大：後面的排先畫，前面的房子會蓋到後面那一排的下緣
         for index in 0 ..< min(plots.count, grid.shown) {
             drawPlot(index, plots[index], &context, stage: stage)
         }
+        drawGoodies(isBack: false, &context, stage: stage)
         drawPicked(&context)
     }
 
@@ -132,7 +136,7 @@ struct PixelFieldPainter {
         at index: Int,
         stage: PixelStage
     ) {
-        let sprite = PixelArt.thing(built.god, tier: built.tier)
+        let sprite = built.sprite
         let left = grid.left(of: index) + (Art.plotWide - sprite.width) / 2
         let foot = grid.foot(of: index)
         if share < 1 {

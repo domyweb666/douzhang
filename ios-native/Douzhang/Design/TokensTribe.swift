@@ -27,6 +27,8 @@ extension Tokens {
         static let chipBumpHold = 0.18
         /// 最上面那句話留多久（秒）
         static let toastSeconds = 2.0
+        /// 花完物資那句比較長，多留一會
+        static let toastLong = 4.0
         /// 拜的訊號留多久（秒）就收掉，比拜完久：之後才出現的場景不會把舊的那一次再演一遍
         static let worshipKeep = 5.0
         /// 整頁部落：畫面太矮時，地平線最高到整頁高的幾成（上面要放關閉鈕與物資列）

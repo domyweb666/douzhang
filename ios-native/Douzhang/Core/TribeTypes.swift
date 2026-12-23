@@ -120,4 +120,6 @@ struct TribeSnapshot: Equatable {
     var oracle: TribeOracle?
     /// 新的在前，最多 TribeRule.historyMax 條
     var history: [TribeEvent]
+    /// 湊出來了、還沒蓋的建築，照價錢
+    var craftOffers: [CraftOffer] = []
 }

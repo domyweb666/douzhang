@@ -73,12 +73,19 @@ struct TripAnswer: Equatable, Sendable {
 
 /// 一趟出發時排好的。收下時照實際分鐘走前面幾步，延長、重開 app、換手機結果都一樣。
 struct TripOrder: Equatable, Sendable {
-    /// 1...5 步，一步 1...2 格（第二格是順水多走的）
+    /// 0...7 步，一步 1...2 格（第二格是順水多走的）。空的＝沒有地方要走，去搬一趟東西
     var legs: [[LandSpot]]
     /// 這趟抽到的。收下之前畫面不准講
     var gift: TripFind?
     /// 出發時有沒有石輪
     var wheel = false
+    /// 第一格在石頭屋旁邊、有帶乾糧：各多走一格
+    var isNear = false
+    var hasFood = false
+    /// 這趟搬得動幾份
+    var haul = 0
+    /// 另一隊自己走開的那格
+    var team: LandSpot?
 }
 
 /// 要存、要帶出門的：同步、備份、手機上的檔都是這一份。
@@ -92,9 +99,11 @@ struct TripSheet: Equatable, Sendable {
     var answers: [Int: TripAnswer] = [:]
     /// 湊成的時刻。鍵是 MixKind.rawValue；不認得的（比自己新的版本）留著不丟
     var mixes: [String: Millis] = [:]
+    /// 用物資換過的。鍵的寫法是 TripBuyKey；不認得的留著不丟、也不算
+    var buys: [String: TripBuy] = [:]
 
     var isEmpty: Bool {
-        land == nil && orders.isEmpty && answers.isEmpty && mixes.isEmpty
+        land == nil && orders.isEmpty && answers.isEmpty && mixes.isEmpty && buys.isEmpty
     }
 }
 
@@ -102,15 +111,21 @@ struct TripSheet: Equatable, Sendable {
 enum TripEnd: Equatable, Sendable {
     /// 照順序走開的格子。空的＝走的都是另一台走過的
     case walked([LandStop])
+    /// 沒有地方要走了，去搬了一趟東西回來
+    case hauled
     /// 不到十分鐘，在門口紮營：留到下一趟的分鐘
     case camped(minutes: Double)
 }
 
-/// 最後收下的那顆。end 是 nil＝那顆沒有出門（以前的番茄、部落關著、地圖走完了）。
+/// 最後收下的那顆。end 是 nil＝那顆沒有出門（以前的番茄、部落關著）。
 struct TripLast: Equatable, Sendable {
     var key: String
     var time: Millis
     var end: TripEnd?
+    /// 實際多搬了幾份
+    var haul = 0
+    /// 這一趟收下時才到的客人；兩位同時到的話是前面那位
+    var came: TripGuest?
 }
 
 struct TripTale: Equatable, Sendable {
@@ -137,7 +152,7 @@ struct TripSnapshot: Equatable, Sendable {
     /// 有選的話，下一趟的第一格與總共還要走幾格
     var next: LandSpot?
     var far: Int?
-    /// 地圖全部走完了
+    /// 地圖走完、東西也到齊了。之後照樣出門搬東西
     var isDone: Bool
     /// 帶回來的：哪一刻
     var found: [TripFind: Millis]
@@ -153,4 +168,27 @@ struct TripSnapshot: Equatable, Sendable {
     /// 現在等著問的題號；沒有是 nil
     var ask: Int?
     var last: TripLast?
+    /// 家與走到的平地 → 0 帳篷、1 草屋、2 石頭屋
+    var camps: [LandSpot: Int] = [.home: 0]
+    /// 蓋好的建築
+    var crafts: Set<CraftKind> = []
+    /// 在部落裡等的，最多兩位
+    var guests: [TripGuest] = []
+    /// 亮著的格子：客人說那裡有東西
+    var news: [LandSpot: TripGuest] = [:]
+    /// 拿回來的，照先後
+    var goodies: [TripGuest] = []
+    /// 招待過幾位、吃掉幾份乾糧
+    var hosted = 0
+    var eaten = 0
+    /// 乾糧買好了，還沒吃掉
+    var hasFood = false
+    /// 下一趟會多搬幾份
+    var haul = 0
+    var matches: [LandSpot: LandMatch] = [:]
+    /// 標籤 → 份數，給倉庫算餘額：花掉的、多搬回來的
+    var spent: [String: Int] = [:]
+    var hauled: [String: Int] = [:]
+    /// 改建、招待、拿到東西，照先後（日記用）
+    var deeds: [TripDeed] = []
 }

@@ -51,7 +51,7 @@ struct TripTrail {
 
     /// 收下一顆。order 照存檔的寫法給；不給就是沒有記出門。
     mutating func keep(_ minutes: Double, flow: Double = 0, _ order: String? = nil) {
-        keep(minutes, flow: flow, order: order.flatMap { TripWire.order($0) })
+        keep(minutes, flow: flow, order: order.flatMap { TripTrail.order($0) })
     }
 
     mutating func keep(_ minutes: Double, flow: Double = 0, order: TripOrder?) {
@@ -61,9 +61,15 @@ struct TripTrail {
         state.days[TripTrail.day, default: DayRecord()].beans.append(bean)
     }
 
+    /// 只寫走法、抽到的、記號三段的，後面兩段（搬幾份、隊伍）補空的。
+    static func order(_ text: String) -> TripOrder? {
+        let bars = text.filter { $0 == "|" }.count
+        return TripWire.order(bars == 2 ? text + "||" : text)
+    }
+
     /// 作廢一顆。
     mutating func void(_ minute: Int, _ order: String) {
-        var entry = SyncSample.voided(step(TripWire.order(order)), at: time)
+        var entry = SyncSample.voided(step(TripTrail.order(order)), at: time)
         entry.minute = minute
         state.days[TripTrail.day, default: DayRecord()].voids.append(entry)
     }

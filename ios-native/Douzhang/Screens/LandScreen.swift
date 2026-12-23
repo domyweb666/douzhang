@@ -66,5 +66,9 @@ struct LandScreen: View {
         if let trips {
             desk.trip.touch(spot, book: trips)
         }
+        // 還能改建的據點：先收掉這一頁，HomeTrip 再開整頁部落
+        if desk.trip.camp != nil {
+            dismiss()
+        }
     }
 }
