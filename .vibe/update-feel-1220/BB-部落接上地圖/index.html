@@ -41,7 +41,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}butto
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:820px){.page{display:block;padding:0}.note{display:none}.phone{width:100%;height:100dvh;border:0;border-radius:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#scene{display:block;width:100%;image-rendering:pixelated;border-radius:18px;margin:0 0 12px}
+#town{position:absolute;inset:0;background:#a3cf78}#scene{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:pointer}#town .dock p{margin:0 0 10px;min-height:48px;font-size:16px;line-height:1.5;text-align:center;text-wrap:balance;display:flex;align-items:center;justify-content:center}
 .make{list-style:none;padding:0;margin:0 0 14px}.make li{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4}.make b{display:block;font-size:16px}.make .art{width:52px;height:52px}
 .cost{border:0;background:var(--plum);color:#fff;border-radius:22px;min-height:44px;min-width:72px;padding:0 12px;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}.cost:disabled{background:none;color:var(--soft);font-weight:400;font-size:14px;cursor:default}
 </style></head><body>
@@ -57,6 +57,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}butto
     <section class="pg side" aria-label="設定"><h2>設定</h2><p>這是原型，3 秒代表 25 分鐘。點首頁的時間可以換成 50 分鐘。</p><p>物資先混在一起算，沒有分標籤。</p><p><button class="plain" data-skip>快轉到第 55 趟</button></p><button class="plain" data-wipe="換一張地圖，從頭來">換一張地圖，從頭來</button></section>
   </div>
   <div id="full" role="dialog" aria-label="整張地圖" hidden><div id="area"><canvas id="whole"></canvas></div><div class="top"><span></span><button class="pill" id="shut">關掉</button></div><p id="say2"></p></div>
+  <div id="town" role="dialog" aria-label="部落" hidden><canvas id="scene" aria-label="部落。點一棟房子看它有什麼用。"></canvas><div class="top"><span class="pill" id="stock"></span><button class="pill" id="leave">回來了</button></div><div class="dock" id="tdock"><p id="tsay" aria-live="polite"></p><div class="two"><button class="long" id="make">蓋東西</button><button class="main" id="out">回地圖</button></div></div></div>
   <div class="sheet" id="sheet" role="dialog" hidden></div>
 </div>
 <div class="note">
@@ -410,7 +411,7 @@ const KEY="mist-tribe-1";let g,world,away=null,frame=0,long=false,asked=false,se
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({g,asked,seenLog,long}))}catch{}};
 function boot(fresh){let old=null;if(!fresh)try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(old&&old.g){g=old.g;asked=old.asked;seenLog=old.seenLog;long=old.long}else{g=newGame(1+Math.floor(Math.random()*1e6));asked=false;seenLog={};long=false}
-  world=makeWorld(g.seed);away=null;$("phone").classList.remove("away");hide();$("full").hidden=true;$("bar").hidden=true;$("acts").hidden=false;hud();center();save()}
+  world=makeWorld(g.seed);away=null;$("phone").classList.remove("away");hide();$("full").hidden=true;$("town").hidden=true;$("bar").hidden=true;$("acts").hidden=false;hud();center();save()}
 /* ---- 畫 ---- */
 const cache={};
 function img(name,flat){const k=name+(flat||"");if(cache[k])return cache[k];const rows=ART[name],c=document.createElement("canvas");c.width=rows[0].length;c.height=rows.length;const x=c.getContext("2d");rows.forEach((r,j)=>[...r].forEach((p,i)=>{if(p!=="."){x.fillStyle=flat||PAL[p];x.fillRect(i,j,1,1)}}));return cache[k]=c}
@@ -471,7 +472,7 @@ function tick(){if(!away)return;const u=Math.min(1,(performance.now()-away.t0)/a
 /* ---- 鏡頭：首頁固定停在上次走到的地方，整張另外開 ---- */
 let cam={x:0,y:0};
 function center(){const [a,b]=xy(g.last),w=cv.width,h=cv.height,H=h-dockH();cam={x:(a+.5)*T-w/2,y:(b+.5)*T-(H+24)/2}}
-function size(){const b=$("phone");cv.width=Math.ceil(b.clientWidth/PX);cv.height=Math.ceil(b.clientHeight/PX);pager.scrollLeft=pager.clientWidth;if(g)center()}
+function size(){const b=$("phone");cv.width=Math.ceil(b.clientWidth/PX);cv.height=Math.ceil(b.clientHeight/PX);pager.scrollLeft=pager.clientWidth;if(g)center();if(!$("town").hidden)fitTown()}
 const big=$("whole"),area=$("area"),FULL=(SIZE+OUT*2)*T;big.width=big.height=FULL;big.style.width=big.style.height=FULL*PX+"px";
 function openFull(){if(away||!sheet.hidden)return;$("full").hidden=false;hud();const [a,b]=xy(g.last);area.scrollLeft=(a+OUT+.5)*T*PX-area.clientWidth/2;area.scrollTop=(b+OUT+.5)*T*PX-area.clientHeight/2;$("shut").focus({preventScroll:true})}
 function touchCell(q,r){const i=at(q,r);if(i<0)return say("雲太厚了，現在還過不去。");
@@ -517,28 +518,41 @@ function tryMix(){const r=mix(g,world,pick[0],pick[1]);pick=[];save();const top=
   if(r.ok){hud();const plan=plans(g).find(b=>b.from===r.id);return show(`${top}<div class="find new">${art(r.id)}<div><h2>湊出來了：${r.name}</h2><p>${r.line}</p></div></div>${r.fx?`<p><b>${FX[r.fx]}。</b></p>`:""}${plan?`<p><b>村民想到新的蓋法：${plan.name}，${price(g,plan.cost)} 份物資。</b></p>`:""}<div class="${g.tries||plan?"two":""}">${g.tries?'<button class="long" data-do="mixer">再湊一樣</button>':plan?'<button class="long" data-do="tribe">去部落看看</button>':""}<button class="main wide" data-do="done">放進部落</button></div>`,rested)}
   note=r.line+(g.tries?"還可以再試一次。":"");if(g.tries)return mixer(true);
   show(`${top}<h2>今天先這樣</h2><p>${r.line}</p><button class="main wide" data-do="done">回地圖</button>`,rested)}
-function done(){hide();pick=[];note="";rested=false;save();hud();if(g.trips>=20&&!asked){asked=true;save();ask()}}
+function done(){hide();$("town").hidden=true;pick=[];note="";rested=false;save();hud();if(g.trips>=20&&!asked){asked=true;save();ask()}}
 function ask(){const n=Object.keys(g.open).length-1;show(`<h2>走完 20 趟了</h2><div class="stats"><span><b>${n}</b>格地圖</span><span><b>${g.bag.filter(b=>FINDS.includes(b)).length}</b>樣發現</span><span><b>${Object.keys(g.built).length+Object.values(g.camp).reduce((a,b)=>a+b,0)}</b>次蓋東西</span></div><p>有 ${g.aimed} 趟是你自己選方向的。</p><p>跟我說三件事就好。想不想走第 21 趟？你是先想好要蓋什麼才出門，還是有多的才蓋？蓋完有沒有覺得比較好走？</p><button class="main wide" data-do="close">繼續走</button>`)}
 let rite=-1e9;
 const campName=i=>i===HOME?"家裡":heading(HOME,i).name;
 const people=()=>{const n=teamEvery(g),next=[...TEAM].reverse().find(([k])=>g.folk<k);return`${g.folk} 個人。${n?`第二隊每 ${n} 趟會自己走開一塊霧。`:""}${next?`到 ${next[0]} 個人，${n?"第二隊會更常出門":"就能多一隊出門"}。`:""}`};
 function row(pic,name,line,cost,data,pays=price(g,cost)){const lack=pays-g.goods;return`<li>${art(pic)}<div><b>${name}</b>${line}</div><button class="cost" ${data} ${lack>0?"disabled":""} aria-label="${name}，${pays} 份物資">${lack>0?`還差 ${lack} 份`:`${pays} 份`}</button></li>`}
-function tribe(at=-1){strip=null;const all=camps(g,world).filter(i=>CAMP[level(g,i)+1]).sort((a,b)=>(b===at)-(a===at)||level(g,b)-level(g,a)),
+/* 整頁部落：房子跟人鋪滿，清單從下面叫出來 */
+const tsay=t=>$("tsay").textContent=t;
+function town(line){$("town").hidden=false;$("leave").hidden=!rested;$("stock").textContent=(rested?"休息 5:00・":"")+`${g.goods} 份・${g.folk} 個人`;tsay(line||people().replace(/^\d+ 個人。/,""));fitTown()}
+function fitTown(){const c=$("scene");c.width=Math.ceil($("phone").clientWidth/3);c.height=Math.ceil($("phone").clientHeight/3)}
+function tribe(at=-1){strip=null;hide();town();if(at>=0&&at!==HOME)makes(at)}
+function makes(at=-1){const all=camps(g,world).filter(i=>CAMP[level(g,i)+1]).sort((a,b)=>(b===at)-(a===at)||level(g,b)-level(g,a)),
   camp=i=>{const c=CAMP[level(g,i)+1];return row(c[1],`${campName(i)}的${CAMP[level(g,i)][0]}改成${c[0]}`,`${CAMP_FX[level(g,i)+1]}。多 ${c[3]} 個人。`,c[2],`data-camp="${i}"`)},
   house=b=>row(b.art,b.name,`${b.line}。${b.folk===1?"多 1 個人。":""}`,b.cost,`data-build="${b.id}"`),
   food=g.built.stall&&frontier(g).length?g.food?`<li>${art("pot" in ART?"pot":"basket")}<div><b>乾糧</b>帶好了，下一趟多走一格。</div><span></span></li>`:row("basket","換一份乾糧","下一趟多走一格，吃完就沒了。",FOOD,'data-food="1"',FOOD):"",
   fits=plans(g).sort((a,b)=>a.cost-b.cost);
-  show(`${rested?back:""}<h2>部落</h2><p class="small">倉庫有 ${g.goods} 份物資，${people()}</p><canvas id="scene" width="158" height="74"></canvas><ul class="make">${food}${at>=0?all.slice(0,1).map(camp).join(""):""}${fits.map(house).join("")}${(at>=0?all.slice(1):all).map(camp).join("")}</ul>
-  <p class="small">${plans(g).length+all.length?"湊出新東西，村民有時候會想到別的蓋法。":BUILD.every(b=>g.built[b.id])?"想得到的都蓋好了。":"現在沒有人想到要蓋什麼。湊東西的時候說不定會有。"}</p><button class="main wide" data-do="done">回地圖</button>`,rested)}
-function made(name,pic,line,more){rite=performance.now();save();hud();if(navigator.vibrate)navigator.vibrate(12);
-  show(`${rested?back:""}<canvas id="scene" width="158" height="74"></canvas><div class="find new">${art(pic)}<div><h2>蓋好了：${name}</h2><p>${line}。</p></div></div><p><b>部落多了 ${more} 個人。</b></p><div class="two"><button class="long" data-do="tribe">再蓋別的</button><button class="main" data-do="done">回地圖</button></div>`,rested)}
-/* 部落的樣子：蓋好的排兩排，人走來走去；剛蓋好時全部人朝天空拜 */
-function drawScene(c,t){cx=c;const w=c.canvas.width,h=c.canvas.height;for(let k=0;k<5;k++)box(["#8fc9e6","#a3d3ea","#b8deee","#cde8f0","#e2f1ee"][k],0,k*6,w,6);box("#a3cf78",0,26,w,h);for(let k=0;k<40;k++)box("#8fbf66",Math.floor(hash(k,400)*w),28+Math.floor(hash(k,410)*(h-30)),2,1);
-  const list=[CAMP[level(g,HOME)][1],...BUILD.filter(b=>g.built[b.id]).sort((a,b)=>g.built[a.id]-g.built[b.id]).map(b=>b.art)],back=list.filter((_,k)=>k%2),front=list.filter((_,k)=>!(k%2));
-  back.forEach((a,k)=>put(a,w/2+(k%2?1:-1)*(16+Math.floor(k/2)*26),38));front.forEach((a,k)=>put(a,w/2+(k%2?1:-1)*Math.ceil(k/2)*31+(k?0:0),56));put(!still&&(frame>>2)%2?"campfireAlt":"campfire",w/2+17,60);
-  const past=(t-rite)/1000,on=past>=0&&past<2.6,n=Math.min(g.folk,9);
-  for(let k=0;k<n;k++){const spot=(k+.5)*w/n,walkX=still||on?0:Math.round(Math.sin(t/1700+k*2.1)*6),pose=on?(past<.5||past>2.2||Math.floor((past-.5)/.3)%2===0?"Raise":"Bow"):!still&&(frame+k*3>>2)%2?"Step":"";put(PEOPLE[k%4]+pose,spot+walkX,h-2-(k%2)*4)}}
-function skip(){if(away)return;hide();$("full").hidden=true;const was=long;long=false;while(g.trips<55){trip();if(question(g))answer(g,g.trips%2);while(g.tries&&ready(g).length){const c=clue(g);mix(g,world,c.a,c.b)}
+  show(`<h2>蓋東西</h2><p class="small">倉庫有 ${g.goods} 份物資。</p><ul class="make">${food}${at>=0?all.slice(0,1).map(camp).join(""):""}${fits.map(house).join("")}${(at>=0?all.slice(1):all).map(camp).join("")}</ul>
+  <p class="small">${plans(g).length+all.length?"湊出新東西，村民有時候會想到別的蓋法。":BUILD.every(b=>g.built[b.id])?"想得到的都蓋好了。":"現在沒有人想到要蓋什麼。湊東西的時候說不定會有。"}</p><button class="main wide" data-do="close">先看看部落</button>`)}
+function made(name,line,more){rite=performance.now();save();hud();hide();if(navigator.vibrate)navigator.vibrate(12);town(`蓋好了：${name}。${line}。多了 ${more} 個人。`)}
+/* 部落的樣子：三欄四排，照蓋的先後從中間往外；人在排與排之間走，剛蓋好時全部人朝天空拜 */
+const SLOT=[[1,1],[0,1],[2,1],[1,2],[0,2],[2,2],[1,0],[0,0],[2,0],[1,3],[0,3],[2,3]];
+const homes=()=>[{art:CAMP[level(g,HOME)][1],text:`家裡的${CAMP[level(g,HOME)][0]}。${CAMP_FX[level(g,HOME)]||"改成草屋就看得遠一點"}。`},...BUILD.filter(b=>g.built[b.id]).sort((a,b)=>g.built[a.id]-g.built[b.id]).map(b=>({art:b.art,text:`${b.name}。${b.line}。`}))];
+function plot(k){const c=$("scene"),sky=Math.round(c.height*.2),low=c.height-$("tdock").offsetHeight/3,gapY=(low-sky-14)/4,[q,r]=SLOT[k];return{x:Math.round(c.width*(q*2+1)/6),y:Math.round(sky+22+r*gapY),sky,low,gapY}}
+function drawScene(c,t){cx=c;const w=c.canvas.width,h=c.canvas.height,{sky,low,gapY}=plot(0),band=Math.ceil(sky/5);
+  for(let k=0;k<5;k++)box(["#8fc9e6","#a3d3ea","#b8deee","#cde8f0","#e2f1ee"][k],0,k*band,w,band);
+  for(let x=0;x<w;x++){const u=Math.round(6+Math.sin(x*.07)*3+Math.sin(x*.031+2)*3);box("#8fbf66",x,sky-u,1,u+1)}
+  box("#a3cf78",0,sky,w,h-sky);for(let k=0;k<110;k++)box("#8fbf66",Math.floor(hash(k,400)*w),sky+2+Math.floor(hash(k,410)*(h-sky)),2,1);
+  const all=homes(),things=all.map((a,k)=>({art:a.art,...plot(k)}));for(let k=all.length;k<SLOT.length;k++){const p=plot(k),wild=["tree","pine","rock"];things.push({art:wild[k%3],x:p.x-6,y:p.y},{art:wild[(k+1)%3],x:p.x+8,y:p.y+5})}
+  things.push({art:!still&&(frame>>2)%2?"campfireAlt":"campfire",x:Math.round(w/3),y:plot(0).y+3});
+  const past=(t-rite)/1000,on=past>=0&&past<2.9,n=Math.min(g.folk,14);
+  for(let k=0;k<n;k++){const lane=[1,2,0,3][k%4],x=Math.round(hash(k,420)*(w-20)+10+(still||on?0:Math.sin(t/2300+k*2.1)*9)),pose=on?(past<.5||past>2.4||Math.floor((past-.5)/.32)%2===0?"Raise":"Bow"):!still&&(frame+k*3>>2)%2?"Step":"";things.push({art:PEOPLE[k%4]+pose,x,y:Math.min(low-1,Math.round(sky+22+lane*gapY+gapY*.42+hash(k,430)*gapY*.25))})}
+  things.sort((a,b)=>a.y-b.y).forEach(o=>put(o.art,o.x,o.y))}
+$("scene").onclick=e=>{const r=$("scene").getBoundingClientRect(),x=(e.clientX-r.left)/3,y=(e.clientY-r.top)/3,hit=homes().findIndex((_,k)=>{const p=plot(k);return Math.abs(x-p.x)<13&&y>p.y-22&&y<p.y+5});tsay(hit<0?people().replace(/^\d+ 個人。/,""):homes()[hit].text)};
+$("make").onclick=()=>makes();$("out").onclick=$("leave").onclick=()=>done();
+function skip(){if(away)return;hide();$("town").hidden=true;$("full").hidden=true;const was=long;long=false;while(g.trips<55){trip();if(question(g))answer(g,g.trips%2);while(g.tries&&ready(g).length){const c=clue(g);mix(g,world,c.a,c.b)}
     for(let more=g.trips<42;more;){const c=camps(g,world).find(i=>CAMP[level(g,i)+1]&&g.goods>=price(g,CAMP[level(g,i)+1][2])),b=plans(g).find(x=>g.goods>=price(g,x.cost));more=!!(b?build(g,b.id):c!==undefined&&raise(g,world,c))}}
   long=was;asked=g.told=true;save();hud();center();pager.scrollTo({left:pager.clientWidth,behavior:"auto"});say("快轉到第 55 趟了，湊的都湊好了，倉庫留了一些給你蓋。")}
 function book(){pick=[];note="";show(`<h2>${g.done.length?`湊出 ${g.done.length} 樣`:"他們的東西"}</h2><p class="small">淡掉的已經用完了。</p><div class="bag" style="max-height:400px">${g.bag.map(id=>`<button data-tell="${id}" class="${spent(g,id)?"was":""}">${art(id)}${THING[id][0]}</button>`).join("")}</div><p id="tell" aria-live="polite">點一樣，看它怎麼來的。</p><div class="${g.tries>0?"two":""}">${g.tries>0?'<button class="long" data-do="mixer">湊湊看</button>':""}<button class="main wide" data-do="close">回地圖</button></div>`)}
@@ -546,9 +560,9 @@ sheet.onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;co
   if(d.id){if(pick.includes(d.id))pick=pick.filter(p=>p!==d.id);else if(pick.length<2)pick.push(d.id);else pick[1]=d.id;note="";return mixer()}
   if(d.slot){pick.splice(+d.slot,1);return mixer()}
   if(d.pick)return told(+d.pick);
-  if(d.build){const r=build(g,d.build);return r&&made(r.name,r.art,r.line,r.folk)}
-  if(d.camp){const i=+d.camp,r=raise(g,world,i);return r&&made(`${campName(i)}的${r.name}`,r.art,r.line,r.folk)}
-  if(d.food){buyFood(g);save();hud();return tribe()}
+  if(d.build){const r=build(g,d.build);return r&&made(r.name,r.line,r.folk)}
+  if(d.camp){const i=+d.camp,r=raise(g,world,i);return r&&made(`${campName(i)}的${r.name}`,r.line,r.folk)}
+  if(d.food){buyFood(g);save();hud();hide();return town("乾糧帶好了，下一趟多走一格。")}
   if(d.tell){$("tell").textContent=THING[d.tell][0]+"："+THING[d.tell][1];return}
   ({more:()=>sheet._next(),rest,mix:tryMix,mixer:()=>mixer(),tribe:()=>tribe(),done,close:hide})[d.do]?.()};
 $("go").onclick=start;$("time").onclick=()=>{if(away)return;long=!long;hud();save()};$("book").onclick=()=>{if(!away&&sheet.hidden)book()};
@@ -556,8 +570,8 @@ $("tribe").onclick=()=>{if(!away&&sheet.hidden)tribe()};document.querySelectorAl
 document.querySelectorAll("[data-wipe]").forEach(b=>b.onclick=()=>{if(b.dataset.sure){delete b.dataset.sure;b.textContent=b.dataset.wipe;boot(true);pager.scrollTo({left:pager.clientWidth,behavior:still?"auto":"smooth"})}else{b.dataset.sure=1;b.textContent="再按一次就重來"}});
 mouseDrag(pager,true);mouseDrag(area,false);
 let lastDraw=0;(function loop(t){tick();if(t-lastDraw>(away||strip?33:110)){frame++;
-  if(away)horizon(Math.min(1,(performance.now()-away.t0)/away.ms));else if(!$("full").hidden)render(whole,-OUT*T,-OUT*T);else if(strip){const [a,b]=xy(strip.i),w=strip.c.canvas.width,u=still?1:Math.max(.001,Math.min(1,(t-strip.t0-250)/800)),veil={[strip.i]:u};strip.later.forEach(i=>veil[i]=0);render(strip.c,(a+.5)*T-w/2,(b+.5)*T-38,veil)}else if(sheet.hidden||!sheet.classList.contains("rest"))render(home,cam.x,cam.y);
-  if(!sheet.hidden&&$("scene"))drawScene($("scene").getContext("2d"),performance.now());
+  if(away)horizon(Math.min(1,(performance.now()-away.t0)/away.ms));else if(!$("town").hidden);else if(!$("full").hidden)render(whole,-OUT*T,-OUT*T);else if(strip){const [a,b]=xy(strip.i),w=strip.c.canvas.width,u=still?1:Math.max(.001,Math.min(1,(t-strip.t0-250)/800)),veil={[strip.i]:u};strip.later.forEach(i=>veil[i]=0);render(strip.c,(a+.5)*T-w/2,(b+.5)*T-38,veil)}else if(sheet.hidden||!sheet.classList.contains("rest"))render(home,cam.x,cam.y);
+  if(!$("town").hidden)drawScene($("scene").getContext("2d"),performance.now());
   lastDraw=t}requestAnimationFrame(loop)})(0);
 addEventListener("resize",size);boot(false);size();
 </script></body></html>
