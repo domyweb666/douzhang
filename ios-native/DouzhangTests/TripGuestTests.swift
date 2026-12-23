@@ -207,27 +207,6 @@ final class TripGuestTests: XCTestCase {
         XCTAssertFalse(try order(trail).hasFood)
     }
 
-    /// 另一台的時鐘比較快：招待的時刻還沒到，去了也拿不到，先照平常走。
-    func test還沒到招待的時刻不排去那格() {
-        var trail = bathed()
-        trail.buy(.guest(0), spot: north, after: Moment.minute * 60)
-        trail.target = north
-        for (now, goes) in [(trail.time, false), (trail.time + Moment.minute * 60, true)] {
-            var dice = TripDice(seed: 1)
-            let order = Trip.depart(
-                trail.state,
-                sheet: trail.sheet,
-                plots: trail.plots,
-                draft: trail.draft,
-                target: trail.target,
-                now: now,
-                using: &dice
-            )
-            XCTAssertFalse(order.legs.isEmpty)
-            XCTAssertEqual(order.legs.joined().contains(north), goes)
-        }
-    }
-
     func test刪掉一顆前後還是一致() {
         var trail = bathed()
         trail.buy(.guest(0), spot: north, after: 1)
@@ -249,5 +228,29 @@ final class TripGuestTests: XCTestCase {
         trail.erase(4)
         XCTAssertTrue(trail.shot.news.isEmpty)
         XCTAssertEqual(trail.shot.hosted, 1)
+    }
+}
+
+/// 兩台的時鐘不一樣時。
+extension TripGuestTests {
+    /// 另一台的時鐘比較快：招待的時刻還沒到，去了也拿不到，先照平常走。
+    func test還沒到招待的時刻不排去那格() {
+        var trail = bathed()
+        trail.buy(.guest(0), spot: north, after: Moment.minute * 60)
+        trail.target = north
+        for (now, goes) in [(trail.time, false), (trail.time + Moment.minute * 60, true)] {
+            var dice = TripDice(seed: 1)
+            let order = Trip.depart(
+                trail.state,
+                sheet: trail.sheet,
+                plots: trail.plots,
+                draft: trail.draft,
+                target: trail.target,
+                now: now,
+                using: &dice
+            )
+            XCTAssertFalse(order.legs.isEmpty)
+            XCTAssertEqual(order.legs.joined().contains(north), goes)
+        }
     }
 }

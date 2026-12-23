@@ -158,26 +158,6 @@ final class TribeDesk {
         }
     }
 
-    /// 截圖走查：村民朝第一樣蓋好的東西定格在舉手那一格。
-    func pose() {
-        let plot = snapshot?.plots.firstIndex { state in
-            if case .done = state {
-                return true
-            }
-            return false
-        }
-        guard let plot else { return }
-        rites += 1
-        worship = PixelWorship(plot: plot, full: true, seq: rites, hold: true)
-    }
-
-    /// 截圖走查：花完物資的樣子（rejoice），定格在舉手那一格，那句話留到拍完。
-    func poseSky() {
-        rites += 1
-        worship = PixelWorship(plot: nil, full: true, seq: rites, hold: true)
-        say(WordsSpend.raised(WordsSpend.campSide(.home, among: []), to: 1, folk: 1), seconds: 60)
-    }
-
     // MARK: 動作之後
 
     /// 成功與失敗都先重算一次（失敗多半是畫面拿著舊的），成功就收掉半頁。
@@ -277,5 +257,28 @@ final class TribeDesk {
                 worship = nil
             }
         }
+    }
+}
+
+/// 截圖走查用的定格。
+extension TribeDesk {
+    /// 截圖走查：村民朝第一樣蓋好的東西定格在舉手那一格。
+    func pose() {
+        let plot = snapshot?.plots.firstIndex { state in
+            if case .done = state {
+                return true
+            }
+            return false
+        }
+        guard let plot else { return }
+        rites += 1
+        worship = PixelWorship(plot: plot, full: true, seq: rites, hold: true)
+    }
+
+    /// 截圖走查：花完物資的樣子（rejoice），定格在舉手那一格，那句話留到拍完。
+    func poseSky() {
+        rites += 1
+        worship = PixelWorship(plot: nil, full: true, seq: rites, hold: true)
+        say(WordsSpend.raised(WordsSpend.campSide(.home, among: []), to: 1, folk: 1), seconds: 60)
     }
 }
