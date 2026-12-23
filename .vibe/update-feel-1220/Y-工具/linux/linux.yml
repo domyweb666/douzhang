@@ -30,7 +30,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           bin="$(find "$RUNNER_TEMP/f" -type f -name 'swiftformat*' | head -1)"
-          "$bin" . > /dev/null 2>&1
+          # Linux 版偶爾自己當掉（segfault），跟程式無關，重跑就好
+          for turn in 1 2 3 4; do "$bin" . > /dev/null 2>&1 && break; test $turn -lt 4; done
           git diff -- . > "$RUNNER_TEMP/swiftformat.patch"
           cat "$RUNNER_TEMP/swiftformat.patch"
           test ! -s "$RUNNER_TEMP/swiftformat.patch"
