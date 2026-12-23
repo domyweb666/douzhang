@@ -62,5 +62,10 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/pkg"
           swift test --skip-build --parallel --num-workers 4 > "$RUNNER_TEMP/out" 2>&1; code=$?
-          grep -E 'error:|Fatal|Executed|crash' "$RUNNER_TEMP/out" | head -120; tail -3 "$RUNNER_TEMP/out"; exit $code
+          grep -E 'error:|Fatal|crash' "$RUNNER_TEMP/out" | head -120
+          # 最後那行「0 tests」是 swift-testing 的，XCTest 的條數在 [n/N] 那幾行；一條都沒跑到算紅
+          grep -oE '\[[0-9]+/[0-9]+\] Testing .*' "$RUNNER_TEMP/out" | sed 's/.*Testing //' | sort -u > ran.txt
+          echo "跑了 $(wc -l < ran.txt) 條"; cut -d/ -f1 ran.txt | sort | uniq -c
+          test -s ran.txt || { tail -30 "$RUNNER_TEMP/out"; exit 1; }
+          exit $code
         shell: bash --noprofile --norc {0}
