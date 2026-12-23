@@ -16,8 +16,8 @@ DEFINE = re.compile(
     r"(?:class|struct|enum|protocol|actor|typealias) (\w+)",
     re.M,
 )
-# 用到 WordsFull（StoreKit）與連線的，不帶
-DROP = {"FullOffer", "UpdateLookup"}
+# 用到 WordsFull（StoreKit）、連線、換頁的，不帶
+DROP = {"FullOffer", "UpdateLookup", "RhythmDotsTests"}
 # 住在碰得到 Apple 框架的檔裡、但自己很乾淨的型別：只抄那一段出來
 LIFT = {
     "RackMode": "Douzhang/Screens/RackScreen.swift",
