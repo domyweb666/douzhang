@@ -42,7 +42,7 @@
 ## ⏭️ 下一步從哪繼續
 
 1. `git status`、`git fetch`、`git log -3`，兩個資料夾都看，確認沒有別的對話動過
-2. `gh run view 51202790022` 看舊版編得怎樣
+2. run 51202790022 排了 45 分鐘後被多米的 GitHub 帳號取消（不是寫這份的對話按的，原因不明），沒編到。先問多米是不是他取消的，再決定重推。看舊版編得怎樣：
    - 紅：在 `update-feel` 修舊版的錯，再併進 `mist`。`Core/Trip*`、出門相關畫面的錯不用修，`mist` 已經整個換掉
    - 還在排：直接在 `mist` 用 `ci_intel.sh` 推新版去排也可以，不必再等舊版（它要換掉的檔佔大多數）；先跟多米講一聲順序改了
 3. 新版編到全綠：格式紅就下載 `swiftformat-patch` 套上。沒把握的地方：`LandMaker` 帶 `inout` 的閉包、`LandCanvas` 同時是 `View` 和 `Equatable`、`LandPlates` 的 `nonisolated static`、`LandScroll` 傳 `scenePhase`、`HomeDock` 的 `@ViewBuilder` 欄位
