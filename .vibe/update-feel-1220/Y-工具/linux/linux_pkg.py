@@ -124,7 +124,9 @@ def put(folder, files, good, extra):
     base = OUT / folder
     base.mkdir(parents=True, exist_ok=True)
     for path in good:
-        (base / path.name).write_text(files[path], encoding="utf-8")
+        # Linux 的 tearDownWithError 不算在主執行緒上，碰不到 @MainActor 類別的欄位
+        text = files[path].replace("private var folder: URL {", "private nonisolated var folder: URL {")
+        (base / path.name).write_text(text, encoding="utf-8")
     (base / "Lifted.swift").write_text(extra, encoding="utf-8")
 
 
