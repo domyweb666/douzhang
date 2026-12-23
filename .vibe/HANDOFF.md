@@ -1,4 +1,4 @@
-# Handoff：部落接上地圖寫完、全綠、併回部落分支，打 tfn-21
+# Handoff：部落接上地圖寫完、全綠、併回部落分支，1.1.0 (123) 上 TestFlight
 
 > 產出時間：2026-12-23
 > 位置：`feat-20261223-mist` 併進 `feat-20261222-village`（worktree `E:/豆帳/.claude/worktrees/update-feel`）
@@ -11,7 +11,7 @@
 - Linux 全綠；macOS（Intel）run 51254426298：1,267 條 0 失敗、跳過 2 條
 - 113 張截圖都看過，總覽在 `.vibe/update-feel-1220/BB-截圖/雲端-*.png`
 - 空白截圖查過是機器慢（負載 232、主執行緒閒著），不是 app 卡死。`screens.sh` 現在遇到空白會重拍，也可以用 `SHOTS_ONLY='^(95|97)-'` 只拍幾張
-- 多米 12-23 說「都好了，就發 testflight」：打 `tfn-21`。**結果看最下面**
+- 多米 12-23 說「都好了，就發 testflight」，已打包上傳，**結果看最下面**
 
 ## 還沒做
 
@@ -32,8 +32,18 @@
 ## 會踩到的
 
 - macOS 機器很多專案在搶，會排隊。測試與截圖分兩輪同時跑比較快
-- 下一個打包 tag 是 `tfn-22`，打在不帶 skip ci 字樣的 commit 上，單獨推
+- 打包 tag 要打在不帶 skip ci 字樣的 commit 上，單獨推
 
 ## 打包結果
 
-`tfn-21` 已推，等 GitHub 打包。沒寫成功就查 `gh run list --workflow testflight-native.yml`
+成功。`tfn-22`，run 51277777802，上傳的是 **1.1.0 (123)**，打包時 1,267 條測試再過一次。Apple 處理完才會出現在 TestFlight。真機沒驗。
+
+- `tfn-21`（run 51265309781）沒打成：arm64 機器排 73 分鐘分不到，一步都沒跑
+- `tfn-22` 打在暫用 commit 上，只把 `testflight-native.yml` 的機器改成 `macos-15-intel`、逾時 120 分，app 內容跟部落分支的 756b6b4 一樣。分支上的 workflow 沒改，下次 arm64 還是排不到就照做
+- 下一個打包 tag 是 `tfn-23`
+
+## 下一步從哪繼續
+
+1. 等多米在手機上試 BB1–BB10（規格 12.2），他說哪裡不順就照編號修
+2. 他驗過才寫 `WhatsNewNotes`
+3. 送審前要先做完第二、第三區
