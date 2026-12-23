@@ -152,47 +152,6 @@ final class TripBuyWireTests: XCTestCase {
         }
     }
 
-    // MARK: 滿了
-
-    func test出門紀錄滿了先丟只搬東西的() {
-        let walk = TripOrder(legs: [[spot]])
-        let idle = TripOrder(legs: [], haul: 5)
-        var sheet = TripSheet()
-        for index in 0 ..< TripRule.ordersMax {
-            sheet.orders["r\(10_000 + index)"] = walk
-        }
-        for index in 0 ..< 10 {
-            sheet.orders["r\(90_000 + index)"] = idle
-        }
-        let made = TripJoin.settled(sheet)
-        XCTAssertEqual(made.orders.count, TripRule.ordersMax)
-        XCTAssertTrue(made.orders.values.allSatisfy { $0 == walk })
-        // 只丟得掉兩筆時，丟只搬東西的裡面最舊的
-        for index in 0 ..< 8 {
-            sheet.orders["r\(10_000 + index)"] = nil
-        }
-        let less = TripJoin.settled(sheet)
-        XCTAssertEqual(less.orders.values.filter { $0 == idle }.count, 8)
-        XCTAssertNil(less.orders["r90001"])
-        XCTAssertNotNil(less.orders["r90002"])
-        XCTAssertNotNil(less.orders["r10008"])
-    }
-
-    func test花費滿了丟最新的怎麼合都一樣() {
-        let sheets = [0, 2000, 3000].map { from -> TripSheet in
-            var sheet = TripSheet()
-            for number in from ..< from + 3000 {
-                sheet.buys["guest:\(number)"] = buy(["t1": 1], Double(number), at: spot)
-            }
-            return sheet
-        }
-        let left = merged(merged(sheets[0], sheets[1]), sheets[2])
-        XCTAssertEqual(left.buys.count, TripRule.buysMax)
-        XCTAssertNotNil(left.buys["guest:3999"])
-        XCTAssertNil(left.buys["guest:4000"])
-        XCTAssertEqual(left, merged(sheets[2], merged(sheets[1], sheets[0])))
-    }
-
     // MARK: 匯入
 
     func test舊備份沒有花費匯入時現有的留著() {
@@ -236,5 +195,58 @@ final class TripBuyWireTests: XCTestCase {
             let text = #"{"v":2,"plots":{"3":{\#(changed)}}}"#
             XCTAssertEqual(TribeWire.sheet(Data(text.utf8))?.plots, [:], into)
         }
+    }
+}
+
+/// 筆數滿了先丟誰。
+final class TripBuyFullTests: XCTestCase {
+    private let base = TribeSample.now
+    private let spot = LandSpot(x: 3, y: -1)
+
+    private func merged(_ one: TripSheet, _ two: TripSheet) -> TripSheet {
+        TripJoin.merged(one, [two])
+    }
+
+    func test出門紀錄滿了先丟只搬東西的() {
+        let walk = TripOrder(legs: [[spot]])
+        let idle = TripOrder(legs: [], haul: 5)
+        var sheet = TripSheet()
+        for index in 0 ..< TripRule.ordersMax {
+            sheet.orders["r\(10000 + index)"] = walk
+        }
+        for index in 0 ..< 10 {
+            sheet.orders["r\(90000 + index)"] = idle
+        }
+        let made = TripJoin.settled(sheet)
+        XCTAssertEqual(made.orders.count, TripRule.ordersMax)
+        XCTAssertTrue(made.orders.values.allSatisfy { $0 == walk })
+        // 只丟得掉兩筆時，丟只搬東西的裡面最舊的
+        for index in 0 ..< 8 {
+            sheet.orders["r\(10000 + index)"] = nil
+        }
+        let less = TripJoin.settled(sheet)
+        XCTAssertEqual(less.orders.values.filter { $0 == idle }.count, 8)
+        XCTAssertNil(less.orders["r90001"])
+        XCTAssertNotNil(less.orders["r90002"])
+        XCTAssertNotNil(less.orders["r10008"])
+    }
+
+    func test花費滿了丟最新的怎麼合都一樣() {
+        let sheets = [0, 2000, 3000].map { from -> TripSheet in
+            var sheet = TripSheet()
+            for number in from ..< from + 3000 {
+                sheet.buys["guest:\(number)"] = TripBuy(
+                    parts: ["t1": 1],
+                    time: base + Double(number),
+                    spot: spot
+                )
+            }
+            return sheet
+        }
+        let left = merged(merged(sheets[0], sheets[1]), sheets[2])
+        XCTAssertEqual(left.buys.count, TripRule.buysMax)
+        XCTAssertNotNil(left.buys["guest:3999"])
+        XCTAssertNil(left.buys["guest:4000"])
+        XCTAssertEqual(left, merged(sheets[2], merged(sheets[1], sheets[0])))
     }
 }

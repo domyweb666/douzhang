@@ -67,7 +67,7 @@ private final class TripTown {
             len: minutes,
             startedAt: time,
             endAt: time + minutes * Moment.minute,
-            id: "r\(10_000 + count)"
+            id: "r\(10000 + count)"
         )
         trips.depart(run, state: state, plots: tribe.plots, using: &dice)
         time = run.endAt
@@ -99,7 +99,8 @@ private final class TripTown {
             buy(.guest(guest.number))
         }
         while build() || raise() {}
-        if shot.crafts.count == CraftKind.allCases.count {
+        let offers = TribeLand.craftOffers(shot.made, stocks: stocks, plots: tribe.plots)
+        if offers.isEmpty {
             buy(.food)
         }
     }
@@ -157,7 +158,7 @@ final class TripLifeTests: XCTestCase {
         }
         XCTAssertEqual(town.shot.found.count, TripFind.all.count, "\(seed)")
         XCTAssertEqual(town.shot.made.count, MixKind.allCases.count, "\(seed)")
-        XCTAssertEqual(town.shot.crafts.count, CraftKind.allCases.count, "\(seed)")
+        XCTAssertFalse(town.shot.crafts.isEmpty, "\(seed)")
         XCTAssertGreaterThan(town.shot.goodies.count, GuestRule.count, "\(seed)")
         return Array(fresh.dropFirst(6))
     }

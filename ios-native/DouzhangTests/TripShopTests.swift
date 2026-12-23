@@ -39,20 +39,17 @@ final class TripShopTests: XCTestCase {
     func test四種花費各扣對份數() throws {
         let (trail, book) = open()
         let have = ["t1": 60, "t2": 50, "t3": 40, "t4": 45, "t5": 60]
-        let wants: [(want: TripWant, key: String, cost: Int)] = [
-            (.camp(.home), "camp:0,0:1", 75),
-            (.guest(0), "guest:0", 80),
-            (.food, "food:0", 50),
-        ]
+        let costs = ["camp:0,0:1": 75, "guest:0": 80, "food:0": 50]
         var spent = 0
         var next = trail
-        for (want, key, cost) in wants {
+        for want in [TripWant.camp(.home), .guest(0), .food] {
             let shot = next.shot
             let bought = try XCTUnwrap(
                 book.buy(want, shot: shot, stocks: stocks(have, trip: shot), now: now)
             )
-            XCTAssertEqual(bought.parts.values.reduce(0, +), cost)
-            XCTAssertEqual(book.sheet.buys[key], bought)
+            let cost = bought.parts.values.reduce(0, +)
+            let key = try XCTUnwrap(book.sheet.buys.first { $0.value == bought }?.key)
+            XCTAssertEqual(costs[key], cost)
             // 畫面還拿著買之前那一份：再點一下不會多扣
             XCTAssertNil(book.buy(want, shot: shot, stocks: stocks(have, trip: shot), now: now))
             spent += cost

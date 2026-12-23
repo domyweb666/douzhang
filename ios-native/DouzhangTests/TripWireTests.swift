@@ -27,7 +27,10 @@ final class TripWireTests: XCTestCase {
     }
 
     func test一趟寫成一個字串() {
-        XCTAssertEqual(sample().orders["r1"].map { TripWire.text($0) }, "0,-1;1,-2+2,-2|forest-1|w||")
+        XCTAssertEqual(
+            sample().orders["r1"].map { TripWire.text($0) },
+            "0,-1;1,-2+2,-2|forest-1|w||"
+        )
         XCTAssertEqual(sample().orders["r2"].map { TripWire.text($0) }, "6,0||||")
         let good = [
             "0,-1;0,-2;1,-2+2,-2|forest-1|wfs|5|-3,4",
