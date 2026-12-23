@@ -4,7 +4,7 @@ import UIKit
 
 /// 拖得動的整張地圖。用 UIScrollView 包：慣性、回彈、點跟拖分開都是系統的，
 /// SwiftUI 的拖曳加點擊會搶（茄記要拖 45 點才會動）。
-/// 內容更新只換裡面那張圖，不碰捲動位置；打開時把上次走到的地方擺在中間。
+/// 內容更新只換裡面那張圖，不碰捲動位置；打開時把選的那格、亮著的那格或上次走到的地方擺在中間。
 struct LandScroll: UIViewRepresentable {
     var shot: TripSnapshot
     /// 外圍多畫幾格雲（LandFrame.rim）
@@ -58,10 +58,16 @@ struct LandScroll: UIViewRepresentable {
             scroll.contentSize = size
             scroll.recenter()
         }
+        let middle = LandScroll.focus(shot)
         scroll.focus = CGPoint(
-            x: (CGFloat(shot.stand.x - area.top.x) + 0.5) * cell,
-            y: (CGFloat(shot.stand.y - area.top.y) + 0.5) * cell
+            x: (CGFloat(middle.x - area.top.x) + 0.5) * cell,
+            y: (CGFloat(middle.y - area.top.y) + 0.5) * cell
         )
+    }
+
+    /// 打開時看哪裡：選的那格，再來亮著的，都沒有就是上次走到的地方。
+    static func focus(_ shot: TripSnapshot) -> LandSpot {
+        shot.target ?? LandSpoken.lit(shot).first ?? shot.stand
     }
 
     private func picture(_ context: Context) -> LandWholePicture {

@@ -7,9 +7,15 @@ struct TribeStockRow: View {
     var stocks: [TribeStock]
     var bump: TribeBump?
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let rows = TribeStockRow.rows(stocks, first: model.state.settings.typeId)
+        let rows = TribeStockRow.rows(
+            stocks,
+            first: model.state.settings.typeId,
+            perRow: typeSize.isAccessibilitySize
+                ? Tokens.TribePage.chipPerRowBig : Tokens.TribePage.chipPerRow
+        )
         if !rows.isEmpty {
             VStack(spacing: Tokens.Layout.tight) {
                 ForEach(rows.indices, id: \.self) { index in
@@ -25,12 +31,15 @@ struct TribeStockRow: View {
     }
 
     /// 要畫哪幾個、怎麼分排：選著的標籤在最前面，其他照設定的順序。
-    static func rows(_ stocks: [TribeStock], first typeId: String) -> [[TribeStock]] {
+    static func rows(
+        _ stocks: [TribeStock],
+        first typeId: String,
+        perRow: Int = Tokens.TribePage.chipPerRow
+    ) -> [[TribeStock]] {
         let earned = stocks.filter { $0.earned >= 1 }
         let lead = earned.filter { $0.id == typeId }
         let rest = earned.filter { $0.id != typeId }
         let shown = Array((lead + rest).prefix(Tokens.TribePage.chipMax))
-        let perRow = Tokens.TribePage.chipPerRow
         return stride(from: 0, to: shown.count, by: perRow).map { start in
             Array(shown[start ..< min(start + perRow, shown.count)])
         }
@@ -54,6 +63,8 @@ struct TribeStockChip: View {
                 .monospacedDigit()
                 .foregroundStyle(Tokens.Colors.textPrimary)
                 .lineLimit(1)
+                // 份數不能被切成「…」：放不下就縮字
+                .minimumScaleFactor(Tokens.TribePage.chipShrink)
                 .modifier(NumberChange(value: stock.balance))
         }
         .padding(.horizontal, Tokens.Layout.item)

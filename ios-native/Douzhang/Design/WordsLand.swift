@@ -46,7 +46,7 @@ enum WordsLand {
     static func status(_ shot: TripSnapshot) -> String {
         guard let target = shot.target else { return waiting(shot) }
         if let guest = shot.news[target] {
-            return WordsGuest.goal(guest)
+            return WordsGuest.goal(guest, spot: target)
         }
         let head = shot.signs[target].map { sign($0) } ?? "往這邊走。"
         let far = shot.far ?? 1
@@ -55,8 +55,9 @@ enum WordsLand {
     }
 
     private static func waiting(_ shot: TripSnapshot) -> String {
-        if !shot.news.isEmpty {
-            return WordsGuest.litCells(shot.news.count)
+        if let lit = shot.news.keys.first {
+            let count = shot.news.count
+            return (count == 1 ? side(lit) : "") + WordsGuest.litCells(count)
         }
         if shot.edge.isEmpty {
             return cleared(shot)

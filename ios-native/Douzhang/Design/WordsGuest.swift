@@ -165,8 +165,9 @@ enum WordsGuest {
         "\(name(guest.who))說這裡有東西。"
     }
 
-    static func goal(_ guest: TripGuest) -> String {
-        "\(lit(guest))這趟就去拿。"
+    /// 首頁的地圖不能拖，那格可能在畫面外，所以要講在哪一邊
+    static func goal(_ guest: TripGuest, spot: LandSpot) -> String {
+        "\(name(guest.who))說\(WordsLand.side(spot))有東西。這趟就去拿。"
     }
 
     static func litCells(_ count: Int) -> String {

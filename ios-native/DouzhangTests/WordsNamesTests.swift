@@ -44,7 +44,8 @@ final class WordsNamesTests: XCTestCase {
             [
                 WordsGuest.host(guest), WordsGuest.says(guest), WordsGuest.line(guest),
                 WordsGuest.hosted(guest, spot: LandSpot(x: 0, y: -2)),
-                WordsGuest.arrived(guest), WordsGuest.lit(guest), WordsGuest.goal(guest),
+                WordsGuest.arrived(guest), WordsGuest.lit(guest),
+                WordsGuest.goal(guest, spot: LandSpot(x: 0, y: -2)),
                 WordsGuest.history(guest), WordsGuest.hostedHistory(guest),
                 WordsGuest.spoken(guest),
             ]

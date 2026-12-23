@@ -22,6 +22,9 @@ extension Tokens {
         /// 物資列最多幾個、一排幾個
         static let chipMax = 6
         static let chipPerRow = 3
+        /// 輔助使用的大字級一排幾個；還是放不下時字最多縮到幾倍
+        static let chipPerRowBig = 2
+        static let chipShrink: CGFloat = 0.5
         /// 數字跳一下：放大到幾倍、停多久（秒）再縮回去
         static let chipBump: CGFloat = 1.25
         static let chipBumpHold = 0.18

@@ -203,6 +203,8 @@ shots=(
 
 for shot in "${shots[@]}"; do
   read -r name scenario page rack look <<<"$shot"
+  # 只重拍其中幾張：SHOTS_ONLY='^(95|97)-'
+  [[ "$name" =~ ${SHOTS_ONLY:-.} ]] || continue
   # 部落的開關存在 UserDefaults（tribe.isOn）：只有 -plain 的關掉，拍完刪掉還原成預設的開
   if [[ "$name" == *-plain ]]; then
     xcrun simctl spawn "$UDID" defaults write "$BUNDLE" tribe.isOn -bool NO
@@ -233,6 +235,12 @@ for shot in "${shots[@]}"; do
       ;;
   esac
   xcrun simctl io "$UDID" screenshot "$OUT/$name.png" >/dev/null
+  # 整片空白的不到 90 KB（有東西的都在 120 KB 以上）：app 還沒開完，多等再拍，最多四次
+  for _ in 1 2 3 4; do
+    [ "$(stat -f%z "$OUT/$name.png")" -lt 90000 ] || break
+    sleep 5
+    xcrun simctl io "$UDID" screenshot "$OUT/$name.png" >/dev/null
+  done
   xcrun simctl terminate "$UDID" "$BUNDLE" || true
   if [[ "$name" == *-plain ]]; then
     xcrun simctl spawn "$UDID" defaults delete "$BUNDLE" tribe.isOn || true
