@@ -29,8 +29,8 @@ enum WordsLand {
     /// 「東北邊」。east 往東是正的、south 往南是正的；兩個都是 0 就是原地。
     static func heading(east: Int, south: Int) -> String {
         let side = east > 0 ? "東" : east < 0 ? "西" : ""
-        let up = south < 0 ? "北" : south > 0 ? "南" : ""
-        return side.isEmpty && up.isEmpty ? "旁邊" : "\(side)\(up)邊"
+        let polar = south < 0 ? "北" : south > 0 ? "南" : ""
+        return side.isEmpty && polar.isEmpty ? "旁邊" : "\(side)\(polar)邊"
     }
 
     // MARK: 底板那一行

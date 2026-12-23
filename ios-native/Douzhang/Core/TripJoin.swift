@@ -15,8 +15,8 @@ enum TripJoin {
     /// 整理成可以存、可以傳的樣子：不認得的丟掉、時刻取整毫秒、夾上限。一筆不對只丟那一筆。
     static func settled(_ sheet: TripSheet) -> TripSheet {
         var next = TripSheet()
-        if let land = sheet.land, let when = wholeTime(land.at) {
-            next.land = LandSeed(seed: land.seed, at: when)
+        if let land = sheet.land, let when = wholeTime(land.time) {
+            next.land = LandSeed(seed: land.seed, time: when)
         }
         let orders = sheet.orders.filter { isId($0.key) && isOrder($0.value) }
         next.orders = capped(orders, to: TripRule.ordersMax)
@@ -64,8 +64,8 @@ enum TripJoin {
     private static func settled(_ answer: TripAnswer, ask: Int) -> TripAnswer? {
         guard let options = TripAsk.question(ask)?.options,
               options.indices.contains(answer.pick),
-              let when = wholeTime(answer.at) else { return nil }
-        return TripAnswer(pick: answer.pick, at: when)
+              let when = wholeTime(answer.time) else { return nil }
+        return TripAnswer(pick: answer.pick, time: when)
     }
 
     /// 範圍外的（含 NaN、無限大）回 nil。
@@ -87,16 +87,16 @@ enum TripJoin {
 
     /// 早回答的算數；同一刻取前面那個選項。
     private static func isEarlier(_ one: TripAnswer, _ two: TripAnswer) -> Bool {
-        one.at == two.at ? one.pick < two.pick : one.at < two.at
+        one.time == two.time ? one.pick < two.pick : one.time < two.time
     }
 
     /// 先出門的那張地圖贏；同一刻種子小的贏。
     private static func earlier(_ left: LandSeed?, _ right: LandSeed?) -> LandSeed? {
         guard let left, let right else { return left ?? right }
-        if left.at == right.at {
+        if left.time == right.time {
             return left.seed <= right.seed ? left : right
         }
-        return left.at < right.at ? left : right
+        return left.time < right.time ? left : right
     }
 
     /// 同一趟兩邊不同：寫成字比，小的贏。一樣的（幾乎都是）不用寫成字。

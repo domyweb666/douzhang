@@ -54,7 +54,7 @@ final class TripBookTests: XCTestCase {
         var run = TripBookSample.run("r1")
         run.startedAt = now + 0.5
         depart(first, run)
-        let land = LandSeed(seed: first.draft, at: now)
+        let land = LandSeed(seed: first.draft, time: now)
         XCTAssertEqual(first.sheet.land, land)
         run = TripBookSample.run("r2")
         run.startedAt = now + Moment.minute
@@ -66,7 +66,7 @@ final class TripBookTests: XCTestCase {
 
     func test別台的地圖先到就用別台的() {
         let first = book()
-        let theirs = LandSeed(seed: first.draft ^ 1, at: now + Moment.minute)
+        let theirs = LandSeed(seed: first.draft ^ 1, time: now + Moment.minute)
         first.take([TripSheet(land: theirs)])
         depart(first, TripBookSample.run("r1"))
         XCTAssertEqual(first.sheet.orders.count, 1)
@@ -89,7 +89,7 @@ final class TripBookTests: XCTestCase {
     }
 
     func test同一個種子排出同一趟() {
-        let theirs = TripSheet(land: LandSeed(seed: 7, at: now))
+        let theirs = TripSheet(land: LandSeed(seed: 7, time: now))
         let made = (0 ..< 2).map { _ -> [String: TripOrder] in
             let trips = TripBook(folder: nil)
             trips.take([theirs])
@@ -155,7 +155,7 @@ final class TripBookTests: XCTestCase {
         XCTAssertTrue(first.sheet.isEmpty)
         first.answer(1, pick: 1, now: now + 0.5)
         first.answer(1, pick: 0, now: now + 9)
-        XCTAssertEqual(first.sheet.answers, [1: TripAnswer(pick: 1, at: now)])
+        XCTAssertEqual(first.sheet.answers, [1: TripAnswer(pick: 1, time: now)])
         XCTAssertEqual(book().sheet, first.sheet)
     }
 

@@ -20,6 +20,8 @@ DEFINE = re.compile(
 LIFT = {
     "RackMode": "Douzhang/Screens/RackScreen.swift",
     "Page": "Douzhang/App/AppModel.swift",
+    "TomatoTone": "Douzhang/Design/TomatoTints.swift",
+    "TomatoColor": "Douzhang/Design/TomatoTints.swift",
     "November": "DouzhangTests/RackCalendarTests.swift",
 }
 SHIM_OS = '''/// Linux 沒有 os.Logger：收下、不做事
@@ -70,8 +72,8 @@ def names(text):
 
 
 def lift(name, text):
-    """從 enum 那一行抄到對應的右大括號（頂格的那個）。"""
-    found = re.search(rf"^enum {name}\b.*?^\}}\n", text, re.M | re.S)
+    """從 enum 或 extension 那一行抄到對應的右大括號（頂格的那個）。"""
+    found = re.search(rf"^(?:enum|extension) {name}\b.*?^\}}\n", text, re.M | re.S)
     assert found, f"找不到 {name}"
     return found.group(0)
 

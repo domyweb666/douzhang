@@ -2,15 +2,15 @@ import CoreGraphics
 
 /// 迷霧地圖上的一種顏色。實際的色碼在 Tokens.Land.dyes。
 enum LandDye: CaseIterable, Sendable {
-    // 四種地面：底色、小點
+    /// 四種地面：底色、小點
     case meadow, meadowSpeck, forest, forestSpeck, mountain, mountainSpeck
-    // 河：岸、水、反光
+    /// 河：岸、水、反光
     case bank, water, shine
-    // 腳印、小白花
+    /// 腳印、小白花
     case track, petal
-    // 霧：走過的旁邊、更裡面、還不能去，各有底色與一團一團的淡色；霧裡的剪影
+    /// 霧：走過的旁邊、更裡面、還不能去，各有底色與一團一團的淡色；霧裡的剪影
     case mist, mistPuff, deep, deepPuff, cloud, cloudPuff, ghost
-    // 動靜
+    /// 動靜
     case smoke, smokeThin, tune, shadow
     /// 光點、影子的眼睛、花心、目標的框與虛線
     case gold

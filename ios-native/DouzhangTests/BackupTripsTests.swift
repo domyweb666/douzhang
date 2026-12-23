@@ -14,9 +14,9 @@ final class BackupTripsTests: XCTestCase {
 
     private var sheet: TripSheet {
         TripSheet(
-            land: LandSeed(seed: .max, at: base),
+            land: LandSeed(seed: .max, time: base),
             orders: ["r1": TripBookSample.order(1), "r2": far],
-            answers: [1: TripAnswer(pick: 1, at: base)],
+            answers: [1: TripAnswer(pick: 1, time: base)],
             mixes: ["jam": base, "kite": base]
         )
     }

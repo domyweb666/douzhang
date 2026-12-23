@@ -14,7 +14,7 @@ enum TripWire {
     static func object(_ sheet: TripSheet) -> JSONObject {
         var answers = JSONObject()
         for (id, answer) in sheet.answers {
-            let made: JSONObject = ["pick": answer.pick, "at": answer.at.rounded(.down)]
+            let made: JSONObject = ["pick": answer.pick, "at": answer.time.rounded(.down)]
             answers[String(id)] = made
         }
         var content: JSONObject = [
@@ -24,7 +24,7 @@ enum TripWire {
             "mixes": sheet.mixes.mapValues { $0.rounded(.down) },
         ]
         if let land = sheet.land {
-            let made: JSONObject = ["seed": Int(land.seed), "at": land.at.rounded(.down)]
+            let made: JSONObject = ["seed": Int(land.seed), "at": land.time.rounded(.down)]
             content["land"] = made
         }
         return content
@@ -99,15 +99,16 @@ enum TripWire {
     /// 種子不是 32 位元的整數就當沒有。
     private static func readLand(_ value: Any?) -> LandSeed? {
         guard let object = JSONRead.object(value), let raw = JSONRead.int(object["seed"]),
-              let seed = UInt32(exactly: raw), let time = JSONRead.number(object["at"]) else {
+              let seed = UInt32(exactly: raw), let time = JSONRead.number(object["at"])
+        else {
             return nil
         }
-        return LandSeed(seed: seed, at: time)
+        return LandSeed(seed: seed, time: time)
     }
 
     private static func readAnswer(_ value: Any?) -> TripAnswer? {
         guard let object = JSONRead.object(value), let pick = JSONRead.int(object["pick"]),
               let time = JSONRead.number(object["at"]) else { return nil }
-        return TripAnswer(pick: pick, at: time)
+        return TripAnswer(pick: pick, time: time)
     }
 }

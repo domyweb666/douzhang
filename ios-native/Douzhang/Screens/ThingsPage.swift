@@ -131,7 +131,7 @@ struct ThingsPage: View {
         answers.keys.sorted().compactMap { ask -> Millis? in
             guard let answer = answers[ask] else { return nil }
             let perks = TripAsk.perks(ask, pick: answer.pick, answers)
-            return perks.contains(.keep(keep)) ? answer.at : nil
+            return perks.contains(.keep(keep)) ? answer.time : nil
         }.first
     }
 }

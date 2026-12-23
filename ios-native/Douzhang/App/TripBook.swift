@@ -101,7 +101,7 @@ final class TripBook {
         next.orders[run.id] = order
         // 別台的地圖先到就用別台的
         if next.land == nil {
-            next.land = LandSeed(seed: draft, at: run.startedAt.rounded(.down))
+            next.land = LandSeed(seed: draft, time: run.startedAt.rounded(.down))
         }
         sheet = TripJoin.settled(next)
         save()
@@ -124,7 +124,7 @@ final class TripBook {
     func answer(_ ask: Int, pick: Int, now: Millis) {
         guard sheet.answers[ask] == nil, (0 ... 1).contains(pick),
               TripAsk.question(ask) != nil else { return }
-        sheet.answers[ask] = TripAnswer(pick: pick, at: now.rounded(.down))
+        sheet.answers[ask] = TripAnswer(pick: pick, time: now.rounded(.down))
         save()
     }
 

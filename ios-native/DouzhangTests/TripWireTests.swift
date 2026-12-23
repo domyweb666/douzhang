@@ -12,7 +12,7 @@ final class TripWireTests: XCTestCase {
     private func sample() -> TripSheet {
         let leg = [LandSpot(x: 1, y: -2), LandSpot(x: 2, y: -2)]
         return TripSheet(
-            land: LandSeed(seed: .max, at: base),
+            land: LandSeed(seed: .max, time: base),
             orders: [
                 "r1": TripOrder(
                     legs: [[LandSpot(x: 0, y: -1)], leg],
@@ -21,7 +21,7 @@ final class TripWireTests: XCTestCase {
                 ),
                 "r2": TripOrder(legs: [[LandSpot(x: 6, y: 0)]]),
             ],
-            answers: [1: TripAnswer(pick: 0, at: base), 12: TripAnswer(pick: 1, at: base + 9)],
+            answers: [1: TripAnswer(pick: 0, time: base), 12: TripAnswer(pick: 1, time: base + 9)],
             mixes: ["jam": base + 3, "later": base]
         )
     }
@@ -68,13 +68,13 @@ final class TripWireTests: XCTestCase {
     }
 
     func test小數的時刻寫成整毫秒寫不出去的回nil() throws {
-        var sheet = TripSheet(land: LandSeed(seed: 1, at: base + 0.25))
-        sheet.answers = [1: TripAnswer(pick: 0, at: base + 0.5)]
+        var sheet = TripSheet(land: LandSeed(seed: 1, time: base + 0.25))
+        sheet.answers = [1: TripAnswer(pick: 0, time: base + 0.5)]
         sheet.mixes = ["jam": base + 0.75]
         let text = try XCTUnwrap(TripWire.text(sheet))
         XCTAssertFalse(text.contains("."))
-        XCTAssertEqual(read(text)?.answers[1]?.at, base)
-        XCTAssertEqual(read(text)?.land?.at, base)
+        XCTAssertEqual(read(text)?.answers[1]?.time, base)
+        XCTAssertEqual(read(text)?.land?.time, base)
         XCTAssertEqual(read(text)?.mixes, ["jam": base])
         sheet.mixes = ["jam": .nan]
         XCTAssertNil(TripWire.text(sheet))
@@ -140,7 +140,7 @@ final class TripWireTests: XCTestCase {
             #""x":{"pick":0,"at":1000}"#,
         ]
         let sheet = read(#"{"v":1,"answers":{\#(answers.joined(separator: ","))}}"#)
-        let good = [1: TripAnswer(pick: 0, at: 1000), 11: TripAnswer(pick: 1, at: 1000)]
+        let good = [1: TripAnswer(pick: 0, time: 1000), 11: TripAnswer(pick: 1, time: 1000)]
         XCTAssertEqual(sheet?.answers, good)
     }
 
@@ -158,7 +158,7 @@ final class TripWireTests: XCTestCase {
             XCTAssertEqual(read(#"{"v":1,"land":\#(land)}"#), TripSheet(), land)
         }
         let good = read(#"{"v":1,"land":{"seed":4294967295,"at":0}}"#)
-        XCTAssertEqual(good?.land, LandSeed(seed: .max, at: 0))
+        XCTAssertEqual(good?.land, LandSeed(seed: .max, time: 0))
     }
 
     func test不認得的配方留著時刻不對的跳過() {

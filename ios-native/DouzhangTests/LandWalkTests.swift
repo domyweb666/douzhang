@@ -183,7 +183,7 @@ final class LandSignTests: XCTestCase {
         var trail = TripTrail()
         XCTAssertEqual(trail.shot.signs, [spot(0, 1): .smoke, spot(2, 0): .shadow])
         // (-1,-2) 在三格外；魚燈讓它看得到
-        trail.sheet.answers = [1: TripAnswer(pick: 1, at: trail.now)]
+        trail.sheet.answers = [1: TripAnswer(pick: 1, time: trail.now)]
         trail.keep(25, "3,-1||")
         trail.sheet.mixes = ["lantern": trail.time]
         XCTAssertEqual(trail.shot.signs[spot(-1, -2)], .shadow)
@@ -198,7 +198,7 @@ final class LandSignTests: XCTestCase {
 
     func test線索讓整種地形的固定發現都有動靜() {
         var trail = TripTrail()
-        trail.sheet.answers = [3: TripAnswer(pick: 1, at: trail.now)]
+        trail.sheet.answers = [3: TripAnswer(pick: 1, time: trail.now)]
         let seen = trail.shot.signs.keys.filter { trail.shot.map.tiles[$0]?.bio == .river }
         XCTAssertEqual(Set(seen), [spot(3, -1), spot(2, 0), spot(5, 0)])
     }

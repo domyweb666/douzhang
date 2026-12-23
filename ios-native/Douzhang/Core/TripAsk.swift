@@ -55,9 +55,9 @@ enum TripAsk {
         lastTrip: Millis?,
         now: Millis
     ) -> Int? {
-        guard let lastTrip else { return nil }
-        guard let ask = all.first(where: { answers[$0.id] == nil })?.id else { return nil }
-        guard let before = answers.values.map(\.at).max() else {
+        guard let lastTrip,
+              let ask = all.first(where: { answers[$0.id] == nil })?.id else { return nil }
+        guard let before = answers.values.map(\.time).max() else {
             return trips >= TripRule.firstAskTrips ? ask : nil
         }
         let isLaterDay = Store.dayKey(now) > Store.dayKey(before)
@@ -67,11 +67,11 @@ enum TripAsk {
     /// 答案換成得到的東西，照回答的先後；同一刻的照題號。
     static func gains(_ answers: [Int: TripAnswer]) -> TripGains {
         var gains = TripGains()
-        let order = answers.keys.sorted().stableSorted { answers[$0]?.at ?? 0 }
+        let order = answers.keys.sorted().stableSorted { answers[$0]?.time ?? 0 }
         for id in order {
             guard let pick = answers[id]?.pick else { continue }
             for perk in perks(id, pick: pick, answers) {
-                add(perk, time: answers[id]?.at ?? 0, to: &gains)
+                add(perk, time: answers[id]?.time ?? 0, to: &gains)
             }
         }
         return gains

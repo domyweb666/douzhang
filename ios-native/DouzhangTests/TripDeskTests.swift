@@ -36,7 +36,7 @@ final class TripDeskTests: XCTestCase {
     /// a1 那趟走到 spot、帶回野莓；nil 就是沒有出門。
     private func makeTrips(_ spot: LandSpot?) -> TripBook {
         let trips = TripBook(folder: nil)
-        var sheet = TripSheet(land: LandSeed(seed: seed, at: now - Moment.minute * 60))
+        var sheet = TripSheet(land: LandSeed(seed: seed, time: now - Moment.minute * 60))
         if let spot {
             sheet.orders["a1"] = TripOrder(legs: [[spot]], gift: berry)
         }
@@ -107,7 +107,7 @@ final class TripDeskTests: XCTestCase {
     }
 
     func test紀念物的日期是回答的時刻() {
-        let answers = [1: TripAnswer(pick: 0, at: 42), 2: TripAnswer(pick: 1, at: 50)]
+        let answers = [1: TripAnswer(pick: 0, time: 42), 2: TripAnswer(pick: 1, time: 50)]
         XCTAssertEqual(ThingsPage.time(of: .blade, answers: answers), 42)
         // 第二題拿到第一題剩下的那樣
         XCTAssertEqual(ThingsPage.time(of: .jar, answers: answers), 50)

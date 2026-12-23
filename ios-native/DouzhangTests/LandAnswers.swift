@@ -10,7 +10,11 @@ struct LandAnswer {
     var things: [String]
     var rolls: Int
 
-    static let all: [LandAnswer] = [
+    static let all = small + large
+}
+
+extension LandAnswer {
+    private static let small: [LandAnswer] = [
         LandAnswer(
             seed: 0,
             lands: [
@@ -39,7 +43,7 @@ struct LandAnswer {
                 "..*.*.**..*",
                 ".*.*.^..*..",
             ],
-            rolls: 3844017
+            rolls: 3_844_017
         ),
         LandAnswer(
             seed: 1,
@@ -69,7 +73,7 @@ struct LandAnswer {
                 "........***",
                 "*.**..*.*.*",
             ],
-            rolls: 3673622
+            rolls: 3_673_622
         ),
         LandAnswer(
             seed: 7,
@@ -99,7 +103,7 @@ struct LandAnswer {
                 "*..**...**.",
                 "*.^.*o.*.*.",
             ],
-            rolls: 3661550
+            rolls: 3_661_550
         ),
         LandAnswer(
             seed: 42,
@@ -129,7 +133,7 @@ struct LandAnswer {
                 ".*...n.*.**",
                 ".......*.*^",
             ],
-            rolls: 3317302
+            rolls: 3_317_302
         ),
         LandAnswer(
             seed: 1000,
@@ -159,8 +163,13 @@ struct LandAnswer {
                 ".*^.**.^..*",
                 ".*.*...**..",
             ],
-            rolls: 3917808
+            rolls: 3_917_808
         ),
+    ]
+}
+
+extension LandAnswer {
+    private static let large: [LandAnswer] = [
         LandAnswer(
             seed: 65535,
             lands: [
@@ -189,10 +198,10 @@ struct LandAnswer {
                 "....*....*.",
                 ".**..*.*.**",
             ],
-            rolls: 3831396
+            rolls: 3_831_396
         ),
         LandAnswer(
-            seed: 123456789,
+            seed: 123_456_789,
             lands: [
                 "mmmmhhhhmmm",
                 "mmmhhhhhhhm",
@@ -219,10 +228,10 @@ struct LandAnswer {
                 "*.*.**..**.",
                 "**.....**..",
             ],
-            rolls: 3321895
+            rolls: 3_321_895
         ),
         LandAnswer(
-            seed: 2147483648,
+            seed: 2_147_483_648,
             lands: [
                 "mmmmfffffmm",
                 "mmmmfffffmm",
@@ -249,10 +258,10 @@ struct LandAnswer {
                 ".**..*****.",
                 ".**..**^...",
             ],
-            rolls: 3611435
+            rolls: 3_611_435
         ),
         LandAnswer(
-            seed: 4294967295,
+            seed: 4_294_967_295,
             lands: [
                 "mmmmmffffmm",
                 "mmmmffffffm",
@@ -279,7 +288,7 @@ struct LandAnswer {
                 "*.**.q***..",
                 ".*.**..*^..",
             ],
-            rolls: 3634756
+            rolls: 3_634_756
         ),
     ]
 }

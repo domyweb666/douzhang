@@ -123,8 +123,8 @@ final class TripTests: XCTestCase {
         trail.plots[20] = TribeSample.plot("t4", tier: 1, paid: 60)
         XCTAssertEqual(trail.shot.people, 1 + 1 + 15)
         trail.sheet.answers = [
-            2: TripAnswer(pick: 0, at: trail.now),
-            3: TripAnswer(pick: 0, at: trail.now),
+            2: TripAnswer(pick: 0, time: trail.now),
+            3: TripAnswer(pick: 0, time: trail.now),
         ]
         XCTAssertEqual(trail.shot.people, 19)
         trail.keep(25, "0,1||")
@@ -155,7 +155,7 @@ final class TripTests: XCTestCase {
         XCTAssertEqual(trail.shot.items, [.fire] + first)
         XCTAssertEqual(trail.shot.fresh, Set(first))
         trail.keep(25, "0,-1|river-1|")
-        trail.sheet.answers = [1: TripAnswer(pick: 0, at: trail.time + 1)]
+        trail.sheet.answers = [1: TripAnswer(pick: 0, time: trail.time + 1)]
         let more: [TripItem] = [.find(TripRule.starters[0]), .keep(.blade)]
         XCTAssertEqual(trail.shot.items, [.fire] + first + more)
         XCTAssertEqual(trail.shot.fresh, Set(more))

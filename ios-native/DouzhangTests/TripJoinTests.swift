@@ -31,11 +31,11 @@ final class TripJoinTests: XCTestCase {
     }
 
     func test地圖先出門的贏一樣早種子小的贏() {
-        let early = TripSheet(land: LandSeed(seed: 9, at: base))
-        let late = TripSheet(land: LandSeed(seed: 1, at: base + 1))
-        let same = TripSheet(land: LandSeed(seed: 8, at: base + 0.5))
+        let early = TripSheet(land: LandSeed(seed: 9, time: base))
+        let late = TripSheet(land: LandSeed(seed: 1, time: base + 1))
+        let same = TripSheet(land: LandSeed(seed: 8, time: base + 0.5))
         XCTAssertEqual(both(early, late).land, early.land)
-        XCTAssertEqual(both(early, same).land, LandSeed(seed: 8, at: base))
+        XCTAssertEqual(both(early, same).land, LandSeed(seed: 8, time: base))
         XCTAssertEqual(both(TripSheet(), late).land, late.land)
     }
 
@@ -47,16 +47,16 @@ final class TripJoinTests: XCTestCase {
 
     func test答案早的贏一樣早選項小的贏() {
         let one = TripSheet(answers: [
-            1: TripAnswer(pick: 0, at: base + 5),
-            2: TripAnswer(pick: 1, at: base),
+            1: TripAnswer(pick: 0, time: base + 5),
+            2: TripAnswer(pick: 1, time: base),
         ])
         let two = TripSheet(answers: [
-            1: TripAnswer(pick: 1, at: base),
-            2: TripAnswer(pick: 0, at: base),
+            1: TripAnswer(pick: 1, time: base),
+            2: TripAnswer(pick: 0, time: base),
         ])
         let made = both(one, two)
-        XCTAssertEqual(made.answers[1], TripAnswer(pick: 1, at: base))
-        XCTAssertEqual(made.answers[2], TripAnswer(pick: 0, at: base))
+        XCTAssertEqual(made.answers[1], TripAnswer(pick: 1, time: base))
+        XCTAssertEqual(made.answers[2], TripAnswer(pick: 0, time: base))
         // 兩台各選了不同的：早的算數，第二題拿到的是剩下那樣
         let items: [TripItem] = [.keep(.jar), .keep(.blade)]
         XCTAssertEqual(TripAsk.gains(made.answers).keeps.map(\.item), items)
@@ -69,7 +69,7 @@ final class TripJoinTests: XCTestCase {
             SyncSample.bean(id, at: base + Double(index))
         }
         let state = SyncSample.state(["2026-11-24": DayRecord(beans: beans)])
-        let land = LandSeed(seed: 7, at: base)
+        let land = LandSeed(seed: 7, time: base)
         let mine = TripSheet(land: land, orders: ["r1": order("0,-1|river-1|")])
         let theirs = TripSheet(land: land, orders: ["r2": order("0,-1;1,0|river-1|")])
         let shots = [merged(mine, theirs), merged(theirs, mine)].map { sheet in
@@ -87,28 +87,28 @@ final class TripJoinTests: XCTestCase {
         let long = String(repeating: "r", count: TripRule.orderIdChars + 1)
         let good = order("0,-1||")
         let raw = TripSheet(
-            land: LandSeed(seed: 7, at: base + 0.4),
+            land: LandSeed(seed: 7, time: base + 0.4),
             orders: ["r1": good, "": good, long: good, "番茄": good],
             answers: [
-                0: TripAnswer(pick: 0, at: base),
-                1: TripAnswer(pick: 0, at: base + 0.7),
-                2: TripAnswer(pick: 2, at: base),
-                3: TripAnswer(pick: 0, at: .nan),
-                4: TripAnswer(pick: 0, at: 5e12),
-                13: TripAnswer(pick: 0, at: base),
+                0: TripAnswer(pick: 0, time: base),
+                1: TripAnswer(pick: 0, time: base + 0.7),
+                2: TripAnswer(pick: 2, time: base),
+                3: TripAnswer(pick: 0, time: .nan),
+                4: TripAnswer(pick: 0, time: 5e12),
+                13: TripAnswer(pick: 0, time: base),
             ],
             mixes: ["jam": base + 0.2, "later": base, "wheel": .nan, "boat": -1, "": base]
         )
         let clean = TripSheet(
-            land: LandSeed(seed: 7, at: base),
+            land: LandSeed(seed: 7, time: base),
             orders: ["r1": good],
-            answers: [1: TripAnswer(pick: 0, at: base)],
+            answers: [1: TripAnswer(pick: 0, time: base)],
             mixes: ["jam": base, "later": base]
         )
         XCTAssertEqual(TripJoin.settled(raw), clean)
         XCTAssertEqual(TripJoin.merged(raw, []), clean)
         XCTAssertEqual(TripJoin.settled(clean), clean)
-        XCTAssertNil(TripJoin.settled(TripSheet(land: LandSeed(seed: 7, at: .infinity))).land)
+        XCTAssertNil(TripJoin.settled(TripSheet(land: LandSeed(seed: 7, time: .infinity))).land)
     }
 
     func test步數座標抽到的不對就丟那一筆還沒做的地區留著() {
@@ -154,7 +154,7 @@ final class TripJoinTests: XCTestCase {
         let orders = texts.map { order($0) }
         if dice.pick([true, false]) {
             let time = base + dice.pick([0, 0.5, 1, Double.nan])
-            made.land = LandSeed(seed: dice.pick([1, 2]), at: time)
+            made.land = LandSeed(seed: dice.pick([1, 2]), time: time)
         }
         for id in ["r1", "r2", "r3", ""] {
             guard dice.pick([true, false]) else { continue }
@@ -163,7 +163,7 @@ final class TripJoinTests: XCTestCase {
         for id in 1 ... 4 {
             guard dice.pick([true, false]) else { continue }
             let time = base + dice.pick([0, 0.5, 1, Double.nan])
-            made.answers[id] = TripAnswer(pick: dice.pick([0, 1, 1, 2]), at: time)
+            made.answers[id] = TripAnswer(pick: dice.pick([0, 1, 1, 2]), time: time)
         }
         for id in ["jam", "wheel", "later", ""] {
             guard dice.pick([true, false]) else { continue }

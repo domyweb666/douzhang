@@ -68,7 +68,7 @@ enum TripPerk: Equatable, Sendable {
 /// 回答了一題：選了哪個（0 或 1）、什麼時候。
 struct TripAnswer: Equatable, Sendable {
     var pick: Int
-    var at: Millis
+    var time: Millis
 }
 
 /// 一趟出發時排好的。收下時照實際分鐘走前面幾步，延長、重開 app、換手機結果都一樣。

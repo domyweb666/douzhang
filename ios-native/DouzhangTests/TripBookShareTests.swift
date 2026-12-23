@@ -95,7 +95,7 @@ final class TripBookShareTests: XCTestCase {
         let leg = [LandSpot(x: -16, y: -16), LandSpot(x: -15, y: -16)]
         let gift = TripFind(place: .mountain, number: 8)
         let order = TripOrder(legs: Array(repeating: leg, count: 5), gift: gift, wheel: true)
-        var sheet = TripSheet(land: LandSeed(seed: .max, at: now))
+        var sheet = TripSheet(land: LandSeed(seed: .max, time: now))
         for index in 0 ..< TripRule.ordersMax {
             sheet.orders[Store.recordId(now + Double(index) * Moment.minute)] = order
         }

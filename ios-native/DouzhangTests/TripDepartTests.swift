@@ -73,7 +73,7 @@ final class TripDepartTests: XCTestCase {
         var dice = TripDice(seed: 1)
         // 圓石頭在 (-1,-2)
         trail.keep(75, "-1,0;-1,-1;-1,-2||")
-        trail.sheet.answers = [1: TripAnswer(pick: 0, at: trail.time)]
+        trail.sheet.answers = [1: TripAnswer(pick: 0, time: trail.time)]
         XCTAssertEqual(trail.plan(&dice)?.wheel, false)
         let before = trail.stops
         trail.sheet.mixes = ["wheel": trail.time]
@@ -85,7 +85,7 @@ final class TripDepartTests: XCTestCase {
     func test小船順水每趟一次() throws {
         var trail = TripTrail()
         trail.keep(50, "1,0;2,0||")
-        trail.sheet.answers = [1: TripAnswer(pick: 0, at: trail.time)]
+        trail.sheet.answers = [1: TripAnswer(pick: 0, time: trail.time)]
         trail.target = spot(3, 0)
         for seed in UInt64(1) ... 20 {
             var dice = TripDice(seed: seed)
@@ -154,7 +154,7 @@ final class TripFullTests: XCTestCase {
                     trail.sheet.mixes[recipe.made.rawValue] = trail.time
                 }
                 if shot.trips == 2 {
-                    trail.sheet.answers[1] = TripAnswer(pick: 0, at: trail.time)
+                    trail.sheet.answers[1] = TripAnswer(pick: 0, time: trail.time)
                 }
                 if shot.edge.isEmpty {
                     XCTAssertEqual(shot.found.count, 24, "\(seed)")
@@ -182,7 +182,7 @@ final class TripFullTests: XCTestCase {
         XCTAssertTrue(trail.shot.isDone)
         XCTAssertNil(trail.plan(&dice))
         // 走完之後不記出門，剩的題目照樣會問
-        trail.sheet.answers = [1: TripAnswer(pick: 0, at: trail.time + 1)]
+        trail.sheet.answers = [1: TripAnswer(pick: 0, time: trail.time + 1)]
         trail.keep(25)
         trail.now = trail.time + 48 * 60 * Moment.minute
         XCTAssertNil(trail.end)

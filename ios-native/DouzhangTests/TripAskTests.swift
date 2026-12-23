@@ -7,7 +7,7 @@ final class TripAskTests: XCTestCase {
 
     private func answers(_ picks: [Int: Int]) -> [Int: TripAnswer] {
         picks.reduce(into: [:]) { made, item in
-            made[item.key] = TripAnswer(pick: item.value, at: evening + Double(item.key))
+            made[item.key] = TripAnswer(pick: item.value, time: evening + Double(item.key))
         }
     }
 
@@ -95,7 +95,7 @@ final class TripAskTests: XCTestCase {
 
     func test得到的東西照回答的先後() {
         var made = answers([3: 1, 4: 0, 5: 0, 6: 1, 8: 0, 9: 0, 10: 0, 11: 1, 12: 1])
-        made[7] = TripAnswer(pick: 1, at: evening + 99)
+        made[7] = TripAnswer(pick: 1, time: evening + 99)
         let gains = TripAsk.gains(made)
         XCTAssertEqual(gains.hints, [.river, .forest, .mountain])
         let items: [TripItem] = [.keep(.cane), .keep(.mountainFlag), .keep(.feather)]
@@ -106,7 +106,7 @@ final class TripAskTests: XCTestCase {
     }
 
     func test題號選項不對的不算不當掉() {
-        let odd = [99: TripAnswer(pick: 0, at: 1), 3: TripAnswer(pick: 7, at: 1)]
+        let odd = [99: TripAnswer(pick: 0, time: 1), 3: TripAnswer(pick: 7, time: 1)]
         XCTAssertEqual(TripAsk.gains(odd), TripGains())
     }
 }
