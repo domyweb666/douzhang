@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>部落＋科技樹：可以玩的原型</title>
+<meta name="claude:search" content="部落出門了退回給物資蓋房子，加上一位神一頁的科技樹的可玩原型。先在樹上學會蓋法，再到部落選地蓋，蓋好開出技術與祭典兩個分支。旁邊列出怎麼玩、跟舊部落的差別、代決清單。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#17181c);--ink:light-dark(#2b2329,#f3efe9);--soft:light-dark(#655b62,#b9b2b0);--line:light-dark(#dedad4,#3a3a40);--red:light-dark(#c9301f,#ff8a73);--dirt:light-dark(#f6efe2,#24201c);--pick:light-dark(#4b334f,#d9bfe0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.7 "PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;overflow-x:clip}
+.in{max-width:1080px;margin:auto;padding:0 20px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.15;font-weight:900;margin:0 0 14px}
+h2{font-size:clamp(24px,3.2vw,30px);line-height:1.25;font-weight:900;margin:0 0 18px}
+h3{font-size:19px;margin:0 0 4px}p{margin:0 0 14px;max-width:36em}
+.top{padding:40px 0 30px}
+.play{display:grid;grid-template-columns:348px minmax(0,1fr);gap:48px;align-items:start}
+section{padding:52px 0}section.dirt{background:var(--dirt)}
+button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;align-items:center}
+.ctl button{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700}
+.ctl button[aria-pressed=true]{border-color:var(--pick);background:var(--pick);color:var(--bg)}
+.ctl span{color:var(--soft);flex-basis:100%}
+ol.how{padding-left:1.3em;margin:0 0 22px}ol.how li{margin-bottom:8px}
+ul.plain{list-style:none;margin:0;padding:0}ul.plain>li{padding:14px 0;border-top:1px solid var(--line)}ul.plain p{margin:0;color:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}
+/* 手機：固定淺色，跟 app 一樣 */
+.phone{color-scheme:light;background:#f3d9b5;color:#2b2329;border:9px solid #1d191c;border-radius:44px;width:348px;max-width:100%;aspect-ratio:330/660;overflow:hidden;position:relative;line-height:1.35;margin:0 auto;font-size:14px}
+.phone img,.phone canvas{image-rendering:pixelated}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+.sky{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.sky>*{pointer-events:auto}
+.toprow{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 12px 0}
+.pill{font-size:13px;font-weight:700;background:rgba(255,255,255,.78);padding:4px 12px;border-radius:14px;border:0;color:#2b2329;min-height:30px}
+.pill.tree{background:#4b334f;color:#fff;display:flex;align-items:center;gap:6px;min-height:34px}
+.pill.tree b{background:#ffd95a;color:#2b2329;border-radius:9px;padding:0 6px;font-size:12px}
+.clock{font-size:50px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:4px}
+.start{width:92px;height:92px;border-radius:50%;border:0;background:#4b334f;color:#fff;font-weight:700;font-size:15px;line-height:1.3;margin-top:6px}
+.hud{display:flex;gap:5px;margin-top:10px;padding:0 8px;flex-wrap:wrap;justify-content:center}
+.chip{background:rgba(255,255,255,.85);border-radius:11px;padding:2px 8px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;border:0;color:#2b2329}
+.chip i{width:9px;height:9px;border-radius:2px;border:1.5px solid #2b2329;background:var(--c)}
+.chip.bump{animation:bump .45s}@keyframes bump{40%{transform:scale(1.25)}}
+.hint{margin-top:8px;font-size:12px;font-weight:700;background:rgba(43,35,41,.82);color:#fff;border-radius:12px;padding:3px 10px;border:0}
+.say{position:absolute;left:14px;right:14px;top:10px;z-index:9;background:#2b2329;color:#fff;border-radius:14px;padding:8px 12px;font-size:14px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+.say.on{opacity:1}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:8;background:#fff;border-radius:22px 22px 0 0;padding:14px 16px 16px;max-height:64%;overflow-y:auto;box-shadow:0 -6px 24px rgba(0,0,0,.18)}
+.sheet[hidden],.tree-page[hidden]{display:none}
+.sheet h4{margin:0 0 2px;font-size:18px}.sheet small{font-size:13px;color:#6c6268}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;border:0;border-top:1px solid #ece7df;background:none;padding:8px 0;text-align:left;color:#2b2329}
+.opt b{display:block;font-size:16px}.opt span{font-size:13px;color:#6c6268}
+.opt em{font-style:normal;font-weight:700;font-size:13px;white-space:nowrap;padding:4px 10px;border-radius:12px;background:#efe8f0;color:#4b334f}
+.opt.need b{color:#857b82}.opt.need em{background:#4b334f;color:#fff}
+.go{width:100%;min-height:50px;border:0;border-radius:25px;background:#4b334f;color:#fff;font-weight:700;margin-top:12px;font-size:16px}
+.go:disabled{background:#e4dfe5;color:#857b82;cursor:default}
+.txt{width:100%;min-height:44px;border:0;background:none;color:#4b334f;font-weight:700;margin-top:4px}
+.bar{height:9px;border-radius:5px;background:#e8e2d8;overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;background:var(--c)}
+.have{display:inline-block;font-weight:700;font-variant-numeric:tabular-nums}
+/* 科技樹頁 */
+.tree-page{position:absolute;inset:0;z-index:7;background:#fbf6ec;display:flex;flex-direction:column}
+.tp-head{display:flex;align-items:center;justify-content:space-between;padding:14px 10px 6px}
+.tp-head h4{margin:0;font-size:17px}
+.back{border:0;background:none;color:#4b334f;font-weight:700;min-height:40px;padding:0 6px;font-size:15px}
+.tabs{display:flex;gap:4px;padding:0 6px 6px;overflow-x:auto;scrollbar-width:none}
+.tab{flex:1 0 auto;min-width:43px;min-height:46px;border:2px solid transparent;border-radius:12px;background:#f0e8da;color:#2b2329;padding:3px 2px;font-size:12px;font-weight:700;line-height:1.25;display:flex;flex-direction:column;align-items:center}
+.tab i{width:10px;height:10px;border-radius:3px;background:var(--c);border:1.5px solid #2b2329;margin-bottom:1px}
+.tab small{font-weight:400;font-size:10px;color:#6c6268;font-variant-numeric:tabular-nums}
+.tab[aria-selected=true]{background:#fff;border-color:#4b334f}
+.tab{position:relative}.tab.hot::after{content:"";width:7px;height:7px;border-radius:50%;background:#e0a100;position:absolute;top:3px;right:4px}
+.tp-note{font-size:12px;color:#6c6268;padding:0 14px 4px;display:flex;justify-content:space-between;gap:8px}
+.grid{position:relative;flex:1;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto repeat(5,1fr);padding:0 8px 8px;gap:0}
+.colh{font-size:11px;color:#6c6268;text-align:center;padding-bottom:2px}
+.grid svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.node{position:relative;z-index:1;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#2b2329;gap:1px}
+.ico{width:46px;height:46px;border-radius:12px;background:#e9e2d6;border:2.5px solid #cfc6b8;display:grid;place-items:center;font-size:19px;font-weight:900;color:#9a9087;position:relative}
+.ico img{max-width:38px;max-height:38px;width:auto;height:34px}
+.node b{font-size:12px;line-height:1.2}.node small{font-size:11px;color:#6c6268;font-variant-numeric:tabular-nums;line-height:1.2}
+.node.locked b{color:#9a9087}.node.locked .ico img{filter:grayscale(1) opacity(.45)}
+.node.far .ico{font-size:22px}
+.node.open .ico{border-color:#e0a100;background:#fff7dc;color:#7a5a00;box-shadow:0 0 0 3px rgba(224,161,0,.25)}
+.node.open.pay .ico{animation:glow 1.6s infinite}@keyframes glow{50%{box-shadow:0 0 0 6px rgba(224,161,0,.32)}}
+.node.learned .ico,.node.site .ico{border-color:#4b334f;background:#fff}
+.node.built .ico,.node.done .ico{border-color:#2b2329;background:var(--c);color:#fff}
+.node.built .ico::after,.node.done .ico::after{content:"✓";position:absolute;right:-6px;bottom:-6px;width:17px;height:17px;border-radius:50%;background:#2b2329;color:#fff;font-size:11px;display:grid;place-items:center;font-weight:700}
+.node.sel .ico{outline:3px solid #4b334f;outline-offset:2px}
+.card{background:#fff;border-radius:18px 18px 0 0;padding:12px 16px 14px;box-shadow:0 -4px 18px rgba(0,0,0,.14);min-height:132px}
+.card h5{margin:0;font-size:17px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h5 small{font-size:12px;font-weight:400;color:#6c6268}
+.card p{margin:2px 0 0;font-size:14px;color:#3d353b;max-width:none}
+.card .go{margin-top:8px;min-height:46px}
+@media(prefers-reduced-motion:reduce){.chip.bump,.node.open.pay .ico{animation:none}}
+@media(max-width:860px){.play,.two{grid-template-columns:minmax(0,1fr)}section{padding:40px 0}}
+</style></head><body>
+<div class="top"><div class="in">
+<h1>部落＋科技樹：可以玩的原型</h1>
+<p>部落、物資、自己選地蓋房子都照舊。多了一棵樹：先在樹上學會，再到地上蓋；蓋好一棟，旁邊開出一個技術、一個祭典，還有下一棟的蓋法。先玩這支手機，覺得對我再寫規格。</p>
+</div></div>
+
+<section class="dirt"><div class="in"><div class="play">
+<div class="phone" id="ph">
+ <canvas id="cv" role="img" aria-label="部落的像素畫，地上有可以點的空地"></canvas>
+ <div class="sky">
+  <div class="toprow"><span class="pill" id="era"></span><button class="pill tree" id="toTree">科技樹</button></div>
+  <div class="clock">25:00</div>
+  <button class="start" id="keep">專注完<br>收下</button>
+  <div class="hud" id="hud"></div>
+  <button class="hint" id="hint" hidden></button>
+ </div>
+ <div class="tree-page" id="tree" hidden>
+  <div class="tp-head"><button class="back" id="back">‹ 部落</button><h4>科技樹</h4><span class="pill" id="tpHave"></span></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="tp-note" id="tpNote"></div>
+  <div class="grid" id="grid"></div>
+  <div class="card" id="card"></div>
+ </div>
+ <div class="say" id="say" aria-live="polite"></div>
+ <div class="sheet" id="sheet" hidden></div>
+</div>
+<div>
+ <div class="ctl" id="tags"><span>這顆番茄的標籤（換標籤，拿到的物資就不一樣）</span></div>
+ <div class="ctl"><button id="week">連續 8 顆（大約一週）</button><button id="ff">快轉 10 小時</button><button id="rs">從第一天重來</button></div>
+ <h3>怎麼玩</h3>
+ <ol class="how">
+  <li>按大圓鈕，等於專注完收下一顆，25 分鐘換 25 份物資。原型算一天 2 顆。</li>
+  <li>開局每位神的第一棟都會蓋。點地上的「＋」選一棟，100 份，可以先送一部分。</li>
+  <li>蓋好之後按右上「科技樹」。那一棟旁邊亮起兩顆：左邊技術（有效果）、右邊祭典（部落多一種畫面），下面是下一棟的蓋法。</li>
+  <li>金框的是現在可以點的，會跳動的是物資夠的。點它，下面的卡會說它做什麼、要幾份。</li>
+  <li>學會下一棟的蓋法，回部落點空地才蓋得了。還不會蓋的，空地清單會寫「要先學會」，按一下跳到樹上那一顆。</li>
+ </ol>
+ <p>原型沒有計時、日記、精怪、神諭，這些照現在的做法留著。進度存在這個瀏覽器裡，重新整理不會不見。</p>
+</div>
+</div></div></section>
+
+<section><div class="in">
+<h2>跟舊部落差在哪</h2>
+<div class="two">
+<ul class="plain">
+<li><h3>多了一頁樹，一位神一頁</h3><p>3 欄 5 排，剛好 15 格，不用捲。中間是五棟房子，左邊技術、右邊祭典。分頁上寫點了幾顆。</p></li>
+<li><h3>先學再蓋</h3><p>第二棟起要先花一點物資學會蓋法。學的便宜、蓋的貴，物資只夠一樣時要選。</p></li>
+<li><h3>房子蓋好有用了</h3><p>蓋好那一棟，才開出旁邊兩顆和下一棟。</p></li>
+</ul>
+<ul class="plain">
+<li><h3>技術有四種效果</h3><p>省（房子、小東西便宜）、多（每天第一顆、每顆多幾份）、換（2 份換 1 份）、人（多村民）。</p></li>
+<li><h3>祭典只改畫面</h3><p>下雨、小花、炊煙、彩旗、燈籠、流星這些，不影響數字。</p></li>
+<li><h3>「合」的三顆</h3><p>兩位神各蓋到第二棟才出現，兩種物資各付一半。只是加碼，不擋任何一條線。</p></li>
+</ul>
+</div>
+</div></section>
+
+<section class="dirt"><div class="in">
+<h2>我先替你定的，都可以推翻</h2>
+<ul class="plain">
+<li><h3>節點跟房子吃同一種物資</h3><p>不另外發明點數。GamRef 裡 Frostpunk、Hexonia 是這樣，Civ VI、FF15 是另一種點數。</p></li>
+<li><h3>節點點了不退</h3><p>沒有哪兩顆是只能選一顆的，所以不會點錯到卡住。草案原本寫「可以忘掉全退」，但折扣用完再退會被鑽，先拿掉。</p></li>
+<li><h3>拆房子照舊全退，學過的不會忘</h3><p>已知的洞：蓋好、開出分支、再拆掉拿回物資。正式版要改成「搬家」還是留著，寫規格時再定。</p></li>
+<li><h3>房子降價了</h3><p>app 現在是 100／900／2400／4800／9600。照這個價錢試算，一週 8 顆、只用一個標籤的人會有 84 天沒東西可點。原型改成 100／300／600／900／1200；學蓋法 50／80／120／150；技術 40／120／220／320／400；祭典 30／90／160／240／300。一條線全部點完約 5,400 份，六條線約等於到城邦時代的總時數。折扣最多疊到三成。</p></li>
+<li><h3>沒輪到的照樣畫</h3><p>下一步的看得到圖，更後面的蓋成「?」，名字都寫。GamRef 有樹的六款全部這樣做。</p></li>
+<li><h3>技術和祭典的圖還沒畫</h3><p>先用名字的第一個字代替。90 顆的名字和效果是示意，寫規格時逐顆定。</p></li>
+<li><h3>不做的還是不做</h3><p>研究不用等時間，房子不會自己生產要你回來收，沒有抽獎、連續天數、付費買物資。</p></li>
+</ul>
+</div></section>
+
+<script>{
+/*DATA*/
+const KEY="cc-tree-proto-v1",W=120,H=240,GROUND=108,SKY=H-GROUND,CW=19,X0=3,TOP=8,FIELD=84;
+const LOOK=[["#f3d9b5","#c9a877","#b08f60"],["#a9d6ea","#9cc873","#7fb05a"],["#8fc7ee","#a8c97a","#8aae60"],["#b8c4e8","#8fb07a","#76965f"],["#9fd4f5","#d9cdb0","#bdb092"]];
+const $=i=>document.getElementById(i),cv=$("cv"),c=cv.getContext("2d");cv.width=W;cv.height=H;
+let s=fresh();try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.plots&&o.plots.length===COLS*ROWS)s=Object.assign(fresh(),o)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+let tick=0,bow=0,bowAll=false,boom=0,pending=null,view={g:0,sel:null},folk=[];
+const shade=h=>"#"+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*.68).toString(16).padStart(2,"0")).join("");
+const dur=m=>m<60?m+" 分鐘":Math.floor(m/60)+" 小時"+(m%60?" "+m%60+" 分":"");
+const rowsShown=()=>ERA_SHOWN[era(s)],CH=()=>Math.floor(FIELD/rowsShown());
+const pname=p=>p.big?GODS[p.g].trunk[p.tier][0]:GODS[p.g].small[0],part=p=>p.big?GODS[p.g].trunk[p.tier][1]:GODS[p.g].small[1];
+
+function sprite(ctx,name,x,y,tint,part=1){const r=ART[name];if(!r)return;const cut=Math.round(r.length*(1-part));
+ r.forEach((l,j)=>[...l].forEach((k,i)=>{if(k===".")return;ctx.fillStyle=j<cut?"rgba(90,90,100,.22)":k==="T"&&tint?tint:k==="t"&&tint?shade(tint):PAL[k];ctx.fillRect(x+i,y+j,1,1)}))}
+const iconCache={};
+function icon(name,tint){const k=name+tint;if(iconCache[k])return iconCache[k];const r=ART[name],cn=document.createElement("canvas");cn.width=r[0].length;cn.height=r.length;sprite(cn.getContext("2d"),name,0,0,tint);return iconCache[k]=cn.toDataURL()}
+function plotBox(idx){const r=Math.floor(idx/COLS),k=idx%COLS;return{x:X0+k*CW,base:SKY+TOP+(r+1)*CH(),r,k}}
+
+function paint(){const e=era(s),L=LOOK[e],sh=shows(s),t=tick;
+ c.fillStyle=L[0];c.fillRect(0,0,W,SKY);
+ if(sh.aurora){c.fillStyle="rgba(140,220,190,.35)";for(let x=0;x<W;x+=2)c.fillRect(x,6+Math.round(3*Math.sin((x+t)/9)),2,4)}
+ if(sh.rainbow){["#e8542e","#f29e38","#ffd95a","#8cc25a","#7cc4e8"].forEach((col,i)=>{c.fillStyle=col;for(let x=0;x<46;x++){const y=SKY-4-Math.round(Math.sqrt(Math.max(0,(23-i)**2-(x-23)**2)));if((23-i)**2-(x-23)**2>=0)c.fillRect(4+x,y,1,1)}})}
+ sprite(c,"sun",102,SKY-26);sprite(c,"cloud",8,SKY-40);
+ if(sh.clouds){sprite(c,"cloud",(t/3)%140-18,SKY-52);sprite(c,"cloud",(t/5+70)%140-18,SKY-34)}
+ if(sh.stars)for(let i=0;i<9;i++){if((t+i*5)%14<9){c.fillStyle="#fff";c.fillRect(7+i*13,5+(i*11)%20,1,1)}}
+ if(sh.meteor&&t%60<10){c.fillStyle="#fff";const m=t%60;c.fillRect(90-m*5,4+m*2,3,1)}
+ if(sh.birds){c.fillStyle="#2b2329";const bx=(t*1.2)%150-15;[0,7].forEach(d=>{c.fillRect(bx+d,14+d/2,1,1);c.fillRect(bx+d+1,13+d/2+(t%4<2?0:1),1,1);c.fillRect(bx+d+2,14+d/2,1,1)})}
+ if(sh.kite){const ky=18+Math.round(2*Math.sin(t/5));c.fillStyle="#e8542e";c.fillRect(30,ky,3,3);c.fillStyle="#2b2329";for(let i=1;i<7;i++)c.fillRect(31+i,ky+2+i*2,1,1)}
+ c.fillStyle=L[1];c.fillRect(0,SKY,W,GROUND);c.fillStyle=L[2];c.fillRect(0,SKY,W,1);
+ if(e){const f=["","fence","wall","palisade","rampart"][e];for(let x=0;x<W;x+=ART[f][0].length)sprite(c,f,x,SKY+2-ART[f].length)}
+ if(sh.flags)for(let x=6;x<W;x+=22){c.fillStyle="#2b2329";c.fillRect(x,SKY-7,1,9);c.fillStyle=GODS[sh.flags[0]<0?0:sh.flags[0]].color;c.fillRect(x+1,SKY-7+(t%6<3?0:1),4,3)}
+ if(sh.lanterns)for(let x=14;x<W;x+=18){c.fillStyle="#2b2329";c.fillRect(x+1,SKY+2,1,2);c.fillStyle=t%8<4?"#ffd95a":"#f29e38";c.fillRect(x,SKY+4,3,3)}
+ if(sh.flowers)for(let i=0;i<14;i++){c.fillStyle=["#fff","#ffd95a","#e58bb8"][i%3];c.fillRect((i*37)%W,SKY+8+(i*23)%(GROUND-22),1,1)}
+ const ch=CH(),open=ERA_ROWS[e];
+ for(let r=0;r<rowsShown();r++)for(let k=0;k<COLS;k++){const idx=r*COLS+k,b=plotBox(idx),p=s.plots[idx];
+  if(r>=open){c.fillStyle="rgba(43,35,41,.07)";c.fillRect(b.x+1,b.base-ch+4,CW-2,ch-5);continue}
+  if(!p){c.fillStyle=pending?"rgba(224,161,0,.9)":"rgba(43,35,41,.28)";c.fillRect(b.x+8,b.base-7,3,1);c.fillRect(b.x+9,b.base-8,1,3);continue}
+  const a=part(p),w=ART[a][0].length,x=b.x+Math.floor((CW-w)/2),y=b.base-ART[a].length;sprite(c,a,x,y,GODS[p.g].color,p.paid/p.cost);
+  if(done(p)&&p.big){if(sh.smoke&&sh.smoke.includes(p.g)){c.fillStyle="rgba(255,255,255,.75)";const m=(t+idx*3)%12;c.fillRect(x+w-5+(m%3),y-2-Math.floor(m/2),2,2)}
+   if(sh.glow&&sh.glow.includes(p.g)&&t%10<5){c.fillStyle="rgba(255,217,90,.35)";c.fillRect(x-1,y-1,w+2,ART[a].length+1)}}}
+ if(sh.rain&&t%90<34){c.fillStyle="rgba(62,124,177,.6)";for(let i=0;i<34;i++)c.fillRect((i*17+t*2)%W,(i*29+t*7)%H,1,3)}
+ if(sh.petals){c.fillStyle="#e58bb8";for(let i=0;i<10;i++)c.fillRect((i*31+t)%W,(i*43+t*2)%H,1,1)}
+ if(sh.fireflies){c.fillStyle="#ffd95a";for(let i=0;i<8;i++)if((t+i*4)%9<6)c.fillRect((i*29+Math.round(3*Math.sin((t+i*9)/6)))%W,H-28+(i*7)%20,1,1)}
+ if(sh.sparks&&t%26<5){c.fillStyle="#f29e38";for(let i=0;i<6;i++)c.fillRect(40+i*9+(t%5)*((i%2)*2-1),SKY+40-(t%5)*2+(i%3)*14,1,1)}
+ if(boom>0){["#ffd95a","#e8542e","#7cc4e8"].forEach((col,j)=>{c.fillStyle=col;const R=(16-boom)*1.4+j*2;for(let a=0;a<12;a++)c.fillRect(Math.round(30+j*30+R*Math.cos(a*.52)),Math.round(26+j*5+R*Math.sin(a*.52)),1,1)})}
+ if(s.n){const fx=54,fy=H-11;sprite(c,t%6<3?"campfire":"campfireAlt",fx,fy);if(sh.bonfire){c.fillStyle=t%4<2?"#f29e38":"#ffd95a";c.fillRect(fx+4,fy-4,4,4);c.fillRect(fx+5,fy-6,2,2)}}
+ const kinds=["villager","farmer","smith","scholar"],hop=(sh.dance&&t%40<8)||(sh.cheer&&t%55<6);
+ folk.forEach((f,i)=>{const kind=kinds[f.v?i%2:i%(e>2?4:2)],x=Math.round(f.x);
+  if(bow>0&&(bowAll||i<2)){sprite(c,kind+"Bow",x,H-8);return}
+  if(hop&&!f.v){sprite(c,kind+"Raise",x,H-13-(t%4<2?1:0));return}
+  sprite(c,kind+((t+i)%4<2?"":"Step"),x,H-11)})}
+
+function stepFolk(){let want=folkWant(s);const sh=shows(s),vis=sh.visitors?2:0,run=sh.runner?1:0;
+ folk=folk.filter(f=>!f.v||vis);const mine=folk.filter(f=>!f.v&&!f.run).length;
+ for(let i=mine;i<want;i++)folk.push({x:8+Math.random()*100,d:Math.random()<.5?1:-1});
+ while(folk.filter(f=>!f.v&&!f.run).length>want)folk.splice(folk.findIndex(f=>!f.v&&!f.run),1);
+ while(folk.filter(f=>f.v).length<vis)folk.push({x:Math.random()*100,d:1,v:1});
+ if(run&&!folk.some(f=>f.run))folk.push({x:0,d:1,run:1});if(!run)folk=folk.filter(f=>!f.run);
+ folk.forEach(f=>{if(bow>0)return;f.x+=f.d*(f.run?1.6:.35);if(f.x<2||f.x>W-10)f.d*=-1;else if(!f.run&&Math.random()<.02)f.d*=-1})}
+
+function hud(bump){$("hud").innerHTML=GODS.map((g,i)=>`<span class="chip${i===bump?" bump":""}" style="--c:${g.color}"><i></i>${g.res} ${bal(s,i)}</span>`).join("")+(swapRate(s)?`<button class="chip" id="swapBtn">換物資</button>`:"");
+ $("era").textContent=`${ERA_NAME[era(s)]}時代 · 第 ${day(s)} 天`;
+ const n=ready(s).length;$("toTree").innerHTML=`科技樹${n?` <b>${n}</b>`:""}`;
+ const h=$("hint");h.hidden=!n&&!pending;h.textContent=pending?`點一塊空地，蓋${GODS[pending.g].trunk[pending.t][0]}（按這裡取消）`:`樹上有 ${n} 顆點得起`;
+ $("tags").querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",i===s.tag));$("keep").innerHTML=`專注完<br>收下`}
+function say(t){const y=$("say");y.textContent=t;y.classList.add("on");clearTimeout(say.t);say.t=setTimeout(()=>y.classList.remove("on"),2400)}
+function pray(all){bow=14;bowAll=all;if(all&&shows(s).fireworks)boom=16}
+function draw(bump){stepFolk();paint();hud(bump);if(!$("tree").hidden)drawTree();save()}
+
+const sheet=$("sheet"),close=()=>{sheet.hidden=true;sheet.innerHTML=""};
+function opened(g,t){const god=GODS[g],bits=[god.tech[t][0],god.rite[t][0]];if(t<4)bits.push(god.trunk[t+1][0]+"的蓋法");return bits.join("、")}
+function openPlot(idx){const p=s.plots[idx];let h="";
+ if(!s.n){say("先收下第一顆番茄，部落才點得起火");return}
+ if(!p){const o=[];GODS.forEach((g,i)=>{const b=bal(s,i),t=nextBuild(s,i),u=nextUnlearned(s,i),sc=smallCost(s,i);
+   if(t>=0){const cost=buildCost(s,i,t);o.push([b>0?0:2,`<button class="opt" data-new="${idx},${i},1,${t}"${b>0?"":" disabled"}><div><b>${g.trunk[t][0]}</b><span>${g.res} ${cost} 份${cost>b?"，可以先送一部分":""}</span></div><em>你有 ${b}</em></button>`])}
+   else if(u>=0&&has(s,i,u-1))o.push([1,`<button class="opt need" data-tree="${i},${u}"><div><b>${g.trunk[u][0]}</b><span>要先學會蓋法，${g.res} ${learnCost(s,i,u)} 份</span></div><em>看樹</em></button>`]);
+   o.push([b>=sc?0:2,`<button class="opt" data-new="${idx},${i},0,0"${b>=sc?"":" disabled"}><div><b>${g.small[0]}</b><span>${g.res} ${sc} 份</span></div><em>你有 ${b}</em></button>`])});
+  const can=o.filter(x=>x[0]<2).sort((a,b)=>a[0]-b[0]),rest=o.length-can.length;
+  h=`<h4>這塊地要蓋什麼</h4>`+(can.length?can.map(x=>x[1]).join(""):`<small>倉庫裡的物資還不夠。</small>`)+(rest?`<small style="display:block;margin-top:10px">還有 ${rest} 樣要等物資。想要哪種，就用那個標籤專注。</small>`:"")}
+ else if(!done(p)){const g=GODS[p.g],b=bal(s,p.g),amount=Math.min(b,p.cost-p.paid);h=`<h4>${pname(p)}</h4><small>蓋到一半</small><div class="bar" style="--c:${g.color}"><i style="width:${p.paid/p.cost*100}%"></i></div><small>${g.res} ${p.paid}／${p.cost}</small><button class="go" data-give="${idx}"${amount?"":" disabled"}>${amount?`送 ${amount} 份${g.res}過去`:`${g.res}用完了，用「${g.tag}」專注就有`}</button><button class="txt" data-drop="${idx}">不蓋了，${p.paid} 份全部退回</button>`}
+ else{const g=GODS[p.g];h=`<h4>${pname(p)}</h4><small>${p.cost} 份${g.res}蓋的，是你用「${g.tag}」專注 ${dur(p.cost)}換來的。</small>`+(p.big?`<small style="display:block;margin-top:6px">它開出了：${opened(p.g,p.tier)}</small><button class="go" data-tree="${p.g},${p.tier},tech">去樹上看</button>`:"")+`<button class="txt" data-drop="${idx}">拆掉，${p.paid} 份全部退回</button>`}
+ sheet.innerHTML=h+`<button class="txt" data-x>關閉</button>`;sheet.hidden=false}
+function openSwap(){const r=swapRate(s);let h=`<h4>換物資</h4><small>${r} 份換 1 份。先選要給的，再選要拿的，一次換 10 份。</small>`;
+ const from=openSwap.from;GODS.forEach((g,i)=>{const b=bal(s,i);
+  h+=from===undefined?`<button class="opt" data-from="${i}"${b>=r*10?"":" disabled"}><div><b>給${g.res}</b><span>一次 ${r*10} 份</span></div><em>你有 ${b}</em></button>`
+   :i===from?"":`<button class="opt" data-to="${i}"><div><b>拿${g.res}</b><span>用 ${r*10} 份${GODS[from].res}換 10 份</span></div><em>你有 ${b}</em></button>`});
+ sheet.innerHTML=h+`<button class="txt" data-x>關閉</button>`;sheet.hidden=false}
+
+cv.addEventListener("click",e=>{if(!sheet.hidden)return close();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+ const k=Math.floor((x-X0)/CW),row=Math.floor((y-SKY-TOP)/CH());if(k<0||k>=COLS||row<0||row>=rowsShown())return;
+ if(row>=ERA_ROWS[era(s)]){const need=ERA_MIN[row-1]-minutes(s);return say(`${ERA_NAME[row-1]}時代才會開墾到這裡，還差 ${dur(need)}`)}
+ const idx=row*COLS+k;
+ if(pending&&!s.plots[idx]){const{g,t}=pending;pending=null;const p=place(s,idx,g,true,t);if(!p){draw();return say(`${GODS[g].res}一份都沒有，先用「${GODS[g].tag}」專注`)}
+  pray(done(p));draw(g);return say(done(p)?`${pname(p)}蓋好了，開出：${opened(g,t)}`:`${pname(p)}動工了，先送了 ${p.paid} 份`)}
+ openPlot(idx)});
+sheet.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
+ if(d.new){const[idx,g,big,t]=d.new.split(",").map(Number),p=place(s,idx,g,!!big,t);close();if(!p)return;pray(done(p));draw(g);say(done(p)?(p.big?`${pname(p)}蓋好了，開出：${opened(g,t)}`:`${pname(p)}蓋好了`):`${pname(p)}動工了，先送了 ${p.paid} 份`)}
+ else if(d.give){const p=s.plots[+d.give],amount=give(s,+d.give);close();pray(done(p));draw(p.g);say(done(p)?`${pname(p)}蓋好了，開出：${opened(p.g,p.tier)}`:`送了 ${amount} 份，${pname(p)}又高了一點`)}
+ else if(d.drop){if(!canDrop(s,+d.drop))return say("要先拆後面那一棟");const p=drop(s,+d.drop);close();draw(p.g);say(`${p.paid} 份${GODS[p.g].res}退回倉庫`)}
+ else if(d.tree){const[g,t,col]=d.tree.split(",");close();showTree(+g,{col:col||"trunk",r:+t})}
+ else if(d.from){openSwap.from=+d.from;openSwap()}
+ else if(d.to){const from=openSwap.from;if(swap(s,from,+d.to,10)){draw(+d.to);say(`${swapRate(s)*10} 份${GODS[from].res}換成 10 份${GODS[+d.to].res}`)}openSwap.from=undefined;close()}
+ else close()});
+$("hud").addEventListener("click",e=>{if(e.target.id==="swapBtn"){openSwap.from=undefined;openSwap()}});
+$("hint").onclick=()=>{if(pending){pending=null;draw()}else showTree(ready(s)[0].g??0)};
+$("keep").onclick=()=>{close();const first=!s.n,g=GODS[s.tag],r=earn(s,s.tag);draw(s.tag);say(first?`部落點起了營火。${g.res} +${r.gain}`:r.eraUp?`進入${ERA_NAME[era(s)]}時代，多開了一排地。${g.res} +${r.gain}`:`${g.res} +${r.gain}${r.bonus?`（多的 ${r.bonus} 份是技術給的）`:""}`)};
+GODS.forEach((g,i)=>{const b=document.createElement("button");b.textContent=`${g.tag}→${g.res}`;b.onclick=()=>{s.tag=i;draw()};$("tags").append(b)});
+$("week").onclick=()=>{let got=0;for(let i=0;i<8;i++)got+=earn(s,s.tag).gain;draw(s.tag);say(`收下 8 顆，${GODS[s.tag].res} +${got}`)};
+$("ff").onclick=()=>{const was=era(s);for(let i=0;i<24;i++)earn(s,[0,1,1,2,3,4][i%6]);draw();say(era(s)>was?`進入${ERA_NAME[era(s)]}時代，多開了一排地`:"又專注了 10 小時（各標籤分著來）")};
+$("rs").onclick=()=>{s=fresh();folk=[];pending=null;close();$("tree").hidden=true;draw()};
+
+// 科技樹頁
+const WORD={trunk:"房子",tech:"技術",rite:"祭典"};
+function showTree(g,sel){view={g,sel:sel||null};$("tree").hidden=false;drawTree()}
+function nodeHTML(g,col,r){const god=GODS[g],st=stateOf(s,g,col,r),cost=costOf(s,g,col,r),b=bal(s,g);
+ const nm=col==="trunk"?god.trunk[r][0]:god[col][r][0];
+ const far=st==="locked"&&(col==="trunk"?r>0&&stateOf(s,g,"trunk",r-1)==="locked":stateOf(s,g,"trunk",r)==="locked"||stateOf(s,g,"trunk",r)==="open");
+ const pic=far?"?":col==="trunk"?`<img alt="" src="${icon(god.trunk[r][1],god.color)}">`:nm[0];
+ const p=col==="trunk"?s.plots.find(q=>q&&q.big&&q.g===g&&q.tier===r):null;
+ const under=st==="built"?"蓋好了":st==="done"?"學會了":st==="site"?`蓋到 ${Math.floor(p.paid/p.cost*100)}%`:st==="learned"?"會蓋了":`${cost} 份`;
+ const sel=view.sel&&view.sel.col===col&&view.sel.r===r&&view.sel.join===undefined;
+ return `<button class="node ${st}${far?" far":""}${st==="open"&&b>=cost?" pay":""}${sel?" sel":""}" style="--c:${god.color};grid-column:${col==="tech"?1:col==="trunk"?2:3};grid-row:${r+2}" data-n="${col},${r}"><span class="ico">${pic}</span><b>${nm}</b><small>${under}</small></button>`}
+function drawTree(){const g=view.g,isJoin=g===GODS.length;
+ $("tabs").innerHTML=GODS.map((god,i)=>`<button class="tab${ready(s).some(n=>n.g===i)?" hot":""}" role="tab" aria-selected="${i===g}" style="--c:${god.color}" data-g="${i}"><i></i>${god.god}<small>${lit(s,i)}/15</small></button>`).join("")+`<button class="tab${ready(s).some(n=>n.join!==undefined)?" hot":""}" role="tab" aria-selected="${isJoin}" style="--c:#fff" data-g="${GODS.length}"><i></i>合<small>${s.joins.filter(Boolean).length}/${JOINS.length}</small></button>`;
+ const grid=$("grid");
+ if(isJoin){$("tpHave").textContent="兩種各付一半";$("tpNote").innerHTML=`<span>兩位神各蓋到第二棟，這裡才會開</span>`;
+  grid.innerHTML=`<span class="colh" style="grid-column:1/4"></span>`+JOINS.map((j,i)=>{const st=s.joins[i]?"done":joinOpen(s,i)?"open":"locked",sel=view.sel&&view.sel.join===i;
+   return `<button class="node ${st}${st==="open"&&joinPay(s,i)?" pay":""}${sel?" sel":""}" style="--c:#4b334f;grid-column:2;grid-row:${i+2}" data-j="${i}"><span class="ico">${j.name[0]}</span><b>${j.name}</b><small>${st==="done"?"學會了":j.need.map(([a])=>GODS[a].res+" "+j.cost/2).join("＋")}</small></button>`}).join("");
+  return drawCard()}
+ const god=GODS[g];$("tpHave").textContent=`${god.res} ${bal(s,g)}`;
+ $("tpNote").innerHTML=`<span>用「${god.tag}」專注換${god.res}</span><span>${god.god}之神</span>`;
+ grid.innerHTML=`<svg aria-hidden="true"></svg><span class="colh">技術</span><span class="colh">房子</span><span class="colh">祭典</span>`+[0,1,2,3,4].map(r=>["tech","trunk","rite"].map(col=>nodeHTML(g,col,r)).join("")).join("");
+ const R=grid.getBoundingClientRect(),at=(col,r)=>{const b=grid.querySelector(`[data-n="${col},${r}"] .ico`).getBoundingClientRect();return{x:b.left-R.left+b.width/2,y:b.top-R.top+b.height/2,h:b.width/2+4}};
+ const line=(x1,y1,x2,y2,on,near)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on?"#4b334f":near?"#e0a100":"#cfc6b8"}" stroke-width="3" stroke-linecap="round" ${on?"":'stroke-dasharray="3 6"'}/>`;
+ let lines="";
+ for(let r=0;r<5;r++){const m=at("trunk",r),tb=stateOf(s,g,"trunk",r)==="built";
+  if(r<4){const n=at("trunk",r+1);lines+=line(m.x,m.y+m.h+26,n.x,n.y-n.h,s.learned[g][r+1],tb)}
+  const a=at("tech",r),b=at("rite",r);lines+=line(a.x+a.h,a.y,m.x-m.h,m.y,s.tech[g][r],tb)+line(m.x+m.h,m.y,b.x-b.h,b.y,s.rite[g][r],tb)}
+ grid.querySelector("svg").innerHTML=lines;
+ drawCard()}
+function drawCard(){const card=$("card"),v=view.sel,g=view.g;
+ if(!v){card.innerHTML=`<h5>點一顆看看</h5><p>金框的是現在可以點的。灰的要先把旁邊或上面那一棟蓋好。</p>`;return}
+ if(v.join!==undefined){const j=JOINS[v.join],open=joinOpen(s,v.join),pay=joinPay(s,v.join);
+  const have=j.need.map(([a])=>`${GODS[a].res} ${bal(s,a)}／${j.cost/2}`).join("　");
+  card.innerHTML=`<h5>${j.name}<small>合</small></h5><p>${j.text}</p>`+(s.joins[v.join]?`<button class="go" disabled>學會了</button>`:open?`<p class="have">${have}</p><button class="go" data-act="join"${pay?"":" disabled"}>${pay?"學會":"物資還不夠"}</button>`:`<button class="go" disabled>要先蓋好 ${j.need.map(([a,t])=>GODS[a].trunk[t][0]).join("、")}</button>`);return}
+ const god=GODS[g],st=stateOf(s,g,v.col,v.r),cost=costOf(s,g,v.col,v.r),b=bal(s,g);
+ const nm=v.col==="trunk"?god.trunk[v.r][0]:god[v.col][v.r][0];
+ const text=v.col==="trunk"?`蓋好之後開出：${opened(g,v.r)}。蓋要 ${buildCost(s,g,v.r)} 份${god.res}。`:god[v.col][v.r][1];
+ let btn;
+ if(st==="locked"){const need=v.col==="trunk"?god.trunk[v.r-1][0]:god.trunk[v.r][0];btn=`<button class="go" disabled>要先蓋好 ${need}</button>`}
+ else if(st==="open")btn=`<p class="have">${god.res} ${b}／${cost}</p><button class="go" data-act="light"${b>=cost?"":" disabled"}>${b>=cost?(v.col==="trunk"?"學會蓋法":"學會")+`（${cost} 份）`:`還差 ${cost-b} 份`}</button>`;
+ else if(st==="learned")btn=siteOf(s,g)?`<button class="go" disabled>先把這條線的工地蓋完</button>`:`<button class="go" data-act="build">去部落選一塊地蓋</button>`;
+ else if(st==="site")btn=`<button class="go" data-act="home">回部落送物資</button>`;
+ else btn=`<button class="go" disabled>${st==="built"?"蓋好了":"學會了"}</button>`;
+ card.innerHTML=`<h5>${nm}<small>${WORD[v.col]}</small></h5><p>${text}</p>${btn}`}
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){view={g:+b.dataset.g,sel:null};drawTree()}});
+$("grid").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.j!==undefined)view.sel={join:+b.dataset.j};else{const[col,r]=b.dataset.n.split(",");view.sel={col,r:+r}}drawTree()});
+$("card").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const a=b.dataset.act,v=view.sel,g=view.g;
+ if(a==="light"&&light(s,g,v.col,v.r)){pray(false);draw(g);say(v.col==="trunk"?`學會蓋${GODS[g].trunk[v.r][0]}了，回部落選地`:`學會${GODS[g][v.col][v.r][0]}：${GODS[g][v.col][v.r][1]}`)}
+ else if(a==="join"&&lightJoin(s,v.join)){pray(true);draw();say(`學會${JOINS[v.join].name}：${JOINS[v.join].text}`)}
+ else if(a==="build"){pending={g,t:v.r};$("tree").hidden=true;draw();say(`點一塊空地，蓋${GODS[g].trunk[v.r][0]}`)}
+ else if(a==="home"){$("tree").hidden=true;draw()}});
+$("toTree").onclick=()=>{close();showTree(view.g<GODS.length?view.g:0)};$("back").onclick=()=>{$("tree").hidden=true;draw()};
+setInterval(()=>{tick++;if(bow>0)bow--;if(boom>0)boom--;stepFolk();paint()},130);
+draw();
+}</script></body></html>
