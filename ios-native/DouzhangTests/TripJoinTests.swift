@@ -17,109 +17,124 @@ final class TripJoinTests: XCTestCase {
         return made
     }
 
+    private func order(_ text: String) -> TripOrder {
+        TripWire.order(text) ?? TripOrder(legs: [])
+    }
+
     // MARK: 誰贏
 
     func test出門紀錄聯集同一顆字串小的贏() {
-        let one = TripSheet(orders: ["r1": "river-1", "r2": "forest-1"])
-        let two = TripSheet(orders: ["r1": "forest-2", "r3": "river-8"])
-        XCTAssertEqual(
-            both(one, two).orders,
-            ["r1": "forest-2", "r2": "forest-1", "r3": "river-8"]
-        )
+        let (north, east, south) = (order("0,-1|river-1|"), order("1,0||w"), order("0,1||"))
+        let one = TripSheet(orders: ["r1": east, "r2": south])
+        let two = TripSheet(orders: ["r1": north, "r3": south])
+        XCTAssertEqual(both(one, two).orders, ["r1": north, "r2": south, "r3": south])
+    }
+
+    func test地圖先出門的贏一樣早種子小的贏() {
+        let early = TripSheet(land: LandSeed(seed: 9, time: base))
+        let late = TripSheet(land: LandSeed(seed: 1, time: base + 1))
+        let same = TripSheet(land: LandSeed(seed: 8, time: base + 0.5))
+        XCTAssertEqual(both(early, late).land, early.land)
+        XCTAssertEqual(both(early, same).land, LandSeed(seed: 8, time: base))
+        XCTAssertEqual(both(TripSheet(), late).land, late.land)
+    }
+
+    func test湊成的聯集取早的時刻() {
+        let one = TripSheet(mixes: ["jam": base + 5, "wheel": base])
+        let two = TripSheet(mixes: ["jam": base, "將來的": base, "later": base])
+        XCTAssertEqual(both(one, two).mixes, ["jam": base, "wheel": base, "later": base])
     }
 
     func test答案早的贏一樣早選項小的贏() {
         let one = TripSheet(answers: [
-            1: TripAnswer(pick: 0, at: base + 5),
-            2: TripAnswer(pick: 1, at: base),
+            1: TripAnswer(pick: 0, time: base + 5),
+            2: TripAnswer(pick: 1, time: base),
         ])
         let two = TripSheet(answers: [
-            1: TripAnswer(pick: 1, at: base),
-            2: TripAnswer(pick: 0, at: base),
+            1: TripAnswer(pick: 1, time: base),
+            2: TripAnswer(pick: 0, time: base),
         ])
         let made = both(one, two)
-        XCTAssertEqual(made.answers[1], TripAnswer(pick: 1, at: base))
-        XCTAssertEqual(made.answers[2], TripAnswer(pick: 0, at: base))
-        // 兩台各選了不同的：早的算數，只會有一樣
-        XCTAssertEqual(TripAsk.gains(made.answers).keeps, [.jar])
+        XCTAssertEqual(made.answers[1], TripAnswer(pick: 1, time: base))
+        XCTAssertEqual(made.answers[2], TripAnswer(pick: 0, time: base))
+        // 兩台各選了不同的：早的算數，第二題拿到的是剩下那樣
+        let items: [TripItem] = [.keep(.jar), .keep(.blade)]
+        XCTAssertEqual(TripAsk.gains(made.answers).keeps.map(\.item), items)
     }
 
-    func test擺出來的晚的整排贏一樣晚字小的贏() {
-        let old = TripSheet(shelf: ["river-1", "keep-drum"], shelfAt: base)
-        let new = TripSheet(shelf: ["forest-1"], shelfAt: base + 1)
-        XCTAssertEqual(both(old, new).shelf, ["forest-1"])
-        // 全部收起來也是一種樣子
-        let none = TripSheet(shelf: [], shelfAt: base + 2)
-        XCTAssertEqual(both(new, none), none)
-        let same = TripSheet(shelf: ["forest-5"], shelfAt: base + 1)
-        XCTAssertEqual(both(new, same).shelf, ["forest-1"])
-    }
-
-    /// 出發時抽好的跟著紀錄走：合過去、合回來、再合一次，帶回來的都是同一樣。
-    func test抽好的合併後不變() {
-        let state = SyncSample.state("2026-11-24", SyncSample.bean("r1", at: base))
-        let mine = TripSheet(orders: ["r1": "river-3"])
-        let theirs = TripSheet(orders: ["r2": "river-4"], shelfAt: base)
-        let made = both(mine, theirs)
-        XCTAssertEqual(made.orders["r1"], "river-3")
-        XCTAssertEqual(merged(made, mine), made)
-        let shots = [mine, made].map { sheet in
-            Trip.snapshot(state, sheet: sheet, plots: [:], chosen: nil, now: base)
+    /// 排好的跟著紀錄走：合過去、合回來、再合一次，走開的都是同一格。
+    /// 兩台走到同一格、抽到同一樣，早收下的算數，兩台看到的一樣。
+    func test兩台合起來看到的一樣() {
+        let beans = ["r1", "r2"].enumerated().map { index, id in
+            SyncSample.bean(id, at: base + Double(index))
         }
-        XCTAssertEqual(shots[0].last?.end, shots[1].last?.end)
-        XCTAssertNotNil(shots[0].last?.end)
+        let state = SyncSample.state(["2026-11-24": DayRecord(beans: beans)])
+        let land = LandSeed(seed: 7, time: base)
+        let mine = TripSheet(land: land, orders: ["r1": order("0,-1|river-1|")])
+        let theirs = TripSheet(land: land, orders: ["r2": order("0,-1;1,0|river-1|")])
+        let shots = [merged(mine, theirs), merged(theirs, mine)].map { sheet in
+            Trip.snapshot(state, sheet: sheet, plots: [:], draft: 1, target: nil, now: base)
+        }
+        XCTAssertEqual(shots[0], shots[1])
+        XCTAssertEqual(shots[0].last?.end, .walked([]))
+        XCTAssertEqual(shots[0].open.count, 1)
+        XCTAssertEqual(shots[0].found, [TripRule.starters[0]: base])
     }
 
     // MARK: 清理
 
     func test不認得的丟掉時刻取整毫秒() {
         let long = String(repeating: "r", count: TripRule.orderIdChars + 1)
+        let good = order("0,-1||")
         let raw = TripSheet(
-            orders: [
-                "r1": "river-1",
-                "r2": "sea-1",
-                "": "river-1",
-                long: "river-1",
-                "番茄": "river-1",
-            ],
+            land: LandSeed(seed: 7, time: base + 0.4),
+            orders: ["r1": good, "": good, long: good, "番茄": good],
             answers: [
-                0: TripAnswer(pick: 0, at: base),
-                1: TripAnswer(pick: 0, at: base + 0.7),
-                2: TripAnswer(pick: 2, at: base),
-                3: TripAnswer(pick: 0, at: .nan),
-                4: TripAnswer(pick: 0, at: 5e12),
-                13: TripAnswer(pick: 0, at: base),
+                0: TripAnswer(pick: 0, time: base),
+                1: TripAnswer(pick: 0, time: base + 0.7),
+                2: TripAnswer(pick: 2, time: base),
+                3: TripAnswer(pick: 0, time: .nan),
+                4: TripAnswer(pick: 0, time: 5e12),
+                13: TripAnswer(pick: 0, time: base),
             ],
-            shelf: ["keep-drum", "x", "keep-drum", "river-1"],
-            shelfAt: base + 0.4
+            mixes: ["jam": base + 0.2, "later": base, "wheel": .nan, "boat": -1, "": base]
         )
         let clean = TripSheet(
-            orders: ["r1": "river-1"],
-            answers: [1: TripAnswer(pick: 0, at: base)],
-            shelf: ["keep-drum", "river-1"],
-            shelfAt: base
+            land: LandSeed(seed: 7, time: base),
+            orders: ["r1": good],
+            answers: [1: TripAnswer(pick: 0, time: base)],
+            mixes: ["jam": base, "later": base]
         )
         XCTAssertEqual(TripJoin.settled(raw), clean)
         XCTAssertEqual(TripJoin.merged(raw, []), clean)
         XCTAssertEqual(TripJoin.settled(clean), clean)
+        XCTAssertNil(TripJoin.settled(TripSheet(land: LandSeed(seed: 7, time: .infinity))).land)
     }
 
-    func test擺出來的最多六樣時刻不對整排不要() {
-        let ids = TripFind.all.map(\.id)
-        let full = TripJoin.settled(TripSheet(shelf: ids, shelfAt: base))
-        XCTAssertEqual(full.shelf, Array(ids.prefix(TripRule.shelfMax)))
-        for time in [Double.nan, .infinity, -1, 1e300] {
-            let odd = TripJoin.settled(TripSheet(shelf: ids, shelfAt: time))
-            XCTAssertTrue(odd.isEmpty)
+    func test步數座標抽到的不對就丟那一筆還沒做的地區留著() {
+        let home = LandSpot.home
+        let odd = [
+            TripOrder(legs: []),
+            TripOrder(legs: [[]]),
+            TripOrder(legs: [[home, home, home]]),
+            TripOrder(legs: Array(repeating: [home], count: LandRule.legsMax + 1)),
+            TripOrder(legs: [[LandSpot(x: 201, y: 0)]]),
+            TripOrder(legs: [[LandSpot(x: 0, y: Int.min)]]),
+            TripOrder(legs: [[home]], gift: TripFind(place: .river, number: 9)),
+        ]
+        for order in odd {
+            XCTAssertTrue(TripJoin.settled(TripSheet(orders: ["r1": order])).orders.isEmpty)
         }
+        let far = TripSheet(orders: ["r1": order("6,0;200,-200|mountain-8|w")])
+        XCTAssertEqual(TripJoin.settled(far), far)
     }
 
     func test出門紀錄超過上限丟編號小的怎麼合都一樣() {
         let count = TripRule.ordersMax * 3 / 4
         let sheets = [0, 1500, 4000].map { from -> TripSheet in
             let ids = (from ..< from + count).map { "r\(100_000 + $0)" }
-            let find = TripFind.all[from % TripFind.all.count].id
-            return TripSheet(orders: Dictionary(uniqueKeysWithValues: ids.map { ($0, find) }))
+            let trip = order("0,\(from % 5)||")
+            return TripSheet(orders: Dictionary(uniqueKeysWithValues: ids.map { ($0, trip) }))
         }
         let left = merged(merged(sheets[0], sheets[1]), sheets[2])
         XCTAssertEqual(left.orders.count, TripRule.ordersMax)
@@ -135,19 +150,25 @@ final class TripJoinTests: XCTestCase {
     /// 沒整理過的一份，會有壞的、帶小數的；時刻與編號只有幾種，才常常撞在一起。
     private func sheet(_ dice: inout TripDice) -> TripSheet {
         var made = TripSheet()
-        let finds = ["river-1", "forest-8", "mountain-2", "sea-1"]
+        let texts = ["0,-1||", "0,-1|river-1|w", "1,0;2,0+3,0||", "300,0||"]
+        let orders = texts.map { order($0) }
+        if dice.pick([true, false]) {
+            let time = base + dice.pick([0, 0.5, 1, Double.nan])
+            made.land = LandSeed(seed: dice.pick([1, 2]), time: time)
+        }
         for id in ["r1", "r2", "r3", ""] {
             guard dice.pick([true, false]) else { continue }
-            made.orders[id] = dice.pick(finds)
+            made.orders[id] = dice.pick(orders)
         }
         for id in 1 ... 4 {
             guard dice.pick([true, false]) else { continue }
             let time = base + dice.pick([0, 0.5, 1, Double.nan])
-            made.answers[id] = TripAnswer(pick: dice.pick([0, 1, 1, 2]), at: time)
+            made.answers[id] = TripAnswer(pick: dice.pick([0, 1, 1, 2]), time: time)
         }
-        let items = ["river-1", "keep-drum", "keep-bone", "x"]
-        made.shelf = (0 ..< dice.pick([0, 1, 3])).map { _ in dice.pick(items) }
-        made.shelfAt = dice.pick([0, base, base + 0.5, base + 1, -1])
+        for id in ["jam", "wheel", "later", ""] {
+            guard dice.pick([true, false]) else { continue }
+            made.mixes[id] = base + dice.pick([0, 0.5, 1, Double.nan])
+        }
         return made
     }
 

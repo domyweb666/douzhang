@@ -27,6 +27,7 @@ final class WordsOldThemeTests: XCTestCase {
     private func lines(_ folder: String) throws -> [Line] {
         let base = root.appendingPathComponent(folder)
         let names = FileManager.default.enumerator(atPath: base.path)?.allObjects ?? []
+        XCTAssertFalse(names.isEmpty, "\(folder) 讀不到原始檔")
         var found: [Line] = []
         for case let name as String in names where name.hasSuffix(".swift") {
             let url = base.appendingPathComponent(name)
@@ -42,9 +43,7 @@ final class WordsOldThemeTests: XCTestCase {
 
     func test畫面上的字沒有番茄() throws {
         for folder in ["Douzhang", "DouzhangLive", "Shared"] {
-            let all = try lines(folder)
-            XCTAssertFalse(all.isEmpty, "\(folder) 讀不到原始檔")
-            for line in all {
+            for line in try lines(folder) {
                 XCTAssertFalse(
                     line.text.contains("番茄"),
                     "\(line.file):\(line.number) \(line.text)"
@@ -53,10 +52,11 @@ final class WordsOldThemeTests: XCTestCase {
         }
     }
 
-    /// 出門那幾個檔的「幾顆扁石頭」是真的在數石頭，不算
+    /// 出門、地圖、湊東西那幾個檔的「一顆蛋」「那顆圓石頭」是真的在數東西，不算
     func test計數不用顆() throws {
-        let words = try lines("Douzhang/Design").filter {
-            $0.file.hasPrefix("Words") && !$0.file.hasPrefix("WordsTrip")
+        let real = ["WordsTrip", "WordsMix", "WordsLand"]
+        let words = try lines("Douzhang/Design").filter { line in
+            line.file.hasPrefix("Words") && !real.contains { line.file.hasPrefix($0) }
         }
         XCTAssertFalse(words.isEmpty)
         for line in words {

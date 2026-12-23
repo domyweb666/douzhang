@@ -1,6 +1,7 @@
 import Foundation
 
-/// 二十四樣發現、十三樣紀念物的名字與那句話。鍵是 TripItem.id，跟存檔同一套編號。
+/// 營火、二十四樣發現、六樣紀念物的名字與那句話。鍵是 TripItem.id，跟存檔同一套編號。
+/// 湊出來的那些在 WordsMixLines.swift，這裡只轉過去。
 extension WordsTrip {
     /// 一樣東西的名字與那句話。
     private struct Entry {
@@ -18,7 +19,10 @@ extension WordsTrip {
     }
 
     static func name(_ item: TripItem) -> String {
-        entries[item.id]?.name ?? ""
+        if case let .made(kind) = item {
+            return WordsMix.name(kind)
+        }
+        return entries[item.id]?.name ?? ""
     }
 
     static func line(_ find: TripFind) -> String {
@@ -26,7 +30,10 @@ extension WordsTrip {
     }
 
     static func line(_ item: TripItem) -> String {
-        entries[item.id]?.line ?? ""
+        if case let .made(kind) = item {
+            return WordsMix.line(kind)
+        }
+        return entries[item.id]?.line ?? ""
     }
 
     private static let entries: [String: Entry] = [river, forest, mountain, keeps]
@@ -68,17 +75,11 @@ extension WordsTrip {
     ]
 
     private static let keeps: [String: Entry] = [
+        "fire": Entry("營火", "一直都在。"),
         "keep-blade": Entry("石刀", "磨了兩天，第一刀先切了一顆果子。"),
         "keep-jar": Entry("水罐", "捏歪了一邊，倒水剛好順手。"),
-        "keep-carving": Entry("木刻小像", "刻的是誰，老人笑著不肯說。"),
-        "keep-drum": Entry("一面鼓", "第一晚敲太大聲，遠處有人敲回來。"),
-        "keep-bone": Entry("刻紋骨片", "一天刻一條，有一天刻歪了。"),
-        "keep-chick": Entry("小雞", "只孵出一隻，誰走動牠就跟著誰。"),
         "keep-feather": Entry("鳥羽毛", "蛋放回去的隔天，掉在他們家門口。"),
-        "keep-basket": Entry("籃子", "第一個編到天黑，底還是漏的。"),
-        "keep-headband": Entry("頭帶", "他只贏了半步，戴著睡了三天。"),
         "keep-cane": Entry("手杖", "上山用了一次，下山說不用扶了。"),
-        "keep-seat": Entry("坐石", "太陽曬過很暖，大家搶著坐。"),
         "keep-riverFlag": Entry("河紋旗", "風一吹，上面的河就像在流。"),
         "keep-mountainFlag": Entry("山紋旗", "掛得很高，走遠了也看得到家在哪。"),
     ]

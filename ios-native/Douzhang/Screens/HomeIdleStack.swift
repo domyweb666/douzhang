@@ -3,8 +3,8 @@ import SwiftUI
 /// 待機那頁上下怎麼分（12-13 首頁 A 版）：最下面先留一塊，佔整頁的 Home.pileShare；
 /// 開始鈕那排疊在它上面；剩下的上面那塊給「在做什麼」與大時間，在裡面置中。
 /// 小手機或字放大時，上面的字放不下就先縮下面那塊，最少留 Home.pileMin。
-/// 兩個子畫面照順序：上面那塊、開始鈕那排（12-23 起出門膠囊也算在這一排裡）。
-/// 下面那塊原本留給番茄堆，12-22 起是部落的地面（番茄堆從首頁拿下來了）；算法與代號的名字沒動。
+/// 兩個子畫面照順序：上面那塊、開始鈕那排。
+/// 部落關掉時才用（12-23 起部落開著是地圖加底板，HomeDock），下面那塊空著；算法與代號的名字沒動。
 struct HomeIdleStack: Layout {
     /// 下面要留多高。height 是整頁的高，shutter 是開始鈕那排的高，top 是上面那塊至少要的高。
     static func pileRoom(height: CGFloat, shutter: CGFloat, top: CGFloat) -> CGFloat {

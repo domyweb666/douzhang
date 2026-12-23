@@ -82,7 +82,7 @@ struct LandMap: Equatable, Sendable {
 /// 地圖的種子與產生的時刻。第一次出門才寫進出門紀錄。
 struct LandSeed: Equatable, Sendable {
     var seed: UInt32
-    var at: Millis
+    var time: Millis
 }
 
 /// 腳印往哪邊：-1、0、1；near 是三格以內。

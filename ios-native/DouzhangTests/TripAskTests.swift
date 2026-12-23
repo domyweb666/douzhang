@@ -3,18 +3,17 @@ import XCTest
 
 /// 村民來問的事：什麼時候問、選了得到什麼。
 final class TripAskTests: XCTestCase {
-    private let mountain = TripFind(place: .mountain, number: 1)
     private let evening = Moment.local(2026, 11, 3, 20)
 
     private func answers(_ picks: [Int: Int]) -> [Int: TripAnswer] {
         picks.reduce(into: [:]) { made, item in
-            made[item.key] = TripAnswer(pick: item.value, at: evening + Double(item.key))
+            made[item.key] = TripAnswer(pick: item.value, time: evening + Double(item.key))
         }
     }
 
     /// 第 1 題在 11 月 3 日晚上答過了，現在問哪一題。
     private func next(_ lastTrip: Millis, _ now: Millis) -> Int? {
-        TripAsk.next(answers([1: 0]), lastTrip: lastTrip, now: now)
+        TripAsk.next(answers([1: 0]), trips: 2, lastTrip: lastTrip, now: now)
     }
 
     func test十二題照順序每題兩個選項() {
@@ -33,14 +32,15 @@ final class TripAskTests: XCTestCase {
         XCTAssertEqual(Set(keeps), Set(TripKeep.allCases))
     }
 
-    func test第一顆有出門的收下之後出第一題() {
+    func test第二趟收下之後出第一題() {
         var trail = TripTrail()
         XCTAssertNil(trail.shot.ask)
-        // 以前的番茄沒有出門：不問
+        // 以前的番茄沒有出門：不算
         trail.keep(25)
+        trail.keep(25, "0,1||")
         XCTAssertNil(trail.shot.ask)
         // 紮營也算出過門
-        trail.keep(25, to: mountain)
+        trail.keep(5, "0,2||")
         XCTAssertEqual(trail.shot.ask, 1)
         // 不回答就一直在
         trail.now = Moment.local(2026, 11, 9, 9)
@@ -63,41 +63,50 @@ final class TripAskTests: XCTestCase {
 
     func test時鐘往回調不重問答過的() {
         let back = Moment.local(2026, 11, 1, 9)
-        XCTAssertNil(TripAsk.next(answers([1: 0]), lastTrip: evening + 5000, now: back))
-        XCTAssertNil(TripAsk.next(answers([1: 0, 2: 0]), lastTrip: back, now: back))
+        XCTAssertNil(next(evening + 5000, back))
+        XCTAssertNil(next(back, back))
     }
 
     func test十二題都答完就沒有了() {
         let all = answers(Dictionary(uniqueKeysWithValues: (1 ... 12).map { ($0, 0) }))
         let later = Moment.local(2026, 11, 9, 9)
-        XCTAssertNil(TripAsk.next(all, lastTrip: later, now: later))
-        XCTAssertNil(TripAsk.next([:], lastTrip: nil, now: later))
+        XCTAssertNil(TripAsk.next(all, trips: 9, lastTrip: later, now: later))
+        XCTAssertNil(TripAsk.next([:], trips: 0, lastTrip: nil, now: later))
     }
 
-    func test頭兩題得到的是東西與人() {
-        XCTAssertEqual(TripAsk.gains(answers([1: 0])).keeps, [.blade])
-        XCTAssertEqual(TripAsk.gains(answers([1: 1])).keeps, [.jar])
-        let young = TripAsk.gains(answers([1: 0, 2: 0]))
-        XCTAssertEqual(young.folk, 1)
-        XCTAssertEqual(young.keeps, [.blade])
+    private func keeps(_ picks: [Int: Int]) -> [TripItem] {
+        TripAsk.gains(answers(picks)).keeps.map(\.item)
+    }
+
+    func test頭兩題得到石刀水罐與人或一段日記() {
+        XCTAssertEqual(keeps([1: 0]), [.keep(.blade)])
+        XCTAssertEqual(keeps([1: 1]), [.keep(.jar)])
+        // 第二題不管選哪個都拿到剩下那樣
+        XCTAssertEqual(keeps([1: 0, 2: 0]), [.keep(.blade), .keep(.jar)])
+        XCTAssertEqual(keeps([1: 1, 2: 1]), [.keep(.jar), .keep(.blade)])
+        XCTAssertEqual(TripAsk.gains(answers([1: 0, 2: 0])).folk, 1)
         let old = TripAsk.gains(answers([1: 1, 2: 1]))
         XCTAssertEqual(old.folk, 0)
-        XCTAssertEqual(old.keeps, [.jar, .carving])
+        XCTAssertEqual(old.tales.map(\.ask), [2])
+        XCTAssertEqual(TripAsk.perks(2, pick: 0, answers([1: 0])), [.keep(.jar), .folk])
+        XCTAssertEqual(TripAsk.perks(13, pick: 0, [:]), [])
+        XCTAssertEqual(TripAsk.perks(3, pick: 7, [:]), [])
     }
 
     func test得到的東西照回答的先後() {
-        var made = answers([3: 1, 4: 0, 6: 1, 8: 0, 9: 0, 10: 0, 11: 1, 12: 1])
-        made[7] = TripAnswer(pick: 1, at: evening + 99)
+        var made = answers([3: 1, 4: 0, 5: 0, 6: 1, 8: 0, 9: 0, 10: 0, 11: 1, 12: 1])
+        made[7] = TripAnswer(pick: 1, time: evening + 99)
         let gains = TripAsk.gains(made)
         XCTAssertEqual(gains.hints, [.river, .forest, .mountain])
-        XCTAssertEqual(gains.keeps, [.cane, .mountainFlag, .feather])
+        let items: [TripItem] = [.keep(.cane), .keep(.mountainFlag), .keep(.feather)]
+        XCTAssertEqual(gains.keeps.map(\.item), items)
         XCTAssertEqual(gains.folk, 1)
         XCTAssertEqual(gains.tales.map(\.ask), [4, 9])
         XCTAssertEqual(gains.tales.first?.time, evening + 4)
     }
 
     func test題號選項不對的不算不當掉() {
-        let odd = [99: TripAnswer(pick: 0, at: 1), 3: TripAnswer(pick: 7, at: 1)]
+        let odd = [99: TripAnswer(pick: 0, time: 1), 3: TripAnswer(pick: 7, time: 1)]
         XCTAssertEqual(TripAsk.gains(odd), TripGains())
     }
 }

@@ -76,6 +76,10 @@ ${Object.entries(L.FLOP).map(([k, v]) => `        .${k}: [\n${list(v, "         
 `;
 const letter = { meadow: "m", river: "r", forest: "f", mountain: "h" }, kind = { camp: "#", base: "^", track: "*", sight: "." };
 const seeds = [0, 1, 7, 42, 1000, 65535, 123456789, 2147483648, 4294967295];
+// SwiftFormat 的寫法：六位數以上每三位一個底線
+const num = n => String(n).length < 6 ? String(n) : String(n).replace(/\B(?=(\d{3})+$)/g, "_");
+// 一個型別不能超過 200 行，所以分兩段放
+const halves = [["small", seeds.slice(0, 5)], ["large", seeds.slice(5)]];
 const rows = (w, f) => Array.from({ length: 11 }, (_, y) => `            "${w.slice(y * 11, y * 11 + 11).map(f).join("")}",`).join("\n");
 out["DouzhangTests/LandAnswers.swift"] = `@testable import Douzhang
 
@@ -88,20 +92,24 @@ struct LandAnswer {
     var things: [String]
     var rolls: Int
 
-    static let all: [LandAnswer] = [
-${seeds.map(s => { const w = L.makeWorld(s); return `        LandAnswer(
-            seed: ${s},
+    static let all = small + large
+}
+
+${halves.map(([name, some]) => `extension LandAnswer {
+    private static let ${name}: [LandAnswer] = [
+${some.map(s => { const w = L.makeWorld(s); return `        LandAnswer(
+            seed: ${num(s)},
             lands: [
 ${rows(w, t => letter[t.bio]).replace(/^ {12}/gm, "                ")}
             ],
             things: [
 ${rows(w, t => t.kind === "find" ? String.fromCharCode(97 + order.indexOf(t.id)) : kind[t.kind]).replace(/^ {12}/gm, "                ")}
             ],
-            rolls: ${w.reduce((n, t, i) => n + t.roll * (i + 1), 0)}
+            rolls: ${num(w.reduce((n, t, i) => n + t.roll * (i + 1), 0))}
         ),`; }).join("\n")}
     ]
 }
-`;
+`).join("\n")}`;
 const target = process.argv[2] === "--check" ? null : root;
 for (const [name, text] of Object.entries(out)) {
   const long = text.split("\n").filter(l => l.length > 100); if (long.length) throw Error(name + " 太長：" + long[0]);

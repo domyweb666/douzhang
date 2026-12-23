@@ -1,4 +1,4 @@
-/// 出門去的三個地點各一張小圖（最寬 18、最高 14 格），與沒走到就紮營的那一張。
+/// 四種地形各一張小圖（最寬 18、最高 14 格），與沒走到就紮營的那一張。
 enum PixelArtPlaces {
     /// 河邊：河從遠處彎過來，兩岸是草與蘆葦
     static let river = PixelSprite([
@@ -54,6 +54,24 @@ enum PixelArtPlaces {
         "kkkkkkkkkkkkkkkkkk",
     ])
 
+    /// 草地：天邊一朵雲，地上開著小白花
+    static let meadow = PixelSprite([
+        "..kkkkkkkkkkkkkk..",
+        ".kuuuuuuuuuuwwuuk.",
+        "kuffuuuuuuuwwwwuuk",
+        "kuffuuuuuuuuuuuuuk",
+        "kuuuuuuuuuuuuuuuuk",
+        "kLLLLuuuuuuuuLLLLk",
+        "kllllLLLLLLLLllllk",
+        "klwlllllllLlllwllk",
+        "kwfwlllLllllllllLk",
+        "klwlllllllLwlllLLk",
+        "kllllLllllwfwllLLk",
+        "kLllwlllllLwllLLLk",
+        ".kLwfwLLllLLLLLLk.",
+        "..kkkkkkkkkkkkkk..",
+    ])
+
     /// 紮營：小帳篷旁邊生一堆火
     static let camp = PixelSprite([
         "....bk.kb.......",
@@ -70,5 +88,5 @@ enum PixelArtPlaces {
         "kkkkkkkkkkkkkkkk",
     ])
 
-    static let all: [PixelSprite] = [river, forest, mountain, camp]
+    static let all: [PixelSprite] = [river, forest, mountain, meadow, camp]
 }

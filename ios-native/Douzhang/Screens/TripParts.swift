@@ -15,13 +15,14 @@ extension TripPerk {
 struct TripPill: View {
     var label: String
     var strong = false
+    var disabled = false
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(label)
                 .font(Tokens.Fonts.chip)
-                .foregroundStyle(strong ? Tokens.Colors.accentText : Tokens.Colors.textPrimary)
+                .foregroundStyle(color)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, minHeight: Tokens.Shape.tapMin)
                 .padding(.horizontal, Tokens.Layout.group)
@@ -31,6 +32,14 @@ struct TripPill: View {
                 )
         }
         .buttonStyle(PressStyle())
+        .disabled(disabled)
+    }
+
+    private var color: Color {
+        if disabled {
+            return Tokens.Colors.disabledText
+        }
+        return strong ? Tokens.Colors.accentText : Tokens.Colors.textPrimary
     }
 }
 
@@ -46,7 +55,7 @@ struct TripPillRow<Content: View>: View {
     }
 }
 
-/// 可以選的一塊（地點、提問的選項）：選中的是淡主色底加外框。
+/// 可以選的一塊（東西、提問的選項）：選中的是淡主色底加外框。
 struct TripPickLook: ViewModifier {
     var selected: Bool
 
@@ -67,12 +76,11 @@ struct TripPickLook: ViewModifier {
     }
 }
 
-/// 出門探險的半頁都從這裡開：看不見、點不到，自己沒有別的 sheet。
+/// 出門的半頁都從這裡開：看不見、點不到，自己沒有別的 sheet。
 /// 首頁一個、整頁部落一個；整頁開著時首頁那個 presents 是 false，不會兩邊各開各的。
 struct TripPanelHost: View {
     var desk: TribeDesk
     var presents = true
-    @Environment(TripBook.self) private var trips: TripBook?
 
     var body: some View {
         Color.clear
@@ -97,9 +105,8 @@ struct TripPanelHost: View {
     @ViewBuilder
     private func sheetBody(_ which: TripPanel) -> some View {
         switch which {
-        case .plan: TripSheetView(start: trips?.chosen)
         case let .ask(ask): TripAskSheet(ask: ask)
-        case let .item(item): TripItemSheet(item: item)
+        case .things: ThingsPage()
         }
     }
 }

@@ -5,13 +5,13 @@ struct TribePick: Identifiable {
     var id: Int
 }
 
-/// 部落的場景加上點地的半頁：待機那頁的背景、休息時開的整頁部落用的是同一個。
+/// 部落的場景加上點地的半頁：整頁部落、計時中的背景用的是同一個。
 /// 給多大畫多大，自己不管安全區；地面從 horizonY 開始（這個 View 自己的座標）。
 /// 點地、動工、送物資都交給 TribeDesk，這裡只把它算好的東西交給像素圖（PixelField）。
 /// 蓋好的那一下輕震一次，一個動作最多這一次；收下番茄那一下的震照舊由 RootView 發。
 /// 最上面那句話不在這裡畫：這一層鋪到安全區外面，那句話由 HomeTribe 與 TribeScreen 疊在安全區裡。
 /// 點到還在出沒的精怪也交給 TribeDesk（meet）；牠的說明半頁一樣由 HomeTribe 與 TribeScreen 掛。
-/// 點擺出來的東西、頭上有泡泡的村民，開的半頁由 TripPanelHost 掛（首頁一個、整頁部落一個）。
+/// 點頭上有泡泡的村民，開的半頁由 TripPanelHost 掛（首頁一個、整頁部落一個）。
 /// 計時中後面那一個（HomeTribeDawn）是 locked：只看不能點，天色照 dawn 走。
 struct TribeYard: View {
     var horizonY: CGFloat
@@ -84,15 +84,11 @@ struct TribeYard: View {
         return scene
     }
 
-    /// 出門探險的那幾樣：擺出來的一排、有話要問的村民、計時中的人影。
+    /// 出門的那幾樣：有話要問的村民、計時中的人影。
     private func addTrip(to scene: inout PixelField) {
-        scene.shelf = desk.trip.shelf
-        scene.itemLabel = { item in WordsTrip.itemSpoken(item) }
         scene.trek = trek
         scene.leavingAt = leavingAt
-        guard active else { return }
-        scene.onItem = { item in desk.trip.panel = .item(item) }
-        guard let ask = desk.trips?.ask else { return }
+        guard active, let ask = desk.trips?.ask else { return }
         scene.asking = true
         scene.askLabel = WordsTrip.askSpoken
         scene.onAsk = { desk.trip.panel = .ask(ask) }

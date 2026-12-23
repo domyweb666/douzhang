@@ -71,7 +71,8 @@ final class TribeStartTests: XCTestCase {
     }
 
     func test跳過順序同線第二個工地不在的標籤都不給蓋() throws {
-        var yard = TribeYardSample(["t2": 100])
+        // 第一棟要 100 份：給 99，停在沒付完的工地
+        var yard = TribeYardSample(["t2": 99])
         XCTAssertEqual(yard.start("t2", tier: 2, at: 0), .failure(.notOffered))
         XCTAssertEqual(yard.start("gone", tier: 1, at: 0), .failure(.notOffered))
         XCTAssertEqual(yard.start("t2", tier: 7, at: 0), .failure(.notOffered))

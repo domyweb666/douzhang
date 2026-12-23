@@ -1,13 +1,14 @@
 @testable import Douzhang
 import XCTest
 
-/// 出門探險畫面那一份（TripDesk）與版面的算法：剛收下那句、擺滿了沒、半頁收不收、
-/// 擺了東西地平線讓多少、休息畫面怎麼分。小本子只放記憶體，不寫檔。
+/// 出門畫面那一份（TripDesk）：剛收下那句、點地圖的一格、半頁收不收、換天重算，與休息畫面怎麼分。
+/// 小本子只放記憶體，不寫檔。
 @MainActor
 final class TripDeskTests: XCTestCase {
     private let berry = TripFind(place: .river, number: 1)
+    private let seed: UInt32 = 7
 
-    /// 11 月 3 日早上八點一顆 25 分，編號 a1。
+    /// 11 月 3 日早上八點一趟 25 分，編號 a1。
     private func record() -> AppState {
         var state = Store.blank()
         var bean = November.bean(3, 8, 0, len: 25)
@@ -20,11 +21,24 @@ final class TripDeskTests: XCTestCase {
         Moment.local(2026, 11, 3, 8, 25) + 1000
     }
 
-    private func makeTrips(order: TripFind?) -> TripBook {
+    /// 家旁邊沒有固定發現的一格：走到這裡，抽到的那一樣才算數。
+    private func plainSpot() throws -> LandSpot {
+        let map = LandMaker.map(seed)
+        return try XCTUnwrap(LandSpot.home.around.first { spot in
+            guard let tile = map.tiles[spot] else { return false }
+            if case .find = tile.kind {
+                return false
+            }
+            return true
+        })
+    }
+
+    /// a1 那趟走到 spot、帶回野莓；nil 就是沒有出門。
+    private func makeTrips(_ spot: LandSpot?) -> TripBook {
         let trips = TripBook(folder: nil)
-        var sheet = TripSheet()
-        if let order {
-            sheet.orders["a1"] = order.id
+        var sheet = TripSheet(land: LandSeed(seed: seed, time: now - Moment.minute * 60))
+        if let spot {
+            sheet.orders["a1"] = TripOrder(legs: [[spot]], gift: berry)
         }
         trips.take([sheet])
         return trips
@@ -37,99 +51,87 @@ final class TripDeskTests: XCTestCase {
         return desk
     }
 
-    func test剛收下講帶了什麼回來() {
-        let desk = makeDesk(makeTrips(order: berry))
+    func test剛收下講帶了什麼回來() throws {
+        let desk = try makeDesk(makeTrips(plainSpot()))
         desk.greet(now: now)
-        XCTAssertEqual(desk.toast?.text.hasPrefix("他們從河邊回來了，帶了野莓"), true)
+        XCTAssertEqual(desk.toast?.text.hasPrefix("他們回來了，帶了野莓"), true)
         desk.closeAll()
     }
 
-    func test那顆沒出門照原本講物資() throws {
-        let desk = makeDesk(makeTrips(order: nil))
+    func test那趟沒出門照原本講物資() throws {
+        let desk = makeDesk(makeTrips(nil))
         let gain = try XCTUnwrap(desk.snapshot?.lastGain)
         desk.greet(now: now)
         XCTAssertEqual(desk.toast?.text, WordsTribeUI.gainFull(gain))
         desk.closeAll()
     }
 
-    func test擺進部落與畫不出來的讓位子() {
-        let trips = makeTrips(order: berry)
-        // 對不到番茄的舊東西佔滿 6 格
-        for find in TripFind.all.suffix(TripRule.shelfMax) {
-            trips.show(.find(find), now: now)
-        }
+    func test點走過的與過不去的只講一句不改方向() throws {
+        let spot = try plainSpot()
+        let trips = makeTrips(spot)
         let desk = makeDesk(trips)
-        XCTAssertTrue(desk.trip.shelf.isEmpty)
-        XCTAssertFalse(desk.trip.isFull)
-        desk.trip.put(.find(berry), book: trips, now: now)
-        XCTAssertEqual(trips.sheet.shelf, [berry.id])
-        desk.trip.refresh(record(), book: trips, plots: [:], now: now)
-        XCTAssertTrue(desk.trip.isShown(.find(berry)))
+        desk.trip.touch(.home, book: trips)
+        XCTAssertEqual(desk.trip.note, WordsLand.home)
+        desk.trip.touch(LandSpot(x: 40, y: 0), book: trips)
+        XCTAssertEqual(desk.trip.note, WordsLand.cloud)
+        desk.trip.touch(spot, book: trips)
+        XCTAssertEqual(desk.trip.note?.hasPrefix("第 1 趟，野莓。"), true)
+        XCTAssertNil(trips.target)
     }
 
-    func test出門半頁的狀態與膠囊() {
-        let desk = makeDesk(makeTrips(order: berry))
-        guard var shot = desk.trips else { return XCTFail("沒有算出來") }
-        XCTAssertEqual(TripSheetView.line(shot, place: .river), "這裡還有 7 樣沒看過")
-        XCTAssertEqual(TripSheetView.peopleShort(shot, place: .river), 1)
-        XCTAssertEqual(TripSheetView.peopleShort(shot, place: nil), 0)
-        XCTAssertEqual(TripSheetView.line(shot, place: nil), WordsTrip.anyNote)
-        XCTAssertEqual(TripCapsule.line(shot, stroll: .river), "讓他們自己挑")
-        // 山上走到一半，河邊要等人變多
-        shot.roads = TripRoads(open: [.forest, .mountain], left: [.mountain: 25])
-        shot.next = shot.roads.next(.river)
-        XCTAssertEqual(TripCapsule.line(shot, stroll: .river), "去山上，還要走 25 分鐘")
-        XCTAssertEqual(
-            TripSheetView.line(shot, place: .river),
-            "這裡還有 7 樣沒看過，這趟他們會自己挑別的地方"
-        )
-        XCTAssertEqual(
-            TripSheetView.line(shot, place: .mountain),
-            "走到一半，還要 25 分鐘。這裡還有 8 樣沒看過"
-        )
-        // 哪裡都去不了
-        shot.roads = TripRoads()
-        shot.next = nil
-        XCTAssertEqual(TripCapsule.line(shot, stroll: .river), "去河邊走走")
-        XCTAssertEqual(TripSheetView.line(shot, place: nil), WordsTrip.nearKnown)
-        XCTAssertEqual(TripSheetView.peopleShort(shot, place: nil), 1)
+    func test點霧裡的設成目標再點一次取消() throws {
+        let trips = try makeTrips(plainSpot())
+        let desk = makeDesk(trips)
+        let fog = try XCTUnwrap(desk.trips?.edge.first)
+        desk.trip.touch(.home, book: trips)
+        desk.trip.touch(fog, book: trips)
+        XCTAssertEqual(trips.target, fog)
+        XCTAssertNil(desk.trip.note)
+        desk.trip.touch(fog, book: trips)
+        XCTAssertNil(trips.target)
     }
 
-    func test全部收掉時出門的半頁也收() {
-        let desk = makeDesk(makeTrips(order: berry))
-        desk.trip.panel = .plan
+    func test全部收掉時出門的半頁與整張也收() {
+        let desk = makeDesk(makeTrips(nil))
+        desk.trip.panel = .things
+        desk.trip.inWhole = true
         desk.closeAll()
         XCTAssertNil(desk.trip.panel)
+        XCTAssertFalse(desk.trip.inWhole)
     }
 
     func test換了一天要重算() {
-        let desk = makeDesk(makeTrips(order: berry))
+        let desk = makeDesk(makeTrips(nil))
         XCTAssertFalse(desk.trip.isStale(now: now))
         XCTAssertTrue(desk.trip.isStale(now: Moment.local(2026, 11, 4, 8)))
     }
 
     func test紀念物的日期是回答的時刻() {
-        let answers = [4: TripAnswer(pick: 1, at: 42)]
-        XCTAssertEqual(TripItemSheet.time(of: .drum, answers: answers), 42)
-        XCTAssertNil(TripItemSheet.time(of: .seat, answers: answers))
+        let answers = [1: TripAnswer(pick: 0, time: 42), 2: TripAnswer(pick: 1, time: 50)]
+        XCTAssertEqual(ThingsPage.time(of: .blade, answers: answers), 42)
+        // 第二題拿到第一題剩下的那樣
+        XCTAssertEqual(ThingsPage.time(of: .jar, answers: answers), 50)
+        XCTAssertNil(ThingsPage.time(of: .feather, answers: answers))
     }
 
-    func test發生過的事把帶回來的照時刻排進去() {
-        let events: [TribeEvent] = [.era(.farming, time: 30), .era(.stone, time: 10)]
-        let entries = TribeHistory.entries(events, found: [berry: 20])
-        XCTAssertEqual(entries.map(\.time), [30, 20, 10])
-        XCTAssertEqual(entries[1].text, "從河邊帶回野莓")
-    }
-
-    func test沒擺東西地平線不動擺了才讓() {
-        func drop(_ items: [TripItem]) -> CGFloat {
-            TripShelfRoom.drop(ground: 330, width: 402, displayScale: 3, items: items)
+    func test東西怎麼來的() throws {
+        let shot = try XCTUnwrap(makeDesk(makeTrips(plainSpot())).trips)
+        func origin(_ item: TripItem) -> String? {
+            ThingsPage.origin(item, shot, answers: [:])
         }
-        XCTAssertEqual(drop([]), 0)
-        let moved = drop([.find(berry)])
-        XCTAssertGreaterThan(moved, 0)
-        // 十二格，一格最多是寬的 1／120
-        XCTAssertLessThanOrEqual(moved, 402 / 120 * 12 + 0.01)
+        XCTAssertNil(origin(.fire))
+        XCTAssertEqual(origin(.find(berry))?.hasPrefix("第 1 趟，"), true)
+        XCTAssertEqual(origin(.find(berry))?.hasSuffix("從河邊帶回來的"), true)
+        XCTAssertEqual(origin(.made(.jam)), "野莓跟營火湊的")
+    }
+
+    func test發生過的事把帶回來的與湊出來的照時刻排進去() {
+        let events: [TribeEvent] = [.era(.farming, time: 30), .era(.stone, time: 10)]
+        let entries = TribeHistory.entries(events, found: [berry: 20], made: [.jam: 25])
+        XCTAssertEqual(entries.map(\.time), [30, 25, 20, 10])
+        XCTAssertEqual(entries[1].text, "湊出焦掉的果醬")
+        XCTAssertEqual(entries[2].text, "從河邊帶回野莓")
+        XCTAssertEqual(Set(entries.map(\.id)).count, 4)
     }
 
     func test休息畫面卡片先讓時間放得下() {

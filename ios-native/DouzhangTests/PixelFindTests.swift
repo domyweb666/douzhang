@@ -1,7 +1,8 @@
 @testable import Douzhang
 import XCTest
 
-/// 出門探險的圖：24 樣發現、13 樣紀念物、3 個地點、紮營、人影與泡泡，格式對而且彼此不一樣。
+/// 出門與湊東西的圖：24 樣發現、6 樣紀念物、28 樣湊出來的、四種地形、紮營、人影與泡泡，
+/// 格式對而且彼此不一樣。
 final class PixelFindTests: XCTestCase {
     private let art = Tokens.TribeArt.self
 
@@ -13,8 +14,16 @@ final class PixelFindTests: XCTestCase {
         TripKeep.allCases.map { PixelArt.keep($0) }
     }
 
+    private var mixes: [PixelSprite] {
+        MixKind.allCases.map { PixelArt.made($0) }
+    }
+
+    private var items: [PixelSprite] {
+        finds + keeps + mixes
+    }
+
     private var everything: [PixelSprite] {
-        finds + keeps + PixelArtPlaces.all + PixelArtTrek.all
+        items + PixelArtPlaces.all + PixelArtTrek.all
     }
 
     private func note(_ sprite: PixelSprite) -> String {
@@ -30,20 +39,21 @@ final class PixelFindTests: XCTestCase {
         }
     }
 
-    func test發現與紀念物的尺寸不超過一份() {
-        for sprite in finds + keeps + [PixelArt.camp()] {
-            XCTAssertLessThanOrEqual(sprite.width, art.shelfSlot, note(sprite))
-            XCTAssertLessThanOrEqual(sprite.height, art.shelfTall, note(sprite))
+    func test東西的尺寸站得進一格() {
+        for sprite in items + [PixelArt.camp()] {
+            XCTAssertLessThanOrEqual(sprite.width, Tokens.Land.thingWide, note(sprite))
+            XCTAssertLessThanOrEqual(sprite.height, Tokens.Land.thingTall, note(sprite))
         }
-        for place in TripPlace.allCases {
-            XCTAssertLessThanOrEqual(PixelArt.place(place).width, 18, place.rawValue)
-            XCTAssertLessThanOrEqual(PixelArt.place(place).height, 14, place.rawValue)
+        for bio in LandBio.allCases {
+            XCTAssertLessThanOrEqual(PixelArt.bio(bio).width, 18, bio.rawValue)
+            XCTAssertLessThanOrEqual(PixelArt.bio(bio).height, 14, bio.rawValue)
         }
     }
 
-    func test二十四樣發現十三樣紀念物都有圖而且沒有重複() {
+    func test每一樣都有圖而且沒有重複() {
         XCTAssertEqual(finds.count, 24)
-        XCTAssertEqual(keeps.count, 13)
+        XCTAssertEqual(keeps.count, 6)
+        XCTAssertEqual(mixes.count, 28)
         for place in TripPlace.allCases {
             XCTAssertEqual(PixelArt.finds[place]?.count, 8, place.rawValue)
             XCTAssertNotNil(PixelArt.places[place], place.rawValue)
@@ -51,34 +61,46 @@ final class PixelFindTests: XCTestCase {
         for keep in TripKeep.allCases {
             XCTAssertNotNil(PixelArt.keeps[keep], keep.rawValue)
         }
-        let places = TripPlace.allCases.map { PixelArt.place($0) }
-        let pictures = finds + keeps + places + [PixelArt.camp()]
-        XCTAssertEqual(Set(pictures.map(\.rows)).count, 24 + 13 + 3 + 1)
+        for kind in MixKind.allCases {
+            XCTAssertNotNil(PixelArt.mixes[kind], kind.rawValue)
+        }
+        let bios = LandBio.allCases.map { PixelArt.bio($0) }
+        let pictures = items + bios + [PixelArt.camp(), PixelArt.item(.fire)]
+        XCTAssertEqual(Set(pictures.map(\.rows)).count, 24 + 6 + 28 + 4 + 2)
     }
 
-    func test編號對到的是那張圖() {
-        let table: [(String, PixelSprite)] = [
-            ("river-1", PixelArtFindsRiver.berries),
-            ("river-6", PixelArtFindsRiver.prow),
-            ("river-8", PixelArtFindsRiver.catfish),
-            ("forest-1", PixelArtFindsForest.dog),
-            ("forest-2", PixelArtFindsForest.traveler),
-            ("forest-3", PixelArtFindsForest.fruitTree),
-            ("mountain-5", PixelArtFindsMountain.plume),
-            ("mountain-3", PixelArtFindsMountain.blueStone),
-            ("mountain-8", PixelArtFindsMountain.hotSpring),
-            ("keep-blade", PixelArtKeeps.blade),
-            ("keep-jar", PixelArtKeeps.jar),
-            ("keep-chick", PixelArtKeeps.chick),
-            ("keep-riverFlag", PixelArtKeeps.riverFlag),
-        ]
-        for (id, sprite) in table {
-            XCTAssertEqual(TripItem(id: id).map { PixelArt.item($0) }, sprite, id)
+    func test湊出來的跟部落裡的圖都不一樣() {
+        let village = Set(PixelArt.all.map(\.rows))
+        for kind in MixKind.allCases {
+            XCTAssertFalse(village.contains(PixelArt.made(kind).rows), kind.rawValue)
         }
     }
 
-    func test每張發現與紀念物有外框加至少三個顏色() {
-        for sprite in finds + keeps {
+    func test編號對到的是那張圖() {
+        let table: [(TripItem, PixelSprite)] = [
+            (.fire, PixelArtScenery.campfire),
+            (.find(TripFind(place: .river, number: 1)), PixelArtFindsRiver.berries),
+            (.find(TripFind(place: .river, number: 6)), PixelArtFindsRiver.prow),
+            (.find(TripFind(place: .river, number: 8)), PixelArtFindsRiver.catfish),
+            (.find(TripFind(place: .forest, number: 1)), PixelArtFindsForest.dog),
+            (.find(TripFind(place: .forest, number: 2)), PixelArtFindsForest.traveler),
+            (.find(TripFind(place: .forest, number: 3)), PixelArtFindsForest.fruitTree),
+            (.find(TripFind(place: .mountain, number: 3)), PixelArtFindsMountain.blueStone),
+            (.find(TripFind(place: .mountain, number: 5)), PixelArtFindsMountain.plume),
+            (.find(TripFind(place: .mountain, number: 8)), PixelArtFindsMountain.hotSpring),
+            (.keep(.blade), PixelArtKeeps.blade),
+            (.keep(.riverFlag), PixelArtKeeps.riverFlag),
+            (.made(.chick), PixelArtKeeps.chick),
+            (.made(.wheel), PixelArtMixes.wheel),
+            (.made(.watchtower), PixelArtMixes.lighthouse),
+        ]
+        for (item, sprite) in table {
+            XCTAssertEqual(PixelArt.item(item), sprite, item.id)
+        }
+    }
+
+    func test每樣東西有外框加至少三個顏色() {
+        for sprite in items {
             let used = Set(sprite.rows.joined()).subtracting([art.clearKey])
             XCTAssertTrue(used.contains("k"), note(sprite))
             XCTAssertGreaterThanOrEqual(used.count, 4, note(sprite))
@@ -87,7 +109,7 @@ final class PixelFindTests: XCTestCase {
 
     func test小圖置中不會被切每張一格一樣大() {
         let size = CGSize(width: 54, height: 54)
-        for sprite in finds + keeps + PixelArtPlaces.all {
+        for sprite in items + PixelArtPlaces.all {
             let spot = PixelTripIcon.spot(sprite, size: size, displayScale: 3)
             XCTAssertEqual(spot.unit, 9, note(sprite))
             XCTAssertGreaterThanOrEqual(spot.x, 0, note(sprite))

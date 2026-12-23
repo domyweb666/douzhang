@@ -35,7 +35,7 @@ struct PixelStage {
     }
 }
 
-/// 場景不會動的那一層：天、太陽、地 → 地平線上的東西 → 擺出來的那排或遠遠的人影
+/// 場景不會動的那一層：天、太陽、地 → 地平線上的東西 → 遠遠的人影
 /// → 畫面上排到的地 → 選著的那一塊的框。
 /// 會動的（精怪、營火、村民、光點）在 PixelFolkPainter，疊在這一層上面，
 /// 這樣村民每走一步只重畫他們那一層。
@@ -47,9 +47,6 @@ struct PixelFieldPainter {
     var grid: PixelFieldGrid
     /// 計時中的進度 0...1（已經夾好的）：太陽升到幾成、天色亮到幾成。1＝平常
     var dawn = 1.0
-    /// 擺出來的那排（PixelShelf.swift）；兩邊站著儀式時往中間擠，所以要知道學會了哪些
-    var shelf: [TripItem] = []
-    var learned: [TribeSpiritKind] = []
     /// 計時中遠遠的人影（PixelTrek.swift）
     var trek: PixelTrek?
 
@@ -61,7 +58,6 @@ struct PixelFieldPainter {
         drawSky(&context, stage: stage)
         drawEarth(&context, size: size, stage: stage)
         drawHorizon(&context, stage: stage)
-        drawShelf(&context, stage: stage)
         drawTrek(&context, stage: stage)
         // 照編號由小到大：後面的排先畫，前面的房子會蓋到後面那一排的下緣
         for index in 0 ..< min(plots.count, grid.shown) {

@@ -15,34 +15,46 @@ enum TripJoin {
     /// 整理成可以存、可以傳的樣子：不認得的丟掉、時刻取整毫秒、夾上限。一筆不對只丟那一筆。
     static func settled(_ sheet: TripSheet) -> TripSheet {
         var next = TripSheet()
-        next.orders = capped(sheet.orders.filter { isOrder($0.key, $0.value) })
+        if let land = sheet.land, let when = wholeTime(land.time) {
+            next.land = LandSeed(seed: land.seed, time: when)
+        }
+        let orders = sheet.orders.filter { isId($0.key) && isOrder($0.value) }
+        next.orders = capped(orders, to: TripRule.ordersMax)
         for (id, raw) in sheet.answers {
             next.answers[id] = settled(raw, ask: id)
         }
-        // 時刻不對，那一排就不知道是什麼時候擺的：整排不要
-        if let shelfAt = wholeTime(sheet.shelfAt) {
-            next.shelfAt = shelfAt
-            next.shelf = settled(sheet.shelf)
+        for (id, time) in sheet.mixes where isId(id) {
+            next.mixes[id] = wholeTime(time)
         }
+        next.mixes = capped(next.mixes, to: TripRule.mixesMax)
         return next
     }
 
     // MARK: 整理
 
-    /// 番茄編號只收 ASCII（自己產的都是）：別的字有「看起來一樣、位元組不一樣」的寫法，
-    /// 會讓兩台合出來的檔不一樣。
-    private static func isOrder(_ id: String, _ find: String) -> Bool {
-        let isKnownId = !id.isEmpty && id.utf8.count <= TripRule.orderIdChars
-            && id.utf8.allSatisfy { $0 < 0x80 }
-        return isKnownId && TripRule.finds[find] != nil
+    /// 番茄編號、配方編號只收 ASCII（自己產的都是）：別的字有「看起來一樣、位元組不一樣」的寫法，
+    /// 會讓兩台合出來的檔不一樣。不認得的配方是比自己新的版本湊的，留著不丟。
+    private static func isId(_ id: String) -> Bool {
+        !id.isEmpty && id.utf8.count <= TripRule.orderIdChars && id.utf8.allSatisfy { $0 < 0x80 }
+    }
+
+    /// 步數、一步幾格、座標、抽到的都要對。還沒做的地區留著：那是比自己新的版本走出去的。
+    private static func isOrder(_ order: TripOrder) -> Bool {
+        let range = -LandRule.farthest ... LandRule.farthest
+        let isWalkable = (1 ... LandRule.legsMax).contains(order.legs.count)
+            && order.legs.allSatisfy { leg in
+                (1 ... LandRule.legSpots).contains(leg.count)
+                    && leg.allSatisfy { range.contains($0.x) && range.contains($0.y) }
+            }
+        return isWalkable && order.gift.map { TripFind.numbers.contains($0.number) } ?? true
     }
 
     /// 只留編號最大的那些。全部裡面排得進前幾名的，在每一份裡也都排得進，所以先截後截都一樣。
-    private static func capped(_ orders: [String: String]) -> [String: String] {
-        let extra = orders.count - TripRule.ordersMax
-        guard extra > 0 else { return orders }
-        var next = orders
-        let sorted = orders.keys.sorted { SyncJoin.precedes($0, $1) }
+    private static func capped<Value>(_ all: [String: Value], to most: Int) -> [String: Value] {
+        let extra = all.count - most
+        guard extra > 0 else { return all }
+        var next = all
+        let sorted = all.keys.sorted { SyncJoin.precedes($0, $1) }
         for id in sorted.prefix(extra) {
             next[id] = nil
         }
@@ -52,17 +64,8 @@ enum TripJoin {
     private static func settled(_ answer: TripAnswer, ask: Int) -> TripAnswer? {
         guard let options = TripAsk.question(ask)?.options,
               options.indices.contains(answer.pick),
-              let when = wholeTime(answer.at) else { return nil }
-        return TripAnswer(pick: answer.pick, at: when)
-    }
-
-    private static func settled(_ shelf: [String]) -> [String] {
-        var kept: [String] = []
-        for id in shelf where TripRule.items[id] != nil && !kept.contains(id) {
-            guard kept.count < TripRule.shelfMax else { break }
-            kept.append(id)
-        }
-        return kept
+              let when = wholeTime(answer.time) else { return nil }
+        return TripAnswer(pick: answer.pick, time: when)
     }
 
     /// 範圍外的（含 NaN、無限大）回 nil。
@@ -75,29 +78,29 @@ enum TripJoin {
     /// 兩份都要先整理過。
     private static func joined(_ left: TripSheet, _ right: TripSheet) -> TripSheet {
         var next = left
-        next.orders.merge(right.orders) { SyncJoin.precedes($1, $0) ? $1 : $0 }
+        next.land = earlier(left.land, right.land)
+        next.orders.merge(right.orders) { isSmaller($1, $0) ? $1 : $0 }
         next.answers.merge(right.answers) { isEarlier($1, $0) ? $1 : $0 }
-        if isBehind(left, right) {
-            next.shelf = right.shelf
-            next.shelfAt = right.shelfAt
-        }
+        next.mixes.merge(right.mixes) { min($0, $1) }
         return next
     }
 
     /// 早回答的算數；同一刻取前面那個選項。
     private static func isEarlier(_ one: TripAnswer, _ two: TripAnswer) -> Bool {
-        one.at == two.at ? one.pick < two.pick : one.at < two.at
+        one.time == two.time ? one.pick < two.pick : one.time < two.time
     }
 
-    /// 擺出來的那一排：左邊輸給右邊。晚動的整排贏；同一刻接成字比，小的贏。
-    private static func isBehind(_ left: TripSheet, _ right: TripSheet) -> Bool {
-        if left.shelfAt != right.shelfAt {
-            return left.shelfAt < right.shelfAt
+    /// 先出門的那張地圖贏；同一刻種子小的贏。
+    private static func earlier(_ left: LandSeed?, _ right: LandSeed?) -> LandSeed? {
+        guard let left, let right else { return left ?? right }
+        if left.time == right.time {
+            return left.seed <= right.seed ? left : right
         }
-        return SyncJoin.precedes(words(right.shelf), words(left.shelf))
+        return left.time < right.time ? left : right
     }
 
-    private static func words(_ shelf: [String]) -> String {
-        shelf.joined(separator: ",")
+    /// 同一趟兩邊不同：寫成字比，小的贏。一樣的（幾乎都是）不用寫成字。
+    private static func isSmaller(_ one: TripOrder, _ two: TripOrder) -> Bool {
+        one != two && SyncJoin.precedes(TripWire.text(one), TripWire.text(two))
     }
 }

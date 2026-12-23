@@ -50,14 +50,14 @@ struct HomeCaption: View {
     }
 }
 
-/// 待機：「在做什麼」那句與大時間一組，下面一排背景音、開始、標籤，再下面是出門膠囊；最下面留給部落的地面。
-/// 12-22 起整頁後面是部落的場景（HomeScreen 掛的 HomeTribeBack），這些字與按鈕浮在天空上；
-/// 下面留約四成給地面，開始鈕在螢幕中間，上下怎麼分在 HomeIdleStack。部落關掉就沒有出門膠囊，下面空著。
-/// 剛作廢並選了原因回來時，開始鈕上面多一行事實（這週同一個原因第幾趟），不接建議。
+/// 待機。部落開著：後面是地圖（HomeScreen 掛的 HomeLand），下面一塊底板（HomeDock）。
+/// 部落關掉：「在做什麼」那句與大時間一組，下面一排背景音、開始、標籤，再下面空著；
+/// 上下怎麼分在 HomeIdleStack。
+/// 剛作廢並選了原因回來時多一行事實（這週同一個原因第幾趟），不接建議。
 /// 開發版在設定開了「測試模式」，開始鈕就直接開一趟 5 秒的測試。
-/// 空白處的點擊要落到後面的地塊，所以這裡的容器不加 contentShape、不加底色。
 struct HomeIdle: View {
     @Environment(AppModel.self) private var model
+    @Environment(TribeBook.self) private var book: TribeBook?
     var type: TagType
     var onTag: () -> Void
     var onDoing: () -> Void
@@ -65,39 +65,48 @@ struct HomeIdle: View {
     var onSound: () -> Void
 
     var body: some View {
+        page
+            // 這一頁不捲動：字再放大，那句會壓到大時間
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .background { IdleLineReset() }
+    }
+
+    @ViewBuilder private var page: some View {
+        if let book, book.isOn {
+            HomeDock(type: type, onTag: onTag, onSound: onSound) {
+                doingButton(blank: Tokens.Fonts.body, filled: Tokens.Fonts.bodyStrong)
+            } clock: {
+                timeButton(Tokens.Fonts.clockDock)
+            } once: {
+                onceLine
+            }
+        } else {
+            plain
+        }
+    }
+
+    private var plain: some View {
         HomeIdleStack {
             VStack(spacing: Tokens.Layout.group) {
-                doingButton
-                timeButton
+                doingButton(blank: Tokens.Fonts.section, filled: Tokens.Fonts.title)
+                timeButton(Tokens.Fonts.clockIdle)
                 onceLine
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .bottom) { voidLine }
             .padding(.top, Tokens.Layout.pageTop)
-            controls
-        }
-        // 這一頁不捲動：字再放大，那句會壓到大時間
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .background { IdleLineReset() }
-    }
-
-    /// 開始鈕那排加出門膠囊（12-23 起換掉物資列），是 HomeIdleStack 的第二塊。整塊的框送給後面的部落：地平線在它下緣再往下一點。
-    private var controls: some View {
-        VStack(spacing: Tokens.Layout.group) {
             shutter
-            TripCapsule()
         }
-        .anchorPreference(key: TribeSkylineKey.self, value: .bounds) { $0 }
     }
 
     /// 那句右邊有一支筆：左邊補一樣寬的空，那句才是真的置中。
-    private var doingButton: some View {
+    private func doingButton(blank: Font, filled: Font) -> some View {
         let doing = model.state.doing
         let isBlank = doing.isEmpty
         return Button(action: onDoing) {
             HStack(spacing: Tokens.Layout.item) {
                 Text(isBlank ? Words.doing : doing)
-                    .font(isBlank ? Tokens.Fonts.section : Tokens.Fonts.title)
+                    .font(isBlank ? blank : filled)
                     .foregroundStyle(
                         isBlank ? Tokens.Colors.textSecondary : Tokens.Colors.textPrimary
                     )
@@ -115,12 +124,12 @@ struct HomeIdle: View {
     }
 
     /// 右邊的上下箭頭同樣在左邊補一樣寬的空。
-    private var timeButton: some View {
+    private func timeButton(_ font: Font) -> some View {
         let len = model.idleLen(type)
         return Button(action: onTime) {
             HStack(spacing: Tokens.Layout.tight) {
                 Text(TimeText.mmss(len * Params.msPerMinute))
-                    .font(Tokens.Fonts.clockIdle)
+                    .font(font)
                     .foregroundStyle(Tokens.Colors.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(Tokens.Home.shrink)
@@ -130,6 +139,7 @@ struct HomeIdle: View {
                     .foregroundStyle(Tokens.Colors.textSecondary)
             }
             .padding(.leading, Tokens.Home.sideIcon + Tokens.Layout.tight)
+            .frame(minHeight: Tokens.Shape.tapMin)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
