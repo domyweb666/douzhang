@@ -42,6 +42,9 @@ final class TripWireTests: XCTestCase {
         for text in good {
             XCTAssertEqual(TripWire.order(text).map { TripWire.text($0) }, text)
         }
+    }
+
+    func test不是自己的寫法就不收() {
         let odd = [
             "",
             "0,1",

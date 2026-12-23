@@ -93,7 +93,7 @@ private final class TripTown {
         }
     }
 
-    /// 客人先招待，再來是蓋得起的隨便挑一樣，都蓋完了才換乾糧。
+    /// 客人先招待，再來是蓋得起的隨便挑一樣，想到的都蓋了才換乾糧。
     private func spend() {
         for guest in shot.guests {
             buy(.guest(guest.number))

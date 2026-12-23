@@ -75,7 +75,7 @@ final class PixelCraftTests: XCTestCase {
 
     func test客人的東西最寬16最高12只有旗子與樹可以到16() {
         // 沒有字的旗子、剪尖的樹、光禿禿的樹；空心的樹高 13
-        let tall: Set<Int> = [6, 7, 10, 13]
+        let tall: Set = [6, 7, 10, 13]
         for who in 0 ..< GuestRule.count {
             let sprite = PixelArt.goody(who)
             XCTAssertLessThanOrEqual(sprite.width, 16, "\(who)")
