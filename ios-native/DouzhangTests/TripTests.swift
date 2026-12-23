@@ -75,7 +75,14 @@ struct TripTrail {
     }
 
     func plan(_ dice: inout TripDice) -> TripOrder? {
-        Trip.depart(state, sheet: sheet, draft: draft, target: target, using: &dice)
+        Trip.depart(
+            state,
+            sheet: sheet,
+            plots: plots,
+            draft: draft,
+            target: target,
+            using: &dice
+        )
     }
 
     /// 地上放這麼多個小東西。
@@ -112,7 +119,7 @@ final class TripTests: XCTestCase {
     /// 不到五分鐘停掉的沒有任何紀錄，只剩一筆對不到的出門。
     func test對不到番茄的出門紀錄不算() {
         var trail = TripTrail()
-        trail.sheet.orders["r9"] = TripWire.order("1,0|river-1|")
+        trail.sheet.orders["r9"] = TripTrail.order("1,0|river-1|")
         XCTAssertTrue(trail.shot.open.isEmpty)
         XCTAssertEqual(trail.shot.trips, 0)
         XCTAssertNil(trail.shot.last)

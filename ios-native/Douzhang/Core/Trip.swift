@@ -56,6 +56,7 @@ enum Trip {
         hauls: TribeHauls
     ) -> TripSnapshot {
         var next = shot
+        next.went = base.walk.lastKey
         next.camps = base.camps
         next.crafts = base.crafts
         next.guests = base.guests()

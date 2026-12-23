@@ -38,6 +38,8 @@ struct LandWalk {
     /// 收下幾顆有出門的（紮營也算）
     private(set) var kept = 0
     private(set) var lastKept: Millis?
+    /// 最後收下、有出門的那顆的編號（紮營也算）
+    private(set) var lastKey: String?
     /// 走了的每一趟收下的時刻
     private(set) var walked: [Millis] = []
     /// 東西到齊、霧散光各是第幾趟
@@ -97,7 +99,6 @@ struct LandWalk {
         }
         return found
     }
-
 }
 
 // MARK: 一趟
@@ -112,6 +113,7 @@ extension LandWalk {
         }
         kept += 1
         lastKept = step.time
+        lastKey = step.key
         let count = LandRule.steps(minutes: minutes)
         guard count > 0 else {
             carry = minutes

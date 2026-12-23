@@ -16,7 +16,9 @@ final class TripBookMixTests: XCTestCase {
         end: TripEnd? = .camped(minutes: 5),
         open: [LandSpot: LandStop] = [:],
         made: [MixKind: Millis] = [:],
-        isDone: Bool = false
+        isDone: Bool = false,
+        went: String? = nil,
+        crafts: Set<CraftKind> = []
     ) -> TripSnapshot {
         let door = LandKind.find(TripFind(place: .forest, number: 7))
         let tiles = [LandSpot(x: 0, y: -2): LandTile(bio: .forest, kind: door, roll: 0)]
@@ -38,7 +40,9 @@ final class TripBookMixTests: XCTestCase {
             people: 1,
             tales: [],
             ask: nil,
-            last: TripLast(key: key, time: now, end: end)
+            last: TripLast(key: key, time: now, end: end),
+            went: went,
+            crafts: crafts
         )
     }
 
@@ -106,13 +110,26 @@ final class TripBookMixTests: XCTestCase {
     func test沒出門的那顆不給次數() {
         let book = TripBook(folder: nil)
         XCTAssertEqual(book.triesLeft(shot("r9", end: nil)), 0)
-        let far = LandSpot(x: 0, y: -2)
-        let open = [
-            north: stop(north, trip: 1, key: "r1"),
-            far: stop(far, trip: 2, key: "r2"),
-        ]
+        // r2 只去拿了東西，沒有走開新的格子：次數照樣算在它頭上
+        let open = [north: stop(north, trip: 1, key: "r1")]
         XCTAssertEqual(book.mix(berry, hound, shot: shot("r2"), now: now), .missed(left: 1))
-        XCTAssertEqual(book.triesLeft(shot("r9", end: nil, open: open)), 1)
+        XCTAssertEqual(book.triesLeft(shot("r9", end: nil, open: open, went: "r2")), 1)
+    }
+
+    func test鼓樓湊成一樣再給兩次只給一輪() {
+        let book = TripBook(folder: nil)
+        let drums: Set<CraftKind> = [.drums]
+        let first = shot("r1", crafts: drums)
+        XCTAssertEqual(book.mix(berry, hound, shot: first, now: now), .missed(left: 1))
+        XCTAssertNotNil(book.mix(berry, .fire, shot: first, now: now))
+        XCTAssertEqual(book.triesLeft(first), MixRule.tries)
+        // 這時候拆掉鼓樓，多給的就沒了
+        XCTAssertEqual(book.triesLeft(shot("r1")), 0)
+        let second = shot("r1", made: [.jam: now], crafts: drums)
+        XCTAssertEqual(book.mix(berry, hound, shot: second, now: now), .missed(left: 1))
+        XCTAssertNotNil(book.mix(guest, .fire, shot: second, now: now))
+        XCTAssertEqual(book.triesLeft(second), 0)
+        XCTAssertEqual(book.triesLeft(shot("r2", crafts: drums)), MixRule.tries)
     }
 
     func test走完後每收一顆都有兩次() {

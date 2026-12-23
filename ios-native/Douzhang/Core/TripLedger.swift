@@ -31,9 +31,6 @@ struct TripLedger {
         let order = GuestRule.order(seed: seed)
         for (text, buy) in buys {
             guard let key = TripBuyKey(text) else { continue }
-            for (typeId, amount) in buy.parts {
-                spent[typeId, default: 0] += amount
-            }
             switch key {
             case let .camp(spot, level):
                 raises.append(CampRaise(spot: spot, level: level, time: buy.time))
@@ -43,6 +40,9 @@ struct TripLedger {
                 hosts.append(LandNews(guest: guest, spot: spot, time: buy.time))
             case let .food(number):
                 lastFood = max(lastFood, number)
+            }
+            for (typeId, amount) in buy.parts {
+                spent[typeId, default: 0] += amount
             }
         }
         // 字典翻出來的先後每次不同，同一刻的要另外分出先後

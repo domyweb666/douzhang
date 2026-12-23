@@ -90,14 +90,27 @@ final class TripBookShareTests: XCTestCase {
         XCTAssertEqual(book().draft, first.draft)
     }
 
-    /// 4,000 趟都走滿五步、每步順水：還在大小上限裡，不然別台會整份不讀。
+    /// 4,000 趟都走滿七步、每步順水，再加 4,000 筆花費：還在大小上限裡，不然別台會整份不讀。
     func test寫滿了也不超過大小上限() throws {
         let leg = [LandSpot(x: -16, y: -16), LandSpot(x: -15, y: -16)]
         let gift = TripFind(place: .mountain, number: 8)
-        let order = TripOrder(legs: Array(repeating: leg, count: 5), gift: gift, wheel: true)
+        let order = TripOrder(
+            legs: Array(repeating: leg, count: LandRule.legsMax),
+            gift: gift,
+            wheel: true,
+            isNear: true,
+            hasFood: true,
+            haul: CrewRule.haulMax,
+            team: leg[0]
+        )
+        let parts = Dictionary(uniqueKeysWithValues: (1 ... 5).map { ("t\($0)", 100) })
         var sheet = TripSheet(land: LandSeed(seed: .max, time: now))
         for index in 0 ..< TripRule.ordersMax {
             sheet.orders[Store.recordId(now + Double(index) * Moment.minute)] = order
+        }
+        for number in 0 ..< TripRule.buysMax {
+            let key = TripBuyKey.guest(number).text
+            sheet.buys[key] = TripBuy(parts: parts, time: now, spot: leg[0])
         }
         let text = try XCTUnwrap(TripWire.text(sheet))
         XCTAssertLessThanOrEqual(text.utf8.count, Params.cloudTripBytes)

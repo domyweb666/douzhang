@@ -94,7 +94,7 @@ final class TripDepartTests: XCTestCase {
             XCTAssertTrue(dry.legs.allSatisfy { $0.count == 1 })
             trail.sheet.mixes = ["boat": trail.time]
             let order = try XCTUnwrap(trail.plan(&dice))
-            XCTAssertEqual(order.legs.map(\.count), [2, 1, 1, 1, 1])
+            XCTAssertEqual(order.legs.map(\.count), [2, 1, 1, 1, 1, 1, 1])
             XCTAssertEqual(order.legs[0][0], spot(3, 0))
             XCTAssertEqual(trail.shot.map.tiles[order.legs[0][1]]?.bio, .river)
             XCTAssertTrue(isOneWalk(order, from: Set(trail.shot.open.keys)))
@@ -180,8 +180,9 @@ final class TripFullTests: XCTestCase {
             XCTAssertEqual(trail.shot.found.count, 10 + count)
         }
         XCTAssertTrue(trail.shot.isDone)
-        XCTAssertNil(trail.plan(&dice))
-        // 走完之後不記出門，剩的題目照樣會問
+        // 走完之後照樣出門，只是沒有格子要走
+        XCTAssertEqual(trail.plan(&dice), TripOrder(legs: []))
+        // 沒有記出門的（部落關著時收下）也一樣，剩的題目照樣會問
         trail.sheet.answers = [1: TripAnswer(pick: 0, time: trail.time + 1)]
         trail.keep(25)
         trail.now = trail.time + 48 * 60 * Moment.minute

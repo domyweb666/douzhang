@@ -179,14 +179,14 @@ final class TripBook {
         return .made(recipe, useful: MixRule.isUseful(recipe, shot))
     }
 
-    /// 次數算在哪一顆頭上。最後收下的那顆沒出門就往前找走開過格子的。
-    /// 地圖走完就不再記出門，改看收下的那顆，不然剩下的配方永遠湊不出來；
+    /// 次數算在哪一顆頭上。最後收下的那顆沒出門就算在前一顆有出門的。
+    /// 地圖走完了，沒出門的也算（以前的版本走完就不記），不然剩下的配方永遠湊不出來；
     /// 部落關著時開始的不算，停在上次湊的那顆，不給新的次數。
     private func turn(_ shot: TripSnapshot) -> String? {
         if let last = shot.last, shot.isDone || last.end != nil {
             return last.key == stayed ? tries.key : last.key
         }
-        return shot.open.values.max { $0.trip < $1.trip }?.key
+        return shot.went
     }
 }
 

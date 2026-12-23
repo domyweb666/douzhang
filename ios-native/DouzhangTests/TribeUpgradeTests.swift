@@ -110,7 +110,7 @@ final class TribeOldSaveTests: XCTestCase {
         XCTAssertEqual(TribeJoin.settled(sheet), sheet)
         XCTAssertEqual(TribeLand.clean(sheet.plots), sheet.plots)
         let text = try XCTUnwrap(TribeWire.text(sheet))
-        XCTAssertTrue(text.contains(#""v":1"#))
+        XCTAssertTrue(text.contains(#""v":2"#))
         XCTAssertEqual(TribeWire.sheet(Data(text.utf8)), sheet)
         // 備份檔那一欄
         let column = try XCTUnwrap(TribeWire.json(TribeWire.object(plots: sheet.plots)))
@@ -121,7 +121,7 @@ final class TribeOldSaveTests: XCTestCase {
     func test新的兩排與第四第五棟寫出去讀回來一樣() throws {
         let sheet = fresh()
         let text = try XCTUnwrap(TribeWire.text(sheet))
-        XCTAssertTrue(text.contains(#""v":1"#))
+        XCTAssertTrue(text.contains(#""v":2"#))
         XCTAssertEqual(TribeWire.sheet(Data(text.utf8)), sheet)
     }
 

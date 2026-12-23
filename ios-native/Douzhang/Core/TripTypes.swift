@@ -168,6 +168,8 @@ struct TripSnapshot: Equatable, Sendable {
     /// 現在等著問的題號；沒有是 nil
     var ask: Int?
     var last: TripLast?
+    /// 最後收下、有出門的那顆的編號。跟 last 不一樣就是最後那顆沒出門
+    var went: String?
     /// 家與走到的平地 → 0 帳篷、1 草屋、2 石頭屋
     var camps: [LandSpot: Int] = [.home: 0]
     /// 蓋好的建築

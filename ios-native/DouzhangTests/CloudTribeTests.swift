@@ -115,7 +115,7 @@ final class CloudTribeTests: XCTestCase {
         await two.turnOn()
         XCTAssertEqual(two.host.ids, ["r1", "r2"])
         let small = #"{"typeId":"t3","tier":0,"paid":50,"startedAt":1000,"doneAt":1000}"#
-        try stage.put(#"{"v":2,"plots":{"5":\#(small)},"marks":{"3":9e11}}"#, at: path)
+        try stage.put(#"{"v":3,"plots":{"5":\#(small)},"marks":{"3":9e11}}"#, at: path)
         two.host.keep("r3")
         await two.wakeUp()
         XCTAssertEqual(two.host.ids, ["r1", "r2", "r3"])
