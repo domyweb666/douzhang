@@ -19,7 +19,7 @@ struct SpendRow: View {
             : AnyLayout(HStackLayout(spacing: Tokens.Layout.group))
         layout {
             HStack(spacing: Tokens.Layout.group) {
-                PixelTripIcon(sprite: sprite, size: Tokens.TribePage.icon)
+                PixelThingIcon(sprite: sprite, size: Tokens.TribePage.icon)
                 words
             }
             if let price {
@@ -122,7 +122,7 @@ struct TribeCraftBody: View {
     var body: some View {
         SheetCard(title: WordsSpend.name(kind)) {
             VStack(alignment: .leading, spacing: Tokens.Layout.group) {
-                PixelTripIcon(sprite: PixelArt.craft(kind), size: Tokens.TribePage.iconLarge)
+                PixelCraftIcon(kind: kind, size: Tokens.TribePage.iconLarge)
                     .frame(maxWidth: .infinity)
                 Text(WordsSpend.effect(kind))
                     .font(Tokens.Fonts.body)

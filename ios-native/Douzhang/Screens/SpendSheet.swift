@@ -39,6 +39,11 @@ struct SpendSheet: View {
         stocks.reduce(0) { $0 + $1.balance }
     }
 
+    /// 改成這一級會再多幾個人。CampRule.folk 是那個據點一共幾個
+    static func folk(to level: Int) -> Int {
+        CampRule.folk(level: level) - CampRule.folk(level: level - 1)
+    }
+
     /// 還改得動的據點：指定的那個最前面，再來便宜的、離家近的。
     static func order(_ shot: TripSnapshot, first: LandSpot?) -> [LandSpot] {
         let open = shot.camps.filter { _, level in
@@ -109,7 +114,7 @@ struct SpendSheet: View {
         let next = (shot.camps[spot] ?? 0) + 1
         let cost = CampRule.cost(level: next, crafts: shot.crafts) ?? 0
         let side = WordsSpend.campSide(spot, among: Array(shot.camps.keys))
-        let folk = CampRule.folk(level: next)
+        let folk = SpendSheet.folk(to: next)
         return SpendRow(
             sprite: PixelArt.camp(level: next),
             name: WordsSpend.raise(side, to: next),
@@ -128,24 +133,18 @@ struct SpendSheet: View {
     private func host(_ guest: TripGuest) {
         if let spot = buy(.guest(guest.number))?.spot {
             desk.rejoice(WordsGuest.hosted(guest, spot: spot))
-        } else {
-            // 份數夠還買不成，只會是地圖上沒有空的格子
+        } else if let shot = desk.trips, TripShop.place(guest, shot) == nil {
+            // 地圖上沒有空的格子。其他買不成的是份數剛變了，半頁留著、那一列已經換成新的
             desk.trip.panel = nil
             desk.say(WordsGuest.noRoom, seconds: Tokens.TribePage.toastLong)
         }
     }
 
-    /// 扣掉、兩份一起重算、收半頁。買不成（畫面拿著舊的）只重算，回 nil。
     private func buy(_ want: TripWant) -> TripBuy? {
-        guard let book, let trips, let shot = desk.trips,
-              let stocks = desk.snapshot?.stocks else { return nil }
+        // 半頁正在收的那一下還點得到：連點兩下不能再花一次
+        guard let book, let trips, desk.trip.panel != nil else { return nil }
         let now = TimeText.nowMillis()
-        let bought = trips.buy(want, shot: shot, stocks: stocks, now: now)
-        desk.refresh(model.state, book: book, trips: trips, now: now)
-        if bought != nil {
-            desk.trip.panel = nil
-        }
-        return bought
+        return desk.buy(want, state: model.state, book: book, trips: trips, now: now)
     }
 
     // MARK: 共用
@@ -166,10 +165,10 @@ struct SpendSheet: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func section<Rows: View>(
+    private func section(
         _ title: String,
         line: String? = nil,
-        @ViewBuilder rows: () -> Rows
+        @ViewBuilder rows: () -> some View
     ) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Layout.item) {
             Text(title)

@@ -158,6 +158,45 @@ shots=(
   "87-rest-huge         trip-find   home  day  light"
   # 走了 10 趟之後把部落關掉：沒有地圖，版面回到關掉的樣子
   "88-land-plain        trip-walk   home  day  light"
+  # 部落接上地圖（12-23）。情境在 make_state.py 的 link-*
+  # 用物資半頁：剛好夠第一間草屋；只有 25 份、每一列都寫「還差幾份」；一位客人在等、好幾個據點
+  "89-spend-hut         link-hut    tribe-spend   day  light"
+  "90-spend-short       trip-first  tribe-spend   day  light"
+  "91-spend-guest       link-guest  tribe-spend   day  light"
+  # 空地的選單最上面有「村民想到的」（湊成卡那一行「想到新的蓋法」看 79-rest-made）
+  "92-craft-menu        link-craft  tribe-plot-3  day  light"
+  # 點霧裡的動靜：會說配手上什麼剛好，旁邊有小「＋」
+  "93-land-match        link-craft  trip-match    day  light"
+  # 客人站在營火旁等，頭上的泡泡跟有問題要問的村民分得開
+  "94-tribe-guest       link-guest  tribe-cover   day  light"
+  # 地圖上有草屋、石頭屋、亮著的格子；沒點那格時底板那行怎麼講
+  "95-land-camps        link-guest  home          day  light"
+  "96-land-camps-dark   link-guest  trip-whole    day  dark"
+  # 點了亮著的那格
+  "97-land-lit          link-guest  trip-lit      day  light"
+  # 見聞卡：第二隊走開的那格、拿到客人的東西、霧散光的一趟（這趟剛到一位客人、有多搬）
+  "98-rest-team         link-team   trip-rest-second  day  light"
+  "99-rest-goody        link-goody  home          day  light"
+  "100-rest-clear       link-clear  home          day  light"
+  # 部落很滿：九棟建築、14 樣客人的東西、兩位客人在等。看擋不擋點地、順不順眼
+  "101-tribe-full       link-full   tribe-cover   day  light"
+  "102-tribe-full-dark  link-full   tribe-cover   day  dark"
+  # 點蓋好的建築（推車棚）：名字、效果、拆掉退多少
+  "103-craft-done       link-full   tribe-plot-6  day  light"
+  # 人很多的時候在拜。朝天空拜與那句話只有真的花了才有，這張是朝第一棟定格的
+  "104-worship-full     link-full   tribe-worship  day  light"
+  # 日記裡蓋建築、改據點、招待、拿到東西
+  "105-diary-full       link-full   tribe-diary   day  light"
+  # 兩位都來過了、據點都是石頭屋、還有乾糧那一列
+  "106-spend-full-dark  link-full   tribe-spend   day  dark"
+  # 全部走完、據點都是石頭屋的整張地圖
+  "107-land-full        link-full   trip-whole    day  light"
+  "108-rest-goody-dark  link-goody  home          day  dark"
+  # 最大字級：用物資、空地的選單、客人東西的見聞卡、很滿的部落
+  "109-spend-huge       link-guest  tribe-spend   day  light"
+  "110-craft-menu-huge  link-craft  tribe-plot-3  day  light"
+  "111-rest-goody-huge  link-goody  home          day  light"
+  "112-tribe-full-huge  link-full   tribe-cover   day  light"
 )
 
 for shot in "${shots[@]}"; do

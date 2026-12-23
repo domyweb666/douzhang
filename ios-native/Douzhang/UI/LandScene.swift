@@ -27,12 +27,7 @@ struct LandScene: Equatable, Sendable {
         people = shot.people
         camps = shot.camps
         lit = Set(shot.news.keys)
-        fits = Set(shot.matches.compactMap { spot, match in
-            if case .with = match {
-                return spot
-            }
-            return nil
-        })
+        fits = Set(shot.matches.filter { $0.value != LandMatch.none }.keys)
         let flags: [TripKeep] = [.riverFlag, .mountainFlag]
         flag = flags.first { shot.items.contains(.keep($0)) }
     }

@@ -63,6 +63,8 @@ final class TripDesk {
     /// 還能改建的據點記下來，由開著的那一頁轉去整頁部落（takeCamp）。
     func touch(_ spot: LandSpot, book: TripBook) {
         guard let shot else { return }
+        // 上次點的據點沒有開成：不能留著，這次點別格會被當成點了它
+        camp = nil
         if spot == .home {
             say(WordsLand.home)
         } else if shot.news[spot] != nil {

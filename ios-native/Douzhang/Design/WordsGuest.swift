@@ -178,7 +178,7 @@ enum WordsGuest {
     static let placed = "擺在部落裡了，有一個人為了它搬來。"
 
     static func history(_ guest: TripGuest) -> String {
-        "拿到\(name(guest.who))的\(item(guest.who))"
+        "\(name(guest.who))留下\(item(guest.who))"
     }
 
     static func hostedHistory(_ guest: TripGuest) -> String {

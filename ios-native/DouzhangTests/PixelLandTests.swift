@@ -22,29 +22,18 @@ final class PixelLandTests: XCTestCase {
         tiles[river] = LandTile(bio: .river, kind: .find(stream), roll: 0)
         tiles[forest] = LandTile(bio: .forest, kind: .track, roll: 0)
         tiles[smoky]?.kind = .base
-        let shot = TripSnapshot(
-            map: LandMap(seed: 7, tiles: tiles),
-            open: [
-                river: stop(river, .river, trip: 1, find: stream),
-                forest: stop(forest, .forest, trip: 2, way: LandWay(east: 1, south: 0, near: true)),
-            ],
-            edge: [],
-            signs: [smoky: .smoke],
-            trips: 2,
-            stand: forest,
-            target: nil,
-            next: nil,
-            far: nil,
-            isDone: false,
-            found: [stream: 1],
-            made: [:],
-            items: [.fire, .find(stream)],
-            fresh: [],
-            people: 2,
-            tales: [],
-            ask: nil,
-            last: nil
-        )
+        var shot = TripShotSample.blank(LandMap(seed: 7, tiles: tiles))
+        let way = LandWay(east: 1, south: 0, near: true)
+        shot.open = [
+            river: stop(river, .river, trip: 1, find: stream),
+            forest: stop(forest, .forest, trip: 2, way: way),
+        ]
+        shot.signs = [smoky: .smoke]
+        shot.trips = 2
+        shot.stand = forest
+        shot.found = [stream: 1]
+        shot.items = [.fire, .find(stream)]
+        shot.people = 2
         return LandScene(shot)
     }
 
@@ -181,7 +170,7 @@ final class PixelLandTests: XCTestCase {
         XCTAssertNil(makeScene().flag)
         XCTAssertEqual(makeScene().look(.home), .open(LandYard(
             bio: .meadow,
-            thing: .home(nil),
+            thing: .home(nil, level: 0),
             way: nil,
             streams: [false, true, false, false],
             mists: [false, false, true, true]

@@ -15,26 +15,13 @@ final class LandPageTests: XCTestCase {
         edge: Set<LandSpot> = [],
         signs: [LandSpot: LandSign] = [:]
     ) -> TripSnapshot {
-        TripSnapshot(
-            map: LandMaker.map(7),
-            open: [:],
-            edge: edge,
-            signs: signs,
-            trips: 1,
-            stand: .home,
-            target: nil,
-            next: nil,
-            far: nil,
-            isDone: false,
-            found: [:],
-            made: made,
-            items: items,
-            fresh: fresh,
-            people: 1,
-            tales: [],
-            ask: nil,
-            last: nil
-        )
+        var next = TripShotSample.blank()
+        next.items = items
+        next.fresh = fresh
+        next.made = made
+        next.edge = edge
+        next.signs = signs
+        return next
     }
 
     // MARK: 從哪一格開始畫
@@ -134,5 +121,17 @@ final class LandPageTests: XCTestCase {
         // 不在邊緣的只講動靜，不講地形
         XCTAssertEqual(LandSpoken.text(far, in: now), "家的東北邊 4 格，那邊在冒煙。")
         XCTAssertEqual(LandSpoken.text(near, in: now).hasPrefix("家的北邊 1 格，"), true)
+    }
+
+    func test讀屏念得到亮著的與還能改建的據點() {
+        let lit = LandSpot(x: 1, y: 0)
+        let tent = LandSpot(x: 2, y: -3)
+        let stone = LandSpot(x: -4, y: 0)
+        var now = shot()
+        now.news = [lit: TripGuest(number: 0, who: 4, isBack: false)]
+        now.camps = [.home: 0, tent: 0, stone: 2]
+        XCTAssertEqual(LandSpoken.lit(now), [lit])
+        // 家從左上的「部落」進，改到最高的不用再念
+        XCTAssertEqual(LandSpoken.camps(now), [tent])
     }
 }

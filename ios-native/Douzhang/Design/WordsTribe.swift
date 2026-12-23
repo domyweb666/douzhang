@@ -144,7 +144,9 @@ enum WordsTribe {
         case let .era(era, _):
             return "部落進了\(eraName(era))"
         case let .built(raise):
-            return "\(thingName(raise.god, tier: raise.tier))蓋好了"
+            let name = raise.craft.map { WordsSpend.name($0) }
+                ?? thingName(raise.god, tier: raise.tier)
+            return "\(name)蓋好了"
         }
     }
 

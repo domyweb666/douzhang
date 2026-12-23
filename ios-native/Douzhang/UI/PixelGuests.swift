@@ -31,7 +31,7 @@ enum PixelGoodies {
 
     private static func row(_ list: [Int], isBack: Bool) -> [PixelGoody] {
         let shares = isBack ? Art.goodyBack : Art.goodyFront
-        return list.indices.suffix(Art.goodyMost).compactMap { index in
+        return list.indices.suffix(Art.goodyMost).compactMap { index -> PixelGoody? in
             let spot = slot(index % Art.goodyMost)
             guard spot.isBack == isBack, shares.indices.contains(spot.place) else { return nil }
             return PixelGoody(

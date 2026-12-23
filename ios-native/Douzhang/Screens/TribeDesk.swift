@@ -93,12 +93,14 @@ final class TribeDesk {
         now: Millis
     ) {
         guard let plot = picked else { return }
+        catchUp(state, book: book, trips: trips, now: now)
         let result = book.start(offer, at: plot, state: state, trip: trip.shot, now: now)
         settle(result, state: state, book: book, trips: trips, now: now)
     }
 
     func give(state: AppState, book: TribeBook, trips: TripBook? = nil, now: Millis) {
         guard let plot = picked else { return }
+        catchUp(state, book: book, trips: trips, now: now)
         let result = book.give(at: plot, state: state, trip: trip.shot, now: now)
         settle(result, state: state, book: book, trips: trips, now: now)
     }
@@ -106,6 +108,7 @@ final class TribeDesk {
     /// 拆掉、不蓋了是同一個動作。
     func clear(state: AppState, book: TribeBook, trips: TripBook? = nil, now: Millis) {
         guard let plot = picked else { return }
+        catchUp(state, book: book, trips: trips, now: now)
         let result = book.clear(at: plot, state: state, trip: trip.shot, now: now)
         settle(result, state: state, book: book, trips: trips, now: now)
     }
@@ -118,6 +121,7 @@ final class TribeDesk {
         trips: TripBook,
         now: Millis
     ) {
+        catchUp(state, book: book, trips: trips, now: now)
         guard let plot = picked, let shot = trip.shot else { return }
         let result = book.build(kind, at: plot, state: state, trip: shot, now: now)
         settle(result, state: state, book: book, trips: trips, now: now)

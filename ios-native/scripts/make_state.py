@@ -14,6 +14,14 @@ trip-* 迷霧地圖，部落同 tribe-v2（trip-done 同 tribe-city），另寫�
   休息：trip-first 第一趟，trip-find 走到固定的發現、有題目，trip-track 腳印，trip-base 平地，
   trip-pair 一趟兩格、第二格有發現，trip-camp 不到 10 分在門口紮營，trip-mix 沒有題目、有東西可以湊，
   trip-done 地圖走完，
+link-* 部落接上地圖（BB 規格），也寫 trips.v1.json：
+  link-hut 收了三顆、剛好 75 份，夠把家的帳篷改成草屋，
+  link-craft 部落同 tribe-v2，湊出兩種以上能蓋的建築還沒蓋、第 3 塊是空地、家是草屋、
+    地圖上有一格動靜配得上手上的東西，
+  link-team 同上在休息，剛收下的那趟第二格是第二隊走開的，
+  以下用擺了二十幾樣的城邦：link-guest 24 樣到齊、還有霧、一位客人在等、地圖亮一格、有草屋與石頭屋，
+  link-goody 休息，剛拿到客人的東西，link-clear 休息，霧散光的一趟（有多搬、這趟剛到一位客人），
+  link-full 九棟建築、14 樣客人的東西、又來了兩位客人在等、據點全是石頭屋，
 empty 全新安裝（不寫檔）。
 格式跟 app 存的一樣（Core/StateEncoding.swift）。時刻用現在往回推，所以每次造出來的都是「今天」。
 """
@@ -23,6 +31,7 @@ import random
 import sys
 import time
 
+import land_hand
 import land_map
 
 MIN = 60 * 1000
@@ -123,9 +132,15 @@ REST_MINUTES = {"trip-pair": 50, "trip-camp": 5}
 TRIP_REST = (
     "trip-first", "trip-find", "trip-track", "trip-base", "trip-pair", "trip-camp", "trip-mix",
 )
-TRIP_V2 = ("trip-walk", "trip-aim", "trip-focus") + TRIP_REST
-TRIPS = TRIP_V2 + ("trip-done",)
+TRIP_V2 = ("trip-walk", "trip-aim", "trip-focus", "link-craft", "link-team") + TRIP_REST
+# 部落接上地圖：LINK_REST 停在休息，LINK_CITY 用城邦的番茄與 FULL_PLOTS
+LINK_REST = ("link-team", "link-goody", "link-clear")
+LINK_CITY = ("link-guest", "link-goody", "link-clear", "link-full")
+RESTS = TRIP_REST + LINK_REST
+TRIPS = TRIP_V2 + ("trip-done", "link-hut") + LINK_CITY
 TRIBE_V2 = ("tribe-v2", "tribe-spirits", "tribe-dawn", "tribe-noon") + TRIP_V2
+# 每塊地上有什麼（字串的編號 → 地塊）。None 是這個情境不寫 tribe.v2.json
+plots = None
 if scenario in TRIBE_V2:
     # 精怪：一天每種最多算 2 次、滿 10 次就學會（Core/Tribe.swift 的 spirits）。
     # 這裡三天各記一次念頭、一次有人找，加上今天那顆最多各 4 次：兩隻都在出沒、都還沒學會
@@ -148,29 +163,24 @@ if scenario in TRIBE_V2:
     # 格式照 App/TribeBook.swift 的 TribeSaved（規格 3.1.1），鍵名一個字都不能不一樣，不然整份被當成空的。
     # 鍵是第幾塊地（一排六塊）：0 工作第 1 棟蓋好、1 工作第 2 棟付了 120、2 閱讀的小東西、
     # 6 與 7（第二排）是 t1 的小東西與第 1 棟。第 1 棟 100、第 2 棟 900、小東西 50（Core/TribeRule.swift）
-    saved = {
-        "v": 2,
-        "plots": {
-            "0": plot("t2", 1, 100, 10),
-            "1": plot("t2", 2, 120, 2, done=False),
-            "2": plot("t3", 0, 50, 6),
-            "6": plot("t1", 0, 50, 5),
-            "7": plot("t1", 1, 100, 4),
-        },
-        "seenCards": [], "seenOracleWeek": "",
+    plots = {
+        "0": plot("t2", 1, 100, 10),
+        "1": plot("t2", 2, 120, 2, done=False),
+        "2": plot("t3", 0, 50, 6),
+        "6": plot("t1", 0, 50, 5),
+        "7": plot("t1", 1, 100, 4),
     }
     if scenario == "trip-first":
         # 只收過一顆，還沒有物資蓋東西
-        saved["plots"] = {}
-    (out / "tribe.v2.json").write_text(json.dumps(saved), encoding="utf-8")
+        plots = {}
 
 # 部落第三批：鐵器（200 小時起）、城邦（500 小時起）。時代看的是總專注分鐘（Core/TribeRule.swift 的 eraHours），
 # 物資一天前 360 分全額，所以每天剛好排 360 分，從當地早上八點排起（整天落在同一個日期鍵裡）。
 # 前面那幾天的紀錄至少還有 345 分（今天那幾顆在午夜前就不放），加起來鐵器約 234 小時、城邦約 522 小時。
 # 一樣東西幾份：小東西 50、第 1 到第 5 棟 100／900／2400／4800／9600（TribeRule.smallCost、houseCosts）
-COSTS = [50, 100, 900, 2400, 4800, 9600]
+COSTS = land_hand.COSTS
 DOINGS = ["寫企劃", "回客戶的信", "改簡報", "對帳"]
-CITY = ("tribe-city", "tribe-city-focus", "trip-done")
+CITY = ("tribe-city", "tribe-city-focus", "trip-done") + LINK_CITY
 # 一天的番茄（分鐘、標籤），加起來 360 分。
 # 鐵器 38 天：工作 8550 份付得起整條到第 4 棟（8200）加一樣小東西；學習、運動、專注的也都付得起。
 # 閱讀那條到第 4 棟是擺樣子的（只有兩千多份，倉庫顯示 0）：兩條都付得起要 280 小時，就不是「剛進鐵器」了
@@ -195,9 +205,23 @@ CITY_PLOTS = [
     (23, "t3", 0), (25, "t2", 4), (14, "t1", 4), (28, "t3", 4), (27, "t4", 3), (29, "t5", 0),
     (33, "t5", 4), (34, "t4", 0), (8, "t2", 5), (21, "t1", 5), (32, "t3", 5),
 ]
+# 部落接上地圖的城邦：每樣都付得起，剩下的物資夠蓋九棟建築、招待 14 位、每個據點都改成石頭屋。
+# 房子與小東西 23 樣，九棟建築走的時候才蓋（位子在 CRAFT_PLOTS），蓋完空著的是 22、29、34、35
+FULL_PLOTS = [
+    (0, "t2", 1), (1, "t5", 1), (3, "t4", 1), (4, "t1", 1), (10, "t6", 1), (7, "t2", 2),
+    (12, "t5", 2), (14, "t4", 2), (5, "t2", 0), (8, "t5", 0), (11, "t6", 0), (19, "t2", 3),
+    (17, "t3", 0), (15, "t2", 0), (18, "t5", 0), (21, "t5", 3), (23, "t1", 0), (31, "t6", 0),
+    (27, "t2", 0), (33, "t5", 0), (30, "t2", 4), (26, "t4", 3), (25, "t4", 0),
+]
+CRAFT_PLOTS = {
+    "coop": 2, "cart": 6, "wood": 9, "drums": 13, "paint": 16, "stall": 20, "bath": 24,
+    "books": 28, "sun": 32,
+}
 if scenario == "tribe-iron" or scenario in CITY:
     is_city = scenario in CITY
     day_plan, placed = (CITY_DAY, CITY_PLOTS) if is_city else (IRON_DAY, IRON_PLOTS)
+    if scenario in LINK_CITY:
+        placed = FULL_PLOTS
     for back in range(13, 13 + (86 if is_city else 38)):
         base = midnight - back * DAY + 8 * HOUR
         for index, (length, type_id) in enumerate(day_plan):
@@ -214,12 +238,20 @@ if scenario == "tribe-iron" or scenario in CITY:
             "typeId": type_id, "tier": tier, "paid": COSTS[tier], "startedAt": when, "doneAt": when,
         }
     assert len(plots) == len(placed), "同一塊地放了兩樣"
-    saved = {"v": 2, "plots": plots, "seenCards": [], "seenOracleWeek": ""}
-    (out / "tribe.v2.json").write_text(json.dumps(saved), encoding="utf-8")
 
 if scenario == "rest-first":
     days.clear()
     add(now - 26 * MIN, 25, "t1")
+
+if scenario == "link-hut":
+    # 三顆 25 分一共 75 份，剛好一間草屋；地上還沒蓋東西
+    days.clear()
+    for hours in (4, 3, 2):
+        add(now - hours * HOUR, 25, "t1")
+    plots = {}
+
+# 有幾個標籤（下面的 names 照這個取）
+TYPE_IDS = [f"t{number}" for number in range(1, 7 if scenario in CITY else 6)]
 
 # 迷霧地圖：把收下的番茄照先後走一遍，寫一份 trips.v1.json（App/TripSaved.swift）。
 # 番茄沒寫編號，app 讀進來會用 r＋開始時刻當編號，出門紀錄的鍵照它寫。
@@ -238,32 +270,98 @@ def save_trips(sheet, target=None):
     (out / "trips.v1.json").write_text(json.dumps(trips), encoding="utf-8")
 
 
-def play(beans, rng, asks, settles):
+def shop(walk, sheet, when, purse, policy):
+    """這次休息照 policy 想要的先後花物資，買得起就買；每一樣隔一秒。買到想要的都買不起為止"""
+    while True:
+        hand = land_hand.Hand(walk, sheet, when, plots)
+        have, _ = purse.left(when, plots, sheet["buys"], walk.hauls)
+        for want in policy(hand):
+            found = hand.quote(want)
+            parts = found and purse.pay(found[1], have)
+            if parts:
+                break
+        else:
+            return
+        key, cost, spot = found
+        if want[0] == "craft":
+            plots[str(CRAFT_PLOTS[want[1]])] = {
+                "typeId": key, "tier": 1, "paid": cost, "startedAt": when, "doneAt": when,
+                "parts": parts,
+            }
+        else:
+            sheet["buys"][key] = {"parts": parts, "at": when}
+            if spot:
+                sheet["buys"][key]["spot"] = land_map.spot_text(spot)
+                walk.news.append(land_hand.guest_news(sheet, LAND_SEED)[-1])
+        when += 1000
+
+
+def play(beans, rng, asks, settles, mixes=0.6, policy=None, fetches=()):
     """一顆一顆出門、收下。中間六成的休息照提示湊一樣，答到第 asks 題為止；最後那顆收下之後什麼都不做。
-    settles：最後那次的題目也答掉，休息那頁才輪得到湊東西。"""
+    settles：最後那次的題目也答掉，休息那頁才輪得到湊東西。policy：每次休息想花物資買什麼。
+    fetches：哪幾趟（負的從後面數）出發前先點了亮著的那格。"""
     walk = land_map.Walk(LAND_SEED)
-    sheet = {"orders": {}, "answers": {}, "mixes": {}}
+    sheet = {"orders": {}, "answers": {}, "mixes": {}, "buys": {}}
+    purse = land_hand.Purse(days, TYPE_IDS) if policy else None
     for index, kept in enumerate(beans):
-        plan = walk.depart(land_map.Hand(walk, sheet, kept["start"]).gear, None, rng)
-        if plan is None:
-            break
+        target = None
+        if walk.news and index - len(beans) in fetches:
+            target = walk.news[0]["spot"]
+        plan = walk.depart(land_hand.Hand(walk, sheet, kept["start"], plots), target, rng)
         sheet.setdefault("land", {"seed": LAND_SEED, "at": kept["start"]})
-        sheet["orders"][land_map.key_of(kept["start"])] = land_map.order_text(*plan)
-        walk.take(kept, *plan)
+        sheet["orders"][land_map.key_of(kept["start"])] = land_map.order_text(plan)
+        walk.take(kept, plan)
         is_last = index == len(beans) - 1
-        ask = land_map.Hand(walk, sheet, kept["t"] + MIN).ask
+        ask = land_hand.Hand(walk, sheet, kept["t"] + MIN, plots).ask
         if ask and (settles if is_last else ask <= asks):
             when = kept["t"] + (MIN // 2 if is_last else MIN)
             sheet["answers"][str(ask)] = {"pick": rng.randrange(2), "at": when}
-        hint = land_map.Hand(walk, sheet, kept["t"] + 2 * MIN).hint
-        if hint and not is_last and rng.random() < 0.6:
+        if is_last:
+            break
+        hint = land_hand.Hand(walk, sheet, kept["t"] + 2 * MIN, plots).hint
+        if hint and rng.random() < mixes:
             sheet["mixes"][hint[0]] = kept["t"] + 2 * MIN
+        if policy:
+            shop(walk, sheet, kept["t"] + 3 * MIN, purse, policy)
     return walk, sheet
 
 
-def far_target(walk):
+def wants_few(hand):
+    """家改成草屋，別的先不買"""
+    return [("camp", land_map.HOME)] if not hand.camps[land_map.HOME] else []
+
+
+def wants_guest(hand):
+    """家改到石頭屋、第一塊平地改成草屋；第一位客人招待了，後面的還在等。link-clear 每一位都招待"""
+    others = sorted(spot for spot in hand.camps if spot != land_map.HOME)
+    camps = [("camp", land_map.HOME)]
+    if not any(hand.camps[spot] for spot in others):
+        camps += [("camp", spot) for spot in others]
+    most = land_hand.GUESTS if scenario == "link-clear" else 1
+    return camps + [("guest", number) for number, _ in hand.waits if number < most]
+
+
+def wants_all(hand):
+    """想得到的建築都蓋、據點都改、客人招待到第 14 位"""
+    guests = [("guest", number) for number, _ in hand.waits if number < land_hand.GUESTS]
+    camps = [("camp", spot) for spot in sorted(hand.camps)]
+    return [("craft", kind) for kind in hand.offers()] + guests + camps + [("food",)]
+
+
+# 湊出這幾樣才想得到新建築
+SOURCES = {plan[0] for plan in land_hand.crafts().values()}
+
+
+def is_paid(walk, sheet):
+    """沒有哪個標籤花得比賺的多（光是擺樣子的房子就超過的不算）"""
+    purse = land_hand.Purse(days, TYPE_IDS)
+    have, bare = purse.left(now, plots, sheet["buys"], walk.hauls)
+    return all(have[type_id] >= 0 or bare[type_id] < 0 for type_id in have)
+
+
+def far_target(walk, sheet):
     """首頁看得到的範圍裡最遠的一格，優先挑看得到動靜的。不到 4 格就當沒有"""
-    signs = walk.signs(land_map.Hand(walk, {"answers": {}, "mixes": {}}, now).gear)
+    signs = walk.signs(land_hand.Hand(walk, sheet, now, plots).gear)
     picks = [
         (land_map.gap(walk.next_to(spot), spot) + 1, spot in signs, spot)
         for spot in walk.world
@@ -274,10 +372,38 @@ def far_target(walk):
     return max(picks, key=lambda pick: (pick[1], pick[0]))[2] if picks else None
 
 
+def links_right(walk, hand, stops):
+    """部落接上地圖的那幾個情境"""
+    waits = [number for number, _ in hand.waits]
+    if scenario == "link-hut":
+        return walk.trips == 3 and hand.quote(("camp", land_map.HOME))
+    if scenario == "link-craft":
+        return len(hand.offers()) >= 2 and any(hand.matches().values()) and hand.camps[land_map.HOME]
+    if scenario == "link-team":
+        # 只走一步，第二格就是第二隊那格
+        return len(stops) == 2 and stops[1]["team"] and not stops[0]["find"]
+    levels = set(hand.camps.values())
+    if scenario == "link-guest":
+        return (
+            len(walk.found) == 24 and walk.fog and waits == [1] and len(walk.lit) == 1
+            and {1, 2} <= levels
+        )
+    if scenario == "link-goody":
+        return stops != "hauled" and stops[0]["guest"] and hand.haul
+    if scenario == "link-clear":
+        return stops == "hauled" and hand.waits and hand.waits[0][1] == walk.trips
+    return (
+        len(hand.crafts) == 9 and len(walk.goodies) == 14 and waits == [14, 15]
+        and not walk.news and levels == {2}
+    )
+
+
 def ends_right(walk, sheet):
     """最後停的樣子是不是這個情境要的"""
-    stops = walk.ends[land_map.key_of(kept_beans[-1]["start"])] if scenario in TRIP_REST else []
-    hand = land_map.Hand(walk, sheet, now)
+    stops = walk.ends[land_map.key_of(kept_beans[-1]["start"])] if scenario in RESTS else []
+    hand = land_hand.Hand(walk, sheet, now, plots)
+    if scenario.startswith("link-"):
+        return is_paid(walk, sheet) and links_right(walk, hand, stops)
     fixed = [stop["find"] in land_map.SIGNS for stop in stops or []]
     if scenario == "trip-find":
         return fixed == [True] and hand.ask is not None
@@ -289,11 +415,14 @@ def ends_right(walk, sheet):
         return fixed == [False, True] and not stops[0]["find"]
     if scenario == "trip-camp":
         return stops is None
+    if scenario == "trip-mix" and hand.hint and hand.hint[0] not in SOURCES:
+        # 照提示湊成的要能蓋新建築，湊成卡上才有「村民想到新的蓋法」
+        return False
     if scenario in ("trip-first", "trip-mix"):
         # 這趟有帶東西回來，提示才會是剛到手的那樣
         return any(stop["find"] for stop in stops or []) and hand.ask is None and hand.hint is not None
     if scenario == "trip-aim":
-        return far_target(walk) is not None
+        return far_target(walk, sheet) is not None
     if scenario == "trip-done":
         return walk.is_done()
     # 待機、計時中：有題目等著問、有東西可以湊、湊成過兩樣以上
@@ -302,23 +431,39 @@ def ends_right(walk, sheet):
 
 if scenario == "trip-new":
     # 全新安裝：只有地圖的種子，沒有狀態檔
-    save_trips({"orders": {}, "answers": {}, "mixes": {}})
+    save_trips({"orders": {}, "answers": {}, "mixes": {}, "buys": {}})
     sys.exit(0)
 if scenario in TRIPS:
     if scenario == "trip-first":
         days.clear()
-    if scenario in TRIP_REST:
+    if scenario in RESTS:
         # 剛收下、正在休息的那一顆：一分鐘前收的
         length = REST_MINUTES.get(scenario, 25)
         add(now - (length + 1) * MIN, length, "t1")
     kept_beans = sorted((b for d in days.values() for b in d["beans"]), key=lambda b: b["t"])
-    # 地圖走完要六十趟上下，其他的走十趟（休息的是第十一趟）
-    kept_beans = kept_beans[-(90 if scenario == "trip-done" else 11 if scenario in TRIP_REST else 10):]
+    # 每個情境走幾趟：東西到齊要三十趟上下，其他的走十趟（休息的是第十一趟）。
+    # 有範圍的每次試不同的趟數，才湊得到「剛好是這一趟」
+    trips = {
+        "trip-done": (90, 90), "link-hut": (3, 3), "link-craft": (14, 20), "link-team": (9, 15),
+        "link-guest": (33, 38), "link-goody": (30, 70), "link-clear": (30, 70),
+        "link-full": (130, 130),
+    }.get(scenario, (11, 11) if scenario in TRIP_REST else (10, 10))
+    policy = {
+        "link-craft": wants_few, "link-team": wants_few, "link-guest": wants_guest,
+        "link-goody": wants_guest, "link-clear": wants_guest, "link-full": wants_all,
+    }.get(scenario)
+    all_beans, houses = kept_beans, plots
     for turn in range(2000):
         rng = random.Random(turn)
+        plots = dict(houses)
+        kept_beans = all_beans[-rng.randint(*trips):]
         walk, sheet = play(
-            kept_beans, rng, asks=12 if scenario == "trip-done" else 2,
-            settles=scenario == "trip-mix",
+            kept_beans, rng, asks=2 if scenario in TRIP_V2 else 12,
+            settles=scenario == "trip-mix", mixes=0.9 if scenario in LINK_CITY else 0.6,
+            policy=policy,
+            fetches=range(-200, 0) if scenario == "link-full" else (
+                (-1,) if scenario == "link-goody" else ()
+            ),
         )
         if ends_right(walk, sheet):
             break
@@ -327,12 +472,17 @@ if scenario in TRIPS:
     if scenario == "trip-focus":
         # 計時中的那一顆出發時就排好了；開始時刻跟下面 current 的對上
         start = int(now - 12.5 * MIN)
-        plan = walk.depart(land_map.Hand(walk, sheet, start).gear, None, rng)
-        sheet["orders"][land_map.key_of(start)] = land_map.order_text(*plan)
-    save_trips(sheet, far_target(walk) if scenario == "trip-aim" else None)
+        plan = walk.depart(land_hand.Hand(walk, sheet, start, plots), None, rng)
+        sheet["orders"][land_map.key_of(start)] = land_map.order_text(plan)
+    save_trips(sheet, far_target(walk, sheet) if scenario == "trip-aim" else None)
 elif scenario in TRIBE_V2 + CITY + ("idle", "tribe", "tribe-iron"):
     # 還沒出過門：待機後面那張地圖每次都要一樣，種子先寫好
-    save_trips({"orders": {}, "answers": {}, "mixes": {}})
+    save_trips({"orders": {}, "answers": {}, "mixes": {}, "buys": {}})
+
+if plots is not None:
+    # 走的時候蓋的建築也在裡面，所以走完才寫
+    tribe = {"v": 2, "plots": plots, "seenCards": [], "seenOracleWeek": ""}
+    (out / "tribe.v2.json").write_text(json.dumps(tribe), encoding="utf-8")
 
 current = None
 if scenario == "focus":
@@ -372,7 +522,7 @@ elif scenario == "bell":
         # 多行的專注筆記：收據上只露前三行
         "draft": "第一節改完了。\n開頭那段太長，砍掉一半。\n例子換成上週那個客戶的。\n下次從第二節的圖開始。",
     }
-elif scenario in ("rest", "rest-first") + TRIP_REST:
+elif scenario in ("rest", "rest-first") + RESTS:
     current = {
         "phase": "rest", "typeId": "t1", "len": REST_MINUTES.get(scenario, 25), "restStart": now - 1 * MIN,
         "endAt": now + 4 * MIN, "long": False, "msg": "收下了，這趟是完整的。",
