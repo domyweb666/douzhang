@@ -16,6 +16,12 @@ extension Tokens {
         /// 物資條到「在做什麼」那一行；那一行到大時間、大時間到換什麼那一行
         static let labelGap = Space.s
         static let clockGap = Space.xs
+        /// 換什麼那一行的框比字高：字的下緣到框的下緣至少空這麼多（大字級時）
+        static let lineSlack: CGFloat = 6
+        /// 待機與休息的太陽、雲跟大時間同一排：腳比大時間的下緣高多少；太陽、雲在寬的幾成
+        static let sunDrop: CGFloat = 10
+        static let sunShare = 0.96
+        static let cloudShare = 0.04
         /// 大時間旁邊上下箭頭疊在一起的間距
         static let arrowGap = Pixel.unitSmall
 

@@ -27,25 +27,48 @@ extension PixelFieldPainter {
     }
 
     /// 太陽與雲：貼著地平線，再上面留給時間與按鈕的字。雲不動。
-    /// 計時中有弧線（介面改版 DD2）：太陽沿弧線走，停在走到的那一格；沒有弧線就在平常的位置
+    /// 首頁三態的字排到地平線附近（介面改版 DD2），所以另外擺：
+    /// 計時中太陽沿弧線走，停在走到的那一格，不畫雲（會蓋到弧線與大時間）；
+    /// 待機與休息的太陽在大時間右邊、雲在左邊
     func drawSky(_ context: inout GraphicsContext, size: CGSize, stage: PixelStage) {
-        let sun = PixelArtScenery.sun
         if let arc {
             drawArc(arc, &context, size: size, stage: stage)
-        } else {
-            let lift = PixelDawn.sunLift(dawn, sunHeight: sun.height)
-            stage.stamp(
-                sun,
-                &context,
-                col: grid.col(Art.sunShare, width: sun.width),
-                foot: grid.horizonPx - lift * grid.unit
-            )
+            return
         }
+        if let clockFoot {
+            drawBeside(clockFoot, &context, stage: stage)
+            return
+        }
+        let sun = PixelArtScenery.sun
+        let lift = PixelDawn.sunLift(dawn, sunHeight: sun.height)
+        stage.stamp(
+            sun,
+            &context,
+            col: grid.col(Art.sunShare, width: sun.width),
+            foot: grid.horizonPx - lift * grid.unit
+        )
         let cloud = PixelArtScenery.cloud
         let foot = grid.horizonPx - Art.cloudLift * grid.unit
         for share in PixelArtScenery.decor(era).clouds {
             stage.stamp(cloud, &context, col: grid.col(share, width: cloud.width), foot: foot)
         }
+    }
+
+    /// 大時間那一排：太陽靠右、雲靠左（這個時代有雲才畫，只畫一朵），兩個的中線對齊
+    private func drawBeside(
+        _ clockFoot: CGFloat,
+        _ context: inout GraphicsContext,
+        stage: PixelStage
+    ) {
+        let sun = PixelArtScenery.sun
+        let foot = PixelFieldLayout.pixels(clockFoot, scale: grid.scale)
+        let right = grid.col(Tokens.PixelHome.sunShare, width: sun.width)
+        stage.stamp(sun, &context, col: right, foot: foot)
+        guard !PixelArtScenery.decor(era).clouds.isEmpty else { return }
+        let cloud = PixelArtScenery.cloud
+        let left = grid.col(Tokens.PixelHome.cloudShare, width: cloud.width)
+        let raise = (sun.height - cloud.height) / 2 * grid.unit
+        stage.stamp(cloud, &context, col: left, foot: foot - raise)
     }
 
     /// 弧線的格子與太陽。格子是場景的 arcCell 格見方，位置對到螢幕像素；

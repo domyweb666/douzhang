@@ -26,6 +26,8 @@ struct TribeYard: View {
     var locked = false
     /// 計時中太陽走的弧線（介面改版 DD2）；nil＝不畫，太陽照平常的位置
     var arc: PixelSunArc?
+    /// 首頁待機與休息：太陽與雲放在大時間那一排的左右兩邊（HomeSkyline.clockFoot）
+    var clockFoot: CGFloat?
     @Environment(TribeDesk.self) private var desk
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
@@ -84,6 +86,7 @@ struct TribeYard: View {
         )
         scene.dawn = dawn
         scene.arc = arc
+        scene.clockFoot = clockFoot
         scene.spiritLabel = { kind in WordsTribeUI.spiritSpoken(kind) }
         if active {
             scene.onSpirit = { kind in desk.meet(kind) }

@@ -50,6 +50,8 @@ struct PixelFieldPainter {
     var dawn = 1.0
     /// 計時中太陽走的弧線（PixelSunArc.swift）；nil＝不畫
     var arc: PixelSunArc?
+    /// 首頁待機與休息時太陽與雲的腳在哪（點）；nil＝照平常貼著地平線
+    var clockFoot: CGFloat?
     /// 計時中遠遠的人影（PixelTrek.swift）
     var trek: PixelTrek?
     /// 客人留下的東西（PixelGuests.swift）

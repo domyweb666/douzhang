@@ -30,8 +30,20 @@ enum HomeSkyline {
     /// sky 是天空那一塊的框、height 是場景多高（都是場景自己的座標）、ground 是地面原本要多高。
     /// 地面先拿原本的大小（一格才會是整數點、跟介面的線一樣粗）；
     /// 天空那一塊放不下（小手機、字放大）才往下讓，地面跟著變矮。
-    static func horizon(sky: CGRect, height: CGFloat, ground: CGFloat) -> CGFloat {
-        max(height - ground, sky.maxY + Tokens.TribePage.skyGap)
+    /// rise 是佈景最高的那樣比地平線高幾格（PixelDecor.rise）：樹與城門不能壓到最下面那行字。
+    /// 地面變矮時一格也跟著變小，所以是地面加佈景一起分剩下的高度。
+    static func horizon(sky: CGRect, height: CGFloat, ground: CGFloat, rise: Int = 0) -> CGFloat {
+        let usual = max(height - ground, sky.maxY + Tokens.TribePage.skyGap)
+        guard rise > 0 else { return usual }
+        let free = height - (sky.maxY - Tokens.PixelHome.lineSlack)
+        let share = CGFloat(rise) / CGFloat(Tokens.TribeArt.fieldRows)
+        return max(usual, height - free / (1 + share))
+    }
+
+    /// 待機與休息時太陽與雲的腳在哪（場景的座標）：放在大時間那一排的左右兩邊，那裡沒有字。
+    static func clockFoot(sky: CGRect) -> CGFloat {
+        let line = Tokens.Shape.tapMin + Tokens.PixelHome.clockGap
+        return sky.maxY - line - Tokens.PixelHome.sunDrop
     }
 }
 

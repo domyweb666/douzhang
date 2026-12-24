@@ -11,6 +11,7 @@ struct HomeTribeDawn: View {
     var frame: Anchor<CGRect>?
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
     @Environment(PagerMotion.self) private var pager: PagerMotion?
     @Environment(\.displayScale) private var displayScale
 
@@ -38,7 +39,8 @@ struct HomeTribeDawn: View {
         let horizonY = HomeSkyline.horizon(
             sky: sky,
             height: size.height,
-            ground: PixelFieldLayout.naturalGround(width: size.width, displayScale: displayScale)
+            ground: PixelFieldLayout.naturalGround(width: size.width, displayScale: displayScale),
+            rise: PixelArtScenery.decor(desk?.snapshot?.era ?? .stone).rise
         )
         let start = Date(timeIntervalSince1970: run.startedAt / Params.msPerSecond)
         return TimelineView(.periodic(from: start, by: Tokens.TribePage.dawnBeat)) { _ in

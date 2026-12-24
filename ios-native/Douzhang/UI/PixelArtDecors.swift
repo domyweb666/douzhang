@@ -1,3 +1,11 @@
+extension PixelDecor {
+    /// 最高的那樣比地平線高幾格（腳往地面裡踩 horizonSink 格）
+    var rise: Int {
+        let tallest = far.map(\.sprite.height).max() ?? 0
+        return max(0, max(tallest, tile?.height ?? 0) - Tokens.TribeArt.horizonSink)
+    }
+}
+
 /// 五個時代各擺什麼。far 照順序畫，後面的蓋在前面的上面。
 extension PixelArtScenery {
     /// 全部的場景小物（測試逐張查）

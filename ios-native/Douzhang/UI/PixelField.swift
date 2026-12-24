@@ -47,6 +47,8 @@ struct PixelField: View {
     var dawn: Double?
     /// 計時中太陽走的弧線：有值就畫弧線、太陽停在走到的那一格；nil＝太陽在平常的位置
     var arc: PixelSunArc?
+    /// 首頁待機與休息：太陽與雲的腳在這個 y，靠左右兩邊，讓開大時間與字；nil＝照平常貼著地平線
+    var clockFoot: CGFloat?
     /// 讀屏念每一塊地的字（畫面給）
     var label: (Int) -> String
     /// 點到第幾塊地（畫面上排到的那幾排，含還沒開的）。點到別的地方不叫
@@ -123,6 +125,7 @@ struct PixelField: View {
             grid: grid,
             dawn: PixelDawn.clamp(dawn),
             arc: arc,
+            clockFoot: clockFoot,
             trek: trek,
             goodies: goodies,
             shows: PixelShows(list: shows),

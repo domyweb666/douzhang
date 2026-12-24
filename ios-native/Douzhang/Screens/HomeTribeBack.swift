@@ -12,6 +12,7 @@ struct HomeTribeBack: View {
     var onOpen: (() -> Void)?
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
     @Environment(PagerMotion.self) private var pager: PagerMotion?
     @Environment(\.displayScale) private var displayScale
 
@@ -41,7 +42,8 @@ struct HomeTribeBack: View {
                 horizonY: horizon(sky: proxy[skyline], size: proxy.size),
                 paused: away || covered,
                 presents: !covered,
-                locked: onOpen != nil
+                locked: onOpen != nil,
+                clockFoot: HomeSkyline.clockFoot(sky: proxy[skyline])
             )
         }
         .padding(.horizontal, -Tokens.Layout.screenMargin)
@@ -52,7 +54,8 @@ struct HomeTribeBack: View {
         HomeSkyline.horizon(
             sky: sky,
             height: size.height,
-            ground: PixelFieldLayout.naturalGround(width: size.width, displayScale: displayScale)
+            ground: PixelFieldLayout.naturalGround(width: size.width, displayScale: displayScale),
+            rise: PixelArtScenery.decor(desk?.snapshot?.era ?? .stone).rise
         )
     }
 }
