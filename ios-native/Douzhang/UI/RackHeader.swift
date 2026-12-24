@@ -94,6 +94,7 @@ struct RackHeader: View {
     var onMenu: () -> Void
     var onToday: () -> Void
     var onShift: (Int) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var isMonth: Bool {
         view == .month
@@ -141,7 +142,10 @@ struct RackHeader: View {
                 .font(Tokens.Fonts.largeTitle)
                 .foregroundStyle(Tokens.Pixel.ink)
                 .contentTransition(.numericText())
-            PixelDigits(text: Words.rackYear(shown), color: Tokens.Pixel.inkSub)
+            // 字很大時時間軸右邊有三顆鈕，年份讓給月份，月份才不會只剩「…」；讀屏照樣念年份
+            if isMonth || !typeSize.isAccessibilitySize {
+                PixelDigits(text: Words.rackYear(shown), color: Tokens.Pixel.inkSub)
+            }
         }
         .animation(Tokens.Motion.change, value: month)
         .lineLimit(1)
