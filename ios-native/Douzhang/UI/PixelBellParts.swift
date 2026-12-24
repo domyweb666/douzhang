@@ -88,6 +88,8 @@ struct PixelBellHead: View {
                 .font(Tokens.Pixel.fontMid)
                 .foregroundStyle(Tokens.Pixel.ink)
                 .lineLimit(1)
+                // 字放大時右邊那顆鈕先拿到寬度：這一行放不下就縮，不切成「…」
+                .minimumScaleFactor(Tokens.Bell.shrink)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: onNote) {
                 HStack(spacing: Tokens.Layout.tight) {

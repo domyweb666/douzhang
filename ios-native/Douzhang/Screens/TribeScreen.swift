@@ -16,7 +16,7 @@ struct TribeScreen: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Tokens.Colors.background.ignoresSafeArea()
+            Tokens.Pixel.parch.ignoresSafeArea()
             GeometryReader { proxy in
                 TribeYard(
                     horizonY: TribeScreen.horizon(proxy.size, displayScale: displayScale),
@@ -102,7 +102,7 @@ struct TribeScreen: View {
                 if let era = desk.snapshot?.era {
                     Text(WordsTribe.eraName(era))
                         .font(Tokens.Fonts.title3)
-                        .foregroundStyle(Tokens.Colors.textPrimary)
+                        .foregroundStyle(Tokens.Pixel.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(Tokens.Home.shrink)
                         .accessibilityAddTraits(.isHeader)

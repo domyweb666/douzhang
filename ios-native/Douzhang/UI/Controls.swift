@@ -7,7 +7,7 @@ struct PageTitle: View {
     var body: some View {
         Text(text)
             .font(Tokens.Fonts.largeTitle)
-            .foregroundStyle(Tokens.Colors.textPrimary)
+            .foregroundStyle(Tokens.Pixel.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, Tokens.Layout.pageTop)
             .accessibilityAddTraits(.isHeader)
