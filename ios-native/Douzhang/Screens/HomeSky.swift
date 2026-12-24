@@ -40,30 +40,30 @@ enum HomeYield {
     /// 試算用的那一趟的編號
     private static let probe = "home-yield-probe"
 
-    /// 假裝這一趟已經收下，看那個標籤的累計多了幾份。keptAt 是它到點的時刻、dayKey 是它記在哪一天。
-    /// 今天的物資領完了回 0。
-    static func amount(
-        _ state: AppState,
-        tree: TreeLog,
-        typeId: String,
-        len: Double,
-        dayKey: String,
-        keptAt: Millis
-    ) -> Int {
-        guard len.isFinite, len > 0 else { return 0 }
+    /// 要試算的那一趟：哪個標籤、多長、記在哪一天、到點的時刻
+    struct Trip {
+        var typeId: String
+        var len: Double
+        var dayKey: String
+        var keptAt: Millis
+    }
+
+    /// 假裝這一趟已經收下，看那個標籤的累計多了幾份。今天的物資領完了回 0。
+    static func amount(_ state: AppState, tree: TreeLog, trip: Trip) -> Int {
+        guard trip.len.isFinite, trip.len > 0 else { return 0 }
         var next = state
-        next.days[dayKey, default: DayRecord()].beans.append(Bean(
-            keptAt: keptAt,
-            typeId: typeId,
-            len: len,
+        next.days[trip.dayKey, default: DayRecord()].beans.append(Bean(
+            keptAt: trip.keptAt,
+            typeId: trip.typeId,
+            len: trip.len,
             clue: "",
             notes: [],
             pings: [],
             flow: 0,
             id: probe
         ))
-        let before = Tribe.earned(state, tree: tree)[typeId] ?? 0
-        let after = Tribe.earned(next, tree: tree)[typeId] ?? 0
+        let before = Tribe.earned(state, tree: tree)[trip.typeId] ?? 0
+        let after = Tribe.earned(next, tree: tree)[trip.typeId] ?? 0
         return max(0, after - before)
     }
 }
@@ -147,26 +147,17 @@ struct HomeYieldLine: View {
     }
 
     private func found(tree: TreeLog) -> Int {
-        let state = model.state
-        guard let run else {
-            let ends = TimeText.nowMillis() + len * Params.msPerMinute
-            return HomeYield.amount(
-                state,
-                tree: tree,
-                typeId: type.id,
-                len: len,
-                dayKey: model.todayKey,
-                keptAt: ends
-            )
-        }
-        return HomeYield.amount(
-            state,
-            tree: tree,
+        var trip = HomeYield.Trip(
             typeId: type.id,
             len: len,
-            dayKey: Machine.dayKey(of: run),
-            keptAt: run.endAt
+            dayKey: model.todayKey,
+            keptAt: TimeText.nowMillis() + len * Params.msPerMinute
         )
+        if let run {
+            trip.dayKey = Machine.dayKey(of: run)
+            trip.keptAt = run.endAt
+        }
+        return HomeYield.amount(model.state, tree: tree, trip: trip)
     }
 
     private func text(_ amount: Int) -> String {

@@ -150,7 +150,6 @@ final class PixelHomeTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(line, 388, "\(bottom)")
         }
     }
-
 }
 
 /// 首頁物資條一排幾格、這一趟換幾份（用部落自己的算法試算）、新加的那兩句字。
@@ -182,14 +181,13 @@ final class PixelHomeGainTests: XCTestCase {
     }
 
     private func gain(_ record: AppState, len: Double) -> Int {
-        HomeYield.amount(
-            record,
-            tree: TreeLog(),
+        let trip = HomeYield.Trip(
             typeId: "t2",
             len: len,
             dayKey: Sample.key(3),
             keptAt: noon + len * Moment.minute
         )
+        return HomeYield.amount(record, tree: TreeLog(), trip: trip)
     }
 
     func test平常一分鐘換一份() {
