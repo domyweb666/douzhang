@@ -72,12 +72,13 @@ struct TribeMenu: View {
     private func note(_ text: String) -> some View {
         Text(text)
             .font(Tokens.Fonts.sub)
-            .foregroundStyle(Tokens.Colors.textSecondary)
+            .foregroundStyle(Tokens.Pixel.inkSub)
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// 蓋得起的那一列：右邊一顆「蓋」。手上有幾份看上面的物資條，讀屏照舊念進那一句。
     private func row(_ offer: TribeOffer) -> some View {
-        line(offer, note: WordsTribeUI.offerCost(offer), tail: WordsTribeUI.have(offer.balance)) {
+        line(offer, note: WordsTribeUI.offerCost(offer), tail: WordsPixelSheet.build) {
             start(offer)
         }
         .accessibilityLabel(WordsTribeUI.offerSpoken(offer))
@@ -106,45 +107,32 @@ struct TribeMenu: View {
     ) -> some View {
         Button(action: action) {
             HStack(spacing: Tokens.Layout.group) {
-                PixelIcon(
-                    god: offer.god,
-                    tier: offer.tier,
-                    color: offer.color,
-                    built: built,
-                    size: Tokens.TribePage.icon
-                )
+                PixelSheetTile {
+                    PixelIcon(
+                        god: offer.god,
+                        tier: offer.tier,
+                        color: offer.color,
+                        built: built,
+                        size: Tokens.PixelSheet.tile
+                    )
+                }
                 VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                     Text(WordsTribeUI.offerName(offer))
-                        .font(Tokens.Fonts.bodyStrong)
-                        .foregroundStyle(Tokens.Colors.textPrimary)
-                    Text(note)
-                        .font(Tokens.Fonts.sub)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .font(Tokens.PixelSheet.rowFont)
+                        .foregroundStyle(Tokens.Pixel.ink)
+                    PixelSheetGoodsLine(color: offer.color, text: note)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                pill(tail)
+                // 蓋得起的是主按鈕的樣子，要先學的是紙鈕
+                PixelSheetAct(text: tail, look: built ? .main : .paper)
             }
-            .padding(.vertical, Tokens.Layout.item)
-            .frame(minHeight: Tokens.Shape.row)
-            .contentShape(Rectangle())
-            .overlay(alignment: .top) {
-                Tokens.Colors.separator.frame(height: Tokens.Shape.hairline)
-            }
-        }
-        .buttonStyle(FadeStyle())
-    }
-
-    /// 右邊那顆小膠囊：「你有 120」「看樹」。
-    private func pill(_ text: String) -> some View {
-        Text(text)
-            .font(Tokens.Fonts.chipSmall)
-            .monospacedDigit()
-            .foregroundStyle(Tokens.Colors.accentText)
-            .lineLimit(1)
-            .padding(.horizontal, Tokens.Layout.item)
             .padding(.vertical, Tokens.Layout.tight)
-            .background(Tokens.Colors.soft, in: Capsule())
+            .frame(minHeight: Tokens.PixelSheet.rowTall)
+            .contentShape(Rectangle())
+            .overlay(alignment: .bottom) { PixelDivider() }
+        }
+        .buttonStyle(PixelSheetRowStyle())
     }
 
     private func start(_ offer: TribeOffer) {
@@ -156,6 +144,7 @@ struct TribeMenu: View {
 
 /// 工地：蓋到幾成、一顆大鈕把手上的物資送過去（送到滿或送光），下面一顆文字鈕不蓋了。
 /// 不蓋了會全部退回、可以再蓋，所以不另外跳確認框。
+/// 介面改版 DD3 照稿子排：最上面一塊是大圖框與份數（PixelSheetSiteHead），「這幾趟蓋的」在最下面。
 struct TribeSiteBody: View {
     var built: TribeBuilt
     var plot: Int
@@ -168,30 +157,16 @@ struct TribeSiteBody: View {
         let canGive = built.canGive >= 1
         SheetCard(title: WordsTribeUI.thingTitle(built)) {
             VStack(alignment: .leading, spacing: Tokens.Layout.group) {
-                Text(WordsTribeUI.halfway)
-                    .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
-                PixelRise(
-                    god: built.god,
-                    tier: built.tier,
-                    color: built.color,
-                    share: built.share,
-                    size: Tokens.TribePage.iconLarge
-                )
-                .frame(maxWidth: .infinity)
-                TribeBar(share: built.share, color: built.color)
-                Text(WordsTribeUI.amount(built))
-                    .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                PixelSheetSiteHead(built: built)
                 BigButton(
                     label: canGive ? WordsTribeUI.give(built) : WordsTribeUI.giveNone(built),
                     disabled: !canGive
                 ) {
                     give()
                 }
-                TribePlotSources(plot: plot, tagName: built.tagName)
                 TextButton(label: WordsTribeUI.drop(built), tone: .secondary) { clear() }
                     .frame(maxWidth: .infinity)
+                TribePlotSources(plot: plot, tagName: built.tagName)
             }
         }
     }
@@ -208,8 +183,9 @@ struct TribeSiteBody: View {
 }
 
 /// 蓋好的：幾份什麼蓋的、哪位神管（小東西沒有神那一句），大房子多一行它在樹上開出什麼與「去樹上看」。
-/// 下面文字鈕：大房子可以搬到別塊地（不花物資）；拆掉會全部退回、可以再蓋，所以不另外跳確認框。
+/// 下面兩顆紙鈕並排：大房子可以搬到別塊地（不花物資）；拆掉會全部退回、可以再蓋，所以不另外跳確認框。
 /// 後面還有更高的一棟時，按拆只出一句話；開出的東西學過了就沒有拆的鈕，只寫那一句。
+/// 介面改版 DD3 照稿子排：「去樹上看」是主按鈕，「這幾趟蓋的」在最下面。
 struct TribeDoneBody: View {
     var built: TribeBuilt
     var plot: Int
@@ -221,27 +197,10 @@ struct TribeDoneBody: View {
     var body: some View {
         SheetCard(title: WordsTribeUI.thingTitle(built)) {
             VStack(alignment: .leading, spacing: Tokens.Layout.group) {
-                PixelIcon(
-                    god: built.god,
-                    tier: built.tier,
-                    color: built.color,
-                    built: true,
-                    size: Tokens.TribePage.iconLarge
-                )
-                .frame(maxWidth: .infinity)
-                Text(WordsTribeUI.madeOf(built))
-                    .font(Tokens.Fonts.body)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if built.tier >= 1 {
-                    Text(WordsTribeUI.godLine(built.god))
-                        .font(Tokens.Fonts.sub)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                PixelSheetDoneHead(built: built)
                 opened
-                TribePlotSources(plot: plot, tagName: built.tagName)
                 actions
+                TribePlotSources(plot: plot, tagName: built.tagName)
             }
         }
     }
@@ -250,30 +209,35 @@ struct TribeDoneBody: View {
     @ViewBuilder private var opened: some View {
         if let node = built.opens.first(where: { $0.branch == .tech }) ?? built.opens.first {
             Text(WordsTribeUI.opened(built))
-                .font(Tokens.Fonts.sub)
-                .foregroundStyle(Tokens.Colors.textSecondary)
+                .font(Tokens.Pixel.fontMid)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            BigButton(label: WordsTribeUI.toTree, second: true) {
+            BigButton(label: WordsTribeUI.toTree) {
                 desk.seeTree(.node(node))
             }
         }
     }
 
+    /// 搬與拆兩顆紙鈕並排；只有一顆（小東西只能拆、學過的只能搬）就佔滿整排。
     @ViewBuilder private var actions: some View {
-        if built.tier >= 1 {
-            TextButton(label: WordsTribeUI.moveHouse, tone: .secondary) {
-                desk.beginMove(from: plot)
+        let canMove = built.tier >= 1
+        if canMove || !built.isRooted {
+            PixelSheetPair {
+                if canMove {
+                    PixelSheetPaper(label: WordsTribeUI.moveHouse) {
+                        desk.beginMove(from: plot)
+                    }
+                }
+                if !built.isRooted {
+                    PixelSheetPaper(label: WordsTribeUI.tearDown(built)) { clear() }
+                }
             }
-            .frame(maxWidth: .infinity)
         }
         if built.isRooted {
             Text(WordsTribeUI.rooted)
-                .font(Tokens.Fonts.sub)
-                .foregroundStyle(Tokens.Colors.textSecondary)
+                .font(Tokens.PixelSheet.noteFont)
+                .foregroundStyle(Tokens.Pixel.inkSub)
                 .fixedSize(horizontal: false, vertical: true)
-        } else {
-            TextButton(label: WordsTribeUI.tearDown(built), tone: .secondary) { clear() }
-                .frame(maxWidth: .infinity)
         }
     }
 

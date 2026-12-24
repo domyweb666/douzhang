@@ -15,11 +15,11 @@ struct TomatoColorRow: View {
                 } label: {
                     FlagView(color: color, size: Tokens.Shape.colorSwatch)
                         .frame(width: Tokens.Shape.tapPrimary, height: Tokens.Shape.tapPrimary)
-                        .background(isOn ? Tokens.Colors.soft : .clear, in: Circle())
+                        .background(isOn ? Tokens.Pixel.parchHi : .clear)
                         .overlay {
-                            Circle().stroke(
-                                isOn ? Tokens.Colors.accent : .clear,
-                                lineWidth: Tokens.Shape.selectRing
+                            Rectangle().strokeBorder(
+                                isOn ? Tokens.Pixel.pick : .clear,
+                                lineWidth: Tokens.Pixel.unit
                             )
                         }
                 }
@@ -115,11 +115,11 @@ struct TagCell: View {
                 VStack(alignment: .leading, spacing: .zero) {
                     Text(type.name)
                         .font(Tokens.Fonts.bodyStrong)
-                        .foregroundStyle(Tokens.Colors.textPrimary)
+                        .foregroundStyle(Tokens.Pixel.ink)
                         .lineLimit(1)
                     Text(Words.typeLen(type.len))
                         .font(Tokens.Fonts.caption)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
                 }
                 Spacer(minLength: .zero)
             }
@@ -131,23 +131,24 @@ struct TagCell: View {
     }
 }
 
-/// 標籤格每一格的外框與底。
+/// 標籤格每一格的外框與底：細線的像素框，選著的是亮階的紙、裡面再一圈主題色；沒選的是暗階的紙。
+/// 介面改版 DD3：圓角換成像素框，整格多大跟原本一樣（線算在留白裡）。
 struct TagCellChrome: ViewModifier {
     var selected: Bool
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Tokens.Shape.radiusButton)
+        let edge = Tokens.Pixel.unitSmall
         return content
-            .padding(.horizontal, Tokens.Space.m)
-            .padding(.vertical, Tokens.Space.s)
-            .frame(maxWidth: .infinity, minHeight: Tokens.Shape.tapPrimary)
-            .background(selected ? Tokens.Colors.soft : Tokens.Colors.fillButton, in: shape)
+            .padding(.horizontal, Tokens.Space.m - edge)
+            .padding(.vertical, Tokens.Space.s - edge)
+            .frame(maxWidth: .infinity, minHeight: Tokens.Shape.tapPrimary - edge * 2)
             .overlay {
-                shape.stroke(
-                    selected ? Tokens.Colors.accent : .clear,
-                    lineWidth: Tokens.Shape.selectRing
+                Rectangle().strokeBorder(
+                    selected ? Tokens.Pixel.pick : .clear,
+                    lineWidth: Tokens.Pixel.unit
                 )
             }
+            .pixelFrame(fill: selected ? Tokens.Pixel.parchHi : Tokens.Pixel.parchLo, unit: edge)
     }
 }
 
@@ -188,7 +189,7 @@ struct TagPickSheet: View {
                     } label: {
                         Text(Words.newTag)
                             .font(Tokens.Fonts.bodyStrong)
-                            .foregroundStyle(Tokens.Colors.accentText)
+                            .foregroundStyle(Tokens.Pixel.main)
                             .modifier(TagCellChrome(selected: false))
                     }
                     .buttonStyle(PressStyle())

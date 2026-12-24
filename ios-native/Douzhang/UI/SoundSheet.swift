@@ -19,7 +19,7 @@ struct SoundSheet: View {
             if settings.ambience != .off {
                 Text(Words.ambienceVolumeCap)
                     .font(Tokens.Fonts.caption)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
                     .padding(.top, Tokens.Layout.section)
                 VolumeSlider(
                     value: settings.ambienceVolume,

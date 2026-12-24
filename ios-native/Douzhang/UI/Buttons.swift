@@ -20,8 +20,11 @@ struct FadeStyle: ButtonStyle {
     }
 }
 
-/// 滿版膠囊按鈕。主要的＝主題的主色底，每個畫面只出現一次；second＝中性填色底。
+/// 滿版的大按鈕。主要的＝主按鈕（主題色的底），每個畫面只出現一次；second＝紙鈕。
 /// 按了不震：震動只留給有意義的那幾刻（收下、拿掉東西、出錯），由 RootView 統一發。
+/// 介面改版 DD3：長相換成像素按鈕（PixelButtonStyle 的 main／paper），沒有圓角，
+/// 按下整顆往下沉、不補間（比原本縮小的那一下還早到）。名字、參數、預設值都沒變。
+/// 字放不下會換成兩行，不切掉；兩行還在按鈕原本的高度裡。
 struct BigButton: View {
     var label: String
     var second = false
@@ -30,32 +33,26 @@ struct BigButton: View {
     var waiting = false
     var action: () -> Void
 
-    private var background: Color {
-        disabled || waiting || second ? Tokens.Colors.fillButton : Tokens.Colors.accent
-    }
-
+    /// 等的時候用次要的字色（比按不下去的淡字清楚）；其他跟像素按鈕自己的一樣
     private var foreground: Color {
         if waiting {
-            return Tokens.Colors.textSecondary
+            return Tokens.Pixel.inkSub
         }
         if disabled {
-            return Tokens.Colors.disabledText
+            return Tokens.Pixel.dimLabel
         }
-        return second ? Tokens.Colors.textPrimary : Tokens.Colors.onAccent
+        return second ? Tokens.Pixel.ink : Tokens.Pixel.onMain
     }
 
     var body: some View {
         Button(action: action) {
             Text(label)
-                .font(Tokens.Fonts.button)
-                .lineLimit(1)
+                .lineLimit(2)
                 .foregroundStyle(foreground)
+                .padding(.horizontal, Tokens.Layout.item)
                 .frame(maxWidth: .infinity)
-                .frame(height: Tokens.Shape.tapPrimary)
-                .padding(.horizontal, Tokens.Space.l)
-                .background(background, in: Capsule())
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(PixelButtonStyle(look: second ? .paper : .main, size: .big))
         .disabled(disabled || waiting)
     }
 }
@@ -66,7 +63,8 @@ enum TextTone {
     case accent, plain, secondary, danger
 }
 
-/// 文字鈕：至少 44pt 高。flush＝貼齊左邊，不加左右內距。
+/// 文字鈕：沒有框，至少 44pt 高。flush＝貼齊左邊，不加左右內距。
+/// 介面改版 DD3：字換成像素介面的粗字與字色（四種口氣都一樣粗，靠顏色分）。
 struct TextButton: View {
     var label: String
     var tone = TextTone.accent
@@ -74,26 +72,19 @@ struct TextButton: View {
     var a11yLabel: String?
     var action: () -> Void
 
-    private var font: Font {
-        switch tone {
-        case .accent, .danger: Tokens.Fonts.bodyStrong
-        case .plain, .secondary: Tokens.Fonts.body
-        }
-    }
-
     private var color: Color {
         switch tone {
-        case .accent: Tokens.Colors.accentText
-        case .plain: Tokens.Colors.textPrimary
-        case .secondary: Tokens.Colors.textSecondary
-        case .danger: Tokens.Colors.danger
+        case .accent: Tokens.Pixel.main
+        case .plain: Tokens.Pixel.ink
+        case .secondary: Tokens.Pixel.inkSub
+        case .danger: Tokens.Pixel.danger
         }
     }
 
     var body: some View {
         Button(action: action) {
             Text(label)
-                .font(font)
+                .font(Tokens.Pixel.fontMid)
                 .foregroundStyle(color)
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.horizontal, flush ? .zero : Tokens.Space.m)
@@ -104,7 +95,7 @@ struct TextButton: View {
     }
 }
 
-/// 小顆的主色膠囊鈕（番茄架空狀態的鈕）。
+/// 小顆的主按鈕（紀錄空狀態的鈕）：寬度跟著字。介面改版 DD3 換成像素按鈕。
 struct CompactButton: View {
     var label: String
     var action: () -> Void
@@ -112,17 +103,15 @@ struct CompactButton: View {
     var body: some View {
         Button(action: action) {
             Text(label)
-                .font(Tokens.Fonts.chip)
-                .foregroundStyle(Tokens.Colors.onAccent)
-                .frame(minHeight: Tokens.Shape.buttonCompact)
+                .lineLimit(1)
                 .padding(.horizontal, Tokens.Space.card)
-                .background(Tokens.Colors.accent, in: Capsule())
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(PixelButtonStyle(look: .main, size: .mid))
     }
 }
 
-/// 淡底膠囊鈕，高度夠手指按（計時中右上的「結束」）。danger＝淡紅底紅字，結束一顆用。
+/// 小顆的牌子鈕，高度夠手指按（整頁部落最上面那一排、東西清單的「關閉」）。danger＝紅字。
+/// 介面改版 DD3：淡底膠囊換成像素框的牌子（跟首頁最上面那一排同一種），按下變淡。
 struct SoftPill: View {
     var label: String
     var a11yLabel: String
@@ -130,19 +119,10 @@ struct SoftPill: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        PixelPlate(action: action, label: {
             Text(label)
-                .font(Tokens.Fonts.chip)
-                .foregroundStyle(danger ? Tokens.Colors.danger : Tokens.Colors.textPrimary)
-                .lineLimit(1)
-                .frame(minHeight: Tokens.Shape.tapMin)
-                .padding(.horizontal, Tokens.Layout.cardPad)
-                .background(
-                    danger ? Tokens.Colors.dangerSoft : Tokens.Colors.fillButton,
-                    in: Capsule()
-                )
-        }
-        .buttonStyle(PressStyle())
+                .foregroundStyle(danger ? Tokens.Pixel.danger : Tokens.Pixel.ink)
+        })
         .accessibilityLabel(a11yLabel)
     }
 }

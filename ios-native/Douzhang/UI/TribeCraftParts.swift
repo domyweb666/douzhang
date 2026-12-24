@@ -19,7 +19,9 @@ struct SpendRow: View {
             : AnyLayout(HStackLayout(spacing: Tokens.Layout.group))
         layout {
             HStack(spacing: Tokens.Layout.group) {
-                PixelThingIcon(sprite: sprite, size: Tokens.TribePage.icon)
+                PixelSheetTile {
+                    PixelThingIcon(sprite: sprite, size: Tokens.PixelSheet.tile)
+                }
                 words
             }
             if let price {
@@ -27,44 +29,34 @@ struct SpendRow: View {
             }
         }
         .padding(.vertical, Tokens.Layout.item)
-        .frame(minHeight: Tokens.Shape.row)
-        .overlay(alignment: .top) {
-            Tokens.Colors.separator.frame(height: Tokens.Shape.hairline)
-        }
+        .frame(minHeight: Tokens.PixelSheet.rowTall)
+        .overlay(alignment: .bottom) { PixelDivider() }
     }
 
     private var words: some View {
         VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
             Text(name)
-                .font(Tokens.Fonts.bodyStrong)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .font(Tokens.PixelSheet.rowFont)
+                .foregroundStyle(Tokens.Pixel.ink)
             Text(line)
-                .font(Tokens.Fonts.sub)
-                .foregroundStyle(Tokens.Colors.textSecondary)
+                .font(Tokens.PixelSheet.noteFont)
+                .foregroundStyle(Tokens.Pixel.inkSub)
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
+    /// 右邊那顆寫份數的小像素鈕：按下往下沉；不夠時是灰鈕（PixelButtonStyle 自己換）。
     private func pay(_ price: String) -> some View {
         Button(action: action) {
             Text(price)
-                .font(Tokens.Fonts.chip)
                 .monospacedDigit()
-                .foregroundStyle(
-                    disabled ? Tokens.Colors.textSecondary : Tokens.Colors.accentText
-                )
                 .lineLimit(1)
-                .frame(minHeight: Tokens.Shape.tapMin)
-                .padding(.horizontal, Tokens.Layout.cardPad)
-                .background(
-                    disabled ? Tokens.Colors.fillButton : Tokens.Colors.soft,
-                    in: Capsule()
-                )
-                .contentShape(Capsule())
+                .padding(.horizontal, Tokens.Layout.item)
+                .frame(minWidth: Tokens.Pixel.buttonSmallWide)
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(PixelButtonStyle(look: .main, size: .small))
         .disabled(disabled)
         .accessibilityLabel(WordsSpend.spoken(name, price: price))
     }
@@ -83,7 +75,7 @@ struct TribeCraftMenu: View {
             VStack(alignment: .leading, spacing: Tokens.Layout.item) {
                 Text(WordsSpend.ideas)
                     .font(Tokens.Fonts.bodyStrong)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
+                    .foregroundStyle(Tokens.Pixel.ink)
                     .accessibilityAddTraits(.isHeader)
                 VStack(spacing: .zero) {
                     ForEach(offers) { offer in
@@ -122,14 +114,16 @@ struct TribeCraftBody: View {
     var body: some View {
         SheetCard(title: WordsSpend.name(kind)) {
             VStack(alignment: .leading, spacing: Tokens.Layout.group) {
-                PixelCraftIcon(kind: kind, size: Tokens.TribePage.iconLarge)
-                    .frame(maxWidth: .infinity)
+                PixelSheetTile(size: Tokens.PixelSheet.tileLarge, unit: Tokens.Pixel.unit) {
+                    PixelCraftIcon(kind: kind, size: Tokens.PixelSheet.tileLarge)
+                }
+                .frame(maxWidth: .infinity)
                 Text(WordsSpend.effect(kind))
                     .font(Tokens.Fonts.body)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
+                    .foregroundStyle(Tokens.Pixel.ink)
                 Text(WordsSpend.paid(built.paid))
                     .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
                 TextButton(label: WordsTribeUI.tearDown(built), tone: .secondary) { clear() }
                     .frame(maxWidth: .infinity)
             }

@@ -17,10 +17,10 @@ struct TribeTotalCard: View {
             VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                 Text(WordsTribeUI.total(hours: snapshot.totalHours))
                     .font(Tokens.Fonts.section)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
+                    .foregroundStyle(Tokens.Pixel.ink)
                 Text(ahead)
                     .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, Tokens.Layout.cardPad)
@@ -44,7 +44,7 @@ struct TribeSpiritCards: View {
             VStack(alignment: .leading, spacing: Tokens.Layout.item) {
                 Text(WordsTribeUI.spiritsTitle)
                     .font(Tokens.Fonts.title3)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
+                    .foregroundStyle(Tokens.Pixel.ink)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(shown) { spirit in
                     if spirit.learned {
@@ -61,10 +61,10 @@ struct TribeSpiritCards: View {
         VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
             Text(WordsTribe.spiritName(spirit.kind))
                 .font(Tokens.Fonts.bodyStrong)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .foregroundStyle(Tokens.Pixel.ink)
             Text(WordsTribeUI.spiritLine(spirit))
                 .font(Tokens.Fonts.sub)
-                .foregroundStyle(Tokens.Colors.textSecondary)
+                .foregroundStyle(Tokens.Pixel.inkSub)
         }
         .modifier(TribeCardLook())
         .accessibilityElement(children: .combine)
@@ -79,21 +79,20 @@ struct TribeSpiritCards: View {
                 VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                     Text(WordsTribe.ritualLearned(spirit.kind))
                         .font(Tokens.Fonts.bodyStrong)
-                        .foregroundStyle(Tokens.Colors.textPrimary)
+                        .foregroundStyle(Tokens.Pixel.ink)
                     Text(WordsTribeUI.cardOpen)
                         .font(Tokens.Fonts.sub)
-                        .foregroundStyle(Tokens.Colors.accentText)
+                        .foregroundStyle(Tokens.Pixel.main)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if fresh {
                     TribeNewTag()
                 }
-                Image(systemName: "chevron.right")
-                    .font(Tokens.Fonts.caption.weight(.semibold))
-                    .foregroundStyle(Tokens.Colors.textTertiary)
+                PixelGlyphView(kind: .forward, size: Tokens.PixelHome.glyphSmall)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
             }
             .modifier(TribeCardLook())
-            .contentShape(RoundedRectangle(cornerRadius: Tokens.Shape.radiusCard))
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(WordsTribe.ritualLearned(spirit.kind))
@@ -113,7 +112,7 @@ struct TribeOracleCard: View {
                 HStack(spacing: Tokens.Layout.item) {
                     Text(WordsTribe.oracleWeek(oracle))
                         .font(Tokens.Fonts.sub)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
                     if isNew {
                         TribeNewTag()
                     }
@@ -121,7 +120,7 @@ struct TribeOracleCard: View {
                 ForEach(WordsTribe.oracleLines(oracle), id: \.self) { line in
                     Text(line)
                         .font(Tokens.Fonts.body)
-                        .foregroundStyle(Tokens.Colors.textPrimary)
+                        .foregroundStyle(Tokens.Pixel.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -154,7 +153,7 @@ struct TribeHistory: View {
             if entries.isEmpty {
                 Text(WordsTribeUI.historyEmpty)
                     .font(Tokens.Fonts.body)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, Tokens.Layout.cardPad)
             } else {
@@ -211,11 +210,11 @@ struct TribeHistory: View {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Layout.item) {
             Text(WordsTribeUI.historyDay(entry.time))
                 .font(Tokens.Fonts.caption)
-                .foregroundStyle(Tokens.Colors.textSecondary)
+                .foregroundStyle(Tokens.Pixel.inkSub)
                 .frame(width: dateWidth, alignment: .leading)
             Text(entry.text)
                 .font(Tokens.Fonts.sub)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -224,36 +223,33 @@ struct TribeHistory: View {
     }
 }
 
-/// 精怪小卡的樣子：跟設定頁的白卡同一種底與圓角。
+/// 精怪小卡的樣子：跟設定頁的面板同一種（亮階羊皮紙的像素框）。
+/// 介面改版 DD3：白色圓角卡換成像素框，整張多大跟原本一樣（線算在留白裡）。
 struct TribeCardLook: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Tokens.Layout.cardPad)
-            .background(
-                Tokens.Colors.card,
-                in: RoundedRectangle(cornerRadius: Tokens.Shape.radiusCard)
-            )
+            .padding(Tokens.Layout.cardPad - Tokens.Pixel.unit)
+            .pixelFrame(fill: Tokens.Pixel.parchHi)
     }
 }
 
-/// 進度條：走過的那段是標籤的顏色。讀屏略過（旁邊有字）。
+/// 進度條：暗階羊皮紙的底、外面一圈細線，走過的那段是標籤的顏色。沒有圓角。讀屏略過（旁邊有字）。
 struct TribeBar: View {
     var share: Double
     var color: TomatoColor
 
     var body: some View {
-        Capsule()
-            .fill(Tokens.Colors.fillButton)
-            .frame(height: Tokens.TribePage.bar)
+        Tokens.Pixel.parchLo
+            .frame(height: Tokens.PixelSheet.bar)
             .overlay(alignment: .leading) {
                 GeometryReader { proxy in
-                    Capsule()
-                        .fill(Tokens.Tomato.fill(color))
+                    Tokens.Tomato.fill(color)
                         .frame(width: proxy.size.width * min(max(share, 0), 1))
                 }
             }
-            .clipShape(Capsule())
+            .padding(Tokens.Pixel.unitSmall)
+            .background(Tokens.Pixel.line)
             .accessibilityHidden(true)
     }
 }
@@ -265,7 +261,7 @@ struct TribeNote: View {
     var body: some View {
         Text(text)
             .font(Tokens.Fonts.body)
-            .foregroundStyle(Tokens.Colors.textPrimary)
+            .foregroundStyle(Tokens.Pixel.ink)
             .fixedSize(horizontal: false, vertical: true)
             .modifier(TribeCardLook())
     }
@@ -275,10 +271,10 @@ struct TribeNote: View {
 struct TribeNewTag: View {
     var body: some View {
         Text(WordsTribeUI.fresh)
-            .font(Tokens.Fonts.chipSmall)
-            .foregroundStyle(Tokens.Colors.accentText)
+            .font(Tokens.PixelSheet.tailFont)
+            .foregroundStyle(Tokens.Pixel.ink)
             .padding(.horizontal, Tokens.Layout.item)
             .padding(.vertical, Tokens.Layout.tight)
-            .background(Tokens.Colors.soft, in: Capsule())
+            .pixelFrame(fill: Tokens.Pixel.goldSoft, unit: Tokens.Pixel.unitSmall)
     }
 }

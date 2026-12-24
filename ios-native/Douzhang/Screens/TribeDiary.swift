@@ -34,13 +34,13 @@ struct TribeDiary: View {
             .padding(.bottom, Tokens.Space.section)
             .background(PromptTouches())
         }
-        .background(Tokens.Colors.background.ignoresSafeArea())
+        .background(Tokens.Pixel.parch.ignoresSafeArea())
         .navigationTitle(WordsTribeUI.diary)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(Words.close) { dismiss() }
-                    .tint(Tokens.Colors.accentText)
+                    .tint(Tokens.Pixel.main)
             }
         }
         .onAppear(perform: noteOracle)
@@ -108,7 +108,7 @@ struct TribeAdvice: View {
         SheetCard(title: WordsTribe.cardTitle(kind)) {
             Text(WordsTribe.cardBody(kind))
                 .font(Tokens.Fonts.body)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -122,16 +122,16 @@ struct TripTales: View {
         VStack(alignment: .leading, spacing: Tokens.Layout.item) {
             Text(WordsTrip.talesTitle)
                 .font(Tokens.Fonts.title3)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .accessibilityAddTraits(.isHeader)
             ForEach(tales.reversed(), id: \.ask) { tale in
                 VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                     Text(WordsTribeUI.historyDay(tale.time))
                         .font(Tokens.Fonts.caption)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
                     Text(WordsTrip.tale(tale.ask))
                         .font(Tokens.Fonts.body)
-                        .foregroundStyle(Tokens.Colors.textPrimary)
+                        .foregroundStyle(Tokens.Pixel.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .modifier(TribeCardLook())

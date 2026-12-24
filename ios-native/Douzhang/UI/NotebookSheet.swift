@@ -14,8 +14,8 @@ struct NotebookSheet: View {
         VStack(spacing: .zero) {
             HStack {
                 Text(Words.noteTitle)
-                    .font(Tokens.Fonts.section)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
+                    .font(Tokens.PixelSheet.titleFont)
+                    .foregroundStyle(Tokens.Pixel.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: .zero)
                 doneButton
@@ -27,17 +27,16 @@ struct NotebookSheet: View {
                 .overlay(alignment: .topLeading) { placeholder }
                 .padding(.top, Tokens.Layout.item)
         }
-        .background(Tokens.Colors.card.ignoresSafeArea())
+        .pixelSheetShell()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .presentationCornerRadius(Tokens.Shape.radiusSheet)
     }
 
     /// 右上的打勾。圖示的右緣對齊紙上的線，多出來的點擊範圍往外伸進頁邊。
     private var doneButton: some View {
         Button { dismiss() } label: {
             LineIconView(kind: .check)
-                .foregroundStyle(Tokens.Colors.accentText)
+                .foregroundStyle(Tokens.Pixel.main)
                 .frame(width: Tokens.Shape.tapMin, height: Tokens.Shape.tapMin)
                 .contentShape(Rectangle())
         }
@@ -51,7 +50,7 @@ struct NotebookSheet: View {
         if text.isEmpty {
             Text(Words.notePlaceholder)
                 .font(Tokens.Fonts.body)
-                .foregroundStyle(Tokens.Colors.textTertiary)
+                .foregroundStyle(Tokens.Pixel.dimLabel)
                 .lineLimit(1)
                 .frame(height: pitch, alignment: .bottom)
                 .padding(.horizontal, Tokens.Layout.screenMargin)
@@ -122,7 +121,7 @@ final class PaperTextView: UITextView {
         style.maximumLineHeight = pitch
         return [
             .font: UIFont.preferredFont(forTextStyle: .body),
-            .foregroundColor: UIColor(Tokens.Colors.textPrimary),
+            .foregroundColor: UIColor(Tokens.Pixel.ink),
             .paragraphStyle: style,
         ]
     }
@@ -130,7 +129,7 @@ final class PaperTextView: UITextView {
     func setUp() {
         let margin = Tokens.Layout.screenMargin
         backgroundColor = .clear
-        tintColor = UIColor(Tokens.Colors.accent)
+        tintColor = UIColor(Tokens.Pixel.pick)
         textContainerInset = UIEdgeInsets(top: 0, left: margin, bottom: margin, right: margin)
         textContainer.lineFragmentPadding = 0
         alwaysBounceVertical = true
@@ -193,7 +192,7 @@ final class PaperLines: UIView {
         guard pitch > 0, let context = UIGraphicsGetCurrentContext() else { return }
         let margin = Tokens.Layout.screenMargin
         let width = bounds.width - margin * 2
-        context.setFillColor(UIColor(Tokens.Colors.separator).cgColor)
+        context.setFillColor(UIColor(Tokens.Pixel.parchLo).cgColor)
         var lineY = pitch
         while lineY <= bounds.height {
             let line = CGRect(x: margin, y: lineY, width: width, height: Tokens.Shape.hairline)

@@ -24,9 +24,10 @@ struct SegmentOption<Value: Hashable>: Identifiable {
     }
 }
 
-/// 分段選擇：幾個並排的膠囊，一次只能選一個。
-/// 選中＝產品色淡底＋產品色字，另外加粗，不只靠顏色。
+/// 分段選擇：幾個並排的小像素框，一次只能選一個。
+/// 選中＝主題色的底＋上面的字色，另外加粗，不只靠顏色；沒選中的是暗階的紙。
 /// 換選項帶著動畫：跟著出現、消失、換掉的東西（設定的列、番茄架的檢視）看得出去哪了。
+/// 介面改版 DD3：膠囊換成細線的像素框，整顆多寬多高跟原本一樣（線算在裡面）。
 struct Segmented<Value: Hashable>: View {
     var options: [SegmentOption<Value>]
     var value: Value?
@@ -46,21 +47,23 @@ struct Segmented<Value: Hashable>: View {
     }
 
     var body: some View {
+        let edge = Tokens.Pixel.unitSmall
+        let side = (small ? Tokens.Space.m : Tokens.Space.card) - edge
         FlowRow(spacing: Tokens.Space.s) {
             ForEach(options) { option in
                 let isOn = option.value == value
-                let ink = isOn ? Tokens.Colors.accentText : Tokens.Colors.textPrimary
+                let ink = isOn ? Tokens.Pixel.onMain : Tokens.Pixel.ink
                 Button {
                     Feel.change { onChange(option.value) }
                 } label: {
                     Text(option.label)
                         .font(font(isOn))
                         .foregroundStyle(ink)
-                        .frame(minWidth: pill, minHeight: pill)
-                        .padding(.horizontal, small ? Tokens.Space.m : Tokens.Space.card)
-                        .background(
-                            isOn ? Tokens.Colors.soft : Tokens.Colors.fillButton,
-                            in: Capsule()
+                        .frame(minWidth: pill, minHeight: pill - edge * 2)
+                        .padding(.horizontal, side)
+                        .pixelFrame(
+                            fill: isOn ? Tokens.Pixel.main : Tokens.Pixel.parchLo,
+                            unit: edge
                         )
                         .frame(minHeight: Tokens.Shape.tapMin)
                         .contentShape(Rectangle())
@@ -154,21 +157,26 @@ struct LineInput: View {
     }
 }
 
-/// 輸入框的樣子：白底、細框、圓角，游標在裡面時框換產品色。
+/// 輸入框的樣子：亮階羊皮紙的細線像素框，游標在裡面時底下多一條主題色的線。
+/// 介面改版 DD3：白底圓角換成像素框，整個多高跟原本一樣（線算在裡面）。
 struct FieldChrome: ViewModifier {
     var focused: Bool
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Tokens.Shape.radiusButton)
-        let border = focused ? Tokens.Colors.accent : Tokens.Colors.fieldBorder
+        let edge = Tokens.Pixel.unitSmall
         return content
             .font(Tokens.Fonts.body)
-            .foregroundStyle(Tokens.Colors.textPrimary)
-            .tint(Tokens.Colors.accent)
-            .padding(.horizontal, Tokens.Space.card)
-            .padding(.vertical, Tokens.Space.m)
-            .frame(minHeight: Tokens.Shape.field)
-            .background(Tokens.Colors.card, in: shape)
-            .overlay { shape.stroke(border, lineWidth: Tokens.Shape.hairline) }
+            .foregroundStyle(Tokens.Pixel.ink)
+            .tint(Tokens.Pixel.pick)
+            .padding(.horizontal, Tokens.Space.card - edge)
+            .padding(.vertical, Tokens.Space.m - edge)
+            .frame(minHeight: Tokens.Shape.field - edge * 2)
+            .overlay(alignment: .bottom) {
+                Tokens.Pixel.pick
+                    .frame(height: edge)
+                    .opacity(focused ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .pixelFrame(fill: Tokens.Pixel.parchHi, unit: edge)
     }
 }

@@ -27,11 +27,10 @@ struct ThingsPage: View {
         .padding(.top, Tokens.Space.xl)
         .padding(.bottom, Tokens.Space.m)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Tokens.Colors.card.ignoresSafeArea())
+        .pixelSheetShell()
         .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .presentationCornerRadius(Tokens.Shape.radiusSheet)
         .haptic(.selection, trigger: picked)
         .onAppear {
             isMixing = LaunchOptions.tripShot == .thingsMix
@@ -42,13 +41,13 @@ struct ThingsPage: View {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Layout.group) {
             VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                 Text(WordsTrip.thingsTitle(made: shot.made.count))
-                    .font(Tokens.Fonts.section)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
+                    .font(Tokens.PixelSheet.titleFont)
+                    .foregroundStyle(Tokens.Pixel.ink)
                     .accessibilityAddTraits(.isHeader)
                 if !isMixing, !shot.made.isEmpty {
                     Text(WordsTrip.thingsNote)
                         .font(Tokens.Fonts.sub)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -93,15 +92,15 @@ struct ThingsPage: View {
                 if let from = ThingsPage.origin(picked, shot, answers: answers) {
                     Text(from)
                         .font(Tokens.Fonts.caption)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
                 }
             } else {
                 Text(WordsTrip.thingsHint)
                     .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
             }
         }
-        .foregroundStyle(Tokens.Colors.textPrimary)
+        .foregroundStyle(Tokens.Pixel.ink)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, minHeight: Tokens.TripPage.cardIcon, alignment: .leading)
         .accessibilityElement(children: .combine)

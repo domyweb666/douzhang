@@ -63,19 +63,17 @@ struct TribeScreen: View {
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-            .presentationCornerRadius(Tokens.Shape.radiusSheet)
+            .pixelSheetShell()
         }
     }
 
     /// 學會以物易物才有。半頁掛在自己這顆鈕上。
     @ViewBuilder private var swapPill: some View {
         if desk.snapshot?.tree.swapRate != nil {
-            SoftPill(label: WordsTree.swapTitle, a11yLabel: WordsTree.swapTitle) {
-                swapping = true
-            }
-            .sheet(isPresented: $swapping) {
-                TreeSwapSheet().environment(desk)
-            }
+            PixelSheetSwapButton { swapping = true }
+                .sheet(isPresented: $swapping) {
+                    TreeSwapSheet().environment(desk)
+                }
         }
     }
 
@@ -115,9 +113,12 @@ struct TribeScreen: View {
                 SoftPill(label: Words.close, a11yLabel: Words.close) { dismiss() }
             }
             if let shot = desk.snapshot {
-                TribeStockRow(stocks: shot.stocks, bump: desk.bump)
+                // 介面改版 DD3：「換」那顆放在物資條右邊（原本自己一排）
+                HStack(alignment: .top, spacing: Tokens.Layout.item) {
+                    TribeStockRow(stocks: shot.stocks, bump: desk.bump)
+                    swapPill
+                }
             }
-            swapPill
             if !desk.tree.isOpen, let line = desk.placingLine {
                 TribePlantBar(text: line) { desk.stopPlacing() }
             }

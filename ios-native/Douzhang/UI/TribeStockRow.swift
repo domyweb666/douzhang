@@ -146,8 +146,9 @@ struct TribeToastLine: View {
     }
 }
 
-/// 選地模式最上面那一條：跟那句話同一種反色的底，但不會自己消失，右邊一顆「取消」。
+/// 選地模式最上面那一條：淡金底的像素框（現在可以點的），不會自己消失，右邊一顆字鈕「取消」。
 /// 進去時讀屏念一次。只有這一條收點擊，旁邊的空白照樣落到地上。
+/// 介面改版 DD3：反色的圓角底換成像素框，字換成粗字。
 struct TribePlantBar: View {
     var text: String
     var onCancel: () -> Void
@@ -155,26 +156,19 @@ struct TribePlantBar: View {
     var body: some View {
         HStack(spacing: Tokens.Layout.item) {
             Text(text)
-                .font(Tokens.Fonts.sub)
-                .foregroundStyle(Tokens.Colors.background)
+                .font(Tokens.PixelSheet.plantFont)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: onCancel) {
                 Text(Words.cancel)
-                    .font(Tokens.Fonts.chip)
-                    .foregroundStyle(Tokens.Colors.background)
-                    .frame(minHeight: Tokens.Shape.tapMin)
-                    .padding(.horizontal, Tokens.Layout.cardPad)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(PressStyle())
+            .buttonStyle(PixelTextStyle())
             .accessibilityLabel(WordsTribeUI.plantCancel)
         }
         .padding(.leading, Tokens.Layout.cardPad)
-        .background(
-            Tokens.Colors.textPrimary,
-            in: RoundedRectangle(cornerRadius: Tokens.Shape.radiusCard)
-        )
+        .padding(.trailing, Tokens.Layout.tight)
+        .pixelFrame(fill: Tokens.Pixel.goldSoft)
         // 字再放大，這一條會蓋到地上
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .onAppear { AccessibilityNotification.Announcement(text).post() }

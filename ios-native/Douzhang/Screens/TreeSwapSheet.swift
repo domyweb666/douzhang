@@ -33,23 +33,48 @@ struct TreeSwapSheet: View {
         return VStack(alignment: .leading, spacing: .zero) {
             Text(note)
                 .font(Tokens.Fonts.sub)
-                .foregroundStyle(Tokens.Colors.textSecondary)
+                .foregroundStyle(Tokens.Pixel.inkSub)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, Tokens.Layout.group)
             if let from {
+                picked(from, amount: rate * lot)
                 ForEach(stocks.filter { $0.id != from.id }) { stock in
                     take(stock, from: from, rate: rate)
                 }
-                TextButton(label: WordsTree.swapAgain, tone: .secondary) {
-                    Feel.change { giving = nil }
-                }
-                .frame(maxWidth: .infinity)
             } else {
                 ForEach(stocks) { stock in
                     give(stock, amount: rate * lot)
                 }
             }
         }
+    }
+
+    /// 選好要給的那一種：亮階羊皮紙的像素框，右邊一顆字鈕重選（介面改版 DD3 照稿子，原本重選在最下面）。
+    private func picked(_ stock: TribeStock, amount: Int) -> some View {
+        HStack(spacing: Tokens.Layout.group) {
+            PixelSwatch(
+                color: Tokens.Tomato.fill(stock.color),
+                size: Tokens.PixelSheet.swatchMid,
+                edge: Tokens.Pixel.unit
+            )
+            VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
+                Text(WordsTree.swapGive(stock.goods))
+                    .font(Tokens.PixelSheet.rowFont)
+                    .foregroundStyle(Tokens.Pixel.ink)
+                Text(WordsTree.swapGiveNote(stock.tagName, amount: amount))
+                    .font(Tokens.PixelSheet.noteFont)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            TextButton(label: WordsTree.swapAgain, tone: .secondary) {
+                Feel.change { giving = nil }
+            }
+        }
+        .padding(.leading, Tokens.Layout.cardPad)
+        .padding(.vertical, Tokens.Layout.tight)
+        .pixelFrame(fill: Tokens.Pixel.parchHi)
+        .padding(.bottom, Tokens.Layout.item)
     }
 
     private func give(_ stock: TribeStock, amount: Int) -> some View {
@@ -105,40 +130,37 @@ struct TreeSwapRow: View {
     var action: () -> Void
 
     private var ink: Color {
-        isOn ? Tokens.Colors.textPrimary : Tokens.Colors.disabledText
+        isOn ? Tokens.Pixel.ink : Tokens.Pixel.dimLabel
     }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: Tokens.Layout.group) {
-                RoundedRectangle(cornerRadius: Tokens.TribePage.chipDotRadius)
-                    .fill(Tokens.Tomato.fill(stock.color))
-                    .frame(width: Tokens.TribePage.chipDot, height: Tokens.TribePage.chipDot)
+                PixelSwatch(
+                    color: Tokens.Tomato.fill(stock.color),
+                    size: Tokens.PixelSheet.swatchMid,
+                    edge: Tokens.Pixel.unit
+                )
                 VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                     Text(title)
-                        .font(Tokens.Fonts.bodyStrong)
+                        .font(Tokens.PixelSheet.rowFont)
                         .foregroundStyle(ink)
                     Text(note)
-                        .font(Tokens.Fonts.sub)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .font(Tokens.PixelSheet.noteFont)
+                        .foregroundStyle(isOn ? Tokens.Pixel.inkSub : Tokens.Pixel.dimLabel)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(WordsTribeUI.have(stock.balance))
-                    .font(Tokens.Fonts.chipSmall)
+                    .font(Tokens.PixelSheet.tailFont)
                     .monospacedDigit()
-                    .foregroundStyle(Tokens.Colors.accentText)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
                     .lineLimit(1)
-                    .padding(.horizontal, Tokens.Layout.item)
-                    .padding(.vertical, Tokens.Layout.tight)
-                    .background(Tokens.Colors.soft, in: Capsule())
             }
-            .padding(.vertical, Tokens.Layout.item)
-            .frame(minHeight: Tokens.Shape.row)
+            .padding(.vertical, Tokens.Layout.tight)
+            .frame(minHeight: Tokens.PixelSheet.swapRowTall)
             .contentShape(Rectangle())
-            .overlay(alignment: .top) {
-                Tokens.Colors.separator.frame(height: Tokens.Shape.hairline)
-            }
+            .overlay(alignment: .bottom) { PixelDivider() }
         }
         .buttonStyle(FadeStyle())
         .disabled(!isOn)

@@ -161,7 +161,7 @@ struct SpendSheet: View {
     private func note(_ text: String) -> some View {
         Text(text)
             .font(Tokens.Fonts.sub)
-            .foregroundStyle(Tokens.Colors.textSecondary)
+            .foregroundStyle(Tokens.Pixel.inkSub)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -173,7 +173,7 @@ struct SpendSheet: View {
         VStack(alignment: .leading, spacing: Tokens.Layout.item) {
             Text(title)
                 .font(Tokens.Fonts.bodyStrong)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .accessibilityAddTraits(.isHeader)
             if let line {
                 note(line)

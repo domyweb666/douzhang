@@ -167,7 +167,7 @@ struct HomeTribe: ViewModifier {
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-            .presentationCornerRadius(Tokens.Shape.radiusSheet)
+            .pixelSheetShell()
         }
     }
 

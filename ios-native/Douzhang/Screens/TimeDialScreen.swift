@@ -24,7 +24,7 @@ struct TimeDialScreen: View {
             FlagView(tint: model.state.tint(of: type), size: Tokens.Shape.celebrateTomato)
             Text(type.name)
                 .font(Tokens.Fonts.title3)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .lineLimit(1)
                 .padding(.horizontal, Tokens.Layout.screenMargin)
                 .padding(.top, Tokens.Layout.item)
@@ -33,7 +33,7 @@ struct TimeDialScreen: View {
             MinuteRuler(minutes: $minutes)
                 .padding(.top, Tokens.Layout.item)
             DialPointer()
-                .fill(Tokens.Colors.accent)
+                .fill(Tokens.Pixel.main)
                 .frame(width: Tokens.Dial.pointerWidth, height: Tokens.Dial.pointerHeight)
                 .padding(.top, Tokens.Layout.item)
                 .accessibilityHidden(true)
@@ -43,7 +43,7 @@ struct TimeDialScreen: View {
                 .padding(.bottom, Tokens.Layout.section)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Tokens.Colors.background.ignoresSafeArea())
+        .background(Tokens.Pixel.parch.ignoresSafeArea())
     }
 
     /// 選中的幾分鐘。滑的時候要跟手，數字直接換、不滾動；讀屏由刻度尺念。
@@ -51,10 +51,10 @@ struct TimeDialScreen: View {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Layout.tight) {
             Text(String(minutes))
                 .font(Tokens.Fonts.clockFocus)
-                .foregroundStyle(Tokens.Colors.accentText)
+                .foregroundStyle(Tokens.Pixel.main)
             Text(Words.minuteUnit)
                 .font(Tokens.Fonts.title3)
-                .foregroundStyle(Tokens.Colors.textSecondary)
+                .foregroundStyle(Tokens.Pixel.inkSub)
         }
         .accessibilityHidden(true)
     }

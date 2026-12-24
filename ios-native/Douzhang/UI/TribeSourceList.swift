@@ -14,8 +14,8 @@ struct TribeSourceList: View {
             let more = sources.count - shown.count
             VStack(alignment: .leading, spacing: .zero) {
                 Text(WordsTribeUI.sourcesTitle)
-                    .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .font(Tokens.PixelSheet.capFont)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
                     .padding(.bottom, Tokens.Layout.tight)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(shown) { source in
@@ -24,7 +24,7 @@ struct TribeSourceList: View {
                 if more >= 1 {
                     Text(WordsTribeUI.sourcesMore(more))
                         .font(Tokens.Fonts.caption)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
                         .padding(.top, Tokens.Layout.tight)
                 }
             }
@@ -36,23 +36,22 @@ struct TribeSourceList: View {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Layout.item) {
             Text(WordsTribeUI.historyDay(source.time))
                 .font(Tokens.Fonts.caption)
-                .foregroundStyle(Tokens.Colors.textSecondary)
+                .foregroundStyle(Tokens.Pixel.inkSub)
                 .frame(width: dateWidth, alignment: .leading)
             Text(WordsTribeUI.sourceDoing(source, tagName: tagName))
-                .font(Tokens.Fonts.sub)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .font(Tokens.Pixel.fontMid)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(WordsTribeUI.sourceAmount(source.amount))
                 .font(Tokens.Fonts.sub)
                 .monospacedDigit()
-                .foregroundStyle(Tokens.Colors.textSecondary)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .lineLimit(1)
         }
-        .padding(.vertical, Tokens.Layout.rowPadV)
-        .overlay(alignment: .top) {
-            Tokens.Colors.separator.frame(height: Tokens.Shape.hairline)
-        }
+        .padding(.vertical, Tokens.Layout.tight)
+        .frame(minHeight: Tokens.PixelSheet.sourceRowTall)
+        .overlay(alignment: .bottom) { PixelDivider() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(WordsTribeUI.sourceSpoken(source, tagName: tagName))
     }
