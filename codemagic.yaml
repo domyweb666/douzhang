@@ -1,0 +1,93 @@
+# Codemagic：GitHub 的 macOS 機器排不到時，換這裡跑同一套檢查（步驟照 .github/workflows/ios-native-ci.yml，那邊改了這裡要跟著改）。
+# 個人帳號每月 250 分鐘免費（M2），所以沒有寫 triggering：推送不會自動跑，要用 API 或網頁按 Start new build。
+# 不簽章、不碰任何金鑰、不上傳 TestFlight。只想看編譯與測試時，把變數 SKIP_SHOTS 設成 1，省掉截圖那段。
+workflows:
+  ios-native-check:
+    name: iOS Native 檢查（格式、編譯、測試、截圖）
+    instance_type: mac_mini_m2
+    max_build_duration: 75
+    environment:
+      # 跟 GitHub 那台同一版
+      xcode: "26.3"
+      vars:
+        XCODEGEN_VERSION: "2.46.0"
+        XCODEGEN_SHA256: "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806"
+        SWIFTLINT_VERSION: "0.65.1"
+        SWIFTLINT_SHA256: "c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0"
+        SWIFTFORMAT_VERSION: "0.64.0"
+        SWIFTFORMAT_SHA256: "95ea62625d0b898a7af870293311ae6f09e4a3147ecd900593687e4b9ab2fd98"
+        SIMULATOR: "platform=iOS Simulator,name=iPhone 17"
+        SKIP_SHOTS: "0"
+    scripts:
+      - name: 安裝工具（釘版本、驗 SHA-256）
+        script: |
+          set -euo pipefail
+          mkdir -p "$CM_BUILD_DIR/out" /tmp/tools/swiftlint /tmp/tools/swiftformat
+          cd /tmp/tools
+          curl -fsSL -o xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          curl -fsSL -o swiftlint.zip "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/portable_swiftlint.zip"
+          curl -fsSL -o swiftformat.zip "https://github.com/nicklockwood/SwiftFormat/releases/download/${SWIFTFORMAT_VERSION}/swiftformat.zip"
+          echo "${XCODEGEN_SHA256}  xcodegen.zip" | shasum -a 256 -c -
+          echo "${SWIFTLINT_SHA256}  swiftlint.zip" | shasum -a 256 -c -
+          echo "${SWIFTFORMAT_SHA256}  swiftformat.zip" | shasum -a 256 -c -
+          unzip -q xcodegen.zip
+          unzip -q swiftlint.zip -d swiftlint
+          unzip -q swiftformat.zip -d swiftformat
+          chmod +x swiftformat/swiftformat
+      - name: 產生 Xcode 專案
+        script: |
+          set -euo pipefail
+          cd ios-native
+          xcodebuild -version
+          /tmp/tools/xcodegen/bin/xcodegen generate --spec project.yml
+          grep -q "PrivacyInfo.xcprivacy in Resources" Douzhang.xcodeproj/project.pbxproj
+      # 下面幾步紅了都先記下來、繼續跑，最後一步才一起判紅：一輪看到全部問題
+      - name: 格式與規矩
+        script: |
+          cd ios-native
+          O="$CM_BUILD_DIR/out"
+          /tmp/tools/swiftformat/swiftformat --lint . > "$O/format.log" 2>&1 || echo "格式（SwiftFormat）" >> "$O/red.txt"
+          /tmp/tools/swiftlint/swiftlint lint --strict > "$O/lint.log" 2>&1 || echo "規矩（SwiftLint）" >> "$O/red.txt"
+          grep -E "error:|warning:" "$O/format.log" "$O/lint.log" | head -60 || true
+      - name: 編譯
+        script: |
+          cd ios-native
+          O="$CM_BUILD_DIR/out"
+          # 遇到錯不停，一次把所有檔的錯都列出來
+          defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
+          for _ in $(seq 1 30); do
+            if xcrun simctl list devices available | grep -q "iPhone 17 ("; then break; fi
+            sleep 5
+          done
+          if xcodebuild build-for-testing -project Douzhang.xcodeproj -scheme Douzhang \
+            -destination "$SIMULATOR" -derivedDataPath DerivedData CODE_SIGN_IDENTITY=- > "$O/build.log" 2>&1
+          then touch "$O/built"
+          else echo "編譯" >> "$O/red.txt"; fi
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)" "$O/build.log" | sort -u | head -80 | tee "$O/errors.txt"
+      - name: 單元測試
+        script: |
+          cd ios-native
+          O="$CM_BUILD_DIR/out"
+          [ -f "$O/built" ] || { echo "編譯沒過，不跑"; exit 0; }
+          xcodebuild test-without-building -project Douzhang.xcodeproj -scheme Douzhang \
+            -destination "$SIMULATOR" -derivedDataPath DerivedData > "$O/test.log" 2>&1 || echo "單元測試" >> "$O/red.txt"
+          grep -E "error:|✘|failed|Test run with|Executed [0-9]+ tests" "$O/test.log" | sort -u | head -80 | tee "$O/tests.txt"
+      - name: 截圖走查
+        script: |
+          cd ios-native
+          O="$CM_BUILD_DIR/out"
+          [ -f "$O/built" ] || { echo "編譯沒過，不拍"; exit 0; }
+          [ "$SKIP_SHOTS" = 1 ] && { echo "這輪不拍"; exit 0; }
+          APP="$(find DerivedData/Build/Products -maxdepth 2 -name Douzhang.app | head -1)"
+          bash scripts/screens.sh "$APP" /tmp/screens > "$O/screens.log" 2>&1 || echo "截圖走查" >> "$O/red.txt"
+          tail -5 "$O/screens.log"
+          (cd /tmp/screens && zip -qr "$O/screens.zip" .)
+      - name: 結果
+        script: |
+          O="$CM_BUILD_DIR/out"
+          if [ -f "$O/red.txt" ]; then echo "紅的："; cat "$O/red.txt"; exit 1; fi
+          echo "全綠"
+    artifacts:
+      - out/*.log
+      - out/*.txt
+      - out/screens.zip
