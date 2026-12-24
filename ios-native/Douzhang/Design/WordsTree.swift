@@ -19,7 +19,7 @@ enum WordsTree {
     }
 
     static func pillSpoken(ready: Int) -> String {
-        ready >= 1 ? "\(title)，有 \(ready) 顆點得起" : title
+        ready >= 1 ? "\(title)，有 \(ready) 個點得起" : title
     }
 
     // MARK: 分頁與欄頭
@@ -42,7 +42,7 @@ enum WordsTree {
     }
 
     static func tabSpoken(_ name: String, lit: Int, of total: Int, isHot: Bool) -> String {
-        let line = "\(name)，點亮 \(lit) 顆，共 \(total) 顆"
+        let line = "\(name)，點亮 \(lit) 個，共 \(total) 個"
         return isHot ? line + "，有可以點的" : line
     }
 
@@ -73,7 +73,7 @@ enum WordsTree {
 
     // MARK: 說明卡
 
-    static let emptyTitle = "點一顆看看"
+    static let emptyTitle = "點一個看看"
     static let emptyBody = "金框的是現在可以點的。灰的要先把旁邊或上面那一棟蓋好。"
 
     /// 還沒蓋的房子：開出什麼、現在蓋要幾份。

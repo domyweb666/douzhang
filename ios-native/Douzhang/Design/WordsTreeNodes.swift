@@ -117,7 +117,7 @@ enum WordsTreeNodes {
         .kite: "天上多一只風箏",
         .rainbow: "天邊掛一道彩虹",
         .stars: "天上有星星在閃",
-        .meteor: "不時劃過一顆流星",
+        .meteor: "不時有流星劃過",
         .aurora: "天頂多一道極光",
         .clouds: "多兩朵雲慢慢飄",
         .dance: "村民不時跳起來",
