@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" shape-rendering="crispEdges">
+<g id="bg">
+<rect width="1024" height="1024" fill="#A9D6EA"/>
+<rect y="682.67" width="1024" height="341.33" fill="#5B4032"/>
+</g>
+<g id="layer-subject">
+<rect x="455.11" y="170.67" width="114.28" height="57.39" fill="#F29E38"/>
+<rect x="455.11" y="227.56" width="114.28" height="57.39" fill="#F29E38"/>
+<rect x="170.67" y="284.44" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="796.44" y="284.44" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="227.56" y="341.33" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="398.22" y="341.33" width="228.06" height="57.39" fill="#F29E38"/>
+<rect x="739.56" y="341.33" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="341.33" y="398.22" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="398.22" y="398.22" width="228.06" height="57.39" fill="#FFD95A"/>
+<rect x="625.78" y="398.22" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="284.44" y="455.11" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="341.33" y="455.11" width="341.83" height="57.39" fill="#FFD95A"/>
+<rect x="682.67" y="455.11" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="227.56" y="512.00" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="284.44" y="512.00" width="114.28" height="57.39" fill="#FFD95A"/>
+<rect x="398.22" y="512.00" width="114.28" height="57.39" fill="#FFFFFF"/>
+<rect x="512.00" y="512.00" width="171.17" height="57.39" fill="#FFD95A"/>
+<rect x="682.67" y="512.00" width="57.39" height="57.39" fill="#F2C14E"/>
+<rect x="739.56" y="512.00" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="227.56" y="568.89" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="284.44" y="568.89" width="114.28" height="57.39" fill="#FFD95A"/>
+<rect x="398.22" y="568.89" width="57.39" height="57.39" fill="#FFFFFF"/>
+<rect x="455.11" y="568.89" width="228.06" height="57.39" fill="#FFD95A"/>
+<rect x="682.67" y="568.89" width="57.39" height="57.39" fill="#F2C14E"/>
+<rect x="739.56" y="568.89" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="227.56" y="625.78" width="57.39" height="57.39" fill="#F29E38"/>
+<rect x="284.44" y="625.78" width="398.72" height="57.39" fill="#FFD95A"/>
+<rect x="682.67" y="625.78" width="57.39" height="57.39" fill="#F2C14E"/>
+<rect x="739.56" y="625.78" width="57.39" height="57.39" fill="#F29E38"/>
+</g></svg>
