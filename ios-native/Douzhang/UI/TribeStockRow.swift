@@ -1,9 +1,10 @@
 import Accessibility
 import SwiftUI
 
-/// 物資列：一個標籤一個膠囊，標籤色的小方塊＋「石頭 120」。待機那頁在開始鈕下面，整頁部落在最上面。
-/// 只列拿過物資的標籤（不出現一排 0），最多 chipMax 個、一排 chipPerRow 個；現在選著的標籤排第一個。
-/// 一個都沒有就整列不畫。膠囊不能點；這一列的空白處不加 contentShape，點擊才會落到後面的地。
+/// 物資條（介面改版 DD2）：一條中階羊皮紙的像素框，一個標籤一格。每格上面是標籤色的色塊與物資名，
+/// 下面是點陣數字的份數。待機與休息在天空上、整頁部落在最上面。
+/// 只列拿過物資的標籤（不出現一排 0），最多 chipMax 個；現在選著的標籤排第一個。一個都沒有就整條不畫。
+/// 平常一排五格；輔助使用的大字級、或超過五種時一排三格（五種排成三加二）。不能點。
 struct TribeStockRow: View {
     var stocks: [TribeStock]
     var bump: TribeBump?
@@ -11,24 +12,38 @@ struct TribeStockRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let rows = TribeStockRow.rows(
-            stocks,
-            first: model.state.settings.typeId,
-            perRow: typeSize.isAccessibilitySize
-                ? Tokens.TribePage.chipPerRowBig : Tokens.TribePage.chipPerRow
-        )
+        let isBig = typeSize.isAccessibilitySize
+        let count = stocks.filter { $0.earned >= 1 }.count
+        let perRow = TribeStockRow.perRow(count: count, isBig: isBig)
+        let rows = TribeStockRow.rows(stocks, first: model.state.settings.typeId, perRow: perRow)
         if !rows.isEmpty {
+            // 只有一排而且沒排滿：有幾格就分幾格，不在右邊留空
+            let columns = rows.count > 1 ? perRow : rows[0].count
             VStack(spacing: Tokens.Layout.tight) {
                 ForEach(rows.indices, id: \.self) { index in
-                    HStack(spacing: Tokens.Layout.tight) {
+                    let blanks = max(0, columns - rows[index].count)
+                    HStack(spacing: .zero) {
                         ForEach(rows[index]) { stock in
-                            TribeStockChip(stock: stock, bump: bump)
+                            TribeStockCell(stock: stock, bump: bump, isBig: isBig)
+                                .frame(maxWidth: .infinity)
+                        }
+                        // 最後一排沒排滿：補看不見的空格，欄寬才跟上一排一樣
+                        ForEach(0 ..< blanks, id: \.self) { _ in
+                            Color.clear.frame(maxWidth: .infinity, maxHeight: .zero)
                         }
                     }
                 }
             }
-            .frame(maxWidth: .infinity)
+            .padding(.vertical, Tokens.Layout.tight)
+            .frame(maxWidth: .infinity, minHeight: Tokens.Pixel.stockTall)
+            .pixelFrame(fill: Tokens.Pixel.parch)
         }
+    }
+
+    /// 一排幾格。count 是要畫的有幾種
+    static func perRow(count: Int, isBig: Bool) -> Int {
+        isBig || count > Tokens.PixelHome.stockPerRow
+            ? Tokens.PixelHome.stockPerRowBig : Tokens.PixelHome.stockPerRow
     }
 
     /// 要畫哪幾個、怎麼分排：選著的標籤在最前面，其他照設定的順序。
@@ -41,49 +56,62 @@ struct TribeStockRow: View {
         let lead = earned.filter { $0.id == typeId }
         let rest = earned.filter { $0.id != typeId }
         let shown = Array((lead + rest).prefix(Tokens.TribePage.chipMax))
-        return stride(from: 0, to: shown.count, by: perRow).map { start in
-            Array(shown[start ..< min(start + perRow, shown.count)])
+        return stride(from: 0, to: shown.count, by: max(1, perRow)).map { start in
+            Array(shown[start ..< min(start + max(1, perRow), shown.count)])
         }
     }
 }
 
-/// 一個物資膠囊。數字換值時一位一位滾；bump 對到自己就放大一下再縮回去（減少動態時不放大）。
-struct TribeStockChip: View {
+/// 物資條的一格。份數用點陣數字，放不下（五位數）就退一階畫小一點，不切掉。
+/// bump 對到自己，數字放大一下再縮回去（減少動態時不放大）。讀屏整格念一句。
+struct TribeStockCell: View {
     var stock: TribeStock
     var bump: TribeBump?
+    var isBig: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var big = false
+    @State private var popped = false
 
     var body: some View {
-        HStack(spacing: Tokens.Layout.tight) {
-            RoundedRectangle(cornerRadius: Tokens.TribePage.chipDotRadius)
-                .fill(Tokens.Tomato.fill(stock.color))
-                .frame(width: Tokens.TribePage.chipDot, height: Tokens.TribePage.chipDot)
-            Text(WordsTribeUI.stockChip(stock))
-                .font(Tokens.Fonts.chipSmall)
-                .monospacedDigit()
-                .foregroundStyle(Tokens.Colors.textPrimary)
-                .lineLimit(1)
-                // 份數不能被切成「…」：放不下就縮字
-                .minimumScaleFactor(Tokens.TribePage.chipShrink)
-                .modifier(NumberChange(value: stock.balance))
+        VStack(spacing: Tokens.Pixel.unit) {
+            HStack(spacing: Tokens.Layout.tight) {
+                PixelSwatch(
+                    color: Tokens.Tomato.fill(stock.color),
+                    size: isBig ? Tokens.Pixel.swatch : Tokens.PixelHome.stockSwatch
+                )
+                Text(WordsTribe.goodsName(stock.goods))
+                    .font(Tokens.PixelHome.stockFont)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Tokens.TribePage.chipShrink)
+            }
+            ViewThatFits(in: .horizontal) {
+                PixelDigits(
+                    text: amount,
+                    cell: isBig ? Tokens.Pixel.digitMid : Tokens.Pixel.digitSmall
+                )
+                PixelDigits(
+                    text: amount,
+                    cell: isBig ? Tokens.Pixel.digitSmall : Tokens.PixelHome.digitTiny
+                )
+            }
+            .scaleEffect(popped ? Tokens.TribePage.chipBump : 1)
+            .animation(Tokens.Motion.change, value: popped)
         }
-        .padding(.horizontal, Tokens.Layout.item)
-        .padding(.vertical, Tokens.Layout.tight)
-        .background(Tokens.Colors.card, in: Capsule())
-        .scaleEffect(big ? Tokens.TribePage.chipBump : 1)
-        .animation(Tokens.Motion.change, value: big)
         .task(id: bump) { await pulse() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(WordsTribeUI.stockSpoken(stock))
     }
 
-    /// 訊號過兩秒就會被收掉（TribeDesk），所以晚出現的膠囊不會為了舊的訊號再跳。
+    private var amount: String {
+        String(stock.balance)
+    }
+
+    /// 訊號過兩秒就會被收掉（TribeDesk），所以晚出現的那一格不會為了舊的訊號再跳。
     private func pulse() async {
         guard let bump, bump.typeId == stock.id, !reduceMotion else { return }
-        big = true
+        popped = true
         try? await Task.sleep(for: .seconds(Tokens.TribePage.chipBumpHold))
-        big = false
+        popped = false
     }
 }
 

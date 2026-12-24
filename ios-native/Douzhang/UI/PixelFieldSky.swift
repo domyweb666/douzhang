@@ -26,21 +26,70 @@ extension PixelFieldPainter {
         context.fill(Path(band), with: .color(tint(look.dawnHaze, look.haze)))
     }
 
-    /// 太陽與雲：貼著地平線，再上面留給時間與按鈕的字。計時中太陽從地平線下面升上來，雲不動
-    func drawSky(_ context: inout GraphicsContext, stage: PixelStage) {
+    /// 太陽與雲：貼著地平線，再上面留給時間與按鈕的字。雲不動。
+    /// 計時中有弧線（介面改版 DD2）：太陽沿弧線走，停在走到的那一格；沒有弧線就在平常的位置
+    func drawSky(_ context: inout GraphicsContext, size: CGSize, stage: PixelStage) {
         let sun = PixelArtScenery.sun
-        let lift = PixelDawn.sunLift(dawn, sunHeight: sun.height)
-        stage.stamp(
-            sun,
-            &context,
-            col: grid.col(Art.sunShare, width: sun.width),
-            foot: grid.horizonPx - lift * grid.unit
-        )
+        if let arc {
+            drawArc(arc, &context, size: size, stage: stage)
+        } else {
+            let lift = PixelDawn.sunLift(dawn, sunHeight: sun.height)
+            stage.stamp(
+                sun,
+                &context,
+                col: grid.col(Art.sunShare, width: sun.width),
+                foot: grid.horizonPx - lift * grid.unit
+            )
+        }
         let cloud = PixelArtScenery.cloud
         let foot = grid.horizonPx - Art.cloudLift * grid.unit
         for share in PixelArtScenery.decor(era).clouds {
             stage.stamp(cloud, &context, col: grid.col(share, width: cloud.width), foot: foot)
         }
+    }
+
+    /// 弧線的格子與太陽。格子是場景的 arcCell 格見方，位置對到螢幕像素；
+    /// 走過的與還沒走的各合成一個形狀塗一次。不補間：走到下一格就直接換位置
+    private func drawArc(
+        _ arc: PixelSunArc,
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        stage: PixelStage
+    ) {
+        let box = PixelSunArc.box(
+            width: size.width,
+            top: arc.top,
+            horizon: horizon,
+            cell: stage.cell
+        )
+        let wide = Tokens.PixelHome.arcCell
+        let side = wide * grid.unit
+        var walked = Path()
+        var ahead = Path()
+        for index in 0 ..< max(0, arc.cells) {
+            let share = (Double(index) + 0.5) / Double(arc.cells)
+            let spot = corner(PixelSunArc.point(in: box, at: share), side: side)
+            let rect = grid.rect(x: spot.x, y: spot.y, cols: wide, rows: wide)
+            if index < arc.done {
+                walked.addRect(rect)
+            } else {
+                ahead.addRect(rect)
+            }
+        }
+        context.fill(ahead, with: .color(Tokens.PixelHome.arcAhead.rgb(dark: dark).color))
+        context.fill(walked, with: .color(Tokens.PixelHome.arcWalked.rgb(dark: dark).color))
+        let sun = PixelArtScenery.sun
+        let share = Double(arc.done) / Double(max(1, arc.cells))
+        let mid = corner(PixelSunArc.point(in: box, at: share), side: sun.width * grid.unit)
+        let place = PixelSpot(x: mid.x, y: mid.y, unit: grid.unit)
+        stage.stamp(sun, &context, at: place, inks: stage.inks)
+    }
+
+    /// 以這一點為中心、side 個螢幕像素見方的東西，左上角在第幾個螢幕像素
+    private func corner(_ point: CGPoint, side: Int) -> (x: Int, y: Int) {
+        let left = PixelFieldLayout.pixels(point.x, scale: grid.scale) - side / 2
+        let top = PixelFieldLayout.pixels(point.y, scale: grid.scale) - side / 2
+        return (max(0, left), max(0, top))
     }
 
     /// 地面、地面最上緣、地上的小點

@@ -1,0 +1,64 @@
+import SwiftUI
+
+/// 首頁三態（待機、專注中、休息）換成像素介面之後自己的尺寸與顏色（介面改版 DD2）。
+/// 數字照設計稿的產生程式（.vibe/update-feel-1220/DD-介面重新規劃/gen.mjs 的 mkIdle、mkFocus、mkRest、mkBig）。
+/// 稿子的地面只有 90 格高，真的場景是 104 格：地面維持原本的大小，天空那一塊的間距比稿子收緊。
+extension Tokens {
+    enum PixelHome {
+        // MARK: 天空那一塊
+
+        /// 像素介面離螢幕左右 16 點（跟土層上的鈕對齊），頁面原本的內距是 20：往外推這麼多（負的）
+        static let sideShift = Pixel.deckSide - Layout.screenMargin
+        /// 上面那一排牌子線裡面最少多高、左右留白；牌子到物資條
+        static let plateTall: CGFloat = 38
+        static let platePad = Space.m
+        static let rowGap: CGFloat = 10
+        /// 物資條到「在做什麼」那一行；那一行到大時間、大時間到換什麼那一行
+        static let labelGap = Space.s
+        static let clockGap = Space.xs
+        /// 大時間旁邊上下箭頭疊在一起的間距
+        static let arrowGap = Pixel.unitSmall
+
+        // MARK: 小圖示（8×8 格）
+
+        /// 一格 3 點、一格 2 點：只給整數倍，邊才不糊
+        static let glyphGrid = 8
+        static let glyph: CGFloat = 24
+        static let glyphSmall: CGFloat = 16
+
+        // MARK: 物資條
+
+        /// 一排幾格：平常五格；輔助使用的大字級、或超過五種時三格（五種排成三加二）
+        static let stockPerRow = 5
+        static let stockPerRowBig = 3
+        /// 名字的字、名字前面色塊線裡面的邊長（大字級用 Pixel.swatch）
+        static let stockFont = Fonts.tab.weight(.bold)
+        static let stockSwatch: CGFloat = 7
+        /// 份數放不下時退一階：平常從 2 點退到 1 點
+        static let digitTiny: CGFloat = 1
+
+        // MARK: 土層上的鈕
+
+        /// 旁邊兩顆小鈕下面那行字；開始兩個字中間拉開多少
+        static let deckSmallFont = Fonts.tab.weight(.bold)
+        static let startTracking: CGFloat = 6
+
+        // MARK: 太陽的弧線（畫在場景裡，單位是場景的格）
+
+        /// 最多幾格：一分鐘一格，超過就一格代表好幾分鐘（PixelSunArc.each）
+        static let arcMost = 60
+        /// 一趟最長當成幾分鐘算（延長再久也不會算爆）
+        static let arcLongest = 1440.0
+        /// 一格的邊長幾格；弧線兩端離左右邊幾格；兩端比地平線高幾格（讓開地平線上的樹）
+        static let arcCell = 2
+        static let arcInset = 9
+        static let arcLift = 20
+        /// 弧線最高那一點在天空那一塊的上緣往下多少（點）：牌子那一排下面
+        static let arcDrop: CGFloat = 80
+        /// 整分鐘那一刻時鐘差一點點沒到，也算走到了（毫秒）
+        static let arcSlackMs = 500.0
+        /// 走過的格子、還沒走的格子
+        static let arcWalked = TintPair(0xE8A23A, 0xE8A23A)
+        static let arcAhead = TintPair(0x8FB3C8, 0x41607C)
+    }
+}

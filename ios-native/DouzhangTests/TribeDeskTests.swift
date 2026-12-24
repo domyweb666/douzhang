@@ -191,22 +191,6 @@ final class TribeDeskTests: XCTestCase {
         XCTAssertEqual(HomeTribeDawn.stepped(.nan), 1)
     }
 
-    func test計時中的地平線跟待機同一個分法() {
-        let tall = CGRect(x: 0, y: 50, width: 400, height: 800)
-        XCTAssertEqual(
-            HomeTribeDawn.horizon(tall),
-            850 - 800 * Tokens.TribePage.dawnShare + Tokens.TribePage.skyGap,
-            accuracy: 1e-9
-        )
-        // 很矮的畫面：地面最少留 pileMin
-        let short = CGRect(x: 0, y: 0, width: 400, height: 100)
-        XCTAssertEqual(
-            HomeTribeDawn.horizon(short),
-            100 - Tokens.Home.pileMin + Tokens.TribePage.skyGap,
-            accuracy: 1e-9
-        )
-    }
-
     func test物資列只列拿過的選著的排第一個一排三個() {
         let stocks = (1 ... 8).map { index in
             TribeStock(

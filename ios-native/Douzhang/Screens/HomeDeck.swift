@@ -1,0 +1,154 @@
+import SwiftUI
+
+/// 土層上旁邊那種小鈕：上面一個圖、下面一行小字（現在的值或名字）。待機的背景音與標籤。
+/// 寬跟著系統字級放大；字放不下就縮。讀屏念的是 a11yLabel 與 a11yValue。
+struct HomeDeckSquare<Icon: View>: View {
+    var label: String
+    var a11yLabel: String
+    var a11yValue = ""
+    var action: () -> Void
+    @ViewBuilder var icon: Icon
+    @ScaledMetric(relativeTo: .caption2) private var side = Tokens.Pixel.deckButton
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: Tokens.Layout.tight) {
+                icon
+                Text(label)
+                    .font(Tokens.PixelHome.deckSmallFont)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Tokens.Home.shrink)
+            }
+            .frame(width: side)
+            .frame(minHeight: Tokens.Pixel.deckButton)
+        }
+        .buttonStyle(PixelButtonStyle(look: .deck))
+        .accessibilityLabel(a11yLabel)
+        .accessibilityValue(a11yValue)
+    }
+}
+
+/// 土層上三顆一樣寬的那種鈕：左邊小圖、右邊字。專注中的背景音、記一筆、結束。
+/// tone 有給就用那個顏色畫圖與字（只有「結束」給紅字）。
+struct HomeDeckWide: View {
+    var glyph: PixelGlyph.Kind
+    var label: String
+    var a11yLabel: String
+    var a11yValue = ""
+    var tone: Color?
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Tokens.Layout.item) {
+                PixelGlyphView(kind: glyph, size: Tokens.PixelHome.glyphSmall)
+                Text(label)
+                    .font(Tokens.Pixel.fontMid)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Tokens.Home.shrink)
+            }
+            .foregroundStyle(tone ?? Tokens.Pixel.ink)
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: Tokens.Pixel.deckButton)
+        }
+        .buttonStyle(PixelButtonStyle(look: .deck))
+        .accessibilityLabel(a11yLabel)
+        .accessibilityValue(a11yValue)
+    }
+}
+
+/// 土層上的主按鈕：滿寬。待機的「開始」、休息的「回來了」。字放不下（測試模式那句）就縮。
+struct HomeDeckMain: View {
+    var label: String
+    var tracking: CGFloat = .zero
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(label)
+                .tracking(tracking)
+                .lineLimit(1)
+                .minimumScaleFactor(Tokens.Home.shrink)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: Tokens.Pixel.deckButton)
+        }
+        .buttonStyle(PixelButtonStyle(look: .main))
+    }
+}
+
+/// 待機的土層：背景音、開始、標籤（原本浮在場景上的那一排）。
+/// 開發版在設定開了「測試模式」，開始鈕就直接開一趟幾秒的測試。
+struct HomeIdleDeck: View {
+    var type: TagType
+    var onSound: () -> Void
+    var onTag: () -> Void
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let settings = model.state.settings
+        HomeDeckSquare(
+            label: Words.ambienceChip(settings.ambience),
+            a11yLabel: Words.ambienceTitle,
+            a11yValue: Words.ambienceKind(settings.ambience),
+            action: onSound
+        ) {
+            PixelGlyphView(kind: .note)
+        }
+        if settings.demo {
+            HomeDeckMain(label: Words.startTest(Machine.devType.len)) {
+                model.start(typeId: Machine.devTypeId)
+            }
+        } else {
+            HomeDeckMain(label: Words.start, tracking: Tokens.PixelHome.startTracking) {
+                model.start()
+            }
+        }
+        HomeDeckSquare(
+            label: type.name,
+            a11yLabel: Words.taskType,
+            a11yValue: type.name,
+            action: onTag
+        ) {
+            PixelSwatch(
+                color: Tokens.Tomato.fill(model.state.tint(of: type)),
+                size: Tokens.Pixel.swatchBig,
+                edge: Tokens.Pixel.unit
+            )
+        }
+    }
+}
+
+/// 專注中的土層：背景音、記一筆、結束，三顆一樣寬（原本上面的「結束」與下面那一排圓鈕）。
+struct HomeFocusDeck: View {
+    var run: FocusRun
+    var onSound: () -> Void
+    var onNote: () -> Void
+    var onEnd: () -> Void
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let ambience = model.state.settings.ambience
+        let noted = run.notes.count + run.pings.count
+        HomeDeckWide(
+            glyph: .note,
+            label: Words.ambienceChip(ambience),
+            a11yLabel: Words.ambienceTitle,
+            a11yValue: Words.ambienceKind(ambience),
+            action: onSound
+        )
+        HomeDeckWide(
+            glyph: .pencil,
+            label: Words.quickNote,
+            a11yLabel: Words.quickNote,
+            a11yValue: noted > 0 ? Words.jotCount(noted) : "",
+            action: onNote
+        )
+        HomeDeckWide(
+            glyph: .stop,
+            label: Words.endShort,
+            a11yLabel: Words.endThis,
+            tone: Tokens.Pixel.danger,
+            action: onEnd
+        )
+    }
+}

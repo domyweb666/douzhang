@@ -45,6 +45,8 @@ struct PixelField: View {
     var paused = false
     /// 計時中的進度 0...1：太陽升到幾成、天色亮到幾成。nil＝平常（等於 1）
     var dawn: Double?
+    /// 計時中太陽走的弧線：有值就畫弧線、太陽停在走到的那一格；nil＝太陽在平常的位置
+    var arc: PixelSunArc?
     /// 讀屏念每一塊地的字（畫面給）
     var label: (Int) -> String
     /// 點到第幾塊地（畫面上排到的那幾排，含還沒開的）。點到別的地方不叫
@@ -120,6 +122,7 @@ struct PixelField: View {
             dark: colorScheme == .dark,
             grid: grid,
             dawn: PixelDawn.clamp(dawn),
+            arc: arc,
             trek: trek,
             goodies: goodies,
             shows: PixelShows(list: shows),

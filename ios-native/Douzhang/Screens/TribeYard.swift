@@ -24,6 +24,8 @@ struct TribeYard: View {
     var dawn: Double?
     /// 計時中後面那一個是 true：不收點擊、不開半頁、不震、不拜
     var locked = false
+    /// 計時中太陽走的弧線（介面改版 DD2）；nil＝不畫，太陽照平常的位置
+    var arc: PixelSunArc?
     @Environment(TribeDesk.self) private var desk
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
@@ -81,6 +83,7 @@ struct TribeYard: View {
             onTap: { index in touch(index) }
         )
         scene.dawn = dawn
+        scene.arc = arc
         scene.spiritLabel = { kind in WordsTribeUI.spiritSpoken(kind) }
         if active {
             scene.onSpirit = { kind in desk.meet(kind) }

@@ -1,71 +1,86 @@
 import SwiftUI
 
-/// 休息：左上標籤、中間倒數的環、這趟換到什麼的那張卡（TribeGainCard，點了開整頁部落）、「回來了」。
-/// 右上的「科技樹」由 HomeTribe 疊上去。上下怎麼分在 HomeRestStack。
+/// 休息天空那一塊（介面改版 DD2）：跟待機同一個場景，最上面讓出牌子那一排，物資條，
+/// 「休息」兩個字、點陣的大時間、這趟換到什麼那一行。「回來了」在土層（HomeScreen 掛的）。
+/// 原本那張卡（TribeGainCard）首頁不再用：換到什麼寫成那一行，點了一樣開整頁部落；
+/// 點後面的部落也是開整頁部落（HomeScreen）。部落關掉時那一行只標這一趟是哪個標籤。
 struct HomeRest: View {
     var run: RestRun
     /// 開整頁部落
     var onTribe: () -> Void
     @Environment(AppModel.self) private var model
+    @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
 
     var body: some View {
-        HomeRestStack {
-            TagChip(
-                type: Machine.typeOf(model.state, run.typeId),
-                tint: model.state.tint(typeId: run.typeId)
-            )
-            // 跟右上的「科技樹」、下面的卡片同一個上限：再大會疊到「科技樹」
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            RestRing(run: run)
-            TribeGainCard(run: run, onOpen: onTribe)
-            BigButton(label: Words.backFromRestButton) { model.backFromRest() }
+        VStack(spacing: .zero) {
+            HomePlateRoom()
+            HomeStockSlot()
+            // 是不是休息由下面的大時間念
+            Text(run.long ? Words.restLongRow : Words.rest)
+                .font(Tokens.Fonts.bodyStrong)
+                .foregroundStyle(Tokens.Pixel.inkSub)
+                .frame(minHeight: Tokens.Shape.tapMin)
+                .padding(.top, Tokens.PixelHome.labelGap)
+                .accessibilityHidden(true)
+            HomeRestClock(run: run)
+                .padding(.top, Tokens.PixelHome.clockGap)
+            line
+                .frame(minHeight: Tokens.Shape.tapMin)
+                .padding(.top, Tokens.PixelHome.clockGap)
         }
-        .padding(.top, Tokens.Space.m)
-        .padding(.bottom, Tokens.Layout.bottomClear + Tokens.Space.m)
+    }
+
+    @ViewBuilder private var line: some View {
+        if let book, book.isOn {
+            if let shot = desk?.snapshot {
+                Button(action: onTribe) {
+                    gained(shot.lastGain)
+                        .frame(minHeight: Tokens.Shape.tapMin)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(FadeStyle())
+                .accessibilityHint(WordsTribeUI.goTribe)
+            }
+        } else {
+            let type = Machine.typeOf(model.state, run.typeId)
+            HomeLine(
+                color: Tokens.Tomato.fill(model.state.tint(of: type)),
+                text: Words.tagLabel(type)
+            )
+        }
+    }
+
+    /// 最後那趟的標籤被刪掉時沒有換到什麼好講，只剩「去部落」。這趟順便到了新時代，下面多一行。
+    private func gained(_ gain: TribeGain?) -> some View {
+        VStack(spacing: Tokens.Layout.tight) {
+            if let gain {
+                HomeLine(color: Tokens.Tomato.fill(gain.color), text: WordsTribeUI.gain(gain))
+                if let era = gain.era {
+                    HomeNote(text: WordsTribeUI.eraOpened(era))
+                }
+            } else {
+                HomeLine(color: nil, text: WordsTribeUI.goTribe)
+            }
+        }
     }
 }
 
-/// 休息那頁上下怎麼分，子畫面照順序是標籤、環、卡片、按鈕。標籤與按鈕多高就多高；
-/// 卡片照自己的內容，但最多到「時間還放得下」為止（多的在卡片裡捲）；剩下的都給環。
-struct HomeRestStack: Layout {
-    /// 卡片給多高。wanted 是內容要的高，room 是扣掉標籤與按鈕剩下的高。
-    static func cardHeight(wanted: CGFloat, room: CGFloat, clock: CGFloat) -> CGFloat {
-        min(wanted, max(0, room - clock))
+/// 休息的大時間：點陣數字，倒數休息。「我自己決定」的休息沒有終點，時間往上數。
+/// 看資料不看設定：休息中改設定也不會卡住。時鐘自己讀，理由同 HomeFocusClock。
+struct HomeRestClock: View {
+    var run: RestRun
+    @Environment(AppModel.self) private var model
+
+    private var time: String {
+        guard let endAt = run.endAt else { return TimeText.mmss(model.now - run.restStart) }
+        return TimeText.mmss(endAt - model.now)
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
-        let tall = subviews.reduce(Tokens.TripPage.clockRoom) { sum, view in
-            sum + view.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)).height
-        }
-        return CGSize(width: proposal.width ?? .zero, height: proposal.height ?? tall)
-    }
-
-    func placeSubviews(
-        in bounds: CGRect,
-        proposal _: ProposedViewSize,
-        subviews: Subviews,
-        cache _: inout ()
-    ) {
-        guard subviews.count == 4 else { return }
-        let free = ProposedViewSize(width: bounds.width, height: nil)
-        let chip = subviews[0].sizeThatFits(free).height
-        let button = subviews[3].sizeThatFits(free).height
-        let gap = Tokens.Layout.group
-        let room = bounds.height - chip - button - gap
-        let card = Self.cardHeight(
-            wanted: subviews[2].sizeThatFits(free).height,
-            room: room,
-            clock: Tokens.TripPage.clockRoom
-        )
-        let heights = [chip, max(0, room - card), card, button]
-        var top = bounds.minY
-        for (index, height) in heights.enumerated() {
-            subviews[index].place(
-                at: CGPoint(x: bounds.minX, y: top),
-                proposal: ProposedViewSize(width: bounds.width, height: height)
-            )
-            // 卡片跟按鈕中間空一格
-            top += height + (index == 2 ? gap : 0)
-        }
+    var body: some View {
+        PixelDigits(text: time, cell: Tokens.Pixel.digitBig)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(run.long ? Words.restLongRow : Words.rest)
+            .accessibilityValue(time)
     }
 }

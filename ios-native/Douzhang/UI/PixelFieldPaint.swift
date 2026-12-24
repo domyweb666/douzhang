@@ -48,6 +48,8 @@ struct PixelFieldPainter {
     var grid: PixelFieldGrid
     /// 計時中的進度 0...1（已經夾好的）：太陽升到幾成、天色亮到幾成。1＝平常
     var dawn = 1.0
+    /// 計時中太陽走的弧線（PixelSunArc.swift）；nil＝不畫
+    var arc: PixelSunArc?
     /// 計時中遠遠的人影（PixelTrek.swift）
     var trek: PixelTrek?
     /// 客人留下的東西（PixelGuests.swift）
@@ -63,7 +65,7 @@ struct PixelFieldPainter {
         // 天空 → 太陽與雲 → 地面（PixelFieldSky.swift）：還在地平線下面的太陽被地面蓋住
         drawHeaven(&context, size: size, stage: stage)
         drawRainbow(&context, stage: stage)
-        drawSky(&context, stage: stage)
+        drawSky(&context, size: size, stage: stage)
         drawEarth(&context, size: size, stage: stage)
         drawFlowers(&context, stage: stage)
         drawHorizon(&context, stage: stage)

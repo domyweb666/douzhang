@@ -1,0 +1,187 @@
+import SwiftUI
+
+/// 首頁三態共用的版面（介面改版 DD2）：上面是天空那一塊（牌子、物資條、那句話、大時間、換什麼那一行），
+/// 後面是部落的場景，最下面是土層操作列。場景只鋪到土層的上緣：營火與村民那一排不會被土層蓋住。
+/// 天空那一塊的框往後送給場景算地平線（TribeSkylineKey），三態用同一個算法，換態時地不會跳。
+/// 天空上空白處的點擊要落到後面的地塊，所以這裡的容器不加 contentShape、不加底色。
+struct HomePage<Sky: View, Back: View, Deck: View>: View {
+    @ViewBuilder var sky: Sky
+    @ViewBuilder var back: (Anchor<CGRect>?) -> Back
+    @ViewBuilder var deck: Deck
+
+    var body: some View {
+        VStack(spacing: .zero) {
+            sky
+                .padding(.top, Tokens.Space.m)
+                .padding(.horizontal, Tokens.PixelHome.sideShift)
+                .anchorPreference(key: TribeSkylineKey.self, value: .bounds) { $0 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .backgroundPreferenceValue(TribeSkylineKey.self) { back($0) }
+            SoilDeck { deck }
+                .padding(.horizontal, -Tokens.Layout.screenMargin)
+        }
+        // 這一頁不捲動：字再放大，天空那一塊會把地面擠到沒有
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+}
+
+/// 地平線放在哪：純算。
+enum HomeSkyline {
+    /// sky 是天空那一塊的框、height 是場景多高（都是場景自己的座標）、ground 是地面原本要多高。
+    /// 地面先拿原本的大小（一格才會是整數點、跟介面的線一樣粗）；
+    /// 天空那一塊放不下（小手機、字放大）才往下讓，地面跟著變矮。
+    static func horizon(sky: CGRect, height: CGFloat, ground: CGFloat) -> CGFloat {
+        max(height - ground, sky.maxY + Tokens.TribePage.skyGap)
+    }
+}
+
+/// 這一趟走完會換到幾份：純算，用的是部落自己的算法（每日上限、技術多給的都算進去）。
+enum HomeYield {
+    /// 試算用的那一趟的編號
+    private static let probe = "home-yield-probe"
+
+    /// 假裝這一趟已經收下，看那個標籤的累計多了幾份。keptAt 是它到點的時刻、dayKey 是它記在哪一天。
+    /// 今天的物資領完了回 0。
+    static func amount(
+        _ state: AppState,
+        tree: TreeLog,
+        typeId: String,
+        len: Double,
+        dayKey: String,
+        keptAt: Millis
+    ) -> Int {
+        guard len.isFinite, len > 0 else { return 0 }
+        var next = state
+        next.days[dayKey, default: DayRecord()].beans.append(Bean(
+            keptAt: keptAt,
+            typeId: typeId,
+            len: len,
+            clue: "",
+            notes: [],
+            pings: [],
+            flow: 0,
+            id: probe
+        ))
+        let before = Tribe.earned(state, tree: tree)[typeId] ?? 0
+        let after = Tribe.earned(next, tree: tree)[typeId] ?? 0
+        return max(0, after - before)
+    }
+}
+
+/// 最上面那一排牌子的位子。待機與休息的牌子（時代、科技樹）由 HomeTribe 疊上去，這裡只讓出一樣高的空。
+struct HomePlateRoom: View {
+    var body: some View {
+        PixelPlate { Text(verbatim: "") }
+            .hidden()
+            .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// 物資條的位子。部落關掉、還沒算好、一樣物資都沒有就不佔位子。
+/// 計時中不顯示（isHidden），可是位子留著：地平線才會跟待機同一個高度。
+struct HomeStockSlot: View {
+    var isHidden = false
+    @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
+
+    var body: some View {
+        if let book, book.isOn, let stocks = desk?.snapshot?.stocks {
+            TribeStockRow(stocks: stocks, bump: desk?.bump)
+                .padding(.top, Tokens.PixelHome.rowGap)
+                .opacity(isHidden ? 0 : 1)
+                .accessibilityHidden(isHidden)
+        }
+    }
+}
+
+/// 大時間下面那一行的樣子：標籤色的色塊加一句話。
+struct HomeLine: View {
+    var color: Color?
+    var text: String
+
+    var body: some View {
+        HStack(spacing: Tokens.Layout.item) {
+            if let color {
+                PixelSwatch(color: color)
+            }
+            Text(text)
+                .font(Tokens.Pixel.fontMid)
+                .foregroundStyle(Tokens.Pixel.ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// 那一行下面再小一階的字（只這一趟、提早做完了、進了新時代）。
+struct HomeNote: View {
+    var text: String
+
+    var body: some View {
+        Text(text)
+            .font(Tokens.Fonts.sub)
+            .foregroundStyle(Tokens.Pixel.inkSub)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// 這一趟換什麼：待機「專注 25 分，換穀子 25 份」、專注中「走完換穀子 25 份」。
+/// 部落關掉、算出來是 0 份（今天的物資領完了）就不顯示。不讀時鐘：紀錄、標籤、長度變了才重算。
+struct HomeYieldLine: View {
+    var type: TagType
+    var len: Double
+    /// 計時中的那一趟；待機是 nil
+    var run: FocusRun?
+    @Environment(AppModel.self) private var model
+    @Environment(TribeBook.self) private var book: TribeBook?
+
+    var body: some View {
+        if let book, book.isOn {
+            let amount = found(tree: book.tree)
+            if amount > 0 {
+                HomeLine(color: Tokens.Tomato.fill(model.state.tint(of: type)), text: text(amount))
+            }
+        }
+    }
+
+    private func found(tree: TreeLog) -> Int {
+        let state = model.state
+        guard let run else {
+            let ends = TimeText.nowMillis() + len * Params.msPerMinute
+            return HomeYield.amount(
+                state,
+                tree: tree,
+                typeId: type.id,
+                len: len,
+                dayKey: model.todayKey,
+                keptAt: ends
+            )
+        }
+        return HomeYield.amount(
+            state,
+            tree: tree,
+            typeId: type.id,
+            len: len,
+            dayKey: Machine.dayKey(of: run),
+            keptAt: run.endAt
+        )
+    }
+
+    private func text(_ amount: Int) -> String {
+        let goods = TribeRule.goods(TribeRule.god(type.id))
+        guard run == nil else { return WordsPixelHome.focusYield(goods: goods, amount: amount) }
+        return WordsPixelHome.idleYield(tag: type.name, len: len, goods: goods, amount: amount)
+    }
+}
+
+/// 部落在設定裡關掉時首頁後面那一層：沒有場景，鋪中階的羊皮紙（往外撐掉頁面的內距、上到狀態列後面）。
+struct HomePlainBack: View {
+    var body: some View {
+        Tokens.Pixel.parch
+            .padding(.horizontal, -Tokens.Layout.screenMargin)
+            .ignoresSafeArea(edges: .top)
+            .accessibilityHidden(true)
+    }
+}

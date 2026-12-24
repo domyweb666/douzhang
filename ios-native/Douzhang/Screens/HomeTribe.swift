@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// 一塊的框往後送給背景的部落：待機是開始鈕那一塊（背景音・開始・標籤那排加物資列），
-/// 地平線就在它的下緣再往下一點；計時中是那一頁的內容（HomeTribeDawn 自己算地平線）。
+/// 天空那一塊的框往後送給背景的部落（HomePage）：三態都用它算地平線（HomeSkyline）。
 struct TribeSkylineKey: PreferenceKey {
     static let defaultValue: Anchor<CGRect>? = nil
 
@@ -10,7 +9,7 @@ struct TribeSkylineKey: PreferenceKey {
     }
 }
 
-/// 首頁上跟部落有關的那一層：左上的時代鈕（待機才有，點了開日記半頁）、右上的「科技樹」、
+/// 首頁上跟部落有關的那一層：左上的時代牌子（待機與休息，點了開日記半頁）、右上的「科技樹」牌子、
 /// 最上面那句話與選地模式那一條、休息時開的整頁部落，還有什麼時候重算（紀錄、標籤、地塊、樹、開關變了）。
 /// 部落的場景本身在待機那頁的背景（HomeTribeBack）。
 /// 設定裡把部落關掉，這一層什麼都不畫。開始計時、響了：半頁、日記、樹頁、整頁、選地模式全部收掉。
@@ -80,24 +79,36 @@ struct HomeTribe: ViewModifier {
             .task { await openForShot() }
     }
 
-    /// 時代鈕與它開的日記半頁。日記自己帶標題與關閉鈕。休息時左上是標籤，日記從整頁部落進。
+    /// 時代牌子與它開的日記半頁。日記自己帶標題與關閉鈕。待機與休息都有（介面改版 DD2 起休息左上不再是標籤）。
     private var eraChip: some View {
         ZStack {
-            if canShow, model.phase == .idle, let era = desk.snapshot?.era {
-                TribeEraChip(era: era) { diary = true }
-                    .padding(.top, Tokens.Space.m)
+            if canShow, let era = desk.snapshot?.era {
+                PixelPlate(action: { diary = true }, label: {
+                    Text(WordsTribe.eraName(era))
+                    PixelGlyphView(kind: .forward, size: Tokens.PixelHome.glyphSmall)
+                })
+                .accessibilityLabel(WordsTribeUI.eraChipSpoken(era))
+                .modifier(HomePlateSpot())
             }
         }
         .sheet(isPresented: $diary) { diarySheet }
     }
 
-    /// 右上的「科技樹」：有點得起的節點時後面帶一個數字。只有字，不是紅色、不閃、不震。
+    /// 右上的「科技樹」牌子：有點得起的節點時後面帶一個點陣數字。不是紅色、不閃、不震。
     @ViewBuilder private var treePill: some View {
         if canShow, let shot = desk.snapshot {
-            LandPill(label: WordsTree.pill(ready: shot.tree.ready)) {
-                desk.tree.open(at: nil)
-            }
-            .padding(.top, Tokens.Space.m)
+            let ready = shot.tree.ready
+            PixelPlate(action: { desk.tree.open(at: nil) }, label: {
+                PixelGlyphView(kind: .tree, size: Tokens.PixelHome.glyphSmall)
+                Text(WordsTree.title)
+                if ready >= 1 {
+                    HomeTreeCount(ready: ready)
+                }
+            })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(WordsTree.pillSpoken(ready: ready))
+            .accessibilityAddTraits(.isButton)
+            .modifier(HomePlateSpot())
         }
     }
 
@@ -232,60 +243,27 @@ struct HomeTribe: ViewModifier {
     }
 }
 
-/// 左上角的時代膠囊：時代名＋一本書，點了看日記。待機才有。
-/// 看起來是小膠囊，點得到的範圍撐到最小點擊高度。
-struct TribeEraChip: View {
-    var era: TribeEra
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Tokens.Layout.tight) {
-                Text(WordsTribe.eraName(era)).lineLimit(1)
-                Image(systemName: "book")
-            }
-            .font(Tokens.Fonts.chipSmall)
-            .foregroundStyle(Tokens.Colors.textSecondary)
-            .padding(.horizontal, Tokens.Layout.group)
-            .padding(.vertical, Tokens.Layout.tight)
-            .background(Tokens.Colors.card, in: Capsule())
-            .frame(minHeight: Tokens.Shape.tapMin)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressStyle())
-        // 字再放大，會壓到右邊的「科技樹」
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .accessibilityLabel(WordsTribeUI.eraChipSpoken(era))
+/// 最上面那一排牌子放在哪：跟天空那一塊同一個上緣、同樣往外推到離螢幕邊 16 點（HomePage）。
+/// 字再放大，左右兩顆會碰在一起。
+struct HomePlateSpot: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .padding(.top, Tokens.Space.m)
+            .padding(.horizontal, Tokens.PixelHome.sideShift)
     }
 }
 
-/// 待機那頁後面的整頁部落：往外撐掉頁面的內距與安全區，上到狀態列後面、下到螢幕底。
-/// 地平線從開始鈕那一塊的下緣算（skyline 換成這一層自己的座標）。部落關掉就不畫。
-/// 左右滑到一半就先停掉走動（PagerMotion.rest 是空的），停回主畫面再走，滑的時候才不搶畫格。
-struct HomeTribeBack: View {
-    var skyline: Anchor<CGRect>?
-    /// 整頁部落或樹頁蓋在上面：這一個停著，也不開半頁、不收選地模式的點擊
-    var covered: Bool
-    @Environment(AppModel.self) private var model
-    @Environment(TribeBook.self) private var book: TribeBook?
-    @Environment(PagerMotion.self) private var pager: PagerMotion?
-
-    private var away: Bool {
-        guard let pager else { return model.page != .home }
-        return pager.rest != .home
-    }
+/// 科技樹牌子上「有幾樣點得起」那一顆：線色的小方塊裡一個點陣數字。
+struct HomeTreeCount: View {
+    var ready: Int
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if let book, book.isOn, let skyline {
-            GeometryReader { proxy in
-                TribeYard(
-                    horizonY: proxy[skyline].maxY + Tokens.TribePage.skyGap,
-                    paused: away || covered,
-                    presents: !covered
-                )
-            }
-            .padding(.horizontal, -Tokens.Layout.screenMargin)
-            .ignoresSafeArea(edges: .vertical)
-        }
+        let cell = typeSize.isAccessibilitySize ? Tokens.Pixel.digitMid : Tokens.Pixel.digitSmall
+        PixelDigits(text: String(ready), cell: cell, color: Tokens.Pixel.parch)
+            .padding(.vertical, cell)
+            .padding(.horizontal, cell * 2)
+            .background(Tokens.Pixel.line)
     }
 }

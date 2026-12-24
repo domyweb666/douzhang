@@ -134,12 +134,6 @@ final class TripDeskTests: XCTestCase {
         XCTAssertEqual(Set(entries.map(\.id)).count, 4)
     }
 
-    func test休息畫面卡片先讓時間放得下() {
-        XCTAssertEqual(HomeRestStack.cardHeight(wanted: 160, room: 600, clock: 90), 160)
-        XCTAssertEqual(HomeRestStack.cardHeight(wanted: 900, room: 500, clock: 90), 410)
-        XCTAssertEqual(HomeRestStack.cardHeight(wanted: 900, room: 50, clock: 90), 0)
-    }
-
     func test出門的人影留一個顧火最多四個() {
         XCTAssertEqual(HomeTribeDawn.walkers(1), 1)
         XCTAssertEqual(HomeTribeDawn.walkers(3), 2)
