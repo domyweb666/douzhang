@@ -79,6 +79,8 @@ struct SettingsScreen: View {
                 developer
                 // 更新提示的測試鈕：只有開發版與 TestFlight 版看得到
                 SettingsUpdateTests()
+                // 像素樣本頁（介面改版 DD1）：一樣只有開發版與 TestFlight 版看得到
+                PixelSampleEntry()
                 SettingsGeneral()
                 SettingsData().id(Self.dataAnchor)
                 SettingsPurchase()
