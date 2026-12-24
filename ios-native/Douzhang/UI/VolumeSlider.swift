@@ -3,6 +3,8 @@ import SwiftUI
 /// 音量軸：左小喇叭、右大喇叭，中間一條滑桿，拉到最左＝關（多米 2026-12-10：「聲音用調節音量軸」）。
 /// 拉的途中只叫 onSlide（白噪音邊拉邊聽），放手才叫 onCommit 存：一路存會每一格都寫一次檔。
 /// 旁白用上下滑調的那種沒有「拉」的過程，每一格直接存。
+/// 介面改版 DD8：只換了顏色（填滿的那段用像素介面的主色、喇叭用次要的字色）。
+/// 軌道與把手還是系統的圓角樣子：那是系統滑桿自己畫的，要換成方的得整支重寫拖的手勢，這次不動。
 struct VolumeSlider: View {
     var value: Double
     var a11yLabel: String
@@ -23,7 +25,7 @@ struct VolumeSlider: View {
                     finish()
                 }
             }
-            .tint(Tokens.Colors.accent)
+            .tint(Tokens.Pixel.main)
             .accessibilityLabel(a11yLabel)
             .accessibilityValue(Words.volumeValue(shown))
             speaker("speaker.wave.3.fill")
@@ -52,7 +54,7 @@ struct VolumeSlider: View {
     private func speaker(_ name: String) -> some View {
         Image(systemName: name)
             .font(Tokens.Fonts.caption)
-            .foregroundStyle(Tokens.Colors.textSecondary)
+            .foregroundStyle(Tokens.Pixel.inkSub)
             .accessibilityHidden(true)
     }
 }

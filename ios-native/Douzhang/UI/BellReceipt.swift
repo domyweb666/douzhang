@@ -165,6 +165,7 @@ struct TodayRow: View {
 /// 專注筆記，寫在橫線上：沒寫是提示與一支筆，寫過就是筆記；點了開整頁的筆記本。至少兩條線。
 /// 筆記可以寫很長，這裡只露前幾行、結尾「…」，不把收據撐長；全文在筆記本裡看。
 /// 不在這一頁打字：鍵盤會蓋住收據。紀錄「改這趟的字」也用這一塊，跟鈴響頁同一本筆記本。
+/// 介面改版 DD8：字換成像素介面的字色，橫線換成分隔線那個色、跟分隔線一樣粗。
 struct NoteLines: View {
     var draft: String
     var action: () -> Void
@@ -180,7 +181,7 @@ struct NoteLines: View {
             HStack(alignment: .top, spacing: Tokens.Layout.item) {
                 RuledText(
                     text: isBlank ? Words.noteTitle : draft,
-                    color: isBlank ? Tokens.Colors.textSecondary : Tokens.Colors.textPrimary,
+                    color: isBlank ? Tokens.Pixel.inkSub : Tokens.Pixel.ink,
                     pitch: pitch,
                     lines: Tokens.Notebook.receiptLines
                 )
@@ -189,7 +190,7 @@ struct NoteLines: View {
                 .allowsHitTesting(false)
                 if isBlank {
                     LineIconView(kind: .pencil, size: Tokens.Home.sideIcon)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
                         .padding(.bottom, Tokens.Layout.tight)
                         .frame(height: pitch, alignment: .bottom)
                 }
@@ -197,7 +198,7 @@ struct NoteLines: View {
             .frame(maxWidth: .infinity, minHeight: pitch * 2, alignment: .topLeading)
             .background {
                 RuledLines(pitch: pitch)
-                    .stroke(Tokens.Colors.separator, lineWidth: Tokens.Shape.hairline)
+                    .stroke(Tokens.Pixel.parchLo, lineWidth: Tokens.Pixel.unitSmall)
             }
             .contentShape(Rectangle())
         }

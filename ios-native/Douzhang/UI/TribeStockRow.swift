@@ -115,8 +115,9 @@ struct TribeStockCell: View {
     }
 }
 
-/// 最上面那句話：一條反色的膠囊（淺色模式是深底），過兩秒自己淡掉（TribeDesk 收）。
+/// 最上面那句話：一條亮階羊皮紙的像素框，過兩秒自己淡掉（TribeDesk 收）。
 /// 減少動態時直接出現、直接消失。不擋點擊；讀屏由 TribeDesk 出現時念一次，這裡略過。
+/// 介面改版 DD8：反色的圓角膠囊換成像素框，字換成粗字；整條多大跟原本一樣（線算在留白裡）。
 struct TribeToastLine: View {
     var toast: TribeToast?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -125,16 +126,13 @@ struct TribeToastLine: View {
         ZStack {
             if let toast {
                 Text(toast.text)
-                    .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.background)
+                    .font(Tokens.PixelPatch.toastFont)
+                    .foregroundStyle(Tokens.Pixel.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, Tokens.Layout.cardPad)
-                    .padding(.vertical, Tokens.Layout.item)
-                    .background(
-                        Tokens.Colors.textPrimary,
-                        in: RoundedRectangle(cornerRadius: Tokens.Shape.radiusCard)
-                    )
+                    .padding(.horizontal, Tokens.Layout.cardPad - Tokens.Pixel.unit)
+                    .padding(.vertical, Tokens.Layout.item - Tokens.Pixel.unit)
+                    .pixelFrame(fill: Tokens.Pixel.parchHi)
                     .transition(.opacity)
             }
         }

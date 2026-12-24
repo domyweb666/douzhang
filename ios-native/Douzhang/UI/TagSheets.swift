@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// 五面旗並排選色（紅、黃、橘、綠、粉，鮮豔那組），選中的那面外面一圈主色。
+/// 五個色塊並排選色（紅、黃、橘、綠、粉，鮮豔那組），選中的那個外面一圈主色。
 /// 舊的紫、藍顯示成粉、綠，選中的圈照顯示的那色畫；沒點就不改存的值。
+/// 介面改版 DD8：旗子換成色塊（顏色跟原本旗面同一個）。
 struct TomatoColorRow: View {
     var value: TomatoColor
     var onChange: (TomatoColor) -> Void
@@ -13,8 +14,11 @@ struct TomatoColorRow: View {
                 Button {
                     onChange(color)
                 } label: {
-                    FlagView(color: color, size: Tokens.Shape.colorSwatch)
-                        .frame(width: Tokens.Shape.tapPrimary, height: Tokens.Shape.tapPrimary)
+                    PixelSwatch(
+                        color: Tokens.Tomato.fill(color),
+                        size: Tokens.PixelSheet.swatchPick
+                    )
+                    .frame(width: Tokens.Shape.tapPrimary, height: Tokens.Shape.tapPrimary)
                         .background(isOn ? Tokens.Pixel.parchHi : .clear)
                         .overlay {
                             Rectangle().strokeBorder(
@@ -100,7 +104,8 @@ struct TagEditor: View {
     }
 }
 
-/// 標籤格裡的一格：小旗、名字、長度。選中的有主色框與淡底。
+/// 標籤格裡的一格：色塊、名字、長度。選中的有主色框與淡底。
+/// 介面改版 DD8：小旗換成色塊（跟首頁土層上標籤鈕裡的一樣大）。
 struct TagCell: View {
     var type: TagType
     /// 這個標籤畫成什麼色（同色分深淺，AppState.tint）
@@ -111,7 +116,7 @@ struct TagCell: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Tokens.Space.s) {
-                FlagView(tint: tint, size: Tokens.Shape.colorSwatch)
+                PixelSwatch(color: Tokens.Tomato.fill(tint), size: Tokens.Pixel.swatchBig)
                 VStack(alignment: .leading, spacing: .zero) {
                     Text(type.name)
                         .font(Tokens.Fonts.bodyStrong)

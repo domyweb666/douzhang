@@ -54,7 +54,7 @@ struct BellScreen: View {
     }
 
     /// 上面是場景的窗、下面是半頁（PixelBellStack 分）。場景整塊固定這一頁加狀態列那麼高，
-    /// 半頁上來時只往上推。RootView 給這一頁左右留了頁面的內距：往外推回去，兩塊才貼到螢幕邊。
+    /// 半頁上來時只往上推。RootView 不給這一頁左右內距，兩塊直接貼到螢幕邊。
     private func page(_ run: FocusRun, late: Int) -> some View {
         GeometryReader { proxy in
             PixelBellStack(raised: raised, displayScale: displayScale) {
@@ -71,7 +71,6 @@ struct BellScreen: View {
             }
         }
         .environment(desk)
-        .padding(.horizontal, -Tokens.Space.screen)
     }
 
     /// 這一頁出現：帶回存著的那句、算一次部落與這趟換到什麼，半頁上來。

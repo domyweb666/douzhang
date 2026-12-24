@@ -1,22 +1,23 @@
 import SwiftUI
 import UIKit
 
-/// 最外層：畫布色鋪滿，上面是狀態那幾行，下面依現在哪一態換畫面。
-/// 鈴響是另一整頁；聚焦模式是橫放的整頁時鐘；其他時候是左右滑的三頁。
+/// 最外層：中階的羊皮紙鋪滿（介面改版 DD8，跟番茄架、科技樹、設定自己鋪的同一個色），
+/// 上面是狀態那幾行，下面依現在哪一態換畫面。
+/// 鈴響是另一整頁（自己貼到螢幕左右邊，這裡不給內距）；聚焦模式是橫放的整頁時鐘；其他時候是左右滑的三頁。
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(Purchases.self) private var shop
 
     var body: some View {
         ZStack {
-            Tokens.Colors.background.ignoresSafeArea()
+            Tokens.Pixel.parch.ignoresSafeArea()
             if model.zenOn, let run = model.state.focusRun {
                 FocusScreen(run: run, type: Machine.typeOf(model.state, run.typeId))
             } else if model.loaded {
                 VStack(spacing: .zero) {
                     StatusLines()
                     if model.phase == .bell {
-                        BellScreen().padding(.horizontal, Tokens.Space.screen)
+                        BellScreen()
                     } else {
                         PagerView()
                     }

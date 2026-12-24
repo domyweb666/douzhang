@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 待機點大時間開的整頁：滑刻度尺改下一顆多長。只算下一顆，標籤原本的長度不動（要改在標籤那裡改）；
 /// 多米 12-10：「換時間不該改掉原有的預設時間，因為一個可能是例外」。按「完成」才算，按「取消」什麼都不變。
+/// 介面改版 DD8：大旗子換成標籤色的色塊（跟首頁土層上標籤鈕同一個記號），大數字換成點陣數字。
 struct TimeDialScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -21,7 +22,11 @@ struct TimeDialScreen: View {
                 .padding(.horizontal, Tokens.Layout.screenMargin)
                 .padding(.top, Tokens.Layout.item)
             Spacer(minLength: .zero)
-            FlagView(tint: model.state.tint(of: type), size: Tokens.Shape.celebrateTomato)
+            PixelSwatch(
+                color: Tokens.Tomato.fill(model.state.tint(of: type)),
+                size: Tokens.PixelPatch.dialSwatch,
+                edge: Tokens.Pixel.unit
+            )
             Text(type.name)
                 .font(Tokens.Fonts.title3)
                 .foregroundStyle(Tokens.Pixel.ink)
@@ -47,11 +52,15 @@ struct TimeDialScreen: View {
     }
 
     /// 選中的幾分鐘。滑的時候要跟手，數字直接換、不滾動；讀屏由刻度尺念。
+    /// 介面改版 DD8：換成點陣數字（跟首頁的大時間一樣一格 6 點，每個數字一樣寬，不跟系統字級放大）。
+    /// 點陣數字沒有字的基線，當成底邊：跟「分」的基線對齊。
     private var number: some View {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Layout.tight) {
-            Text(String(minutes))
-                .font(Tokens.Fonts.clockFocus)
-                .foregroundStyle(Tokens.Pixel.main)
+            PixelDigits(
+                text: String(minutes),
+                cell: Tokens.Pixel.digitBig,
+                color: Tokens.Pixel.main
+            )
             Text(Words.minuteUnit)
                 .font(Tokens.Fonts.title3)
                 .foregroundStyle(Tokens.Pixel.inkSub)
