@@ -1,6 +1,7 @@
 """造一份番茄帳的狀態檔，給模擬器截圖走查用。用法：python3 make_state.py <情境> <輸出資料夾>
 
 情境：idle 待機、focus 計時中（走了三成多，綠）、focus-late 計時中（走了八成多，橘黃）、rest 休息、rest-first 只收過一顆的休息、bell 響了、
+bell-flow 響過一次、再做了 15 分又響（部落同 tribe-v2，鈴響頁上面那一窗看得到蓋好的東西）、
 tribe 待機、部落到了青銅時代（多三十八天紀錄，另寫一份舊格式的部落存檔 tribe.v1.json，順便驗升級）、
 tribe-v2 待機、部落到了農耕時代（多十天紀錄，另寫一份擺好地塊的 tribe.v2.json）、
 tribe-spirits 同 tribe-v2，另外有幾天記過念頭與有人找（兩隻精怪都還在出沒、都還沒學會）、
@@ -133,7 +134,7 @@ if scenario == "tribe":
 # 部落擺好幾樣的樣子：十三到二十二天前每天 160 分，加上前面的一共三十幾小時，到農耕時代（開三排）。
 # 物資夠付下面擺的，還有剩：工作的石頭還能再送、空地的選單有東西可以蓋
 # tribe-spirits、tribe-dawn、tribe-noon 用同一份部落（紀錄與地塊都一樣），只差精怪與計時中
-# trip-*（除了走完的 trip-done）也用同一份
+# trip-*（除了走完的 trip-done）也用同一份；bell-flow（延長過的鈴響頁）也是，上面那一窗才有房子可以看
 REST_MINUTES = {"trip-pair": 50, "trip-camp": 5}
 TRIP_REST = (
     "trip-first", "trip-find", "trip-track", "trip-base", "trip-pair", "trip-camp", "trip-mix",
@@ -144,7 +145,7 @@ LINK_REST = ("link-team", "link-goody", "link-clear")
 LINK_CITY = ("link-guest", "link-goody", "link-clear", "link-full")
 RESTS = TRIP_REST + LINK_REST
 TRIPS = TRIP_V2 + ("trip-done", "link-hut") + LINK_CITY
-TRIBE_V2 = ("tribe-v2", "tribe-spirits", "tribe-dawn", "tribe-noon") + TRIP_V2
+TRIBE_V2 = ("tribe-v2", "tribe-spirits", "tribe-dawn", "tribe-noon", "bell-flow") + TRIP_V2
 # 每塊地上有什麼（字串的編號 → 地塊）。None 是這個情境不寫 tribe.v2.json
 plots = None
 if scenario in TRIBE_V2:
@@ -657,11 +658,14 @@ elif scenario in ("tribe-city-focus", "trip-focus"):
         "endAt": int(now + 12.5 * MIN), "notes": [], "pings": [], "flowed": False,
         "flowMin": 0, "done": False, "draft": "",
     }
-elif scenario == "bell":
+elif scenario in ("bell", "bell-flow"):
+    # bell-flow：到點響了、按「再做 15 分」、又到點。一趟只能延長一次（Machine.flow），
+    # 所以這一頁沒有再做一下那一排，標題那一行多寫延長的 15 分
+    more = 15 if scenario == "bell-flow" else 0
     current = {
-        "phase": "focus", "typeId": "t2", "len": 50, "startedAt": now - 51 * MIN,
+        "phase": "focus", "typeId": "t2", "len": 50, "startedAt": now - (51 + more) * MIN,
         "endAt": now - 1 * MIN, "notes": ["查一下引用格式"], "pings": ["小美：下午的會"],
-        "flowed": False, "flowMin": 0, "done": False,
+        "flowed": more > 0, "flowMin": more, "done": False,
         # 多行的專注筆記：收據上只露前三行
         "draft": "第一節改完了。\n開頭那段太長，砍掉一半。\n例子換成上週那個客戶的。\n下次從第二節的圖開始。",
     }

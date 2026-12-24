@@ -21,9 +21,31 @@ enum LaunchOptions {
         switch value("DOUZHANG_PAGE") {
         case "rack": .rack
         case "settings", "settings-data", "full", "theme", "rhythm", "support": .settings
-        case "pixel-sample": .settings
+        case "pixel-sample", "achievements": .settings
         default: .home
         }
+    }
+
+    /// 首頁一打開就開哪一張（"home-" 開頭的頁名）。跟用手點同一條路，只開畫面
+    enum HomeShot: String {
+        /// 待機與計時中都有的：背景音、在做什麼
+        case sound, doing
+        /// 待機：選標籤的半頁、點大時間開的整頁刻度尺
+        case tag, dial
+        /// 計時中：記一筆、結束這趟、作廢的原因
+        case note, end
+        case voidReason = "void"
+    }
+
+    static var homeShot: HomeShot? {
+        let page = value("DOUZHANG_PAGE")
+        let head = "home-"
+        return page.hasPrefix(head) ? HomeShot(rawValue: String(page.dropFirst(head.count))) : nil
+    }
+
+    /// 打開就從設定頁開「所有成就」那張半頁（設定→成就卡最下面那一列）。只開畫面
+    static var opensAchievements: Bool {
+        value("DOUZHANG_PAGE") == "achievements"
     }
 
     /// 打開就停在付費頁。只開畫面，不碰買了沒。
@@ -178,11 +200,31 @@ enum LaunchOptions {
     /// 番茄架一打開看哪一種。沒指定（正式 build 一律）是月：12-13 照抄蒜日子，月是主版
     static var rackView: RackView {
         switch value("DOUZHANG_RACK") {
-        case "day": .day
         case "three": .three
         case "week": .week
+        // "day" 與 "day-14" 這種
+        case let rack where rack.hasPrefix("day"): .day
         default: .month
         }
+    }
+
+    /// "day-14" → 14：天檢視排在幾天前。「今天」那幾筆雲端在 UTC 清晨跑時會是空的，
+    /// 要看固定內容就指定前面某一天（make_state 的 feed 排的日子不受現在幾點影響）
+    private static var rackDayBack: Int? {
+        let rack = value("DOUZHANG_RACK")
+        let head = "day-"
+        return rack.hasPrefix(head) ? Int(rack.dropFirst(head.count)) : nil
+    }
+
+    /// 番茄架一打開排在哪一天；空的＝今天（沒指定、正式 build 一律）
+    static var rackPicked: String {
+        guard let back = rackDayBack else { return "" }
+        return DayKeys.shift(Store.dayKey(TimeText.nowMillis()), days: -back)
+    }
+
+    /// 月曆一打開就點開最近有收下的那一天，看當天面板（截圖走查用）
+    static var rackPanel: Bool {
+        value("DOUZHANG_RACK") == "panel"
     }
 
     /// 一打開番茄架就拉開左上的選單（截圖走查用）

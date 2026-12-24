@@ -32,6 +32,14 @@ struct SettingsAchievements: View {
         .fullScreenCover(item: $detail) { item in
             AchievementDetail(item: item, startsFresh: look.book.isFresh(item.id))
         }
+        .task { await openAllForShot() }
+    }
+
+    /// 開發版截圖走查：排版好了再開所有成就，跟點最下面那一列同一條路。
+    private func openAllForShot() async {
+        guard LaunchOptions.opensAchievements else { return }
+        try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
+        model.allAchievementsOpen = true
     }
 
     private func header(_ look: AchievementLook) -> some View {

@@ -48,6 +48,22 @@ struct HomeScreen: View {
                 sheet = request
                 model.homeSheetRequest = nil
             }
+            .task { await openForShot() }
+    }
+
+    /// 開發版截圖走查：排版好了再開，跟用手點同一條路。
+    private func openForShot() async {
+        guard let shot = LaunchOptions.homeShot else { return }
+        try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
+        switch shot {
+        case .sound: sheet = .sound
+        case .doing: sheet = .doing
+        case .tag: sheet = .tag
+        case .dial: dialing = true
+        case .note: sheet = .note
+        case .end: openEnd()
+        case .voidReason: sheet = .voidReason
+        }
     }
 
     @ViewBuilder private var content: some View {

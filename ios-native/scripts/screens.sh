@@ -155,6 +155,42 @@ shots=(
   # 像素樣本頁（DD1；設定頁自己開那張半頁）：淺色、深色
   "82-pixel-sample      idle        pixel-sample day  light"
   "83-pixel-sample-dark idle        pixel-sample day  dark"
+  # 介面改版 DD8（12-24）：DD3 到 DD7 換皮之後缺的。前面的 05–11、15–29、31、33、35–46、56、57、64–76 照舊拍，直接變新樣子
+  # DD3 半頁：地塊三張（空地的選單、蓋到一半、蓋好的）各一張深色；「蓋什麼」最大字級（有「要先學會」那一列的）
+  "84-tribe-menu-dark   tribe-v2    tribe-plot-3 day  dark"
+  "85-tribe-site-dark   tribe-v2    tribe-plot-1 day  dark"
+  "86-tribe-done-dark   tribe-v2    tribe-plot-0 day  dark"
+  "87-tribe-menu-huge   tree-mid    tribe-plot-3 day  light"
+  # 首頁土層那排鈕開的半頁（頁名 home-*，跟用手點同一條路）：待機的背景音、選標籤；計時中的「結束這趟」
+  "88-home-sound        idle        home-sound   day  light"
+  "89-home-tag          idle        home-tag     day  light"
+  "90-home-end          focus       home-end     day  light"
+  # DD4 鈴響頁：深色、最大字級、部落關掉（上面那一窗只鋪紙、沒有換到那一行）
+  "91-bell-dark         bell        home         day  dark"
+  "92-bell-huge         bell        home         day  light"
+  "93-bell-plain        bell        home         day  light"
+  # 延長過的一趟：左上那一行多「＋15」、沒有「再做一下」那一排；部落同 tribe-v2，上面那一窗有蓋好的東西
+  "94-bell-flow         bell-flow   home         day  light"
+  # DD5 科技樹：「合」那一頁深色
+  "95-tree-join-dark    tree-join   tree-join    day  dark"
+  # DD6 設定：最上面那一頁最大字級；成就卡最下面那一列開的「所有成就」
+  "96-settings-huge     idle        settings     day  light"
+  "97-achievements      idle        achievements day  light"
+  # DD7 紀錄：月、分析各一張深色；分析最大字級
+  "98-rack-month-dark   idle        rack         month  dark"
+  "99-rack-stats-dark   idle        rack         stats  dark"
+  "100-rack-stats-huge  idle        rack         stats  light"
+  # 有學技術的那一份看天檢視：方塊右邊的「+N」與「這天換到」那一列。day-14 是 14 天前
+  # （那天固定兩趟；「今天」那幾筆雲端在 UTC 清晨跑時是空的），再一張最大字級
+  "101-rack-day-got     tree-mid    rack         day-14 light"
+  "102-rack-day-huge    tree-mid    rack         day-14 light"
+  # 月曆點開最近有收下的那一天：那一週下面的當天面板（列裡的 +N）
+  "103-rack-panel       tree-mid    rack         panel  light"
+  # DD3 剩下的半頁：在做什麼（待機）、記一筆與作廢的原因（計時中）、點大時間開的整頁刻度尺
+  "104-home-doing       idle        home-doing   day  light"
+  "105-home-note        focus       home-note    day  light"
+  "106-home-void        focus       home-void    day  light"
+  "107-home-dial        idle        home-dial    day  light"
 )
 
 for shot in "${shots[@]}"; do
@@ -189,11 +225,22 @@ for shot in "${shots[@]}"; do
   # 12-22 那一輪 25、27、33、39、40、42 都拍到「還沒開」。先留一張 6 秒的（.early.png）再多等一次才拍正式的：
   # early 沒開、正式的有開＝只是慢；兩張都沒開＝真的開不了，要回頭查 app
   case "$page" in
-    tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support | pixel-sample)
-      xcrun simctl io "$UDID" screenshot "$OUT/$name.early.png" >/dev/null
-      sleep 6
+    tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support | pixel-sample | \
+      home-* | achievements)
+      layered=yes
+      ;;
+    *)
+      layered=no
       ;;
   esac
+  # 月曆的當天面板也是打開後自己再點開的
+  if [[ "$rack" == panel ]]; then
+    layered=yes
+  fi
+  if [[ "$layered" == yes ]]; then
+    xcrun simctl io "$UDID" screenshot "$OUT/$name.early.png" >/dev/null
+    sleep 6
+  fi
   xcrun simctl io "$UDID" screenshot "$OUT/$name.png" >/dev/null
   # 整片空白的不到 90 KB（有東西的都在 120 KB 以上）：app 還沒開完，多等再拍，最多四次
   for _ in 1 2 3 4; do

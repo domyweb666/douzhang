@@ -24,7 +24,7 @@ struct RackScreen: View {
     @State private var view = LaunchOptions.rackView
     @State private var range = StatsRange.week
     /// 時間軸與分析排的那段裡的一天；空的＝還沒選過，就是今天
-    @State private var picked = ""
+    @State private var picked = LaunchOptions.rackPicked
     /// 月檢視展開面板的那天
     @State private var panelKey: String?
     @State private var openDay: OpenDay?
@@ -85,6 +85,17 @@ struct RackScreen: View {
         }
         .sheet(item: $openDay) { day in
             DaySheet(dayKey: day.id, day: model.state.days[day.id])
+        }
+        .task { await openPanelForShot() }
+    }
+
+    /// 開發版截圖走查：月曆停好了再點開最近有收下的那一天，跟用手點同一條路。
+    private func openPanelForShot() async {
+        guard LaunchOptions.rackPanel else { return }
+        try? await Task.sleep(for: .milliseconds(Params.tickMs * 4))
+        let kept = model.state.days.filter { !$0.value.beans.isEmpty }
+        if let key = kept.keys.max() {
+            toggle(key)
         }
     }
 
