@@ -5,7 +5,10 @@ import Foundation
 /// 少了哪一欄都讀得進來（當成空的），之後加欄位舊檔不會壞。檔裡的版本欄叫 v。
 /// 檔名還是 tribe.v2.json；v 寫 3 是 2026-12-24 加了樹的那兩欄與地塊的 cost，2 的檔照讀。
 struct TribeSaved: Codable, Equatable {
-    var version = 3
+    /// 這個 app 讀得懂的最新一版
+    static let formatVersion = 3
+
+    var version = TribeSaved.formatVersion
     var plots: [Int: TribePlot] = [:]
     /// 每塊地最後一次動的時刻（整毫秒），拆掉的也留著：同步靠它比誰後改（2026-12-22 加）
     var marks: [Int: Millis] = [:]
@@ -35,6 +38,14 @@ extension TribeSaved {
     init(from decoder: Decoder) throws {
         let box = try decoder.container(keyedBy: CodingKeys.self)
         version = try box.decodeIfPresent(Int.self, forKey: .version) ?? 2
+        // 比自己新的整檔不讀：讀了再存會把看不懂的欄位丟掉。小本子會把原檔留在旁邊（TribeFile）
+        guard version <= TribeSaved.formatVersion else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .version,
+                in: box,
+                debugDescription: "newer"
+            )
+        }
         plots = try box.decodeIfPresent([Int: TribePlot].self, forKey: .plots) ?? [:]
         marks = try box.decodeIfPresent([Int: Millis].self, forKey: .marks) ?? [:]
         // 這兩欄整個不是字典也只當空的，不拖垮地塊
@@ -44,6 +55,17 @@ extension TribeSaved {
         self.swaps = (swaps ?? [:]).compactMapValues(\.value)
         seenCards = try box.decodeIfPresent([String].self, forKey: .seenCards) ?? []
         seenOracleWeek = try box.decodeIfPresent(String.self, forKey: .seenOracleWeek) ?? ""
+    }
+
+    /// 檔裡的擺法，清理過的：地塊過 TribeLand.clean、範圍外的時刻丟掉、樹整理一次。
+    /// 加時刻這一欄之前存的檔，地塊沒有時刻：補上（只在記憶體，不因此寫檔）。
+    var sheet: TribeSheet {
+        let range = 0 ..< TribeRule.plotCount
+        var read = TribeSheet(plots: TribeLand.clean(plots))
+        read.marks = marks.filter { range.contains($0.key) }
+        read.marks = TribeJoin.filled(read).marks
+        read.tree = TreeJoin.settled(TreeLog(nodes: nodes, swaps: swaps))
+        return read
     }
 }
 

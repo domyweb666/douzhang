@@ -4,16 +4,16 @@ import os
 
 /// 部落的小本子。物資、時代、精怪、部落史都是從番茄算的（Tribe.snapshot），這裡只記算不出來的：
 /// 哪塊地蓋了什麼、投了幾份，與樹上點過哪幾顆、換過幾次物資（2026-12-24；動作在 TribeBook+Tree）。
-/// 存成 Application Support 裡一個小 JSON（格式在 TribeSaved.swift），
-/// 跟狀態檔是兩個檔。讀不懂就當空的，物資都還在，可以再蓋。
+/// 存成 Application Support 裡一個小 JSON（格式在 TribeSaved.swift、讀寫在 TribeFile.swift），
+/// 跟狀態檔是兩個檔。讀不懂的原檔搬到旁邊留著、先當空的用，另存的還在就不傳（做法照 TripBook）。
 /// 地塊的擺法會跟著備份檔與 iCloud 同步走（2026-12-22；+Share、BackupTribe、CloudLink+Land）；
 /// 看過的建議卡、神諭與開關只留在這支手機。
 /// folder 傳 nil 就只放在記憶體；defaults 傳 nil 開關就不存（測試用）。
 @MainActor
 @Observable
 final class TribeBook {
-    static let fileName = "tribe.v2.json"
-    static let oldFileName = "tribe.v1.json"
+    static let fileName = TribeFile.name
+    static let oldFileName = TribeFile.oldName
     static let onKey = "tribe.isOn"
     private static let log = Logger(subsystem: "org.domyweb.douzhang", category: "tribe")
 
@@ -37,7 +37,11 @@ final class TribeBook {
     /// 看過的那一週神諭（那週週一的日期鍵）；還沒看過任何一週是空字串
     private(set) var seenOracleWeek = ""
     private var storedOn: Bool
-    @ObservationIgnored private let folder: URL?
+    /// 原檔讀不懂，還沒搬到旁邊：搬成之前不准寫
+    @ObservationIgnored private var isUnread = false
+    /// 旁邊還有讀不懂的原檔：手上這份不完整
+    @ObservationIgnored private var hasCopies = false
+    @ObservationIgnored private let file: TribeFile?
     @ObservationIgnored private let defaults: UserDefaults?
 
     /// 遊戲層開關，預設開。關掉後畫面上看不到任何遊戲層的東西；蓋過的照樣留著。
@@ -52,13 +56,22 @@ final class TribeBook {
     }
 
     init(folder: URL?, defaults: UserDefaults? = .standard) {
-        self.folder = folder
+        let file = folder.map { TribeFile(folder: $0) }
+        self.file = file
         self.defaults = defaults
         storedOn = defaults?.object(forKey: TribeBook.onKey) as? Bool ?? true
-        let found = TribeBook.read(folder)
-        apply(found.saved)
+        let found = file?.read() ?? .missing
+        switch found {
+        case let .saved(read), let .upgraded(read):
+            apply(read)
+        case .unread:
+            isUnread = true
+        case .missing:
+            break
+        }
+        takeBackCopies()
         // 從第一版升級來的當場存一份新版：之後就不再看舊檔
-        if found.isUpgrade {
+        if case .upgraded = found {
             save()
         }
     }
@@ -68,50 +81,12 @@ final class TribeBook {
         TribeBook(folder: LaunchOptions.dataFolder ?? URL.applicationSupportDirectory)
     }
 
-    // MARK: 三個動作
+    // MARK: 動作（動工、送、拆在 TribeBook+Land，樹的在 TribeBook+Tree）
 
     /// 現在這一本算出來的樣子。每個動作都先自己算一次、驗過才動，不信畫面傳進來的數字。
     /// trip 只剩沒掛的地圖在傳；掛著的畫面不傳，餘額照 hauled。
     func shot(_ state: AppState, trip: TripSnapshot? = nil, now: Millis) -> TribeSnapshot {
         Tribe.snapshot(state, plots: plots, trip: trip, tree: tree, hauled: hauled, now: now)
-    }
-
-    /// 在空地上動工。成功就存檔。
-    @discardableResult
-    func start(
-        _ offer: TribeOffer,
-        at plot: Int,
-        state: AppState,
-        trip: TripSnapshot? = nil,
-        now: Millis
-    ) -> Result<TribeDone, TribeFail> {
-        let snapshot = shot(state, trip: trip, now: now)
-        let result = TribeLand.start(offer, at: plot, plots: plots, snapshot: snapshot, now: now)
-        return keep(result, now: now)
-    }
-
-    /// 送物資到工地。
-    @discardableResult
-    func give(
-        at plot: Int,
-        state: AppState,
-        trip: TripSnapshot? = nil,
-        now: Millis
-    ) -> Result<TribeDone, TribeFail> {
-        let snapshot = shot(state, trip: trip, now: now)
-        return keep(TribeLand.give(at: plot, plots: plots, snapshot: snapshot, now: now), now: now)
-    }
-
-    /// 拆掉蓋好的、放棄在蓋的。蓋好的大房子開出的東西點過了就不能拆（.rooted），只能搬。
-    @discardableResult
-    func clear(
-        at plot: Int,
-        state: AppState,
-        trip: TripSnapshot? = nil,
-        now: Millis
-    ) -> Result<TribeDone, TribeFail> {
-        let snapshot = shot(state, trip: trip, now: now)
-        return keep(TribeLand.clear(at: plot, plots: plots, snapshot: snapshot), now: now)
     }
 
     /// 成功才換掉地塊、記下動過的那幾塊地的時刻並存檔；失敗什麼都不動。
@@ -147,9 +122,10 @@ final class TribeBook {
         TribeSheet(plots: plots, marks: marks, tree: tree)
     }
 
-    /// 要傳到 iCloud 的那一份；上一次沒存進去就是 nil（不傳）。
+    /// 要傳到 iCloud 的那一份。上一次沒存進去、原檔讀不懂時是 nil（不傳）：
+    /// 手上這份少了以前的，傳了會蓋掉自己在雲端完整的那一份。
     var cloudSheet: TribeSheet? {
-        isSaved ? sheet : nil
+        isSaved && !isUnread && !hasCopies ? sheet : nil
     }
 
     /// 整份擺法換掉並存檔：同步合進來的、匯入的（TribeBook+Share）。
@@ -188,25 +164,27 @@ final class TribeBook {
 
     /// 清除所有資料時一起清掉：地塊、動過的時刻、樹上點過的與換過的、等著換上的、看過的都清，
     /// 存一份空的新版。開關不動。
-    /// 第一版的檔也刪：留著的話舊資料還在手機上（安全標準 P5）。
+    /// 第一版的檔與另存的讀不懂原檔也刪：留著的話舊資料還在手機上（安全標準 P5）。
     func reset() {
         apply(TribeSaved())
         held = nil
         hauled = [:]
+        removeCopies(file?.copies ?? [])
+        // 使用者要清的就是它，直接蓋掉
+        isUnread = false
         save()
         removeOldFile()
     }
+}
 
-    // MARK: 讀寫
+// MARK: 讀寫
 
-    /// 加時刻這一欄之前存的檔，地塊沒有時刻：只在記憶體補上，不因此寫檔。
+extension TribeBook {
     private func apply(_ saved: TribeSaved) {
-        let range = 0 ..< TribeRule.plotCount
-        var read = TribeSheet(plots: TribeLand.clean(saved.plots))
-        read.marks = saved.marks.filter { range.contains($0.key) }
+        let read = saved.sheet
         plots = read.plots
-        marks = TribeJoin.filled(read).marks
-        tree = TreeJoin.settled(TreeLog(nodes: saved.nodes, swaps: saved.swaps))
+        marks = read.marks
+        tree = read.tree
         seenCards = Set(saved.seenCards.compactMap { TribeSpiritKind(rawValue: $0) })
         seenOracleWeek = saved.seenOracleWeek
     }
@@ -222,55 +200,68 @@ final class TribeBook {
         return made
     }
 
-    /// 新版的檔在（不管讀不讀得懂）就只看它，讀不懂當空的；不在才看第一版，讀得懂就升級。
-    /// 兩個都沒有、不給資料夾：空的。
-    private static func read(_ folder: URL?) -> (saved: TribeSaved, isUpgrade: Bool) {
-        guard let folder else { return (TribeSaved(), false) }
-        let url = folder.appendingPathComponent(fileName)
-        if FileManager.default.fileExists(atPath: url.path) {
-            return (decode(TribeSaved.self, at: url) ?? TribeSaved(), false)
+    /// 以前讀不懂、現在讀得懂的原檔：合進來，存成了才刪。還是讀不懂的繼續留著。
+    /// 只合擺法（地塊、時刻、樹）；看過的建議卡與神諭不合，頂多再看一次。
+    private func takeBackCopies() {
+        let copies = file?.copies ?? []
+        hasCopies = !copies.isEmpty
+        var sheets: [TribeSheet] = []
+        var done: [URL] = []
+        for url in copies {
+            guard let read = TribeFile.saved(at: url) else { continue }
+            sheets.append(read.sheet)
+            done.append(url)
         }
-        let oldURL = folder.appendingPathComponent(oldFileName)
-        guard let old = decode(TribeSavedOld.self, at: oldURL) else { return (TribeSaved(), false) }
-        var made = TribeSaved()
-        made.plots = TribeUpgrade.plots(fromBuiltAt: old.builtAt)
-        made.seenCards = old.seenCards
-        made.seenOracleWeek = old.seenOracleWeek
-        return (made, true)
+        guard !done.isEmpty else { return }
+        adopt(TribeJoin.merged(sheet, sheets))
+        if isSaved {
+            removeCopies(done)
+        }
     }
 
-    /// 沒有檔、讀不到、讀不懂都回 nil。
-    private static func decode<Kind: Decodable>(_ kind: Kind.Type, at url: URL) -> Kind? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(kind, from: data)
+    /// 刪不掉只記一行：下次打開再合一次，結果一樣。
+    private func removeCopies(_ urls: [URL]) {
+        for url in urls {
+            do {
+                try FileManager.default.removeItem(at: url)
+            } catch {
+                TribeBook.note("unread tribe book not removed", error)
+            }
+        }
+        hasCopies = file?.copies.isEmpty == false
     }
 
     /// 寫不進去只記一行：這一次蓋的還在記憶體裡，下次再寫。寫完（不管成不成）告訴同步的接頭。
+    /// 原檔讀不懂時先把它搬到旁邊才寫；搬不動（旁邊滿了）就不寫，原檔留著。
     private func save() {
         defer { onChange?() }
-        guard let folder else { return }
-        let url = folder.appendingPathComponent(TribeBook.fileName)
+        guard let file else { return }
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try JSONEncoder().encode(saved).write(to: url, options: .atomic)
+            if isUnread {
+                try file.setAside()
+                isUnread = false
+                hasCopies = true
+            }
+            try file.write(saved)
             isSaved = true
         } catch {
             isSaved = false
-            let kind = String(describing: type(of: error))
-            TribeBook.log.error("tribe book not saved: \(kind, privacy: .public)")
+            TribeBook.note("tribe book not saved", error)
         }
     }
 
     /// 刪不掉只記一行：新版的檔已經在了，舊檔留著也不會再被讀。
     private func removeOldFile() {
-        guard let folder else { return }
-        let url = folder.appendingPathComponent(TribeBook.oldFileName)
-        guard FileManager.default.fileExists(atPath: url.path) else { return }
         do {
-            try FileManager.default.removeItem(at: url)
+            try file?.removeOld()
         } catch {
-            let kind = String(describing: type(of: error))
-            TribeBook.log.error("old tribe book not removed: \(kind, privacy: .public)")
+            TribeBook.note("old tribe book not removed", error)
         }
+    }
+
+    /// 只印錯誤的型別，不印路徑與內容。
+    private static func note(_ what: String, _ error: Error) {
+        let kind = String(describing: type(of: error))
+        log.error("\(what, privacy: .public): \(kind, privacy: .public)")
     }
 }

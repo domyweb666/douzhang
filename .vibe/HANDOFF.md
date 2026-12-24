@@ -8,7 +8,9 @@
 
 - [x] 甲：規則與存檔的程式寫完（沒編譯）。多拆兩個檔：`Core/TreeEffects.swift`、`App/TribeBook+Tree.swift`。測試沒寫，分給戊、己
 - [x] 乙：場景 22 種寫完（沒編譯）。多拆 `UI/PixelShowFolk.swift`
-- [ ] 丙：樹頁與字（`Screens/Tree*`、`UI/TreeNodeView`、`WordsTree*`、`TokensTree`）
+- [x] 丙：樹頁與字寫完。多拆 `Screens/TreeRopes.swift`；多給 `TreeBench`（動作要的四樣包一份）
+- **第一輪 commit 42a3396（本機，沒推）：Linux 的格式、規矩、規則層測試全綠（暫用分支 `ci-tree-snap3-intel` 的 Linux 先驗）。macOS 還沒編過：12-24 早上 arm64 與 Intel 兩邊都一直排隊分不到機器（`ci-tree-snap3`、`ci-tree-snap3-intel`）。**
+- 推快照的新工具：`Y-工具/ci_snap.sh <分支>`（含沒 commit 的；`INTEL=1` 改 Intel 機器）。暫用分支 `ci-tree-snap1`、`-snap1-intel`、`-snap2`、`-snap3`、`-snap3-intel` 用完要刪
 - [x] 丁：首頁與退地圖、改名、付費頁剩五列、新功能頁、截圖腳本寫完（沒編譯）。`TribeDesk(mapped:)`：首頁給 false
 - [ ] 戊：`CC-科技樹/gen_answers.mjs`、`TreeAnswers.swift`、六個新測試檔
 - [ ] 己：既有測試改成新價錢／學會才能蓋／版本 3／村民數；`TripBuyWireTests` 三條跟規格 4.2 衝突
