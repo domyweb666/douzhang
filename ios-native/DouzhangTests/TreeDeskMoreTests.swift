@@ -60,7 +60,8 @@ final class TreeDeskMoreTests: XCTestCase {
     // MARK: 版面
 
     func test一排多高與卡片多高() {
-        let least = Tokens.TreePage.rowPad + Tokens.TreePage.node + 30
+        // 一排最矮：方塊（含線）加下面多出來的牌子
+        let least = Tokens.PixelTree.tileOuter + 30
         XCTAssertEqual(TreeGrid.rowHeight(room: 600, rows: 5, labels: 30), 120)
         XCTAssertEqual(TreeGrid.rowHeight(room: 100, rows: 5, labels: 30), least)
         XCTAssertEqual(TreeCard.height(fitted: 10, most: 400), Tokens.TreePage.cardMin)
@@ -69,15 +70,21 @@ final class TreeDeskMoreTests: XCTestCase {
 
     func test連線蓋好的那一排是金色虛線點亮的是實線() {
         let row = TreeDeskSample.earth
-        let ropes = TreeRopes.ropes(row, width: 300, tall: 120, labels: 30)
+        let rows = row.trunk.indices
+        let sides = rows.compactMap { TreeRopes.side(row.tech, row: $0, in: row) }
+            + rows.compactMap { TreeRopes.side(row.rite, row: $0, in: row) }
+        let downs = rows.compactMap { TreeRopes.down(row, row: $0) }
         // 每排左右各一條，五排中間往下四條
-        XCTAssertEqual(ropes.count, 14)
-        XCTAssertEqual(ropes.filter { $0.look == .near }.count, 3)
-        XCTAssertEqual(ropes.filter { $0.look == .lit }.count, 0)
+        XCTAssertEqual(sides.count, 10)
+        XCTAssertEqual(downs.count, 4)
+        XCTAssertEqual((sides + downs).filter { $0 == .near }.count, 3)
+        XCTAssertEqual((sides + downs).filter { $0 == .lit }.count, 0)
+        XCTAssertEqual(downs.first, .near)
         let grown = TreeDeskSample.line("t1", [.built, .learned, .locked, .locked, .locked])
-        let down = TreeRopes.ropes(grown, width: 300, tall: 120, labels: 30)
-        XCTAssertEqual(down.filter { $0.look == .lit }.count, 1)
-        // 排得很擠：字的下面沒有空，往下那四條不畫
-        XCTAssertEqual(TreeRopes.ropes(row, width: 300, tall: 78, labels: 30).count, 10)
+        XCTAssertEqual(TreeRopes.down(grown, row: 0), .lit)
+        XCTAssertNil(TreeRopes.down(grown, row: 4))
+        XCTAssertNil(TreeRopes.side([], row: 0, in: row))
+        // 排得很擠：牌子下面沒有空（不到一格），往下那一條不畫
+        XCTAssertEqual(TreeRopes.bits(length: 2, isSolid: false, fromEnd: true), [])
     }
 }

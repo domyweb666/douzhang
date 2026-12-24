@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// 說明卡「有多少、要多少」的一種物資：前面的色塊（那個標籤不在了就沒有）與字。
+struct TreeCardOwned: Equatable {
+    var color: TomatoColor?
+    var text: String
+}
+
 /// 說明卡上的字：名字、是哪一欄的、一句用處、有多少要多少、那顆鈕。
 struct TreeCardText: Equatable {
     var title: String
@@ -8,6 +14,8 @@ struct TreeCardText: Equatable {
     var line: String
     /// 「穀子 120／50」；只有現在可以點的才寫
     var have: String?
+    /// 同一句拆成一種物資一項（畫面前面各畫一個色塊）；have 是 nil 時是空的
+    var owned: [TreeCardOwned] = []
     var ask: TreeAsk?
 
     static let empty = TreeCardText(title: WordsTree.emptyTitle, line: WordsTree.emptyBody)
@@ -28,28 +36,34 @@ struct TreeCardText: Equatable {
     static func make(_ cell: TreeCell, in line: TreeLine) -> TreeCardText {
         let stock = line.stock
         let have = WordsTree.have(stock.goods, balance: stock.balance, cost: cell.cost)
+        let isOpen = TreeAsk.state(cell) == .open
         return TreeCardText(
             title: WordsTreeNodes.name(cell.node.branch, god: stock.god, row: cell.node.row),
             kind: WordsTree.column(cell.node.branch),
             line: use(cell, in: line),
-            have: TreeAsk.state(cell) == .open ? have : nil,
+            have: isOpen ? have : nil,
+            owned: isOpen ? [TreeCardOwned(color: stock.color, text: have)] : [],
             ask: TreeAsk.make(cell, in: line)
         )
     }
 
     static func make(_ join: TreeJoinCell, in shot: TreeShot) -> TreeCardText {
-        let have = TreeFind.payers(shot, join).map { typeId in
-            WordsTree.have(
+        let owned = TreeFind.payers(shot, join).map { typeId -> TreeCardOwned in
+            let stock = TreeFind.line(shot, typeId)?.stock
+            let have = WordsTree.have(
                 TribeRule.goods(TribeRule.god(typeId)),
-                balance: TreeFind.line(shot, typeId)?.stock.balance ?? 0,
+                balance: stock?.balance ?? 0,
                 cost: join.parts[typeId] ?? 0
             )
+            return TreeCardOwned(color: stock?.color, text: have)
         }
+        let isOpen = join.state == .open
         return TreeCardText(
             title: WordsTreeNodes.joinName(join.kind),
             kind: WordsTree.joinTab,
             line: WordsTreeNodes.joinLine(join.kind),
-            have: join.state == .open ? WordsTree.joinHave(have) : nil,
+            have: isOpen ? WordsTree.joinHave(owned.map(\.text)) : nil,
+            owned: isOpen ? owned : [],
             ask: TreeAsk.make(join)
         )
     }
@@ -99,7 +113,8 @@ struct TreeCardText: Equatable {
     }
 }
 
-/// 樹頁最下面的說明卡。字多了卡片自己長高，格子讓位；最高到 most，再多就在卡片裡捲，鈕一定按得到。
+/// 樹頁最下面的說明卡：亮階羊皮紙的面板（像素框），左右離螢幕邊跟土層上的鈕一樣遠。
+/// 字多了卡片自己長高，格子讓位；最高到 most，再多就在卡片裡捲，鈕一定按得到。
 struct TreeCard: View {
     var text: TreeCardText
     /// 最高多高
@@ -111,25 +126,21 @@ struct TreeCard: View {
         ScrollView {
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Tokens.Layout.screenMargin)
-                .padding(.top, Tokens.Layout.cardPad)
-                .padding(.bottom, Tokens.Layout.item)
+                .padding(.horizontal, Tokens.Layout.cardPad)
+                .padding(.vertical, Tokens.Layout.rowPadV)
                 .onGeometryChange(for: CGFloat.self) { proxy in
                     proxy.size.height
                 } action: { height in
                     fitted = height
                 }
+                // 卡片裡可以捲：墊這個，鈕一碰就沉下去，不先等看是不是要捲
+                .background(PromptTouches())
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(height: TreeCard.height(fitted: fitted, most: most))
-        .background {
-            UnevenRoundedRectangle(
-                topLeadingRadius: Tokens.Shape.radiusCard,
-                topTrailingRadius: Tokens.Shape.radiusCard
-            )
-            .fill(Tokens.Colors.card)
-            .ignoresSafeArea(edges: .bottom)
-        }
+        .pixelFrame(fill: Tokens.Pixel.parchHi)
+        .padding(.horizontal, Tokens.Pixel.deckSide)
+        .padding(.bottom, Tokens.Layout.item)
     }
 
     /// 卡片多高：照內容，最矮 cardMin，最高 most。
@@ -140,30 +151,65 @@ struct TreeCard: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: Tokens.Layout.item) {
-            HStack(alignment: .firstTextBaseline, spacing: Tokens.Layout.item) {
+            HStack(spacing: Tokens.Layout.item) {
                 Text(text.title)
-                    .font(Tokens.Fonts.bodyStrong)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
+                    .font(Tokens.Pixel.fontBig)
+                    .foregroundStyle(Tokens.Pixel.ink)
                     .accessibilityAddTraits(.isHeader)
+                if !text.kind.isEmpty {
+                    kind
+                }
                 Spacer(minLength: .zero)
-                Text(text.kind)
-                    .font(Tokens.Fonts.tab)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
             }
             Text(text.line)
                 .font(Tokens.Fonts.sub)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .foregroundStyle(Tokens.Pixel.inkSub)
                 .fixedSize(horizontal: false, vertical: true)
             if let have = text.have {
-                Text(have)
-                    .font(Tokens.Fonts.chipSmall)
-                    .monospacedDigit()
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                // 兩種排成一排，放不下（字放大）就一種一行
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Tokens.Layout.cardPad) { owned }
+                    VStack(alignment: .leading, spacing: Tokens.Layout.tight) { owned }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(have)
             }
             if let ask = text.ask {
-                BigButton(label: WordsTree.ask(ask), disabled: !ask.isActive) { onAsk(ask) }
-                    // 字再放大，鈕的高度放不下
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                PixelButton(label: WordsTree.ask(ask), size: .mid, disabled: !ask.isActive) {
+                    onAsk(ask)
+                }
+                // 字再放大，鈕會把卡片撐得太高
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            }
+        }
+    }
+
+    /// 名字旁邊的小標：房子、技術、祭典、合。暗階的紙當底。
+    private var kind: some View {
+        Text(text.kind)
+            .font(Tokens.PixelTree.plateFont)
+            .foregroundStyle(Tokens.Pixel.ink)
+            .lineLimit(1)
+            .padding(.horizontal, Tokens.PixelTree.kindPad)
+            .frame(minHeight: Tokens.PixelTree.kindTall)
+            .background(Tokens.Pixel.parchLo)
+    }
+
+    /// 有多少、要多少：一種物資一項，前面是標籤色的色塊。
+    private var owned: some View {
+        ForEach(text.owned.indices, id: \.self) { index in
+            HStack(spacing: Tokens.Layout.tight) {
+                if let color = text.owned[index].color {
+                    PixelSwatch(
+                        color: Tokens.Tomato.fill(color),
+                        size: Tokens.PixelTree.purseSwatch
+                    )
+                }
+                Text(text.owned[index].text)
+                    .font(Tokens.Fonts.chipSmall)
+                    .monospacedDigit()
+                    .foregroundStyle(Tokens.Pixel.ink)
+                    .lineLimit(1)
             }
         }
     }

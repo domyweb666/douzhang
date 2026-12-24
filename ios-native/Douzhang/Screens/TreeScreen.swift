@@ -5,6 +5,7 @@ import SwiftUI
 /// 學了才能在地上蓋：說明卡的鈕點亮選著的那一顆，或是收掉這一頁回部落選地。
 /// 物資不夠時鈕是灰的、寫還差幾份；沒有紅字、不催。計時中進不來（入口不出現，開著的由 closeAll 收）。
 /// 格子、分頁、最上面那排的字最多放大到 accessibility1；說明卡不設上限，自己長高。
+/// 12-24 介面改版（DD5）：整頁是中階羊皮紙，節點、分頁、餘額、說明卡都是像素框；流程沒動。
 struct TreeScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(TribeDesk.self) private var desk: TribeDesk?
@@ -13,7 +14,7 @@ struct TreeScreen: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Tokens.Colors.background.ignoresSafeArea()
+            Tokens.Pixel.parch.ignoresSafeArea()
             if let desk, let shot = desk.tree.shot {
                 GeometryReader { proxy in
                     page(shot, desk: desk, most: proxy.size.height * Tokens.TreePage.cardShare)
@@ -60,17 +61,15 @@ struct TreeScreen: View {
 
     private func header(_ line: TreeLine?, tree: TreeDesk) -> some View {
         HStack(spacing: Tokens.Layout.item) {
-            TextButton(label: WordsTree.back, a11yLabel: WordsTree.backSpoken) {
-                tree.isOpen = false
-            }
+            back(tree)
             Spacer(minLength: .zero)
             purse(line)
         }
         .frame(maxWidth: .infinity)
         .overlay {
             Text(WordsTree.title)
-                .font(Tokens.Fonts.bodyStrong)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .font(Tokens.Pixel.fontBig)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
         }
@@ -78,34 +77,71 @@ struct TreeScreen: View {
         .padding(.top, Tokens.Layout.item)
     }
 
-    /// 這條線的餘額；「合」那一頁寫兩種各付一半。
-    private func purse(_ line: TreeLine?) -> some View {
-        Text(line.map { WordsTribeUI.stockChip($0.stock) } ?? WordsTree.joinPurse)
-            .font(Tokens.Fonts.chipSmall)
-            .monospacedDigit()
-            .foregroundStyle(Tokens.Colors.textPrimary)
+    /// 回部落：像素箭頭加兩個字，按下變淡。
+    private func back(_ tree: TreeDesk) -> some View {
+        Button {
+            tree.isOpen = false
+        } label: {
+            HStack(spacing: Tokens.Pixel.unitSmall) {
+                PixelTreeMark(kind: .back)
+                    .frame(width: Tokens.PixelTree.backGlyph, height: Tokens.PixelTree.backGlyph)
+                    .accessibilityHidden(true)
+                Text(WordsPixelTree.back)
+            }
+            .font(Tokens.Pixel.fontMid)
+            .foregroundStyle(Tokens.Pixel.ink)
             .lineLimit(1)
+            .frame(minHeight: Tokens.Shape.tapMin)
             .padding(.horizontal, Tokens.Layout.item)
-            .padding(.vertical, Tokens.Layout.tight)
-            .background(Tokens.Colors.card, in: Capsule())
-            .padding(.trailing, Tokens.Layout.item)
-            .accessibilityLabel(
-                line.map { WordsTribeUI.stockSpoken($0.stock) } ?? WordsTree.joinPurse
-            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FadeStyle())
+        .accessibilityLabel(WordsTree.backSpoken)
     }
 
+    /// 這條線的餘額（色塊、物資名、點陣數字）；「合」那一頁寫兩種各付一半。
+    private func purse(_ line: TreeLine?) -> some View {
+        HStack(spacing: Tokens.Layout.tight) {
+            if let line {
+                PixelSwatch(
+                    color: Tokens.Tomato.fill(line.stock.color),
+                    size: Tokens.PixelTree.purseSwatch
+                )
+                Text(WordsTribe.goodsName(line.stock.goods))
+                PixelDigits(text: String(line.stock.balance))
+            } else {
+                Text(WordsTree.joinPurse)
+            }
+        }
+        .font(Tokens.PixelTree.nameFont)
+        .foregroundStyle(Tokens.Pixel.ink)
+        .lineLimit(1)
+        .padding(.horizontal, Tokens.PixelTree.pursePad)
+        .frame(minHeight: Tokens.PixelTree.purseTall)
+        .pixelFrame(fill: Tokens.Pixel.parchHi, unit: Tokens.Pixel.unitSmall)
+        .padding(.trailing, Tokens.Layout.item)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            line.map { WordsTribeUI.stockSpoken($0.stock) } ?? WordsTree.joinPurse
+        )
+    }
+
+    /// 分頁下面那一行：怎麼換到這種物資、是哪位神的，中間一條直線隔開；放在正中間。
     private func note(_ line: TreeLine?) -> some View {
         HStack(spacing: Tokens.Layout.item) {
             Text(line.map { WordsTree.source($0.stock) } ?? WordsTree.joinNote)
-            Spacer(minLength: .zero)
             if let line {
+                Tokens.Pixel.inkSub
+                    .frame(width: Tokens.Pixel.unitSmall, height: Tokens.PixelTree.noteBar)
+                    .accessibilityHidden(true)
                 Text(WordsTribe.godName(line.stock.god))
             }
         }
         .font(Tokens.Fonts.tab)
-        .foregroundStyle(Tokens.Colors.textSecondary)
+        .foregroundStyle(Tokens.Pixel.inkSub)
         .lineLimit(1)
         .minimumScaleFactor(Tokens.TreePage.nameShrink)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, Tokens.Layout.cardPad)
         .padding(.vertical, Tokens.Layout.tight)
     }
