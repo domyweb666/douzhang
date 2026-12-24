@@ -17,9 +17,12 @@
 - [x] 庚：`make_state.py` 五個 tree 情境（本機跑過）、`TribeSource`（風險 12，已接上）、`安全標準` 補字
 - [x] 辛：規矩檢查四條「太長」修掉
 - [x] 壬：擺法檔讀不懂先另存、不傳、不覆寫（commit f59602c，Linux 綠）
-- [ ] 癸：介面新字照 `anti-ai-voice` 自查（改完要再推一次 Linux）
-- [ ] **macOS 還沒編過**：`ci-tree-snap4` 的 run 51469839437 在排帳號的 macOS 名額（同時只能 5 個，被別的 repo 佔著）。跑完看編譯、測試、截圖；紅了派人修
-- [ ] macOS 綠了：推正式分支 `feat-20261222-village`、刪暫用分支 `ci-tree-snap*`、把結果寫進 `CC-科技樹驗收.md` 最下面
+- [x] 癸：介面新字照 `anti-ai-voice` 自查，改兩句（commit 13d4b3b，Linux 綠）；拿不準的五句在驗收表「要你自己看的字」
+- [x] **macOS 第一輪**（`ci-tree-snap4`，run 51469839437，內容是 f59602c）：**編譯過、1406 條測試過**；紅兩處：SwiftLint `void_function_in_ternary`（`TreeDesk.swift`）、`WordsOldThemeTests`「計數不用顆」擋下樹上四句字。截圖那一步因為測試紅沒跑
+- [x] 兩處修好：commit 3436e7a（本機，沒推正式分支）。樹上改用「個」數。Linux 綠（`ci-tree-snap5`）
+- [ ] **macOS 第二輪還沒結果**：`ci-tree-snap5` 的 arm64 run 51482677338 排了一小時「not acquired by Runner」被 GitHub 取消，已重跑；同時推了 Intel 版 `ci-tree-snap5-intel`（run 51492736216）。哪個先跑完看哪個。要看：測試全綠、截圖有出來
+- [ ] macOS 綠了：推正式分支 `feat-20261222-village`（一般 push）、刪暫用分支 `ci-tree-snap*` 與 `ci-tree-linux5`、把結果寫進 `CC-科技樹驗收.md` 最下面
+- 12-24 別的對話在這個分支加了 e0970a4（介面改版的畫布與規格，只有文件）；動工前先 `git log`
 - 調度已改：`App/AppModel+Tribe.swift:21` 備份帶整份擺法（含樹）；`TreeScreen` 點亮後村民拜
 - 驗收表與這一輪新增的決定：`.vibe/update-feel-1220/CC-科技樹驗收.md`
 - [ ] 四人回來：對名字、合成一個 commit、`Y-工具/linux/ci_linux.sh` 先驗、再推分支跑 macOS
