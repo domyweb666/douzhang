@@ -1,26 +1,26 @@
 import SwiftUI
 
-/// 一天收下的排成一串小三角旗，50 分的那趟比較寬；作廢是空心的，不靠顏色。
+/// 一天收下的排成一串方的色塊，50 分的那趟比較寬；作廢是虛線框、不填色，不靠顏色。
+/// 介面改版 DD7：小三角旗換成色塊，跟紀錄頁當天清單前面那一塊同一種畫法、一樣大。
 struct BuntingRow: View {
     var items: [PodItem]
 
     var body: some View {
-        let dot = Tokens.Shape.podDot
+        // 色塊連線的邊長（PixelSwatch 預設那一顆的外緣）
+        let side = Tokens.Pixel.swatch + Tokens.Pixel.unitSmall * 2
         FlowRow(spacing: Tokens.Layout.tight) {
             ForEach(Array(items.enumerated()), id: \.offset) { entry in
                 let item = entry.element
                 if item.kind == .voided {
-                    BuntingFlag()
-                        .stroke(Tokens.Tomato.podShade, lineWidth: Tokens.Shape.hairline)
-                        .frame(width: dot, height: dot)
+                    PixelRackTile(fill: nil)
+                        .frame(width: side, height: side)
                         .accessibilityLabel(Words.voidA11y)
+                } else if item.units > 1 {
+                    PixelRackTile(fill: Tokens.Tomato.pod)
+                        .frame(width: side * 2 + Tokens.Layout.tight, height: side)
+                        .accessibilityHidden(true)
                 } else {
-                    BuntingFlag()
-                        .fill(Tokens.Tomato.pod)
-                        .frame(
-                            width: item.units > 1 ? dot * 2 + Tokens.Layout.tight : dot,
-                            height: dot
-                        )
+                    PixelSwatch(color: Tokens.Tomato.pod)
                 }
             }
         }
@@ -28,7 +28,7 @@ struct BuntingRow: View {
     }
 }
 
-/// 一片掛著的旗：方的，底下切一個三角缺口。
+/// 一片掛著的旗：方的，底下切一個三角缺口。介面改版 DD7 之後沒有人掛（BuntingRow 改畫色塊），先留著。
 struct BuntingFlag: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -47,6 +47,8 @@ struct BuntingFlag: Shape {
 
 /// 一天的收據：時間、在做什麼、那句、作廢行、沒留話標記，由早到晚。
 /// 收下的那一列可以點，開半頁改在做什麼與那句；作廢那列不能改。
+/// 介面改版 DD7：一列列收進亮階羊皮紙的像素面板、列與列中間一條分隔線（跟鈴響頁的收據同一種），
+/// 字換像素字色，右邊的箭頭換像素圖示。
 struct DaySheet: View {
     var dayKey: String
     var day: DayRecord?
@@ -60,11 +62,14 @@ struct DaySheet: View {
             if let day {
                 BuntingRow(items: Receipt.podItems(day))
             }
-            VStack(alignment: .leading, spacing: .zero) {
+            PixelPanel {
                 if rows.isEmpty {
                     line(time: nil, text: Words.leafDay, muted: true)
                 }
                 ForEach(Array(rows.enumerated()), id: \.offset) { entry in
+                    if entry.offset > 0 {
+                        PixelDivider()
+                    }
                     row(entry.element)
                 }
             }
@@ -80,7 +85,7 @@ struct DaySheet: View {
         if row.kind == .bean {
             // 主字是在做什麼與標記，專注筆記退到下面一行；只有筆記的那列筆記就是主字
             let head = beanLine(row)
-            // 整列是按鈕，右邊的箭頭跟設定頁標籤那列同一個樣子：看得出點得開
+            // 整列是按鈕，右邊一個像素的箭頭（跟紀錄頁的 › 同一個圖示）：看得出點得開
             Button { editing = row } label: {
                 HStack(spacing: Tokens.Layout.group) {
                     line(
@@ -89,9 +94,10 @@ struct DaySheet: View {
                         sub: head.isEmpty ? "" : row.clue,
                         muted: row.doing.isEmpty && row.clue.isEmpty
                     )
-                    Image(systemName: "chevron.right")
-                        .font(Tokens.Fonts.caption.weight(.semibold))
-                        .foregroundStyle(Tokens.Colors.textTertiary)
+                    PixelRackGlyph(kind: .forth)
+                        .fill(Tokens.Pixel.inkSub)
+                        .frame(width: Tokens.PixelRack.glyph, height: Tokens.PixelRack.glyph)
+                        .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
             }
@@ -110,7 +116,7 @@ struct DaySheet: View {
     }
 
     /// 在做什麼（沒寫、也沒筆記就是「沒留話」），後面帶延長、記過幾筆的標記。
-    /// 50 分那顆不再寫「雙番茄」：一顆就是一顆（11-02 V4、12-09 定），那串旗上它照舊寬一點。
+    /// 50 分那顆不再寫「雙番茄」：一顆就是一顆（11-02 V4、12-09 定），那串色塊上它照舊寬一點。
     /// 筆記不放這一行：筆記可以很長，接在後面的標記會被「…」切掉。都沒有回空字串。
     private func beanLine(_ row: ReceiptRow) -> String {
         var marks: [String] = []
@@ -130,19 +136,17 @@ struct DaySheet: View {
             if let time {
                 Text(TimeText.hhmm(time))
                     .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
             }
             // 專注筆記可以很長：每樣最多露 listLines 行，結尾「…」，全文點進去看
             VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                 Text(text)
                     .font(Tokens.Fonts.body)
-                    .foregroundStyle(
-                        muted ? Tokens.Colors.textSecondary : Tokens.Colors.textPrimary
-                    )
+                    .foregroundStyle(muted ? Tokens.Pixel.inkSub : Tokens.Pixel.ink)
                 if !sub.isEmpty {
                     Text(sub)
                         .font(Tokens.Fonts.sub)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
                 }
             }
             .lineLimit(Tokens.Notebook.listLines)
@@ -222,7 +226,7 @@ struct BeanWordsSheet: View {
     private func label(_ text: String) -> some View {
         Text(text)
             .font(Tokens.Fonts.sub)
-            .foregroundStyle(Tokens.Colors.textSecondary)
+            .foregroundStyle(Tokens.Pixel.inkSub)
             .padding(.bottom, Tokens.Layout.tight)
     }
 }

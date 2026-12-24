@@ -3,6 +3,7 @@ import SwiftUI
 /// 分析最下面那張「這兩週記了什麼、作廢的原因」（11-26 版的第二張，cb93fee 那版的長相）。
 /// 固定看最近兩週（Params.Insight.jotDays），不跟週／月與 ‹ 這一段 › 走；兩週都沒記錄時呼叫端不放這張。
 /// 不到門檻只講總數、不分種類；清單照樣列，她點進來就是想看。數字是 Core/Insights.swift 算的，這裡只畫。
+/// 介面改版 DD7：外框跟著 StatsCard 變成像素面板，這裡的字換像素字色、每顆上面那條線換像素分隔線。
 struct StatsJotCard: View {
     /// 清單上每顆的標籤名字要看整份設定（刪掉的標籤照存檔裡的名字）
     var state: AppState
@@ -33,7 +34,7 @@ struct StatsTitle: View {
     var body: some View {
         Text(text)
             .font(Tokens.Fonts.bodyStrong)
-            .foregroundStyle(Tokens.Colors.textPrimary)
+            .foregroundStyle(Tokens.Pixel.ink)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -45,7 +46,7 @@ struct StatsFact: View {
     var body: some View {
         Text(text)
             .font(Tokens.Fonts.sub)
-            .foregroundStyle(Tokens.Colors.textPrimary)
+            .foregroundStyle(Tokens.Pixel.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -65,16 +66,15 @@ struct JotRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-            Tokens.Colors.separator
-                .frame(height: Tokens.Shape.hairline)
+            PixelDivider()
                 .padding(.bottom, Tokens.Space.xs)
             Text(Words.jotItemTitle(dayKey: item.dayKey, start: item.start, name: name))
                 .font(Tokens.Fonts.chip)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .foregroundStyle(Tokens.Pixel.ink)
             ForEach(Array(lines.enumerated()), id: \.offset) { line in
                 Text(line.element)
                     .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
