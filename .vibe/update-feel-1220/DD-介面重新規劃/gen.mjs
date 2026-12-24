@@ -109,7 +109,6 @@ const RES = { 穀子: "#F04438", 石頭: "#E99BC2", 顏料: "#F28C3A", 木頭: "
 const STOCK = [["穀子", 125], ["石頭", 695], ["顏料", 370], ["木頭", 45], ["獸皮", 10]];
 
 const TC = "font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif";
-const PIXF = "font-family: 'Pixelify Sans', 'Courier New', monospace";
 
 // 像素框：四個方向各推一格，角落自然缺一格
 const frame = (fill, u = 3, depth = 0, extra = "") =>
@@ -147,6 +146,38 @@ const LINE = {
 };
 const line = (name, size = 22, color = "currentColor") =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none">${LINE[name]}</svg>`;
+
+// ---- 點陣數字（字形的資料在 digits.mjs） ----
+for (const [key, f] of Object.entries(DIGITS)) {
+  for (const [ch, rows] of Object.entries(f.glyphs)) {
+    const wide = ch === ":" ? rows[0].length : f.cols;
+    if (rows.length !== f.rows || rows.some((r) => r.length !== wide || /[^#.]/.test(r))) throw new Error(`digits.mjs：${key} 的「${ch}」格數不對`);
+  }
+}
+const glyphOf = (key, ch) => DIGITS[key].glyphs[ch === "／" ? "/" : ch];
+/** 一串字佔幾格寬。 */
+const digCols = (text, key) => [...text].reduce((sum, ch) => sum + glyphOf(key, ch)[0].length, 0) + DIGITS[key].gap * ([...text].length - 1);
+/** 點陣數字：一個 svg，一格 cell 點。等寬，計時在跳的時候不會左右晃。 */
+const dig = (text, key, cell = DIGITS[key].cell, color = TEXT, style = "display: block; flex: none") => {
+  const f = DIGITS[key];
+  let x = 0;
+  let rects = "";
+  for (const ch of String(text)) {
+    const rows = glyphOf(key, ch);
+    rows.forEach((row, y) => {
+      for (const run of row.matchAll(/#+/g)) rects += `<rect x="${x + run.index}" y="${y}" width="${run[0].length}" height="1"></rect>`;
+    });
+    x += rows[0].length + f.gap;
+  }
+  const cols = x - f.gap;
+  return `<svg role="img" aria-label="${text}" viewBox="0 0 ${cols} ${f.rows}" width="${cols * cell}" height="${f.rows * cell}" shape-rendering="crispEdges" fill="${color}" style="${style}">${rects}</svg>`;
+};
+// 多米 12-24 選了字形二，甲的畫板上的數字都用它。只有 0 到 9、冒號、加號、斜線；其他字（NT$、中文）用一般的字
+const DIGIT_PICK = "two";
+/** 字形二的數字。cell 是一格幾點：大時間 6，原本 22 到 26px 的用 3，11 到 16px 的用 2，放不下才用 1。 */
+const px = (text, cell = 2, color = TEXT) => dig(text, DIGIT_PICK, cell, color);
+/** 夾在一行字裡面的：數字的底邊對齊那一行字的底線。 */
+const pxi = (text, cell = 2, color = TEXT) => dig(text, DIGIT_PICK, cell, color, "display: inline-block; vertical-align: baseline");
 
 const doc = (title, body, width = 390, height = 844) => `<!doctype html>
 <html lang="zh-Hant">
@@ -199,13 +230,17 @@ const arc = ({ cx, base, rx, ry, done, size, round, passed, ahead, sunScale }) =
 // ================= 甲：像素當家 =================
 const plate = (inner, extra = "") =>
   `<button style="height: 38px; padding: 0 12px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; ${frame(PARCH)}; ${extra}">${inner}</button>`;
-const stockStrip = (top, stock = STOCK) =>
-  `<div style="position: absolute; left: 19px; right: 19px; top: ${top}px; height: 46px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); ${frame(PARCH)}">` +
-  stock.map(
-    ([name, n]) =>
-      `<div style="display: flex; align-items: center; justify-content: center; gap: 7px">${sq(RES[name])}<div><div style="font-size: 11px; font-weight: 700; line-height: 14px; color: ${SUB}">${name}</div><div style="${PIXF}; font-size: 16px; font-weight: 700; line-height: 16px">${n}</div></div></div>`
-  ).join("") +
+// 物資條的一格：色塊跟名字排同一行，數字放下面。點陣數字比原本的字寬，色塊留在左邊，三位數會頂到隔壁
+// big 是最大字級那張用的：名字 18px、數字一格 3 點
+const stockCell = (key, name, n, big = false) =>
+  `<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px"><div style="display: flex; align-items: center; gap: ${big ? 7 : 5}px; font-size: ${big ? 18 : 11}px; font-weight: 700; line-height: ${big ? 22 : 14}px; color: ${SUB}">${sq(RES[name], big ? 12 : 7)}${name}</div>${dig(String(n), key, big ? 3 : 2)}</div>`;
+// right：右邊留多少。換物資那張右邊多一顆「換」，物資條比較窄
+const stockStrip = (top, stock = STOCK, right = 19) =>
+  `<div style="position: absolute; left: 19px; right: ${right}px; top: ${top}px; height: 46px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); ${frame(PARCH)}">` +
+  stock.map(([name, n]) => stockCell(DIGIT_PICK, name, n)).join("") +
   `</div>`;
+/** 科技樹牌子上「有幾樣可以學」那一顆。 */
+const treeCount = (n, cell = 2) => `<span style="padding: ${cell}px ${cell * 2}px; background: ${INK}">${px(n, cell, PARCH)}</span>`;
 const deck = (inner) =>
   `<div style="position: absolute; left: 0; right: 0; top: 700px; height: 144px; background: ${SOIL}; box-shadow: 0 -3px 0 0 ${INK}, inset 0 3px 0 0 ${SOIL_HI}">
 <div style="display: flex; gap: 15px; padding: 20px 19px 0; align-items: flex-start">
@@ -213,16 +248,13 @@ ${inner}
 </div>
 </div>`;
 const bigTime = (text, top) =>
-  `<div style="position: absolute; left: 0; right: 0; top: ${top}px; text-align: center; ${PIXF}; font-weight: 700; font-size: 84px; line-height: 88px; letter-spacing: 2px">${text}</div>`;
+  `<div style="position: absolute; left: 0; right: 0; top: ${top}px; height: 88px; display: flex; justify-content: center; align-items: center">${px(text, 6)}</div>`;
 
 const mkIdle = () => phone(SKY, TEXT, [
   at(26, 178, sp("cloud")),
   at(316, 304, sp("cloud")),
   at(326, 172, sp("sun", 4)),
-  `<div style="position: absolute; left: 19px; right: 19px; top: 60px; display: flex; justify-content: space-between; align-items: center">
-${plate(`農耕時代${pix("right", 16)}`)}
-${plate(`${pix("tree", 18)}科技樹<span style="${PIXF}; font-size: 14px; line-height: 20px; min-width: 20px; text-align: center; background: ${INK}; color: ${PARCH}">2</span>`)}
-</div>`,
+  topRow(),
   stockStrip(114),
   `<button style="position: absolute; left: 95px; right: 95px; top: 184px; height: 44px; background: transparent; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: ${SUB}">在做什麼${pix("pencil", 18)}</button>`,
   bigTime("25:00", 226),
@@ -264,7 +296,7 @@ const mkBell = () => phone(SKY, TEXT, [
 </div>
 <h1 style="font-size: 26px; font-weight: 900; line-height: 34px">這趟走完了</h1>
 <div style="display: flex; align-items: center; gap: 12px; margin-top: 6px">
-<div style="${PIXF}; font-size: 64px; font-weight: 700; line-height: 64px">+25</div>
+<div style="height: 64px; display: flex; align-items: center">${px("+25", 5)}</div>
 ${sq(RES.穀子, 16, 3)}
 <div style="font-size: 22px; font-weight: 900">穀子</div>
 </div>
@@ -336,19 +368,9 @@ const treeRows = () => TREE.map((row, i) => {
     side(row.rite, 237, "left"),
   ].join("\n");
 }).join("\n");
-const TABS = [["專注", "穀子", "2/15", true], ["工作", "石頭", "0/15"], ["閱讀", "顏料", "1/15"], ["學習", "木頭", "0/15"], ["運動", "獸皮", "0/15"], ["合", null, "0/3"]];
+const TABS = [["專注", "穀子", "2/15"], ["工作", "石頭", "0/15"], ["閱讀", "顏料", "1/15"], ["學習", "木頭", "0/15"], ["運動", "獸皮", "0/15"], ["合", null, "0/3"]];
 const mkTree = () => phone(PARCH, TEXT, [
-  `<div style="position: absolute; left: 12px; right: 19px; top: 58px; height: 44px; display: flex; align-items: center; justify-content: space-between">
-<button style="height: 44px; padding: 0 8px 0 0; background: transparent; display: flex; align-items: center; gap: 2px; font-size: 16px; font-weight: 700">${pix("left", 20)}部落</button>
-<h1 style="position: absolute; left: 0; right: 0; text-align: center; font-size: 20px; font-weight: 900; pointer-events: none">科技樹</h1>
-<div style="display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; font-size: 13px; font-weight: 700; ${frame(PARCH_HI, 2)}">${sq(RES.穀子, 8)}穀子<span style="${PIXF}; font-size: 16px">125</span></div>
-</div>`,
-  `<div style="position: absolute; left: 19px; right: 19px; top: 112px; display: flex; gap: 8px">` +
-    TABS.map(
-      ([name, res, count, on]) =>
-        `<button style="flex: 1; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; ${frame(on ? PARCH_HI : PARCH_LO, on ? 3 : 2)}"><span style="display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: ${on ? 900 : 700}; line-height: 18px">${res ? sq(RES[res], 7) : ""}${name}</span><span style="${PIXF}; font-size: 12px; line-height: 14px; color: ${SUB}">${count}</span></button>`
-    ).join("") +
-    `</div>`,
+  ...treeTop(`${sq(RES.穀子, 8)}穀子${px(125)}`, "專注"),
   `<p style="position: absolute; left: 0; right: 0; top: 168px; text-align: center; font-size: 13px; font-weight: 500; line-height: 18px; color: ${SUB}">用「專注」這個標籤換穀子｜大地之神</p>`,
   `<div style="position: absolute; left: 105px; top: 190px; width: 48px; text-align: center; font-size: 12px; font-weight: 700; color: ${SUB}">技術</div>`,
   `<div style="position: absolute; left: 171px; top: 190px; width: 48px; text-align: center; font-size: 12px; font-weight: 700; color: ${SUB}">房子</div>`,
@@ -367,8 +389,8 @@ const mkTree = () => phone(PARCH, TEXT, [
 // ---- 紀錄 ----
 const panel = (top, inner, extra = "") =>
   `<div style="position: absolute; left: 19px; right: 19px; top: ${top}px; box-sizing: border-box; ${frame(PARCH_HI)}; ${extra}">${inner}</div>`;
-const num = (n, unit) => `<span style="${PIXF}; font-size: 22px; font-weight: 700">${n}</span><span style="font-size: 13px; font-weight: 700"> ${unit}</span>`;
-const stat = (label, inner) => `<div><div style="font-size: 12px; font-weight: 700; line-height: 16px; color: ${SUB}">${label}</div><div style="line-height: 28px; white-space: nowrap">${inner}</div></div>`;
+const num = (n, unit, cell = 3) => `<span style="display: flex; align-items: baseline; gap: 3px">${px(n, cell)}<span style="font-size: 13px; font-weight: 700">${unit}</span></span>`;
+const stat = (label, inner) => `<div><div style="font-size: 12px; font-weight: 700; line-height: 16px; color: ${SUB}">${label}</div><div style="height: 32px; display: flex; align-items: flex-end; gap: 6px; white-space: nowrap">${inner}</div></div>`;
 const seg = (color, h) => `<div style="width: 30px; height: ${h}px; background: ${color}; box-shadow: 0 0 0 2px ${INK}"></div>`;
 const DAYS = [["一", [seg(RES.穀子, 23)]], ["二", [seg(RES.顏料, 27), seg(RES.石頭, 60), seg(RES.穀子, 23)]], ["三", []], ["四", []], ["五", []], ["六", []], ["日", []]];
 const tagRow = (tag, res, part, got, time) =>
@@ -415,13 +437,13 @@ const tagSet = (tag, res, len, last) =>
 ${sq(RES[res], 14, 3)}
 <span style="font-size: 16px; font-weight: 700">${tag}</span>
 <span style="flex: 1; font-size: 13px; font-weight: 500; color: ${SUB}">換${res}</span>
-<span style="${PIXF}; font-size: 18px; font-weight: 700">${len}</span><span style="font-size: 13px; font-weight: 700">分</span>
+${px(len)}<span style="font-size: 13px; font-weight: 700">分</span>
 ${pix("right", 16)}
 </button>`;
 const mkSettings = () => phone(PARCH, TEXT, [
   `<h1 style="position: absolute; left: 19px; top: 58px; font-size: 28px; font-weight: 900; line-height: 44px">設定</h1>`,
   `<div style="position: absolute; left: 19px; right: 19px; top: 114px; padding: 12px 14px 0; box-sizing: border-box; color: ${PARCH}; ${frame(SOIL)}">
-<div style="display: flex; justify-content: space-between; align-items: center; height: 24px"><h2 style="font-size: 17px; font-weight: 900">成就</h2><span style="font-size: 13px; font-weight: 700"><span style="${PIXF}; font-size: 16px">3／17</span> 張</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; height: 24px"><h2 style="font-size: 17px; font-weight: 900">成就</h2><span style="display: flex; align-items: baseline; gap: 4px; font-size: 13px; font-weight: 700">${px("3／17", 2, PARCH)}張</span></div>
 <div style="display: flex; gap: 12px; margin-top: 12px; padding: 0 2px">
 ${badge("campfire", 4, "營火點起來了", "12/20 拿到")}
 ${badge("villager", 4, "草鞋磨薄了", "12/22 拿到")}
@@ -443,7 +465,7 @@ ${badge("sun", 4, "一輪", "12/22 拿到")}
 // ================= 甲 第二輪（12-24）：補完的狀態、深色、最大字級 =================
 const topRow = () => `<div style="position: absolute; left: 19px; right: 19px; top: 60px; display: flex; justify-content: space-between; align-items: center">
 ${plate(`農耕時代${pix("right", 16)}`)}
-${plate(`${pix("tree", 18)}科技樹<span style="${PIXF}; font-size: 14px; line-height: 20px; min-width: 20px; text-align: center; background: ${INK}; color: ${PARCH}">2</span>`)}
+${plate(`${pix("tree", 18)}科技樹${treeCount(2)}`)}
 </div>`;
 const skyLabel = (inner) => `<div style="position: absolute; left: 0; right: 0; top: 184px; height: 44px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: ${SUB}">${inner}</div>`;
 const skyLine = (top, inner) => `<div style="position: absolute; left: 0; right: 0; top: ${top}px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 15px; font-weight: 700">${inner}</div>`;
@@ -482,7 +504,7 @@ const mkRest = () => phone(SKY, TEXT, [
   deck(`<button style="flex: 1; height: 60px; font-size: 22px; font-weight: 900; letter-spacing: 2px; color: ${ON_PLUM}; ${frame(PLUM, 3, 5, `inset 0 3px 0 0 ${PLUM_HI}`)}">回來了</button>`),
 ].join("\n"));
 
-const sourceRow = (day, doing, amount) => `<div style="display: flex; align-items: center; gap: 10px; height: 30px; font-size: 13px; box-shadow: inset 0 -2px 0 0 ${PARCH_LO}"><span style="width: 64px; font-weight: 500; color: ${SUB}">${day}</span><span style="flex: 1; font-weight: 700">${doing}</span><span><span style="${PIXF}; font-size: 15px; font-weight: 700">${amount}</span> 份</span></div>`;
+const sourceRow = (day, doing, amount) => `<div style="display: flex; align-items: center; gap: 10px; height: 30px; font-size: 13px; box-shadow: inset 0 -2px 0 0 ${PARCH_LO}"><span style="width: 64px; font-weight: 500; color: ${SUB}">${day}</span><span style="flex: 1; font-weight: 700">${doing}</span><span style="display: flex; align-items: baseline; gap: 4px">${px(amount)}份</span></div>`;
 const mkDone = () => phone(SKY, TEXT, [
   stockStrip(60),
   at(0, 150, sp("fieldIdle")),
@@ -511,7 +533,7 @@ const mkSite = () => phone(SKY, TEXT, [
 <div style="flex: none; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; ${frame(PARCH_HI)}">${sp("wellSite", 4)}</div>
 <div style="flex: 1">
 <div style="font-size: 13px; font-weight: 700; line-height: 18px; color: ${SUB}">蓋到一半</div>
-<div style="display: flex; align-items: center; gap: 8px; line-height: 30px">${sq(RES.穀子)}<span style="font-size: 15px; font-weight: 700">穀子</span><span style="${PIXF}; font-size: 26px; font-weight: 700">75／300</span></div>
+<div style="display: flex; align-items: center; gap: 8px; line-height: 30px">${sq(RES.穀子)}<span style="font-size: 15px; font-weight: 700">穀子</span>${px("75／300", 3)}</div>
 <div style="margin-top: 6px; height: 10px; background: ${PARCH_LO}; box-shadow: 0 0 0 2px ${INK}"><div style="width: 25%; height: 10px; background: ${RES.穀子}"></div></div>
 </div>
 </div>
@@ -539,9 +561,7 @@ ${sq(RES[res], 14, 3)}
 <span style="font-size: 13px; font-weight: 700; color: ${SUB}">${right}</span>
 </button>`;
 const mkSwap = () => phone(SKY, TEXT, [
-  `<div style="position: absolute; left: 19px; right: 78px; top: 60px; height: 46px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); ${frame(PARCH)}">` +
-    STOCK.map(([name, n]) => `<div style="display: flex; align-items: center; justify-content: center; gap: 5px">${sq(RES[name], 8)}<div><div style="font-size: 11px; font-weight: 700; line-height: 14px; color: ${SUB}">${name}</div><div style="${PIXF}; font-size: 15px; font-weight: 700; line-height: 16px">${n}</div></div></div>`).join("") +
-    `</div>`,
+  stockStrip(60, STOCK, 78),
   `<button aria-label="換物資" style="position: absolute; right: 19px; top: 60px; width: 46px; height: 46px; font-size: 16px; font-weight: 900; ${frame(GOLD_SOFT)}">換</button>`,
   at(0, 150, sp("fieldIdle")),
   sheet(404, `${sheetHead("換物資")}
@@ -569,7 +589,8 @@ const treeTop = (chip, picked) => [
   `<div style="position: absolute; left: 19px; right: 19px; top: 112px; display: flex; gap: 8px">` +
     TABS.map(([name, res, count]) => {
       const on = name === picked;
-      return `<button style="flex: 1; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; ${frame(on ? PARCH_HI : PARCH_LO, on ? 3 : 2)}"><span style="display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: ${on ? 900 : 700}; line-height: 18px">${res ? sq(RES[res], 7) : ""}${name}</span><span style="${PIXF}; font-size: 12px; line-height: 14px; color: ${SUB}">${count}</span></button>`;
+      // 一顆分頁只有 52 點寬，「2/15」一格 2 點要 60 點，放不下，用一格 1 點
+      return `<button style="flex: 1; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; ${frame(on ? PARCH_HI : PARCH_LO, on ? 3 : 2)}"><span style="display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: ${on ? 900 : 700}; line-height: 18px">${res ? sq(RES[res], 7) : ""}${name}</span>${px(count, 1, SUB)}</button>`;
     }).join("") +
     `</div>`,
 ];
@@ -617,18 +638,18 @@ const navRow = (label, prev, next) => `<div style="position: absolute; left: 19p
 <div style="font-size: 15px; font-weight: 700">${label}</div>
 <button aria-label="${next}" style="width: 44px; height: 44px; background: transparent; display: flex; align-items: center; justify-content: center">${pix("right", 20)}</button>
 </div>`;
-const threeStats = (focus, kept, got) => `${stat("專注", focus)}${stat("收下", num(kept, "趟"))}${stat("換到", num(got, "份"))}`;
+const threeStats = (focus, kept, got, cell = 3) => `${stat("專注", focus)}${stat("收下", num(kept, "趟", cell))}${stat("換到", num(got, "份", cell))}`;
 const dayBlock = (start, len, res, head, sub, got, note = "") => `<div style="position: absolute; left: 64px; right: 14px; top: ${14 + start * 2}px; height: ${len * 2 - 4}px; box-sizing: border-box; padding: 4px 10px 4px 20px; ${frame(PARCH, 2)}">
 <span style="position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: ${RES[res]}; box-shadow: 2px 0 0 0 ${INK}"></span>
-<div style="display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 900; line-height: 20px"><span>${head}</span><span style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700">${sq(RES[res], 7)}${res}<span style="${PIXF}; font-size: 15px">+${got}</span></span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 900; line-height: 20px"><span>${head}</span><span style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700">${sq(RES[res], 7)}${res}${px(`+${got}`)}</span></div>
 <div style="font-size: 12px; font-weight: 500; line-height: 17px; color: ${SUB}">${sub}</div>${note ? `\n<div style="font-size: 12px; font-weight: 500; line-height: 17px; color: ${SUB}">${note}</div>` : ""}
 </div>`;
-const gotChip = (res, n) => `<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700">${sq(RES[res], 8)}${res}<span style="${PIXF}; font-size: 16px">${n}</span></span>`;
+const gotChip = (res, n) => `<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700">${sq(RES[res], 8)}${res}${px(n)}</span>`;
 const mkDay = () => phone(PARCH, TEXT, [
   pageTitle("紀錄", `天${pix("down", 14)}`),
   navRow("12/22 週二", "上一天", "下一天"),
   panel(164, threeStats(num(2, "小時"), 3, 120), "display: flex; justify-content: space-between; padding: 12px 16px"),
-  panel(252, [1, 2, 3, 4].map((h, i) => `<div style="position: absolute; left: 12px; top: ${4 + i * 120}px; ${PIXF}; font-size: 13px; line-height: 16px; color: ${SUB}">0${h}:00</div><div style="position: absolute; left: 56px; right: 12px; top: ${12 + i * 120}px; height: 2px; background: ${PARCH_LO}"></div>`).join("") +
+  panel(252, [1, 2, 3, 4].map((h, i) => `<div style="position: absolute; left: 12px; top: ${9 + i * 120}px">${px(`0${h}:00`, 1, SUB)}</div><div style="position: absolute; left: 56px; right: 12px; top: ${12 + i * 120}px; height: 2px; background: ${PARCH_LO}"></div>`).join("") +
     dayBlock(31, 65, "石頭", "01:31　工作", "1 小時 5 分", 65, "念頭：要回信給出版社") +
     dayBlock(105, 30, "顏料", "02:45　閱讀", "30 分", 30) +
     `<div style="position: absolute; left: 64px; right: 14px; top: 302px; height: 24px; box-sizing: border-box; padding: 0 10px; border: 2px dashed ${INK}; font-size: 12px; font-weight: 700; line-height: 20px; color: ${SUB}">03:24　專注・作廢，第 7 分鐘・有人找</div>` +
@@ -642,17 +663,21 @@ const monthTrips = Object.values(MONTH).flat();
 const monthMinutes = monthTrips.reduce((sum, res) => sum + TRIP_LEN[res], 15); // 22 號那趟工作多做了 15 分
 const monthCells = () => Array.from({ length: 35 }, (_, i) => {
   const inMonth = i >= 1 && i <= 31;
-  const label = i === 0 ? "30" : i === 1 ? "12/1" : inMonth ? String(i) : i === 32 ? "1/1" : String(i - 31);
+  // 每個月第一天前面多一段小的「12/」，一格 1 點；整串用一格 2 點要 60 點，一格只有 50 點
+  const lead = i === 1 ? "12/" : i === 32 ? "1/" : "";
+  const day = i === 0 ? 30 : inMonth ? i : i - 31;
+  const tint = inMonth ? TEXT : DIM_LABEL;
   const today = i === 22;
-  return `<div style="height: 70px; box-sizing: border-box; padding-top: 7px; display: flex; flex-direction: column; align-items: center; gap: 7px;${i < 28 ? ` box-shadow: inset 0 -2px 0 0 ${PARCH_LO};` : ""}${today ? ` background: ${PARCH}; outline: 3px solid ${PLUM}; outline-offset: -3px;` : ""}"><span style="${PIXF}; font-size: 14px; font-weight: 700; line-height: 16px; color: ${inMonth ? TEXT : DIM_LABEL}">${label}</span><span style="display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; width: 44px">${((inMonth && MONTH[i]) || []).map((res) => sq(RES[res], 8)).join("")}</span></div>`;
+  return `<div style="height: 70px; box-sizing: border-box; padding-top: 7px; display: flex; flex-direction: column; align-items: center; gap: 7px;${i < 28 ? ` box-shadow: inset 0 -2px 0 0 ${PARCH_LO};` : ""}${today ? ` background: ${PARCH}; outline: 3px solid ${PLUM}; outline-offset: -3px;` : ""}"><span style="display: flex; align-items: flex-end; gap: 3px">${lead ? px(lead, 1, tint) : ""}${px(day, 2, tint)}</span><span style="display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; width: 44px">${((inMonth && MONTH[i]) || []).map((res) => sq(RES[res], 8)).join("")}</span></div>`;
 }).join("");
-const dayLine = (time, res, tag, len, got) => `<div style="display: flex; align-items: center; gap: 8px; height: 28px; font-size: 13px"><span style="width: 40px; ${PIXF}; font-size: 13px; color: ${SUB}">${time}</span>${sq(RES[res], 8)}<span style="flex: 1; font-weight: 700">${tag}</span><span style="font-weight: 500; color: ${SUB}">${len}</span><span style="width: 36px; text-align: right; ${PIXF}; font-size: 15px; font-weight: 700">+${got}</span></div>`;
+const dayLine = (time, res, tag, len, got) => `<div style="display: flex; align-items: center; gap: 8px; height: 28px; font-size: 13px"><span style="width: 68px">${px(time, 2, SUB)}</span>${sq(RES[res], 8)}<span style="flex: 1; font-weight: 700">${tag}</span><span style="font-weight: 500; color: ${SUB}">${len}</span><span style="width: 44px; display: flex; justify-content: flex-end">${px(`+${got}`)}</span></div>`;
 const mkMonth = () => phone(PARCH, TEXT, [
   pageTitle("紀錄", `月${pix("down", 14)}`),
-  navRow(`12月　<span style="${PIXF}; font-size: 15px; color: ${SUB}">2026</span>`, "上個月", "下個月"),
+  navRow(`12月　${pxi(2026, 1, SUB)}`, "上個月", "下個月"),
   `<div style="position: absolute; left: 19px; right: 19px; top: 158px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 12px; font-weight: 700; line-height: 18px; color: ${SUB}">${["一", "二", "三", "四", "五", "六", "日"].map((d) => `<div>${d}</div>`).join("")}</div>`,
   panel(184, `<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">${monthCells()}</div>`),
-  panel(552, threeStats(`${num(Math.floor(monthMinutes / 60), "小時")} ${num(monthMinutes % 60, "分")}`, monthTrips.length, monthMinutes), "display: flex; justify-content: space-between; padding: 12px 16px"),
+  // 一個月的數字到四位數，一格 3 點三格會黏在一起，這一張用 2 點
+  panel(552, threeStats(`${num(Math.floor(monthMinutes / 60), "小時", 2)} ${num(monthMinutes % 60, "分", 2)}`, monthTrips.length, monthMinutes, 2), "display: flex; justify-content: space-between; padding: 12px 16px"),
   panel(638, `<div style="display: flex; justify-content: space-between; align-items: center; height: 22px"><h2 style="font-size: 15px; font-weight: 900">12/22 週二</h2><span style="font-size: 13px; font-weight: 500; color: ${SUB}">3 趟・2 小時</span></div>
 <div style="margin-top: 6px">${dayLine("01:31", "石頭", "工作", "1 小時 5 分", 65)}${dayLine("02:45", "顏料", "閱讀", "30 分", 30)}${dayLine("03:40", "穀子", "專注", "25 分", 25)}</div>`, "padding: 10px 16px 12px"),
 ].join("\n"));
@@ -695,7 +720,7 @@ const mkFull = () => phone(PARCH, TEXT, [
   `<h1 style="position: absolute; left: 19px; top: 104px; font-size: 26px; font-weight: 900; line-height: 34px">專注部落完整版</h1>`,
   `<div style="position: absolute; left: 19px; right: 19px; top: 156px; height: 148px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #F2E8DA; ${frame("#1B1719")}">
 <div style="font-size: 13px; font-weight: 700; line-height: 18px; color: #C4B59C">範例・寫第三節</div>
-<div style="${PIXF}; font-size: 72px; font-weight: 700; line-height: 76px; letter-spacing: 2px">17:42</div>
+<div style="height: 76px; display: flex; align-items: center">${px("17:42", 6, "#F2E8DA")}</div>
 </div>`,
   `<div style="position: absolute; left: 19px; right: 19px; top: 330px">
 ${fullItem("聚焦模式", "手機橫放，整頁大時鐘")}
@@ -705,7 +730,7 @@ ${fullItem("另外六套主題", "藕紫免費")}
 ${fullItem("之後新增的背景音", "也包含在內")}
 </div>`,
   `<div style="position: absolute; left: 0; right: 0; top: 636px; bottom: 0; box-sizing: border-box; padding: 14px 19px 34px; background: ${PARCH_HI}; box-shadow: 0 -3px 0 0 ${INK}">
-<div style="display: flex; align-items: center; justify-content: space-between; height: 32px"><span style="font-size: 15px; font-weight: 700">付一次就能一直用</span><span style="${PIXF}; font-size: 26px; font-weight: 700">NT$290</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; height: 32px"><span style="font-size: 15px; font-weight: 700">付一次就能一直用</span><span style="display: flex; align-items: baseline; gap: 4px"><span style="font-size: 15px; font-weight: 700">NT$</span>${px(290, 3)}</span></div>
 <div style="margin-top: 12px">${mainBtn("購買")}</div>
 <div style="display: flex; justify-content: space-between; margin-top: 13px">${textBtn("恢復購買")}${textBtn("先不用")}</div>
 </div>`,
@@ -737,14 +762,14 @@ const mkBig = () => phone(SKY, TEXT, [
   at(326, 400, sp("cloud")),
   `<div style="position: absolute; left: 19px; right: 19px; top: 60px; display: flex; justify-content: space-between; align-items: center">
 <button style="height: 52px; padding: 0 12px; display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 700; ${frame(PARCH)}">農耕時代${pix("right", 20)}</button>
-<button style="height: 52px; padding: 0 12px; display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 700; ${frame(PARCH)}">${pix("tree", 26)}科技樹<span style="${PIXF}; font-size: 22px; line-height: 30px; min-width: 30px; text-align: center; background: ${INK}; color: ${PARCH}">2</span></button>
+<button style="height: 52px; padding: 0 12px; display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 700; ${frame(PARCH)}">${pix("tree", 26)}科技樹${treeCount(2, 3)}</button>
 </div>`,
-  `<div style="position: absolute; left: 19px; right: 19px; top: 126px; height: 88px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); ${frame(PARCH)}">` +
-    STOCK.map(([name, n]) => `<div style="display: flex; align-items: center; justify-content: center; gap: 7px">${sq(RES[name], 12)}<span style="font-size: 18px; font-weight: 700; color: ${SUB}">${name}</span><span style="${PIXF}; font-size: 24px; font-weight: 700">${n}</span></div>`).join("") +
+  `<div style="position: absolute; left: 19px; right: 19px; top: 126px; height: 114px; box-sizing: border-box; padding: 4px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); ${frame(PARCH)}">` +
+    STOCK.map(([name, n]) => stockCell(DIGIT_PICK, name, n, true)).join("") +
     `</div>`,
-  `<button style="position: absolute; left: 60px; right: 60px; top: 220px; height: 44px; background: transparent; display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 28px; font-weight: 700; color: ${SUB}">在做什麼${pix("pencil", 26)}</button>`,
-  bigTime("25:00", 262),
-  `<button aria-label="改這趟的長度" style="position: absolute; left: 322px; top: 284px; width: 44px; height: 44px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">${pix("up", 20)}${pix("down", 20)}</button>`,
+  `<button style="position: absolute; left: 60px; right: 60px; top: 242px; height: 44px; background: transparent; display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 28px; font-weight: 700; color: ${SUB}">在做什麼${pix("pencil", 26)}</button>`,
+  bigTime("25:00", 271),
+  `<button aria-label="改這趟的長度" style="position: absolute; left: 322px; top: 293px; width: 44px; height: 44px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">${pix("up", 20)}${pix("down", 20)}</button>`,
   `<div style="position: absolute; left: 0; right: 0; top: 352px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 24px; font-weight: 700; line-height: 32px">${sq(RES.穀子, 12)}<span>專注 25 分，換穀子 25 份</span></div>`,
   at(0, 392, sp("fieldIdle")),
   `<div style="position: absolute; left: 0; right: 0; top: 700px; height: 144px; background: ${SOIL}; box-shadow: 0 -3px 0 0 ${INK}, inset 0 3px 0 0 ${SOIL_HI}">
@@ -827,41 +852,12 @@ const cFocus = phone(CREAM, SOFT_INK, [
 ${softFocusRow}`),
 ].join("\n"));
 
-// ================= 甲 點陣數字（12-24）：三種字形的樣張，多米挑一種 =================
-// 字形的資料在 digits.mjs。多米點頭之前，其他畫板的大時間不換。
-for (const [key, f] of Object.entries(DIGITS)) {
-  for (const [ch, rows] of Object.entries(f.glyphs)) {
-    const wide = ch === ":" ? rows[0].length : f.cols;
-    if (rows.length !== f.rows || rows.some((r) => r.length !== wide || /[^#.]/.test(r))) throw new Error(`digits.mjs：${key} 的「${ch}」格數不對`);
-  }
-}
-const glyphOf = (key, ch) => DIGITS[key].glyphs[ch === "／" ? "/" : ch];
-/** 一串字佔幾格寬。 */
-const digCols = (text, key) => [...text].reduce((sum, ch) => sum + glyphOf(key, ch)[0].length, 0) + DIGITS[key].gap * ([...text].length - 1);
-/** 點陣數字：一個 svg，一格 cell 點。等寬，計時在跳的時候不會左右晃。 */
-const dig = (text, key, cell = DIGITS[key].cell, color = TEXT) => {
-  const f = DIGITS[key];
-  let x = 0;
-  let rects = "";
-  for (const ch of text) {
-    const rows = glyphOf(key, ch);
-    rows.forEach((row, y) => {
-      for (const run of row.matchAll(/#+/g)) rects += `<rect x="${x + run.index}" y="${y}" width="${run[0].length}" height="1"></rect>`;
-    });
-    x += rows[0].length + f.gap;
-  }
-  const cols = x - f.gap;
-  return `<svg role="img" aria-label="${text}" viewBox="0 0 ${cols} ${f.rows}" width="${cols * cell}" height="${f.rows * cell}" shape-rendering="crispEdges" fill="${color}" style="display: block; flex: none">${rects}</svg>`;
-};
-const DIGIT_PICK = "two"; // 我推薦的那一種，試排那張用它
+// ================= 甲 點陣數字（12-24）：三種字形的樣張。多米選了字形二，這兩張留著備查 =================
 const SHEET = [1240, 1090];
 const SAMPLE_TIMES = ["25:00", "22:23", "08:36", "16:49"];
 const skyBox = (left, top, width, height, inner) =>
   `<div style="position: absolute; left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px; display: flex; align-items: center; justify-content: space-around; ${frame(SKY)}">${inner}</div>`;
 const sizeNote = (text) => `<span style="margin-left: auto; font-size: 12px; font-weight: 500; color: ${SUB}">${text}</span>`;
-// 物資條的一格：色塊跟名字排同一行，數字放下面。點陣數字比原本的字寬，色塊留在左邊，三位數會頂到隔壁
-const stockCell = (key, name, n) =>
-  `<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px"><div style="display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; line-height: 14px; color: ${SUB}">${sq(RES[name], 7)}${name}</div>${dig(String(n), key, 2)}</div>`;
 // 物資條那一段照手機上的寬度畫：一格 70 點（352 ÷ 5）
 // 第四格放一個四位數，看物資多了以後擠不擠
 const SAMPLE_STOCK = [["穀子", 125], ["石頭", 695], ["顏料", 370], ["木頭", 1250]];
@@ -887,25 +883,6 @@ const mkDigitSheet = () =>
 <p style="position: absolute; left: 40px; top: 70px; font-size: 15px; font-weight: 500; line-height: 22px; color: ${SUB}">每一組都是放進手機的實際大小。上面四組是容易看錯的時間，下面左邊是 0 到 9，右邊是物資數字用的小尺寸。</p>
 ${Object.keys(DIGITS).map((key, i) => digitBlock(key, 112 + 322 * i)).join("\n")}
 </div>`;
-// 待機：照 mkIdle，大時間、物資條、科技樹旁邊那顆數字換成點陣數字
-const mkIdleDigits = () => phone(SKY, TEXT, [
-  at(26, 178, sp("cloud")),
-  at(316, 304, sp("cloud")),
-  at(326, 172, sp("sun", 4)),
-  `<div style="position: absolute; left: 19px; right: 19px; top: 60px; display: flex; justify-content: space-between; align-items: center">
-${plate(`農耕時代${pix("right", 16)}`)}
-${plate(`${pix("tree", 18)}科技樹<span style="padding: 2px 4px; background: ${INK}">${dig("2", DIGIT_PICK, 2, PARCH)}</span>`)}
-</div>`,
-  `<div style="position: absolute; left: 19px; right: 19px; top: 114px; height: 46px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); ${frame(PARCH)}">` +
-    STOCK.map(([name, n]) => stockCell(DIGIT_PICK, name, n)).join("") +
-    `</div>`,
-  `<button style="position: absolute; left: 95px; right: 95px; top: 184px; height: 44px; background: transparent; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: ${SUB}">在做什麼${pix("pencil", 18)}</button>`,
-  `<div style="position: absolute; left: 0; right: 0; top: 226px; height: 88px; display: flex; justify-content: center; align-items: center">${dig("25:00", DIGIT_PICK)}</div>`,
-  `<button aria-label="改這趟的長度" style="position: absolute; left: 316px; top: 248px; width: 44px; height: 44px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">${pix("up", 16)}${pix("down", 16)}</button>`,
-  `<div style="position: absolute; left: 0; right: 0; top: 324px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 15px; font-weight: 700">${sq(RES.穀子)}<span>專注 25 分，換穀子 25 份</span></div>`,
-  at(0, 382, sp("fieldIdle")),
-  idleDeck(),
-].join("\n"));
 
 // ================= 現況 =================
 const nowBoard = (key) => `<div style="width: 390px; height: 844px; overflow: hidden; background: #FFFFFF">${shot(key)}</div>`;
@@ -946,7 +923,7 @@ const FILES = {
   // 第三格是畫板的寬高，沒寫就是手機的 390×844
   "A-digits.dc.html": ["甲 點陣數字：樣張", mkDigitSheet(), SHEET],
   "A-digits-night.dc.html": ["甲 點陣數字：樣張（深色）", night(mkDigitSheet), SHEET],
-  "A-digits-idle.dc.html": ["甲 點陣數字：待機試排", mkIdleDigits()],
+  "A-digits-idle.dc.html": ["甲 點陣數字：待機試排", mkIdle()], // 多米選了字形二之後，這張跟待機是同一張
 };
 const PHONE = [390, 844];
 if (LOCAL) {
