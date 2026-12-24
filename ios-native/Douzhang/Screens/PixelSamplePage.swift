@@ -15,7 +15,15 @@ struct PixelSampleEntry: View {
             .sheet(isPresented: $open) {
                 PixelSamplePage { open = false }
             }
+            .task { await openForShot() }
         }
+    }
+
+    /// 開發版截圖走查：排版好了再開，跟點那一列同一條路。
+    private func openForShot() async {
+        guard LaunchOptions.opensPixelSample else { return }
+        try? await Task.sleep(for: .milliseconds(Params.tickMs))
+        open = true
     }
 }
 

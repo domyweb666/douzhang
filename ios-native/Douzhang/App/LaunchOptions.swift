@@ -21,6 +21,7 @@ enum LaunchOptions {
         switch value("DOUZHANG_PAGE") {
         case "rack": .rack
         case "settings", "settings-data", "full", "theme", "rhythm", "support": .settings
+        case "pixel-sample": .settings
         default: .home
         }
     }
@@ -33,6 +34,11 @@ enum LaunchOptions {
     /// 打開就停在主題頁（設定→主題卡上面那一列）。只開畫面，不換主題
     static var opensTheme: Bool {
         value("DOUZHANG_PAGE") == "theme"
+    }
+
+    /// 打開就從設定頁開像素樣本頁（介面改版 DD1 那一頁）。只開畫面
+    static var opensPixelSample: Bool {
+        value("DOUZHANG_PAGE") == "pixel-sample"
     }
 
     /// 打開就推進番茄工作法那頁（設定→番茄工作法）。只開畫面，不換設定

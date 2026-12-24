@@ -144,6 +144,17 @@ shots=(
   "75-tribe-shows-dark  tree-all    home         day  dark"
   # 換物資半頁（要學會以物易物）
   "76-swap-sheet        tree-all    tribe-swap   day  light"
+  # 介面改版 DD2（12-24）：首頁三態換成像素介面。原本的 02、03、04、13、14、43、47、48、49、62、63 照舊拍
+  # 最大字級：待機（物資條排成三格、牌子兩顆）、專注中、休息
+  "77-home-idle-huge    tree-mid    home         day  light"
+  "78-home-focus-huge   focus       home         day  light"
+  "79-home-rest-huge    rest        home         day  light"
+  # 部落關掉的專注中與休息：後面只鋪紙，沒有物資條、牌子、換幾份那一行
+  "80-focus-plain       focus       home         day  light"
+  "81-rest-plain        rest        home         day  light"
+  # 像素樣本頁（DD1；設定頁自己開那張半頁）：淺色、深色
+  "82-pixel-sample      idle        pixel-sample day  light"
+  "83-pixel-sample-dark idle        pixel-sample day  dark"
 )
 
 for shot in "${shots[@]}"; do
@@ -178,7 +189,7 @@ for shot in "${shots[@]}"; do
   # 12-22 那一輪 25、27、33、39、40、42 都拍到「還沒開」。先留一張 6 秒的（.early.png）再多等一次才拍正式的：
   # early 沒開、正式的有開＝只是慢；兩張都沒開＝真的開不了，要回頭查 app
   case "$page" in
-    tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support)
+    tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support | pixel-sample)
       xcrun simctl io "$UDID" screenshot "$OUT/$name.early.png" >/dev/null
       sleep 6
       ;;
