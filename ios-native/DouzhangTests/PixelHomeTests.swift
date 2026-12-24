@@ -216,6 +216,34 @@ final class PixelHomeGainTests: XCTestCase {
         XCTAssertEqual(record.days[Sample.key(3)]?.beans.count, 1)
     }
 
+    /// 介面改版 DD8：專注中那一行原本只拿原本的長度算，延長過的那一趟會比鈴響頁寫的少。
+    func test計時中延長過的那一段也算跟鈴響頁同一個數字() {
+        var longer = FocusRun(
+            typeId: "t2", len: 25, startedAt: noon, endAt: noon + 40 * Moment.minute
+        )
+        longer.flowed = true
+        longer.flowMin = 15
+        let trip = HomeYield.trip(of: longer, typeId: "t2")
+        XCTAssertEqual(trip.typeId, "t2")
+        XCTAssertEqual(trip.len, 40)
+        XCTAssertEqual(trip.dayKey, Machine.dayKey(of: longer))
+        XCTAssertEqual(trip.keptAt, longer.endAt)
+        let blank = Store.blank()
+        let amount = HomeYield.amount(blank, tree: TreeLog(), trip: trip)
+        XCTAssertEqual(amount, 40)
+        let bell = PixelBellGain.find(blank, run: longer, tree: TreeLog(), stocks: [])
+        XCTAssertEqual(bell?.amount, amount)
+    }
+
+    func test計時中沒延長的那一趟就是原本的長度() {
+        let plain = FocusRun(
+            typeId: "t2", len: 25, startedAt: noon, endAt: noon + 25 * Moment.minute
+        )
+        let trip = HomeYield.trip(of: plain, typeId: "t2")
+        XCTAssertEqual(trip.len, 25)
+        XCTAssertEqual(HomeYield.amount(Store.blank(), tree: TreeLog(), trip: trip), 25)
+    }
+
     // MARK: 新加的字
 
     func test待機那一行講這一趟多長換什麼幾份() {

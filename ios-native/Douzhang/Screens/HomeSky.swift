@@ -48,6 +48,17 @@ enum HomeYield {
         var keptAt: Millis
     }
 
+    /// 計時中（或響了）的那一趟要試算的樣子：長度是原本的加延長的，跟收下時記進紀錄的分鐘數一樣
+    /// （鈴響頁 PixelBellGain 同一個算法）；記在開始那一天、到點的時刻。typeId 給查過還在的那個標籤。
+    static func trip(of run: FocusRun, typeId: String) -> Trip {
+        Trip(
+            typeId: typeId,
+            len: run.len + run.flowMin,
+            dayKey: Machine.dayKey(of: run),
+            keptAt: run.endAt
+        )
+    }
+
     /// 假裝這一趟已經收下，看那個標籤的累計多了幾份。今天的物資領完了回 0。
     static func amount(_ state: AppState, tree: TreeLog, trip: Trip) -> Int {
         guard trip.len.isFinite, trip.len > 0 else { return 0 }
@@ -146,17 +157,18 @@ struct HomeYieldLine: View {
         }
     }
 
+    /// 計時中：延長過的那一段也算（HomeYield.trip），數字才跟鈴響頁收下時寫的一樣。
     private func found(tree: TreeLog) -> Int {
-        var trip = HomeYield.Trip(
+        if let run {
+            let trip = HomeYield.trip(of: run, typeId: type.id)
+            return HomeYield.amount(model.state, tree: tree, trip: trip)
+        }
+        let trip = HomeYield.Trip(
             typeId: type.id,
             len: len,
             dayKey: model.todayKey,
             keptAt: TimeText.nowMillis() + len * Params.msPerMinute
         )
-        if let run {
-            trip.dayKey = Machine.dayKey(of: run)
-            trip.keptAt = run.endAt
-        }
         return HomeYield.amount(model.state, tree: tree, trip: trip)
     }
 
