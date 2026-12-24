@@ -19,13 +19,13 @@ struct TomatoColorRow: View {
                         size: Tokens.PixelSheet.swatchPick
                     )
                     .frame(width: Tokens.Shape.tapPrimary, height: Tokens.Shape.tapPrimary)
-                        .background(isOn ? Tokens.Pixel.parchHi : .clear)
-                        .overlay {
-                            Rectangle().strokeBorder(
-                                isOn ? Tokens.Pixel.pick : .clear,
-                                lineWidth: Tokens.Pixel.unit
-                            )
-                        }
+                    .background(isOn ? Tokens.Pixel.parchHi : .clear)
+                    .overlay {
+                        Rectangle().strokeBorder(
+                            isOn ? Tokens.Pixel.pick : .clear,
+                            lineWidth: Tokens.Pixel.unit
+                        )
+                    }
                 }
                 .buttonStyle(FadeStyle())
                 .accessibilityLabel(Words.tomatoColorName(color))
