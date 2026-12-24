@@ -36,17 +36,13 @@ struct SettingsSupport: View {
             }
             if let url = config.writeReviewURL {
                 Link(destination: url) {
-                    VeggieRow(icon: "star", title: VeggieText.rate, accessory: .external)
+                    PixelSettingsRow(label: VeggieText.rate, tail: .external)
                 }
                 .buttonStyle(FadeStyle())
                 SettingsDivider()
             }
             ShareLink(item: config.shareText) {
-                VeggieRow(
-                    icon: "square.and.arrow.up",
-                    title: VeggieText.share,
-                    accessory: .external
-                )
+                PixelSettingsRow(label: VeggieText.share, tail: .external)
             }
             .buttonStyle(FadeStyle())
         }

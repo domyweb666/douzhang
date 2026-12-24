@@ -18,11 +18,13 @@ struct SettingsGeneral: View {
             appearanceRow
             SettingsDivider()
             notificationRow
-            VeggieToggleRow(
+            SettingsToggle(
                 icon: "iphone.radiowaves.left.and.right",
-                title: VeggieText.haptics,
-                isOn: $hapticsOn
-            )
+                label: VeggieText.haptics,
+                isOn: hapticsOn
+            ) { isOn in
+                hapticsOn = isOn
+            }
             SettingsDivider()
             // 有新版本要不要提醒（UpdateNotice 模組）
             SettingsUpdates()
@@ -58,11 +60,10 @@ struct SettingsGeneral: View {
                 }
             }
         } label: {
-            VeggieRow(
-                icon: "circle.lefthalf.filled",
-                title: VeggieText.appearance,
+            PixelSettingsRow(
+                label: VeggieText.appearance,
                 value: appearance.title,
-                accessory: .push
+                tail: .push
             )
         }
         .buttonStyle(.plain)

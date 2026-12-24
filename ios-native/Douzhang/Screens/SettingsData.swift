@@ -16,9 +16,7 @@ struct SettingsData: View {
             rows
             SettingsCloudLine()
             if let problem = model.backupProblem {
-                Text(problem.words)
-                    .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.danger)
+                PixelSettingsNote(text: problem.words, danger: true)
                     .padding(.horizontal, Tokens.Layout.cardPad)
             }
         }

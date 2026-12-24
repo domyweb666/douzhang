@@ -30,7 +30,7 @@ struct SettingsAbout: View {
             if let url = config.privacyURL {
                 SettingsDivider()
                 Link(destination: url) {
-                    VeggieRow(icon: "hand.raised", title: VeggieText.privacy, accessory: .external)
+                    PixelSettingsRow(label: VeggieText.privacy, tail: .external)
                 }
                 .buttonStyle(FadeStyle())
             }
@@ -44,19 +44,19 @@ struct SettingsAbout: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(Words.close) { showingFamily = false }
-                            .foregroundStyle(Tokens.Colors.accentText)
+                            .foregroundStyle(Tokens.Pixel.ink)
                     }
                 }
         }
-        .veggieStyle(.douzhang)
+        .veggieStyle(.pixel)
     }
 
     /// 長按版本號、複製好之後的那一句。疊在頁尾的下緣，不推動版面。
     @ViewBuilder private var noticeLine: some View {
         if let notice {
             Text(notice)
-                .font(Tokens.Fonts.caption)
-                .foregroundStyle(Tokens.Colors.textSecondary)
+                .font(Tokens.PixelSettings.noteFont)
+                .foregroundStyle(Tokens.Pixel.inkSub)
         }
     }
 

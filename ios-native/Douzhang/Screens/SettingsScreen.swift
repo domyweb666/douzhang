@@ -44,7 +44,7 @@ struct SettingsScreen: View {
         .modifier(KeyboardRoom(active: pager.supportOpen))
         // 半頁掛在整個 NavigationStack 外面：推進去那頁開短休息、長休息也從這裡開
         .sheet(item: $sheet) { which in sheetBody(which) }
-        .veggieStyle(.douzhang)
+        .veggieStyle(.pixel)
         // 外面三頁的 scrollDisabled 會一路傳進來：推進去鎖住左右滑時，這裡面的上下捲動與半頁照樣能捲
         .environment(\.isScrollEnabled, true)
         .task { await openRhythmForShot() }
@@ -58,8 +58,8 @@ struct SettingsScreen: View {
                 scroller.task { await scrollToDataForShot(proxy) }
             }
         }
-        // NavigationStack 自己會鋪系統底色，這裡鋪回畫布色（跟著主題）
-        .background(Tokens.Colors.background.ignoresSafeArea())
+        // NavigationStack 自己會鋪系統底色，這裡鋪回中階的羊皮紙（跟著主題）
+        .background(Tokens.Pixel.parch.ignoresSafeArea())
     }
 
     private var scroller: some View {
@@ -145,27 +145,41 @@ struct SettingsScreen: View {
         }
     }
 
-    /// 一個標籤：前面一面它的旗、名字，右邊長度＋箭頭。VeggieRow 只收系統圖示，這一列自己排成同一個樣子。
+    /// 一個標籤：前面它的色塊、名字、換哪一種物資（部落開著才寫），右邊長度＋箭頭。
     private func typeRow(_ type: TagType) -> some View {
-        Button {
+        let goods = goodsLine(type)
+        return Button {
             sheet = .tag(type.id)
         } label: {
-            HStack(spacing: Tokens.Layout.group) {
-                FlagView(tint: model.state.tint(of: type), size: Tokens.SettingsPage.icon)
+            HStack(spacing: Tokens.PixelSettings.rowGap) {
+                PixelSwatch(
+                    color: Tokens.Tomato.fill(model.state.tint(of: type)),
+                    size: Tokens.PixelSettings.tagSwatch,
+                    edge: Tokens.Pixel.unit
+                )
                 Text(type.name)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(Words.typeLen(type.len)).foregroundStyle(Tokens.Colors.textSecondary)
-                Image(systemName: "chevron.right")
-                    .font(Tokens.Fonts.caption.weight(.semibold))
-                    .foregroundStyle(Tokens.Colors.textTertiary)
+                    .font(Tokens.PixelSettings.rowFont)
+                    .foregroundStyle(Tokens.Pixel.ink)
+                if let goods {
+                    Text(goods).foregroundStyle(Tokens.Pixel.inkSub)
+                }
+                Spacer(minLength: .zero)
+                Text(Words.typeLen(type.len)).foregroundStyle(Tokens.Pixel.inkSub)
+                PixelSettingsTail(tail: .push)
             }
-            .font(Tokens.Fonts.body)
-            .frame(minHeight: Tokens.Shape.row)
+            .font(Tokens.PixelSettings.valueFont)
+            .padding(.vertical, Tokens.Layout.item)
+            .frame(minHeight: Tokens.PixelSettings.tagRowTall)
             .contentShape(Rectangle())
         }
         .buttonStyle(FadeStyle())
-        .accessibilityLabel("\(type.name)，\(Words.typeLen(type.len))")
+        .accessibilityLabel(WordsPixelSettings.tagSpoken(type, goods: goods))
+    }
+
+    /// 「換穀子」：這個標籤專注完換哪一種物資。部落關掉（或沒有那本小本子）就不寫。
+    private func goodsLine(_ type: TagType) -> String? {
+        guard let tribe, tribe.isOn else { return nil }
+        return WordsPixelSettings.tagGoods(TribeRule.goods(TribeRule.god(type.id)))
     }
 
     @ViewBuilder

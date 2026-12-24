@@ -71,10 +71,7 @@ struct SettingsCloudLine: View {
     /// 沒連上、自己選了先不要是狀態，灰字；做不成的才是紅字。
     private func line(_ problem: CloudProblem) -> some View {
         let isStatus = problem == .off || problem == .paused
-        return Text(Words.cloudLine(problem))
-            .font(Tokens.Fonts.sub)
-            .foregroundStyle(isStatus ? Tokens.Colors.textSecondary : Tokens.Colors.danger)
-            .multilineTextAlignment(.leading)
+        return PixelSettingsNote(text: Words.cloudLine(problem), danger: !isStatus)
             .padding(.horizontal, Tokens.Layout.cardPad)
     }
 }

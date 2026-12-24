@@ -142,8 +142,8 @@ struct FullLine: View {
 
     var body: some View {
         Text(text)
-            .font(Tokens.Fonts.sub)
-            .foregroundStyle(isProblem ? Tokens.Colors.danger : Tokens.Colors.textSecondary)
+            .font(Tokens.PixelSettings.valueFont)
+            .foregroundStyle(isProblem ? Tokens.Pixel.danger : Tokens.Pixel.inkSub)
     }
 }
 
