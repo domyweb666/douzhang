@@ -100,6 +100,9 @@ private struct PixelRackWalk {
     var bonused: [String: PixelRackTrip] = [:]
     /// 分不清楚的那幾趟：最後拿掉，畫面上不寫
     var unsure: Set<PixelRackTrip> = []
+    /// 撞號的兩趟不在同一天、又帶技術多給的：那幾份該算在哪一天分不出來
+    /// （每個標籤的加總照樣對得上，對帳擋不到），整份不給
+    var isSplit = false
 
     mutating func add(_ bean: Bean, dayKey: String, typeId: String, base: Int) {
         let key = Tribe.key(of: bean)
@@ -116,6 +119,9 @@ private struct PixelRackWalk {
             // 兩趟撞號：技術多給的分不出是誰的
             unsure.insert(twin)
             unsure.insert(trip)
+            if twin.dayKey != dayKey {
+                isSplit = true
+            }
         } else if extra > 0 {
             bonused[key] = trip
         }
@@ -128,6 +134,7 @@ private struct PixelRackWalk {
 
     /// 每個標籤的加總都跟倉庫的累計一樣才給；有一個對不上就整份不給。
     func settled(against earned: [String: Int]) -> PixelRackGot? {
+        guard !isSplit else { return nil }
         guard sums.filter({ $0.value > 0 }) == earned.filter({ $0.value > 0 }) else { return nil }
         var done = found
         for trip in unsure {

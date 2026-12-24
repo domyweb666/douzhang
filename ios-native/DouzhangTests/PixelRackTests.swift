@@ -106,6 +106,35 @@ final class PixelRackTests: XCTestCase {
         XCTAssertEqual(got?.total([day]), 367)
     }
 
+    func test延長的與每天第一趟多給的都算進去() {
+        let first = November.bean(3, 9, 0, len: 25, flow: 5)
+        let later = bean(11)
+        let learned = Moment.local(2026, 11, 2, 0)
+        let tree = TreeSample.log([TreeSample.key("t1", .tech, 2)], time: learned)
+        let state = TribeSample.oneDay([first, later])
+        let got = PixelRackGot.find(state, tree: tree)
+        // 25 分加延長 5 分，再加每天第一趟多的 10 份
+        XCTAssertEqual(amount(got, first), 40)
+        XCTAssertEqual(amount(got, later), 25)
+        XCTAssertEqual(got?.total([day]), 65)
+        XCTAssertEqual(got?.total([day]), Tribe.earned(state, tree: tree)["t1"])
+    }
+
+    func test撞號又不在同一天的技術多給分不出來就整份不給() {
+        var first = bean(9)
+        first.id = "same"
+        var second = November.bean(4, 9, 0, len: 25)
+        second.id = "same"
+        var state = TribeSample.oneDay([first])
+        state.days[Sample.key(4)] = DayRecord(beans: [second], voids: [])
+        let learned = Moment.local(2026, 11, 2, 0)
+        let tree = TreeSample.log([TreeSample.key("t1", .tech, 3)], time: learned)
+        // 沒有技術多給的：各算各的，照寫
+        XCTAssertEqual(PixelRackGot.find(state, tree: TreeLog())?.total([day]), 25)
+        // 兩趟各多 3 份，可是認不出哪 3 份是哪一天的：不能把 6 份都寫在第一天，整份不給
+        XCTAssertNil(PixelRackGot.find(state, tree: tree))
+    }
+
     func test這天換到的排法多的在前() {
         let state = TribeSample.oneDay([bean(9), bean(10, len: 50, "t2"), bean(12, "t3")])
         let shares = PixelRackGot.find(state, tree: TreeLog())?.shares(day, state: state) ?? []
