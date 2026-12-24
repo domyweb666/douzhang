@@ -122,7 +122,13 @@ struct PixelBellScene: View {
 
     private var yard: some View {
         GeometryReader { proxy in
-            TribeYard(horizonY: horizon(proxy.size), paused: false, locked: true)
+            // 場景往上推之後太陽只剩一角露在狀態列後面：放到這一塊的最上緣外面，不露出來
+            TribeYard(
+                horizonY: horizon(proxy.size),
+                paused: false,
+                locked: true,
+                clockFoot: CGFloat.zero
+            )
         }
         .frame(height: tall)
     }

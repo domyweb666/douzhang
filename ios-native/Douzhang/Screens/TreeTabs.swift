@@ -99,6 +99,8 @@ struct TreeTab: View {
             }
             .lineLimit(1)
             .padding(.horizontal, Tokens.Layout.tight)
+            // 大字級時內容比 tabTall 高，數字才不會貼到下面的線
+            .padding(.vertical, Tokens.Layout.tight)
             .frame(minWidth: Tokens.TreePage.tabWide, maxWidth: Tokens.TreePage.tabMost)
             .frame(minHeight: Tokens.TreePage.tabTall)
             .pixelFrame(

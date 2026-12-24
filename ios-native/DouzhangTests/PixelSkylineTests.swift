@@ -39,4 +39,27 @@ final class PixelSkylineTests: XCTestCase {
         let clock = sky.maxY - Tokens.Shape.tapMin - Tokens.PixelHome.clockGap
         XCTAssertEqual(foot, clock - Tokens.PixelHome.sunDrop)
     }
+
+    func test祭典的鳥與風箏讓開大時間() {
+        // 402 寬、一格 10 像素是 120 格；大時間從第 28 格開始，計時中的弧線在最左邊 11 格
+        let room = PixelShowRoom(cols: 120, sky: 114, ground: 104)
+        let home = Tokens.PixelHome.self
+        for era in TribeEra.allCases {
+            let lift = PixelArtScenery.decor(era).rise + home.birdGap
+            for tick in 0 ..< 60 {
+                let birds = PixelShow.birds(tick: tick, room: room, lift: lift)
+                // 換什麼那一行的下緣在佈景的頂上面兩格左右：鳥不會飛到字的高度
+                XCTAssertTrue(birds.allSatisfy { $0.row >= -lift - 1 }, "\(era)")
+                for share in [home.kiteShareIdle, home.kiteShareFocus] {
+                    let kite = PixelShow.kite(
+                        tick: tick,
+                        room: room,
+                        share: share,
+                        lift: home.kiteLift
+                    )
+                    XCTAssertTrue(kite.allSatisfy { $0.col + $0.wide <= 28 })
+                }
+            }
+        }
+    }
 }

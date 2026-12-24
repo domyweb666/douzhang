@@ -22,6 +22,12 @@ extension Tokens {
         static let sunDrop: CGFloat = 10
         static let sunShare = 0.96
         static let cloudShare = 0.04
+        /// 祭典的鳥與風箏讓開字：鳥比佈景最高的那樣再高幾格；風箏離地平線幾格，
+        /// 在寬的幾成（待機貼左邊、在雲的下面；計時中往右一點，讓開弧線）
+        static let birdGap = 2
+        static let kiteLift = 30
+        static let kiteShareIdle = 0.04
+        static let kiteShareFocus = 0.13
         /// 大時間旁邊上下箭頭疊在一起的間距
         static let arrowGap = Pixel.unitSmall
 

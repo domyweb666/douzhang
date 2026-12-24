@@ -74,7 +74,8 @@ extension Tokens {
         static let ink = TintPair(0x2B2329, 0xF2E8DA).color
         static let inkSub = TintPair(0x4A4048, 0xC4B59C).color
         /// 土層、它上緣那一條亮線
-        static let soil = TintPair(0x5B4032, 0x241A14).color
+        static let soilTint = TintPair(0x5B4032, 0x241A14)
+        static let soil = soilTint.color
         static let soilHi = TintPair(0x7C5A44, 0x3A2A20).color
         /// 現在可以點的：金框、淡金底
         static let gold = TintPair(0xE0A82E, 0xF2C94C).color

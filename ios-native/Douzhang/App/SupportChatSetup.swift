@@ -19,7 +19,7 @@ enum SupportChatSetup {
     /// 每次讀都重新拿顏色：換主題後支援對話跟著換（Tokens.Colors 跟著 ThemeState）
     static var style: SupportChatStyle {
         SupportChatStyle(
-            canvas: Tokens.Colors.background,
+            canvas: Tokens.Pixel.parch,
             surface: Tokens.Colors.card,
             surfaceMuted: Tokens.Colors.fillButton,
             separator: Tokens.Colors.separator,
@@ -57,8 +57,8 @@ struct SupportChatPage: View {
 
     var body: some View {
         SupportChatListView(config: config, style: SupportChatSetup.style)
-            .background(Tokens.Colors.background.ignoresSafeArea())
-            .toolbarBackground(Tokens.Colors.background, for: .navigationBar)
+            .background(Tokens.Pixel.parch.ignoresSafeArea())
+            .toolbarBackground(Tokens.Pixel.parch, for: .navigationBar)
             .tint(Tokens.Colors.accentText)
     }
 }

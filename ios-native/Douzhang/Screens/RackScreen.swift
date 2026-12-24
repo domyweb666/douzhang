@@ -106,6 +106,7 @@ struct RackScreen: View {
             Text(seen.wiped ? Words.wipedLine : Words.rackEmpty)
                 .font(Tokens.Fonts.title3)
                 .foregroundStyle(Tokens.Pixel.ink)
+                .padding(.bottom, Tokens.Layout.group)
         } actions: {
             CompactButton(label: seen.wiped ? Words.wipedAction : Words.rackEmptyAction) {
                 withAnimation(Tokens.Motion.transition) {

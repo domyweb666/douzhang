@@ -62,6 +62,13 @@ struct PixelShowHouse: Equatable {
     var glows: Bool
 }
 
+/// 天空有沒有字：整頁部落沒有；待機與休息、計時中的大時間排在天空裡（介面改版 DD2）。
+enum PixelShowWords {
+    case none
+    case idle
+    case focus
+}
+
 /// 會動的那一層這一格要的：哪幾種開著、第幾拍、哪幾棟冒煙發亮。
 /// 預設是什麼都沒有：沒點過祭典的部落畫出來跟以前一模一樣。
 struct PixelShowFrame: Equatable {
@@ -72,6 +79,8 @@ struct PixelShowFrame: Equatable {
     var houses: [PixelShowHouse] = []
     /// 這一次崇拜是大房子蓋好，而且點過煙火
     var booms = false
+    /// 首頁的天空有字：鳥、風箏讓開大時間，多的雲不畫
+    var words = PixelShowWords.none
 
     /// 會動的那一層多久重畫一次：有會動的祭典而且沒停著，至少照祭典的拍子
     func gap(_ usual: Double) -> Double {

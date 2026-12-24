@@ -56,12 +56,16 @@ extension PixelShow {
     }
 
     /// 鳥：兩隻一前一後從左飛到右，中間那一點一上一下是翅膀
-    static func birds(tick: Int, room: PixelShowRoom) -> [PixelDab] {
+    static func birds(
+        tick: Int,
+        room: PixelShowRoom,
+        lift: Int = Show.birdLift
+    ) -> [PixelDab] {
         let lap = max(1, room.cols + Show.birdLead * 2)
         let lead = (tick * Show.birdRun / max(1, Show.birdSlow)) % lap - Show.birdLead
         let flap = isEarly(tick, loop: Show.birdFlap) ? 0 : 1
         return Show.birdGaps.flatMap { gap -> [PixelDab] in
-            let row = gap / 2 - Show.birdLift
+            let row = gap / 2 - lift
             return [
                 PixelDab(col: lead + gap, row: row),
                 PixelDab(col: lead + gap + 1, row: row - 1 + flap),
@@ -71,11 +75,16 @@ extension PixelShow {
     }
 
     /// 風箏：一小塊（ink 0）上下飄，下面拖一條斜斜的線（ink 1）
-    static func kite(tick: Int, room: PixelShowRoom) -> [PixelDab] {
+    static func kite(
+        tick: Int,
+        room: PixelShowRoom,
+        share: Double = Show.kiteShare,
+        lift: Int = Show.kiteLift
+    ) -> [PixelDab] {
         // 上下就那幾格，轉整數不會出界
         let bob = Int((sin(Double(tick) / Show.kiteWave) * Show.kiteBob).rounded())
-        let col = TribeRule.whole(Double(room.cols) * Show.kiteShare)
-        let top = bob - Show.kiteLift
+        let col = TribeRule.whole(Double(room.cols) * share)
+        let top = bob - lift
         let side = Show.kiteSide
         let body = PixelDab(col: col, row: top, wide: side, tall: side)
         let tail = (1 ... max(1, Show.kiteTail)).map { knot in
@@ -175,11 +184,13 @@ extension PixelFolkPainter {
         }
     }
 
-    /// 多的雲、鳥、風箏
+    /// 多的雲、鳥、風箏。首頁的天空有大時間：雲不畫（會飄過數字），
+    /// 鳥貼著樹頂飛，風箏放在大時間左下的空地
     private func drawFliers(_ context: inout GraphicsContext, stage: PixelStage) {
         let room = grid.room
         let base = grid.horizonPx
-        if show.shows.has(.clouds) {
+        let isClear = show.words == .none
+        if show.shows.has(.clouds), isClear {
             let cloud = PixelArtScenery.cloud
             let cols = PixelShow.clouds(tick: show.tick, room: room, width: cloud.width)
             for (col, lift) in zip(cols, Show.cloudLifts) {
@@ -188,13 +199,29 @@ extension PixelFolkPainter {
         }
         let line = PixelShow.tone(Show.bird, dark: dark)
         if show.shows.has(.birds) {
-            let dabs = PixelShow.birds(tick: show.tick, room: room)
+            let low = PixelArtScenery.decor(era).rise + Tokens.PixelHome.birdGap
+            let lift = isClear ? Show.birdLift : low
+            let dabs = PixelShow.birds(tick: show.tick, room: room, lift: lift)
             stage.fill(dabs, &context, base: base, tone: line)
         }
         if show.shows.has(.kite) {
-            let dabs = PixelShow.kite(tick: show.tick, room: room)
+            let dabs = kite(room)
             let tones = [PixelShow.tone(Show.kite, dark: dark), line]
             stage.fill(dabs, &context, base: base, tones: tones)
+        }
+    }
+
+    private func kite(_ room: PixelShowRoom) -> [PixelDab] {
+        typealias Home = Tokens.PixelHome
+        switch show.words {
+        case .none:
+            return PixelShow.kite(tick: show.tick, room: room)
+        case .idle:
+            let share = Home.kiteShareIdle
+            return PixelShow.kite(tick: show.tick, room: room, share: share, lift: Home.kiteLift)
+        case .focus:
+            let share = Home.kiteShareFocus
+            return PixelShow.kite(tick: show.tick, room: room, share: share, lift: Home.kiteLift)
         }
     }
 

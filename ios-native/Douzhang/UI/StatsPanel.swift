@@ -118,37 +118,13 @@ struct StatsPanel<Footer: View>: View {
             .foregroundStyle(Tokens.Pixel.inkSub)
     }
 
-    /// 一個標籤一列：色塊、名字、占比的橫條，右邊換到幾份（有才寫）與多久。
+    /// 一個標籤一列：換到幾份有才寫。
     private func tagRow(_ tag: StatsTag, keys: [String]) -> some View {
-        let fill = Tokens.Tomato.fill(state.tint(of: tag.type))
-        let time = Words.duration(tag.minutes)
-        let name = tag.removed ? Words.removedName(tag.type.name) : tag.type.name
-        let goods = TribeRule.goods(TribeRule.god(tag.type.id))
-        let amount = got?.total(keys, typeId: tag.type.id) ?? 0
-        let spoken = "\(name)，\(time)，\(Words.beansCount(tag.beans))"
-        let tail = amount > 0 ? WordsPixelRack.gotTail(goods: goods, amount: amount) : ""
-        return HStack(spacing: Tokens.Space.s) {
-            PixelSwatch(color: fill, size: Tokens.PixelRack.tagSwatch)
-            Text(name)
-                .font(Tokens.Fonts.chip)
-                .foregroundStyle(Tokens.Pixel.ink)
-                .lineLimit(1)
-                .frame(width: Tokens.Rack.statsName, alignment: .leading)
-            StatsShareBar(share: tag.share, fill: fill)
-            VStack(alignment: .trailing, spacing: .zero) {
-                if amount > 0 {
-                    Text(WordsPixelRack.tagGot(goods: goods, amount: amount))
-                        .font(Tokens.Fonts.chip)
-                        .foregroundStyle(Tokens.Pixel.ink)
-                }
-                Text(time)
-                    .font(Tokens.Fonts.caption)
-                    .foregroundStyle(Tokens.Pixel.inkSub)
-            }
-        }
-        .frame(minHeight: Tokens.Shape.buttonCompact)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken + tail)
+        StatsTagRow(
+            tag: tag,
+            fill: Tokens.Tomato.fill(state.tint(of: tag.type)),
+            amount: got?.total(keys, typeId: tag.type.id) ?? 0
+        )
     }
 }
 

@@ -114,7 +114,9 @@ struct RackHeader: View {
                 let span = shownSpan
                 title(RackWeeks.titleKey(todayKey, first: span.first, last: span.last))
                 Spacer(minLength: .zero)
+                // 右邊這幾顆不縮：字放到最大會把整頁撐得比螢幕寬、左邊被切掉
                 trailing(RackWeeks.place(todayKey, first: span.first, last: span.last))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
         }
         .frame(minHeight: Tokens.RackHead.button)

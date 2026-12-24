@@ -160,6 +160,14 @@ struct PixelField: View {
         .accessibilityHidden(true)
     }
 
+    /// 天空有沒有字：計時中有弧線，待機與休息有大時間
+    private var words: PixelShowWords {
+        if arc != nil {
+            return .focus
+        }
+        return clockFoot == nil ? .none : .idle
+    }
+
     private func folkCanvas(
         _ grid: PixelFieldGrid,
         rite: PixelRite?,
@@ -171,6 +179,7 @@ struct PixelField: View {
         let time = max(date.timeIntervalSinceReferenceDate, rite?.start ?? 0)
         var show = fest
         show.tick = PixelShow.tick(time, still: fest.still)
+        show.words = words
         let painter = PixelFolkPainter(
             era: era,
             folk: folk,

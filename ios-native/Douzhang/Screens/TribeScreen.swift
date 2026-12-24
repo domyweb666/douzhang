@@ -16,7 +16,8 @@ struct TribeScreen: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Tokens.Pixel.parch.ignoresSafeArea()
+            // 場景下面那一條（Home 指示條後面）跟首頁一樣是土色
+            Tokens.Pixel.soil.ignoresSafeArea()
             GeometryReader { proxy in
                 TribeYard(
                     horizonY: TribeScreen.horizon(proxy.size, displayScale: displayScale),

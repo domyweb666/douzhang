@@ -6,6 +6,7 @@ struct AchievementsPage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
     @State private var detail: VeggieAchievement?
     @ScaledMetric(relativeTo: .largeTitle) private var scoreSize = Tokens.Achieve.scoreSize
     @ScaledMetric(relativeTo: .body) private var stickerSize = Tokens.Achieve.sticker
@@ -27,19 +28,24 @@ struct AchievementsPage: View {
             }
             .background(Tokens.Pixel.soil.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Tokens.Pixel.soil, for: .navigationBar)
+            .toolbarBackground(barTone, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(Words.close) { dismiss() }
-                        .tint(Tokens.Pixel.gold)
+                        .tint(Tokens.PixelSettings.onSoil)
                 }
             }
         }
         .fullScreenCover(item: $detail) { item in
             AchievementDetail(item: item, startsFresh: look.book.isFresh(item.id))
         }
+    }
+
+    /// 導覽列固定用深色版的字：土色要先照現在的深淺定好，不然淺色時頂端會深一截
+    private var barTone: Color {
+        Tokens.Pixel.soilTint.rgb(dark: scheme == .dark).color
     }
 
     private func score(_ look: AchievementLook) -> some View {
