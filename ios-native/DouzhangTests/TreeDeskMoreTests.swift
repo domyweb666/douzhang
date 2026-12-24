@@ -71,8 +71,9 @@ final class TreeDeskMoreTests: XCTestCase {
     func test連線蓋好的那一排是金色虛線點亮的是實線() {
         let row = TreeDeskSample.earth
         let rows = row.trunk.indices
-        let sides = rows.compactMap { TreeRopes.side(row.tech, row: $0, in: row) }
-            + rows.compactMap { TreeRopes.side(row.rite, row: $0, in: row) }
+        let lefts = rows.compactMap { TreeRopes.side(row.tech, row: $0, in: row) }
+        let rights = rows.compactMap { TreeRopes.side(row.rite, row: $0, in: row) }
+        let sides = lefts + rights
         let downs = rows.compactMap { TreeRopes.down(row, row: $0) }
         // 每排左右各一條，五排中間往下四條
         XCTAssertEqual(sides.count, 10)
