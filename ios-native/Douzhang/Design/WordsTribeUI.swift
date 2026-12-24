@@ -221,7 +221,7 @@ extension WordsTribeUI {
     static let toTree = "去樹上看"
     static let moveHouse = "搬到別塊地"
     /// 開出的技術、祭典或蓋法學過了，按拆只出這一句
-    static let rooted = "它開出的東西學過了，拆不掉，可以搬到別塊地"
+    static let rooted = "它開出的東西學會了，拆不掉，可以搬到別塊地"
     /// 選地模式「取消」念什麼
     static let plantCancel = "取消，不選地了"
 
@@ -255,7 +255,7 @@ extension WordsTribeUI {
 
     /// 選了地才發現那種物資一份都沒有。
     static func plantShort(_ offer: TribeOffer) -> String {
-        "\(WordsTribe.goodsName(offer.goods))一份都沒有，先用「\(offer.tagName)」專注"
+        "\(WordsTribe.goodsName(offer.goods))用完了，用「\(offer.tagName)」專注就有"
     }
 
     static func moved(_ done: TribeDone) -> String {

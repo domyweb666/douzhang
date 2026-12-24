@@ -214,7 +214,7 @@ extension TribeUIWordsTests {
         )
         XCTAssertEqual(WordsTribeUI.plantBar(axe), "點一塊空地，蓋\(axe)")
         XCTAssertEqual(WordsTribeUI.moveBar(axe), "點一塊空地，把\(axe)搬過去")
-        XCTAssertEqual(WordsTribeUI.plantShort(house), "\(stone)一份都沒有，先用「工作」專注")
+        XCTAssertEqual(WordsTribeUI.plantShort(house), "\(stone)用完了，用「工作」專注就有")
         let house300 = built(paid: 300)
         let moved = TribeDone(deed: .moved, plot: 1, built: house300, moved: 0, finished: false)
         XCTAssertEqual(WordsTribeUI.moved(moved), "\(axe)搬過去了")

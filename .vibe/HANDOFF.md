@@ -12,11 +12,16 @@
 - **第一輪 commit 42a3396（本機，沒推）：Linux 的格式、規矩、規則層測試全綠（暫用分支 `ci-tree-snap3-intel` 的 Linux 先驗）。macOS 還沒編過：12-24 早上 arm64 與 Intel 兩邊都一直排隊分不到機器（`ci-tree-snap3`、`ci-tree-snap3-intel`）。**
 - 推快照的新工具：`Y-工具/ci_snap.sh <分支>`（含沒 commit 的；`INTEL=1` 改 Intel 機器）。暫用分支 `ci-tree-snap1`、`-snap1-intel`、`-snap2`、`-snap3`、`-snap3-intel` 用完要刪
 - [x] 丁：首頁與退地圖、改名、付費頁剩五列、新功能頁、截圖腳本寫完（沒編譯）。`TribeDesk(mapped:)`：首頁給 false
-- [ ] 戊：`CC-科技樹/gen_answers.mjs`、`TreeAnswers.swift`、六個新測試檔
-- [ ] 己：既有測試改成新價錢／學會才能蓋／版本 3／村民數；`TripBuyWireTests` 三條跟規格 4.2 衝突
-- [ ] 庚：`make_state.py` 五個 tree 情境、`TribeSource`（風險 12）、`安全標準` 補字
-- 丙回來後要補：`TreeScreen.swift:140` 點亮後叫村民拜（丁提的：`desk.bow(at: nil, full: 是不是合, shakes: false)`）
-- 調度已改：`App/AppModel+Tribe.swift:21` 備份帶整份擺法（含樹）
+- [x] 戊：`CC-科技樹/gen_answers.mjs`、`TreeAnswers*.swift`、新測試檔（Linux 綠）
+- [x] 己：既有測試改成新價錢／學會才能蓋／版本 3／村民數；`TripBuyWireTests` 三條照規格 4.2 改寫
+- [x] 庚：`make_state.py` 五個 tree 情境（本機跑過）、`TribeSource`（風險 12，已接上）、`安全標準` 補字
+- [x] 辛：規矩檢查四條「太長」修掉
+- [x] 壬：擺法檔讀不懂先另存、不傳、不覆寫（commit f59602c，Linux 綠）
+- [ ] 癸：介面新字照 `anti-ai-voice` 自查（改完要再推一次 Linux）
+- [ ] **macOS 還沒編過**：`ci-tree-snap4` 的 run 51469839437 在排帳號的 macOS 名額（同時只能 5 個，被別的 repo 佔著）。跑完看編譯、測試、截圖；紅了派人修
+- [ ] macOS 綠了：推正式分支 `feat-20261222-village`、刪暫用分支 `ci-tree-snap*`、把結果寫進 `CC-科技樹驗收.md` 最下面
+- 調度已改：`App/AppModel+Tribe.swift:21` 備份帶整份擺法（含樹）；`TreeScreen` 點亮後村民拜
+- 驗收表與這一輪新增的決定：`.vibe/update-feel-1220/CC-科技樹驗收.md`
 - [ ] 四人回來：對名字、合成一個 commit、`Y-工具/linux/ci_linux.sh` 先驗、再推分支跑 macOS
 - [ ] 綠了之後補「擺法檔讀不懂先另存、不傳」（歸甲，規格風險 3）
 - 子代理都不 commit；工作資料夾裡沒 commit 的 Swift 改動就是他們寫到一半的東西，不要 `git checkout`／`reset` 掉。

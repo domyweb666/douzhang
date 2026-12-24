@@ -29,27 +29,78 @@ const IMG = {
   well: ["b7188f65a5405f92c5293f93194705ac", 16, 14],
   wheat: ["438438aec176a42c20bcb59266c3a585", 16, 9],
   woodpile: ["c29eb93da3abb3db6c829193264b2d77", 13, 10],
+  // 12-24 第二輪：工地、選地、「合」那一頁要的房子、深色那一組（名字後面加 Night，深色畫板自己會換）
+  fieldSite: ["580ee89eb60f02b5c5a34da898a4ee77", 130, 108, "field-site.png"],
+  fieldPlant: ["381ed42bb68a253dc5013b9e5358046f", 130, 108, "field-plant.png"],
+  wellSite: ["10acbc3d5daf772bf2f54d9b866b3eb0", 16, 14, "s-well-site.png"],
+  mural: ["78d352d82a9a5ccec03760af1635c27b", 16, 11],
+  kiln: ["4e7c9bf08a791015199e530acf63909f", 16, 12],
+  knots: ["8cbfd3ca66952454f28add9ee54fba60", 18, 15],
+  abacus: ["e52ba83e1a2cd70a2190adf95c6990e7", 16, 14],
+  stable: ["7e6caa444acabbfd62c5a91c3892dbb2", 16, 13],
+  longhouse: ["59403a7ca4da78292ecb022a7057e332", 18, 11],
+  fieldIdleNight: ["1df0c4a0a55b75ca391c27f817325649", 130, 108, "field-idle-dark.png"],
+  sunNight: ["9801b3d857c5412d4cc455cbde71c4c0", 10, 10, "d-sun.png"],
+  cloudNight: ["975162f087fcc5323ef6c7e45912728f", 16, 6, "d-cloud.png"],
+  fieldNight: ["28ea2f217315db351c17ff67b21dc698", 16, 13, "d-field.png"],
+  wellNight: ["793e63c4e7cd6be28f145d7a7c25f809", 16, 14, "d-well.png"],
+  barnNight: ["b988e94c882f514902971f4623b4bfbd", 16, 13, "d-barn.png"],
+  wheatNight: ["c89da5b86bfee491a6282fb0cf799f4d", 16, 9, "d-wheat.png"],
+  rockNight: ["052a2c2b510fa0750db7ecc8eb4570cc", 14, 9, "d-rock.png"],
+  totemNight: ["be35cb18dabc170f858f79bbb8fdeef0", 12, 12, "d-totem.png"],
+  woodpileNight: ["58c29510d63f908c4dcde2ba9ffbce91", 13, 10, "d-woodpile.png"],
+};
+// 本機預覽：node gen.mjs <輸出> --preview <make_assets.py 的輸出資料夾>，圖改讀本機檔、多寫一份不用畫布也打得開的 html
+const LOCAL = process.argv[3] === "--preview" ? process.argv[4].replace(/\\/g, "/") : null;
+const OLD_FILES = { fieldCheer: "field-cheer.png", fieldIdle: "field-idle.png", fieldWindow: "field-window.png", nowFocus: "now-focus.jpg", nowHome: "now-home.jpg", nowMenu: "now-menu.jpg", nowSettings: "now-settings.jpg" };
+let NIGHT_ON = false;
+const pic = (key) => {
+  const name = NIGHT_ON && IMG[key + "Night"] ? key + "Night" : key;
+  const [id, w, h, file] = IMG[name];
+  return [LOCAL ? `file:///${LOCAL}/${file || OLD_FILES[name] || `s-${name}.png`}` : `/_blob/${id}`, w, h];
 };
 const sp = (key, scale = 3, extra = "") => {
-  const [id, w, h] = IMG[key];
-  return `<img src="/_blob/${id}" alt="" style="width: ${w * scale}px; height: ${h * scale}px; image-rendering: pixelated; display: block; ${extra}">`;
+  const [src, w, h] = pic(key);
+  return `<img src="${src}" alt="" style="width: ${w * scale}px; height: ${h * scale}px; image-rendering: pixelated; display: block; ${extra}">`;
 };
 const shot = (key) => {
-  const [id, w, h] = IMG[key];
-  return `<img src="/_blob/${id}" alt="現在的畫面截圖" style="width: ${w}px; height: ${h}px; display: block">`;
+  const [src, w, h] = pic(key);
+  return `<img src="${src}" alt="現在的畫面截圖" style="width: ${w}px; height: ${h}px; display: block">`;
 };
 
 // ---- 顏色 ----
-const INK = "#2B2329";
-const PLUM = "#49334F";
-const PLUM_HI = "#6A4E72";
-const PARCH = "#F4E9CF";
-const PARCH_HI = "#FBF4E2";
-const PARCH_LO = "#E6D6AE";
-const SKY = "#A9D6EA";
-const DAWN = "#C6DDEC";
-const SOIL = "#5B4032";
-const SUB = "#4A4048";
+// 甲的顏色：淺色、深色各一組。INK 是線，TEXT 是字（淺色兩個一樣；深色的線改淺褐，黑線在深色的紙上看不到）
+const DAY = {
+  INK: "#2B2329", TEXT: "#2B2329", SUB: "#4A4048",
+  PLUM: "#49334F", PLUM_HI: "#6A4E72", ON_PLUM: "#FFFFFF",
+  PARCH: "#F4E9CF", PARCH_HI: "#FBF4E2", PARCH_LO: "#E6D6AE",
+  SKY: "#A9D6EA", DAWN: "#C6DDEC", GRASS: "#9CC873", SOIL: "#5B4032", SOIL_HI: "#7C5A44",
+  DANGER: "#A8322B", ARC_AHEAD: "#8FB3C8",
+  GOLD: "#E0A82E", GOLD_SOFT: "#FFF1C2", WIRE_GOLD: "#C08A14", WIRE_GREY: "#A39574", DIM_GLYPH: "#6E6352", DIM_LABEL: "#5E5445",
+  TILE: { done: "#F5A99B", open: "#FFF1C2", next: "#DCCFAF", far: "#DCCFAF" },
+};
+const NIGHT = {
+  INK: "#A8946F", TEXT: "#F2E8DA", SUB: "#C4B59C",
+  PLUM: "#CDB5D6", PLUM_HI: "#E6D6EC", ON_PLUM: "#2B1830",
+  PARCH: "#2B241D", PARCH_HI: "#3A3128", PARCH_LO: "#1F1A15",
+  SKY: "#22364A", DAWN: "#2C4660", GRASS: "#3E5A34", SOIL: "#241A14", SOIL_HI: "#3A2A20",
+  DANGER: "#FF8A7E", ARC_AHEAD: "#41607C",
+  GOLD: "#F2C94C", GOLD_SOFT: "#3D3113", WIRE_GOLD: "#F2C94C", WIRE_GREY: "#6B5F4B", DIM_GLYPH: "#8F8473", DIM_LABEL: "#A39884",
+  TILE: { done: "#7E3B35", open: "#3D3113", next: "#1F1A15", far: "#1F1A15" },
+};
+let INK, TEXT, SUB, PLUM, PLUM_HI, ON_PLUM, PARCH, PARCH_HI, PARCH_LO, SKY, DAWN, GRASS, SOIL, SOIL_HI, DANGER, ARC_AHEAD, GOLD, GOLD_SOFT, WIRE_GOLD, WIRE_GREY, DIM_GLYPH, DIM_LABEL, TILE;
+const setTheme = (t) => {
+  ({ INK, TEXT, SUB, PLUM, PLUM_HI, ON_PLUM, PARCH, PARCH_HI, PARCH_LO, SKY, DAWN, GRASS, SOIL, SOIL_HI, DANGER, ARC_AHEAD, GOLD, GOLD_SOFT, WIRE_GOLD, WIRE_GREY, DIM_GLYPH, DIM_LABEL, TILE } = t);
+  NIGHT_ON = t === NIGHT;
+};
+setTheme(DAY);
+/** 同一張畫板換成深色那一組再畫一次。 */
+const night = (make) => {
+  setTheme(NIGHT);
+  const out = make();
+  setTheme(DAY);
+  return out;
+};
 const CREAM = "#F6F2EA";
 const SOFT_INK = "#262228";
 const SOFT_SUB = "#6A6368";
