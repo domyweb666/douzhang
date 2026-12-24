@@ -208,7 +208,7 @@ struct HomeTribe: ViewModifier {
             desk.tree.open(at: page.key(in: desk.snapshot?.tree))
         } else if LaunchOptions.tribePlanting {
             await plantForShot()
-        } else if LaunchOptions.tribeCover || model.phase == .rest {
+        } else if LaunchOptions.tribeCover || LaunchOptions.tribeSwap || model.phase == .rest {
             cover = true
         } else {
             openOnHome()
