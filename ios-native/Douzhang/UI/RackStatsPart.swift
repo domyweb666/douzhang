@@ -4,6 +4,8 @@ import SwiftUI
 /// 換這週、這個月的分段鈕與 ‹ 這一段 › 放在分析最上面（StatsPanel 的 footer）。
 struct RackStatsPart: View {
     var state: AppState
+    /// 每一趟換到幾份；nil 就不寫「換到」
+    var got: PixelRackGot?
     @Binding var range: StatsRange
     var selected: String
     var todayKey: String
@@ -15,7 +17,7 @@ struct RackStatsPart: View {
     ]
 
     var body: some View {
-        StatsPanel(state: state, range: range, selected: selected, period: period) {
+        StatsPanel(state: state, got: got, range: range, selected: selected, period: period) {
             VStack(spacing: .zero) {
                 Segmented(options: ranges, value: range) { range = $0 }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -49,12 +51,12 @@ struct RackStatsPart: View {
     private var periodNav: some View {
         let atToday = RackCalendar.reachesToday(range.view, selected: selected, todayKey: todayKey)
         return HStack {
-            TextButton(label: Words.prevPeriod, a11yLabel: Words.prevPeriodA11y) { onShift(-1) }
+            PixelRackIconButton(kind: .back, a11yLabel: Words.prevPeriodA11y) { onShift(-1) }
             Text(periodTitle)
-                .font(Tokens.Fonts.bodyStrong)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .font(Tokens.Pixel.fontMid)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .frame(maxWidth: .infinity)
-            TextButton(label: Words.nextPeriod, a11yLabel: Words.nextPeriodA11y) { onShift(1) }
+            PixelRackIconButton(kind: .forth, a11yLabel: Words.nextPeriodA11y) { onShift(1) }
                 .opacity(atToday ? 0 : 1)
                 .disabled(atToday)
         }
