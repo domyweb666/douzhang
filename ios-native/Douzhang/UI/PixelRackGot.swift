@@ -134,8 +134,8 @@ private struct PixelRackWalk {
 
     /// 每個標籤的加總都跟倉庫的累計一樣才給；有一個對不上就整份不給。
     func settled(against earned: [String: Int]) -> PixelRackGot? {
-        guard !isSplit else { return nil }
-        guard sums.filter({ $0.value > 0 }) == earned.filter({ $0.value > 0 }) else { return nil }
+        guard !isSplit,
+              sums.filter({ $0.value > 0 }) == earned.filter({ $0.value > 0 }) else { return nil }
         var done = found
         for trip in unsure {
             done.byTrip[trip] = nil
