@@ -58,12 +58,13 @@ extension Tokens {
 
         // MARK: 點陣數字
 
-        /// 一格幾點：大時間、中的、物資與清單裡的份數。字形還沒選定，格數換了這三個要跟著重算
-        static let digitBig: CGFloat = 9
+        /// 一格幾點（照設計稿，字形二 6×9 格）：大時間 6 點（「25:00」寬 204、高 54）、
+        /// 中的 3 點（「+25」「75／300」這種）、物資條與清單裡的份數 2 點
+        static let digitBig: CGFloat = 6
         static let digitMid: CGFloat = 3
         static let digitSmall: CGFloat = 2
-        /// 字與字中間空幾格
-        static let digitGap = 1
+        /// 字與字中間空幾格（字形二是 2 格，三種大小都一樣）
+        static let digitGap = 2
 
         // MARK: 顏色（七套主題都一樣）
 

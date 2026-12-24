@@ -3,6 +3,7 @@ import SwiftUI
 /// 點陣數字怎麼排，都是純函式（PixelDigitTests 逐條查）。幾乘幾從 PixelDigitArt 讀，這裡不寫死。
 enum PixelDigitMath {
     /// 這串字拼成一張圖：認得的字照順序排，字與字中間空 gap 格；不認得的字跳過不畫、不佔位子。
+    /// 每個字佔它自己的寬度（冒號比數字窄）。
     static func sprite(_ text: String, gap: Int = Tokens.Pixel.digitGap) -> PixelSprite {
         let found = text.compactMap { PixelDigitArt.glyphs[$0] }
         let tall = found.map(\.count).max() ?? 0
@@ -46,7 +47,7 @@ struct PixelDigitsShape: Shape {
     }
 }
 
-/// 用方塊畫的點陣數字：0 到 9、冒號、加號、斜線、百分比，每個字一樣寬，換值不會左右晃。
+/// 用方塊畫的點陣數字：0 到 9、冒號、加號、斜線、百分比。數字一樣寬，換值不會左右晃；冒號比較窄。
 /// 多大由 cell（一格幾點）決定，不跟系統字級放大；要放大由呼叫的人換 cell。句子裡的數字照舊用系統字。
 /// 整串當成一個讀屏元件：念 spoken，沒給就念原字串。
 struct PixelDigits: View {
