@@ -136,11 +136,11 @@ final class TreeWordsTests: XCTestCase {
         XCTAssertEqual(WordsTree.count(lit: 3, of: 15), "3/15")
         XCTAssertEqual(
             WordsTree.tabSpoken("工作", lit: 3, of: 15, isHot: true),
-            "工作，點亮 3 顆，共 15 顆，有可以點的"
+            "工作，點亮 3 個，共 15 個，有可以點的"
         )
         XCTAssertEqual(
             WordsTree.tabSpoken("工作", lit: 0, of: 15, isHot: false),
-            "工作，點亮 0 顆，共 15 顆"
+            "工作，點亮 0 個，共 15 個"
         )
         XCTAssertEqual(
             WordsTree.nodeSpoken("水井", column: "房子", state: .open, under: "50 份", have: "穀子有 120"),

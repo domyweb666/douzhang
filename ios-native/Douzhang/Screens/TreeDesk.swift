@@ -188,7 +188,7 @@ enum TreeAsk: Equatable {
     static func make(_ cell: TreeCell, in line: TreeLine) -> TreeAsk {
         switch state(cell) {
         case .locked: .wait([before(cell.node)])
-        case .open: cell.need >= 1 ? .short(cell.need) : pay(cell)
+        case .open: open(cell)
         case .learned: line.trunk.contains { $0.state == .site } ? .busy : .plant
         case .site: .send
         case .built: .built
@@ -212,6 +212,14 @@ enum TreeAsk: Equatable {
     static func state(_ cell: TreeCell) -> TreeState {
         let free = cell.node.branch == .learn && cell.state == .open && cell.cost <= 0
         return free ? .learned : cell.state
+    }
+
+    /// 可以點的那一格：物資不夠寫還差幾份，夠了才是學或點亮。
+    private static func open(_ cell: TreeCell) -> TreeAsk {
+        if cell.need >= 1 {
+            return .short(cell.need)
+        }
+        return pay(cell)
     }
 
     private static func pay(_ cell: TreeCell) -> TreeAsk {
