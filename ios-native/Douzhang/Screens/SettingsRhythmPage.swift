@@ -13,12 +13,12 @@ struct SettingsRhythmPage: View {
                 .padding(.bottom, Tokens.Layout.bottomClear)
         }
         .scrollIndicators(.hidden)
-        // NavigationStack 自己會鋪系統底色，這裡鋪回畫布色（跟著主題）；捲動時導覽列也是畫布色，不出現一塊毛玻璃
-        .background(Tokens.Colors.background.ignoresSafeArea())
+        // NavigationStack 自己會鋪系統底色，這裡鋪回中階的羊皮紙（跟著主題）；捲動時導覽列也是同一個色，不出現一塊毛玻璃
+        .background(Tokens.Pixel.parch.ignoresSafeArea())
         .navigationTitle(Words.rhythm)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Tokens.Colors.background, for: .navigationBar)
-        // 返回鍵跟設定頁其他可點的字同色
-        .tint(Tokens.Colors.accentText)
+        .toolbarBackground(Tokens.Pixel.parch, for: .navigationBar)
+        // 返回鍵跟頁面上的字同色
+        .tint(Tokens.Pixel.ink)
     }
 }

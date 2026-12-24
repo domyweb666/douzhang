@@ -3,6 +3,7 @@ import SwiftUI
 import VeggieKit
 
 /// 完整版要決定的那一塊：訊息、付一次與價格、主按鈕、先不用、恢復購買（準則 6-20，只寫這一份）。
+/// 介面改版 DD6 只換長相（主按鈕換像素主按鈕、兩顆字鈕換像素字鈕），按了做什麼、價錢從哪來都沒動。
 /// 什麼時候講什麼、主按鈕是哪一顆由 Core/FullOffer.swift 決定，這裡照著畫。
 struct FullOfferBlock: View {
     /// 剛做完的那一次。不放在這一頁：買到一半關掉頁，結果才有地方講
@@ -21,7 +22,8 @@ struct FullOfferBlock: View {
                 price
                     .padding(.bottom, Tokens.Layout.group)
             }
-            BigButton(label: Words.fullMain(offer.main), waiting: offer.isWaiting) {
+            // 正在等（讀價格、購買中、恢復中）：按不下去，畫成灰鈕，字照樣是說明
+            PixelButton(label: Words.fullMain(offer.main), disabled: offer.isWaiting) {
                 press(offer.main)
             }
             .minimumScaleFactor(Tokens.Full.shrink)
@@ -29,7 +31,8 @@ struct FullOfferBlock: View {
                 .padding(.top, Tokens.Layout.item)
         }
         .padding(.horizontal, Tokens.Layout.screenMargin)
-        .padding(.top, Tokens.Layout.group)
+        // 上緣那條線由外面鋪的底畫（FullScreen），這裡把線的位子讓出來
+        .padding(.top, Tokens.Pixel.unit + Tokens.PixelSettings.offerTop)
         .modifier(FullEffects(note: note, line: offer.line))
     }
 
@@ -58,8 +61,8 @@ struct FullOfferBlock: View {
                 amount
             }
         }
-        .font(Tokens.Fonts.body)
-        .foregroundStyle(Tokens.Colors.textPrimary)
+        .font(Tokens.PixelSettings.rowFont)
+        .foregroundStyle(Tokens.Pixel.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
@@ -89,20 +92,18 @@ struct FullOfferBlock: View {
     @ViewBuilder
     private func decline(_ offer: FullOffer) -> some View {
         if offer.showsDecline {
-            TextButton(label: Words.fullDecline, tone: .plain, flush: true, action: onClose)
+            Button(Words.fullDecline, action: onClose)
+                .buttonStyle(PixelTextStyle())
         }
     }
 
     @ViewBuilder
     private func restoring(_ offer: FullOffer) -> some View {
         if offer.showsRestore {
-            TextButton(
-                label: VeggieText.restore,
-                tone: shop.isBusy ? .secondary : .plain,
-                flush: true,
-                action: restore
-            )
-            .disabled(shop.isBusy)
+            Button(VeggieText.restore, action: restore)
+                .buttonStyle(PixelTextStyle())
+                .opacity(shop.isBusy ? Tokens.Opacity.pressed : 1)
+                .disabled(shop.isBusy)
         }
     }
 

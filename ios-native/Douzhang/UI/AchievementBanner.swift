@@ -17,32 +17,22 @@ struct AchievementBanner: View {
                 VStack(alignment: .leading, spacing: Tokens.Achieve.lineGap) {
                     Text(Words.achievementBannerTitle(items))
                         .font(Tokens.Fonts.bodyStrong)
-                        .foregroundStyle(Tokens.Achieve.cream)
+                        .foregroundStyle(Tokens.PixelSettings.onSoil)
                     Text(hint)
                         .font(Tokens.Fonts.caption)
-                        .foregroundStyle(Tokens.Achieve.creamSecondary)
+                        .foregroundStyle(Tokens.PixelSettings.onSoilSub)
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Tokens.Space.s)
-                Image(systemName: "chevron.right")
-                    .font(Tokens.Fonts.caption.weight(.semibold))
-                    .foregroundStyle(Tokens.Achieve.creamTertiary)
-                    .accessibilityHidden(true)
+                PixelSettingsTail(tail: .push, color: Tokens.PixelSettings.onSoilSub)
             }
             .padding(.leading, Tokens.Space.s)
             .padding(.trailing, Tokens.Space.card)
             .padding(.vertical, Tokens.Achieve.bannerPadV)
-            .background(
-                Tokens.Achieve.banner,
-                in: RoundedRectangle(cornerRadius: Tokens.Achieve.bannerCorner)
-            )
-            .shadow(
-                color: Tokens.Achieve.bannerShadow,
-                radius: Tokens.Achieve.bannerShadowRadius,
-                y: Tokens.Achieve.bannerShadowY
-            )
-            .contentShape(RoundedRectangle(cornerRadius: Tokens.Achieve.bannerCorner))
+            // 土色的像素框：沒有圓角、沒有影子（介面改版 DD6）
+            .pixelFrame(fill: Tokens.Pixel.soil)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(Words.achievementBannerTitle(items))

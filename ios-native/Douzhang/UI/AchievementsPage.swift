@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 所有成就（照豆鍵 AchievementsView）：拿到幾張、分組的兩欄格子（字放很大時改一欄）。
-/// 深綠底、奶油字。點一格開那張的詳情。從設定頁成就卡最下面那列、或拿到好幾張時點上面那一條打開。
+/// 土色的底、亮的字，一格是細線的像素框（介面改版 DD6；原本是深綠底圓角卡）。點一格開那張的詳情。從設定頁成就卡最下面那列、或拿到好幾張時點上面那一條打開。
 struct AchievementsPage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -25,15 +25,15 @@ struct AchievementsPage: View {
                 .padding(.bottom, Tokens.Space.section)
                 .background(PromptTouches())
             }
-            .background(Tokens.Achieve.background.ignoresSafeArea())
+            .background(Tokens.Pixel.soil.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Tokens.Achieve.top, for: .navigationBar)
+            .toolbarBackground(Tokens.Pixel.soil, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(Words.close) { dismiss() }
-                        .tint(Tokens.Achieve.gold)
+                        .tint(Tokens.Pixel.gold)
                 }
             }
         }
@@ -47,15 +47,15 @@ struct AchievementsPage: View {
         return VStack(alignment: .leading, spacing: Tokens.Space.xs) {
             Text(Words.achievements)
                 .font(Tokens.Fonts.largeTitle)
-                .foregroundStyle(Tokens.Achieve.cream)
+                .foregroundStyle(Tokens.PixelSettings.onSoil)
                 .accessibilityAddTraits(.isHeader)
             HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
                 Text(look.book.count.formatted())
                     .font(Tokens.Achieve.score(scoreSize))
-                    .foregroundStyle(Tokens.Achieve.cream)
+                    .foregroundStyle(Tokens.PixelSettings.onSoil)
                 Text(Words.achievementsScoreTail(total))
                     .font(Tokens.Fonts.section)
-                    .foregroundStyle(Tokens.Achieve.creamSecondary)
+                    .foregroundStyle(Tokens.PixelSettings.onSoilSub)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Words.achievementsScore(look.book.count, of: total))
@@ -87,15 +87,15 @@ struct AchievementsPage: View {
         return HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
             Text(group.title)
                 .font(Tokens.Fonts.title3)
-                .foregroundStyle(Tokens.Achieve.cream)
+                .foregroundStyle(Tokens.PixelSettings.onSoil)
                 .accessibilityAddTraits(.isHeader)
             Text(Words.achievementGroupNote(group.title))
                 .font(Tokens.Fonts.sub)
-                .foregroundStyle(Tokens.Achieve.creamSecondary)
+                .foregroundStyle(Tokens.PixelSettings.onSoilSub)
             Spacer(minLength: Tokens.Space.s)
             Text(Words.achievementsGroupCount(got, of: group.items.count))
                 .font(Tokens.Fonts.sub)
-                .foregroundStyle(Tokens.Achieve.creamSecondary)
+                .foregroundStyle(Tokens.PixelSettings.onSoilSub)
         }
         .padding(.horizontal, Tokens.Space.xs)
     }
@@ -114,10 +114,12 @@ struct AchievementsPage: View {
                     .padding(.bottom, Tokens.Space.xs)
                 Text(Words.achievementShownTitle(item, got: got))
                     .font(Tokens.Fonts.bodyStrong)
-                    .foregroundStyle(got ? Tokens.Achieve.cream : Tokens.Achieve.creamSecondary)
+                    .foregroundStyle(
+                        got ? Tokens.PixelSettings.onSoil : Tokens.PixelSettings.onSoilSub
+                    )
                 Text(Words.achievementShownDetail(item, got: got))
                     .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Achieve.creamSecondary)
+                    .foregroundStyle(Tokens.PixelSettings.onSoilSub)
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -125,16 +127,13 @@ struct AchievementsPage: View {
             .padding(.top, Tokens.Achieve.cardPadTop)
             .padding(.bottom, Tokens.Achieve.cardPadBottom)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(
-                Tokens.Achieve.card,
-                in: RoundedRectangle(cornerRadius: Tokens.Achieve.corner)
-            )
+            .pixelFrame(fill: Tokens.PixelSettings.badge, unit: Tokens.Pixel.unitSmall)
             .overlay(alignment: .topTrailing) {
                 if fresh {
                     AchievementNewTag()
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: Tokens.Achieve.corner))
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(Words.achievementSpoken(item, date: date, percent: percent))

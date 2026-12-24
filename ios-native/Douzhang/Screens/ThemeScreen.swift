@@ -17,11 +17,12 @@ struct ThemeScreen: View {
             VStack(alignment: .leading, spacing: Tokens.Layout.group) {
                 HStack {
                     Spacer()
-                    TextButton(label: Words.themeDone, flush: true) { dismiss() }
+                    Button(Words.themeDone) { dismiss() }
+                        .buttonStyle(PixelTextStyle())
                 }
                 Text(Words.theme)
                     .font(Tokens.Fonts.largeTitle)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
+                    .foregroundStyle(Tokens.Pixel.ink)
                     .accessibilityAddTraits(.isHeader)
                 ThemePreview()
             }
@@ -30,8 +31,8 @@ struct ThemeScreen: View {
             .padding(.bottom, Tokens.Layout.group)
             list
         }
-        .background(Tokens.Colors.background.ignoresSafeArea())
-        .veggieStyle(.douzhang)
+        .background(Tokens.Pixel.parch.ignoresSafeArea())
+        .veggieStyle(.pixel)
         .haptic(.selection, trigger: theme.palette.id)
         // 試看只在這一頁有效，離開就換回去
         .onDisappear { theme.endPreview() }
@@ -85,11 +86,11 @@ struct ThemeRow: View {
                 swatch
                 VStack(alignment: .leading, spacing: Tokens.ThemePage.rowGap) {
                     Text(palette.name)
-                        .font(Tokens.Fonts.bodyStrong)
-                        .foregroundStyle(Tokens.Colors.textPrimary)
+                        .font(Tokens.PixelSettings.rowFont)
+                        .foregroundStyle(Tokens.Pixel.ink)
                     Text(palette.note)
-                        .font(Tokens.Fonts.caption)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .font(Tokens.PixelSettings.noteFont)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 chips
@@ -111,30 +112,24 @@ struct ThemeRow: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
+    /// 前面的大色塊：細線的像素框，左半那套的底色、右半主色（跟主題卡上的色塊同一種畫法）
     private var swatch: some View {
-        let shape = RoundedRectangle(cornerRadius: Tokens.ThemePage.swatchRadius)
-        return shape
-            .fill(palette.background)
-            .overlay(shape.strokeBorder(palette.separator, lineWidth: Tokens.Shape.hairline))
-            .overlay(
-                Circle()
-                    .fill(palette.accent)
-                    .frame(width: Tokens.ThemePage.dot, height: Tokens.ThemePage.dot)
-            )
-            .frame(width: Tokens.ThemePage.swatch, height: Tokens.ThemePage.swatch)
+        let side = Tokens.PixelSettings.themeSwatch
+        return HStack(spacing: .zero) {
+            palette.background
+            palette.accent
+        }
+        .frame(width: side, height: side)
+        .pixelFrame(fill: palette.accent, unit: Tokens.Pixel.unitSmall)
+        .accessibilityHidden(true)
     }
 
-    /// 卡片色多半是白的：每塊描一圈分隔線色，放在白卡上才看得到
+    /// 四個小色塊：顏色照舊讀那一套的 ThemePalette，每塊外面一圈線
     private var chips: some View {
         let colors = [palette.accent, palette.accentText, palette.soft, palette.card]
-        let line = Tokens.Shape.hairline
         return HStack(spacing: Tokens.ThemePage.chipGap) {
             ForEach(Array(colors.enumerated()), id: \.offset) { _, color in
-                let shape = RoundedRectangle(cornerRadius: Tokens.ThemePage.chipRadius)
-                shape
-                    .fill(color)
-                    .overlay(shape.strokeBorder(palette.separator, lineWidth: line))
-                    .frame(width: Tokens.ThemePage.chip, height: Tokens.ThemePage.chip)
+                PixelSwatch(color: color, size: Tokens.PixelSettings.themeBit)
             }
         }
         .accessibilityHidden(true)
@@ -143,37 +138,40 @@ struct ThemeRow: View {
     @ViewBuilder private var status: some View {
         if isLocked, isOn {
             Text(Words.themeTrying)
-                .font(Tokens.Fonts.caption)
-                .foregroundStyle(Tokens.Colors.accentText)
+                .font(Tokens.PixelSettings.capFont)
+                .foregroundStyle(Tokens.Pixel.ink)
         } else if isLocked {
-            Image(systemName: "lock.fill")
-                .font(Tokens.Fonts.caption)
-                .foregroundStyle(Tokens.Colors.textSecondary)
+            PixelSettingsGlyphView(kind: .lock)
+                .foregroundStyle(Tokens.Pixel.inkSub)
                 .frame(width: Tokens.ThemePage.status)
         } else {
-            Image(systemName: "checkmark")
-                .font(Tokens.Fonts.bodyStrong)
-                .foregroundStyle(Tokens.Colors.accentText)
+            PixelSettingsGlyphView(kind: .check)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .frame(width: Tokens.ThemePage.status)
                 .opacity(isOn ? 1 : 0)
         }
     }
 }
 
-/// 主題頁上面那塊預覽：一張卡片，裡面一面旗與範例的一趟、兩顆膠囊（選中、沒選中）、主要按鈕。
+/// 主題頁上面那塊預覽：一張面板，裡面一個色塊與範例的一趟、兩個小牌子（選中、沒選中）、主按鈕。
 /// 套著現在這套（試看中就是試看那套）。只是樣子，點不到。
+/// 介面改版 DD6：換成像素介面的零件，跟著主題換的是主按鈕、選中的牌子與羊皮紙（PixelPalette）。
 struct ThemePreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Layout.group) {
             HStack(spacing: Tokens.Layout.group) {
-                FlagView(color: .red, size: Tokens.ThemePage.previewTomato)
+                PixelSwatch(
+                    color: Tokens.Tomato.pod,
+                    size: Tokens.PixelSettings.themeChip,
+                    edge: Tokens.Pixel.unit
+                )
                 VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                     Text(Words.themePreviewDoing)
-                        .font(Tokens.Fonts.bodyStrong)
-                        .foregroundStyle(Tokens.Colors.textPrimary)
+                        .font(Tokens.PixelSettings.rowFont)
+                        .foregroundStyle(Tokens.Pixel.ink)
                     Text(Words.themePreviewLen)
-                        .font(Tokens.Fonts.caption)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .font(Tokens.PixelSettings.noteFont)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -184,26 +182,26 @@ struct ThemePreview: View {
                     chip(name, isOn: name == names.first)
                 }
             }
-            BigButton(label: Words.start) {}
+            PixelButton(label: Words.start, size: .mid) {}
         }
         .padding(Tokens.Layout.cardPad)
-        .background(
-            Tokens.Colors.card,
-            in: RoundedRectangle(cornerRadius: Tokens.Shape.radiusCard)
-        )
+        .pixelFrame(fill: Tokens.Pixel.parchHi)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Words.themePreviewA11y)
     }
 
-    /// 跟分段選擇的膠囊同一個樣子：選中＝淡底＋強調字加粗
+    /// 兩個標籤的小牌子：選中的是主題色底、沒選中的是暗階的紙（細線的像素框）
     private func chip(_ name: String, isOn: Bool) -> some View {
         Text(name)
-            .font(isOn ? Tokens.Fonts.chip : Tokens.Fonts.sub)
-            .foregroundStyle(isOn ? Tokens.Colors.accentText : Tokens.Colors.textPrimary)
+            .font(Tokens.Pixel.fontMid)
+            .foregroundStyle(isOn ? Tokens.Pixel.onMain : Tokens.Pixel.ink)
             .frame(minHeight: Tokens.Shape.buttonCompact)
             .padding(.horizontal, Tokens.Space.m)
-            .background(isOn ? Tokens.Colors.soft : Tokens.Colors.fillButton, in: Capsule())
+            .pixelFrame(
+                fill: isOn ? Tokens.Pixel.main : Tokens.Pixel.parchLo,
+                unit: Tokens.Pixel.unitSmall
+            )
     }
 }

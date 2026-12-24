@@ -12,23 +12,25 @@ extension UpdateNoticeConfig {
 }
 
 extension UpdateNoticeStyle {
-    /// 每次讀都重新拿顏色：換主題後提示卡跟著換
+    /// 每次讀都重新拿顏色：換主題後提示卡跟著換。
+    /// 介面改版 DD6：模組只收顏色、字、間距與一個圓角，所以這裡給羊皮紙的顏色、粗字、圓角給 0；
+    /// 像素框的線、按鈕下緣的凸起、方的按鈕模組收不下（按鈕在模組裡寫死是膠囊），沒做。
     static var douzhang: UpdateNoticeStyle {
         UpdateNoticeStyle(
-            textPrimary: Tokens.Colors.textPrimary,
-            textSecondary: Tokens.Colors.textSecondary,
-            accent: Tokens.Colors.accent,
-            onAccent: Tokens.Colors.onAccent,
-            surface: Tokens.Colors.card,
-            fill: Tokens.Colors.fillButton,
+            textPrimary: Tokens.Pixel.ink,
+            textSecondary: Tokens.Pixel.inkSub,
+            accent: Tokens.Pixel.main,
+            onAccent: Tokens.Pixel.onMain,
+            surface: Tokens.Pixel.parch,
+            fill: Tokens.Pixel.parchLo,
             scrim: Tokens.Colors.shadow.opacity(Tokens.RackMenu.scrim),
-            title: Tokens.Fonts.section,
+            title: Tokens.Fonts.section.weight(.heavy),
             body: Tokens.Fonts.body,
-            button: Tokens.Fonts.button,
+            button: Tokens.Pixel.fontBig,
             pad: Tokens.Space.screen,
             gap: Tokens.Space.card,
             itemGap: Tokens.Space.s,
-            radius: Tokens.Shape.radiusCard,
+            radius: .zero,
             buttonHeight: Tokens.Shape.tapPrimary,
             tapMin: Tokens.Shape.tapMin,
             pressedOpacity: Tokens.Opacity.pressed,

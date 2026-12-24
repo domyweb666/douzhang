@@ -62,21 +62,18 @@ extension Tokens {
         static let restPad: CGFloat = 5
         static let restTall: CGFloat = 20
 
+        /// 這一趟的色塊畫多大：跟原本旗子同一個比例（做越久越大，最大到 RhythmChain.tomatoMaxRatio 倍），
+        /// 對到整數點，邊才不糊。每趟一樣長時就是 stepSwatch（小一號那排是 stepSwatchSmall）。
+        static func stepSide(minutes: Double, shortest: Double, compact: Bool) -> CGFloat {
+            let base = compact ? stepSwatchSmall : stepSwatch
+            let usual = compact ? RhythmChain.tomatoCompact : RhythmChain.tomato
+            let grown = RhythmChain.size(minutes: minutes, shortest: shortest, compact: compact)
+            return (base * grown / usual).rounded()
+        }
+
         // MARK: 完整版
 
-        /// 聚焦模式的預覽：固定一組黑底（聚焦模式本身不跟外觀換），字是亮的
-        static let zenFill = TintPair(0x1B1719, 0x1B1719).color
-        static let zenInk = TintPair(0xF2E8DA, 0xF2E8DA).color
-        static let zenSub = TintPair(0xC4B59C, 0xC4B59C).color
-        /// 預覽裡的大時間一格幾點；寬度不夠時退一階
-        static let zenDigit: CGFloat = 6
-        static let zenDigitSmall: CGFloat = 4
         /// 下面決定的那一塊：上緣那條線下面留多少
         static let offerTop: CGFloat = 14
-
-        // MARK: 新功能、更新提示
-
-        /// 暗幕多暗
-        static let scrim = 0.4
     }
 }

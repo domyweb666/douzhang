@@ -28,14 +28,14 @@ struct AchievementDetail: View {
             capsule(look, date: date)
             Text(Words.achievementShownTitle(item, got: got))
                 .font(Tokens.Fonts.title)
-                .foregroundStyle(Tokens.Achieve.cream)
+                .foregroundStyle(Tokens.PixelSettings.onSoil)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Tokens.Space.l)
                 .accessibilityAddTraits(.isHeader)
             Text(Words.achievementShownDetail(item, got: got))
                 .font(Tokens.Fonts.body)
-                .foregroundStyle(Tokens.Achieve.creamSecondary)
+                .foregroundStyle(Tokens.PixelSettings.onSoilSub)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Tokens.Space.s)
@@ -43,7 +43,7 @@ struct AchievementDetail: View {
             if !reduceMotion {
                 Text(got ? Words.achievementHintGot : Words.achievementHintLocked)
                     .font(Tokens.Fonts.caption)
-                    .foregroundStyle(Tokens.Achieve.creamTertiary)
+                    .foregroundStyle(Tokens.PixelSettings.onSoilDim)
                     .padding(.bottom, Tokens.Space.m)
                     .accessibilityHidden(true)
             }
@@ -58,10 +58,10 @@ struct AchievementDetail: View {
         .onAppear(perform: appear)
     }
 
-    /// 深綠底，大貼紙後面一圈亮光（拿到的亮一點）
+    /// 土色的底，大貼紙後面一圈亮光（拿到的亮一點）
     private func backdrop(got: Bool) -> some View {
         ZStack {
-            Tokens.Achieve.background
+            Tokens.Pixel.soil
             RadialGradient(
                 colors: [got ? Tokens.Achieve.glowGot : Tokens.Achieve.glowLocked, .clear],
                 center: Tokens.Achieve.glowCenter,
@@ -79,7 +79,7 @@ struct AchievementDetail: View {
         } else {
             look.count(item) ?? Words.achievementNotYet
         }
-        let color = date != nil ? Tokens.Achieve.gold : Tokens.Achieve.creamSecondary
+        let color = date != nil ? Tokens.Pixel.gold : Tokens.PixelSettings.onSoilSub
         return AchievementPill(text: text, color: color)
     }
 

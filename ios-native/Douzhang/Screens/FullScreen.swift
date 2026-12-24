@@ -15,7 +15,8 @@ struct FullScreen: View {
             let isShort = proxy.size.height < Tokens.Full.shortPage
             let width = max(0, proxy.size.width - Tokens.Layout.screenMargin * 2)
             VStack(spacing: .zero) {
-                TextButton(label: Words.close, flush: true, action: onClose)
+                Button(Words.close, action: onClose)
+                    .buttonStyle(PixelTextStyle())
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Tokens.Layout.screenMargin)
                 ScrollView {
@@ -25,13 +26,15 @@ struct FullScreen: View {
                 FullOfferBlock(note: $note, onClose: onClose)
                     // 沒有 Home 指示條的矮手機，安全區到底，自己留一點
                     .padding(.bottom, isShort ? Tokens.Layout.group : .zero)
+                    // 決定的那一塊是亮階的紙，上緣一條線，一路鋪進底部安全區
+                    .background(offerBack.ignoresSafeArea(edges: .bottom))
                     // 先給它要的高，上面的清單讓位：字放到最大也看得到價格
                     .layoutPriority(1)
             }
             // 讀屏兩指搓跟「關閉」同一條路，付款中也一樣能關
             .accessibilityAction(.escape, onClose)
         }
-        .background(Tokens.Colors.background.ignoresSafeArea())
+        .background(Tokens.Pixel.parch.ignoresSafeArea())
         // 退款（變成沒買）也要再讀：買過的人一打開時沒有讀
         .onChange(of: shop.status, initial: true) { _, status in
             if status != .owned {
@@ -45,13 +48,17 @@ struct FullScreen: View {
         }
     }
 
+    private var offerBack: some View {
+        PixelSlab(fill: Tokens.Pixel.parchHi, glint: Tokens.Pixel.parchHi)
+    }
+
     private func offered(isShort: Bool, width: CGFloat) -> some View {
         let part = isShort ? Tokens.Full.previewShort : Tokens.Full.preview
         let gap = isShort ? Tokens.Layout.group : Tokens.Layout.section
         return VStack(alignment: .leading, spacing: .zero) {
             Text(Words.fullName)
-                .font(Tokens.Fonts.title)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .font(Tokens.Fonts.title.weight(.heavy))
+                .foregroundStyle(Tokens.Pixel.ink)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, isShort ? .zero : Tokens.Layout.item)
             FullPreview(width: width, height: width * part)
@@ -64,19 +71,27 @@ struct FullScreen: View {
                 item(Words.fullLater, Words.fullLaterNote)
             }
             .padding(.top, gap)
+            .padding(.bottom, Tokens.Layout.group)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Tokens.Layout.screenMargin)
     }
 
+    /// 五樣裡的一樣：前面一個像素勾（細線的小框），名字、下面一句說明。
     private func item(_ name: String, _ detail: String) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
-            Text(name)
-                .font(Tokens.Fonts.body)
-                .foregroundStyle(Tokens.Colors.textPrimary)
-            Text(detail)
-                .font(Tokens.Fonts.sub)
-                .foregroundStyle(Tokens.Colors.textSecondary)
+        HStack(alignment: .top, spacing: Tokens.Layout.group) {
+            PixelSettingsGlyphView(kind: .check)
+                .foregroundStyle(Tokens.Pixel.ink)
+                .frame(width: Tokens.PixelSettings.checkBox, height: Tokens.PixelSettings.checkBox)
+                .pixelFrame(fill: Tokens.Pixel.parchHi, unit: Tokens.Pixel.unitSmall)
+            VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
+                Text(name)
+                    .font(Tokens.PixelSettings.rowFont)
+                    .foregroundStyle(Tokens.Pixel.ink)
+                Text(detail)
+                    .font(Tokens.PixelSettings.noteFont)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
+            }
         }
         .accessibilityElement(children: .combine)
     }

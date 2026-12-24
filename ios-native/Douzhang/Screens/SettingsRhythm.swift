@@ -31,9 +31,7 @@ struct SettingsRhythm: View {
                 }
             }
             if settings.restMode != .own {
-                Text(Words.restRow)
-                    .font(Tokens.Fonts.caption)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                PixelSettingsNote(text: Words.restRow, strong: true)
                     .padding(.horizontal, Tokens.Layout.cardPad)
                     .padding(.top, Tokens.Layout.group)
                     .accessibilityAddTraits(.isHeader)
@@ -43,7 +41,7 @@ struct SettingsRhythm: View {
         .haptic(.selection, trigger: settings.restMode)
     }
 
-    /// 一種休息：上面名字（選中的加粗）、下面一句白話，選中的右邊打勾。讀屏念「已選取」。
+    /// 一種休息：上面名字、下面一句白話，選中的右邊一個像素勾。讀屏念「已選取」。
     private func modeRow(_ mode: RestMode, isOn: Bool) -> some View {
         Button {
             guard !isOn else { return }
@@ -52,23 +50,21 @@ struct SettingsRhythm: View {
             HStack(spacing: Tokens.Layout.group) {
                 VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                     Text(Words.restModeTitle(mode))
-                        .font(isOn ? Tokens.Fonts.bodyStrong : Tokens.Fonts.body)
-                        .foregroundStyle(Tokens.Colors.textPrimary)
+                        .font(Tokens.PixelSettings.rowFont)
+                        .foregroundStyle(Tokens.Pixel.ink)
                     Text(Words.restModeLine(mode))
-                        .font(Tokens.Fonts.caption)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .font(Tokens.PixelSettings.noteFont)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if isOn {
-                    Image(systemName: "checkmark")
-                        .font(Tokens.Fonts.bodyStrong)
-                        .foregroundStyle(Tokens.Colors.accentText)
-                        .accessibilityHidden(true)
+                    PixelSettingsGlyphView(kind: .check, size: Tokens.PixelSettings.glyphBig)
+                        .foregroundStyle(Tokens.Pixel.ink)
                 }
             }
-            .padding(.vertical, Tokens.Layout.rowPadV)
-            .frame(minHeight: Tokens.Shape.row)
+            .padding(.vertical, Tokens.Layout.item)
+            .frame(minHeight: Tokens.PixelSettings.modeRowTall)
             .contentShape(Rectangle())
         }
         .buttonStyle(FadeStyle())

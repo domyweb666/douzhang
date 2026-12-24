@@ -78,31 +78,28 @@ private struct StickerRing: View {
     }
 }
 
-/// 深綠底上的金色實心按鈕（詳情最下面的「關閉」）
+/// 土色底上的金色像素按鈕（詳情最下面的「關閉」）：按下去凸起收掉、整顆往下沉，不補間。
 struct AchievementButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        return configuration.label
-            .font(Tokens.Fonts.button)
+        configuration.label
+            .font(Tokens.Pixel.fontBig)
             .multilineTextAlignment(.center)
-            .foregroundStyle(Tokens.Achieve.onGold)
+            .foregroundStyle(Tokens.PixelSettings.onGold)
             .padding(.horizontal, Tokens.Space.card)
-            .padding(.vertical, Tokens.Space.s)
-            .frame(maxWidth: .infinity, minHeight: Tokens.Shape.tapPrimary)
-            .background(Tokens.Achieve.gold, in: Capsule())
-            .contentShape(Capsule())
-            .scaleEffect(pressed && !reduceMotion ? Tokens.Motion.pressScale : 1)
-            .opacity(pressed && reduceMotion ? Tokens.Opacity.pressed : 1)
-            .animation(Tokens.Motion.press, value: pressed)
+            .frame(maxWidth: .infinity, minHeight: Tokens.Pixel.buttonBig)
+            .pixelFrame(
+                fill: Tokens.Pixel.gold,
+                depth: Tokens.Pixel.depthBig,
+                sunk: configuration.isPressed
+            )
+            .contentShape(Rectangle())
     }
 }
 
-/// 金框小膠囊：詳情最上面的日期
+/// 小牌子：詳情最上面的日期（細線的像素框，字的顏色由外面給）
 struct AchievementPill: View {
     let text: String
-    var color = Tokens.Achieve.gold
+    var color = Tokens.Pixel.gold
 
     var body: some View {
         Text(text)
@@ -110,9 +107,7 @@ struct AchievementPill: View {
             .foregroundStyle(color)
             .padding(.horizontal, Tokens.Achieve.pillPadH)
             .padding(.vertical, Tokens.Space.xs)
-            .overlay {
-                Capsule().strokeBorder(color, lineWidth: Tokens.Achieve.pillLine)
-            }
+            .pixelFrame(fill: Tokens.PixelSettings.badge, unit: Tokens.Pixel.unitSmall)
     }
 }
 
@@ -121,10 +116,10 @@ struct AchievementNewTag: View {
     var body: some View {
         Text(Words.achievementNew)
             .font(Tokens.Achieve.newTag)
-            .foregroundStyle(Tokens.Achieve.onGold)
+            .foregroundStyle(Tokens.PixelSettings.onGold)
             .padding(.horizontal, Tokens.Space.s)
             .padding(.vertical, Tokens.Achieve.tagPadV)
-            .background(Tokens.Achieve.gold, in: Capsule())
+            .pixelFrame(fill: Tokens.Pixel.gold, unit: Tokens.Pixel.unitSmall)
             .padding(Tokens.Space.s)
             .accessibilityHidden(true)
     }
