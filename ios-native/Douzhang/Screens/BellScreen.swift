@@ -1,15 +1,27 @@
 import SwiftUI
 
-/// 響了之後的慶祝畫面：一張收據在中間，番茄壓在上緣；寫一句是選填，不寫可以直接收下。
-/// 收下、再做 15／30 分固定在底部；收據太長時只有收據那塊捲動。
+/// 響了之後那一頁（介面改版 DD4）：部落的場景往上推，下面一張羊皮紙的半頁上來（PixelBellSheet）。
+/// 半頁寫這趟走完了、換到什麼、收下之後倉庫有幾份，下面是收據那一塊；
+/// 收下、再做 15／30 分固定在底部。寫一句是選填，不寫可以直接收下。
+/// 收下的兩條路（點主按鈕、把旗子拖下去放開）、延長、存字的規則都沒動，只換長相。
 struct BellScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TripBook.self) private var trips: TripBook?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
     @State private var draft = ""
     /// 開著筆記本那張半頁
     @State private var noteOpen = false
     /// 打了字、還沒存的那次：停手 draftSaveMs 才存
     @State private var draftWait: Task<Void, Never>?
+    /// 後面的場景要的那一份部落（只看不能點）。首頁那一份這時不在畫面上，這一頁自己拿一份
+    @State private var desk = TribeDesk(mapped: false)
+    /// 這趟收下會換到什麼：出現時算一次，打字重畫時不重掃紀錄
+    @State private var gain: PixelBellGain?
+    /// 半頁上來了沒（一出現就上來；減少動態時不補間）
+    @State private var raised = false
 
     var body: some View {
         if let run = model.state.focusRun {
@@ -26,14 +38,10 @@ struct BellScreen: View {
                     run: run,
                     now: max(shown, TimeText.nowMillis())
                 )
-                VStack(spacing: .zero) {
-                    // 拖著的番茄要蓋過下面那排鈕
-                    receipt(run, late: late).zIndex(1)
-                    buttons(run, late: late)
-                }
+                page(run, late: late)
             }
             .sheet(isPresented: $noteOpen) { NotebookSheet(text: $draft) }
-            .onAppear { draft = run.draft }
+            .onAppear { arrive(run) }
             // 切走或殺掉再開，打到一半的字還在：停手就存，切走、離開這頁時等不及的那次當場存
             .onChange(of: draft) { _, next in saveLater(next) }
             .onChange(of: scenePhase) { _, next in
@@ -43,6 +51,42 @@ struct BellScreen: View {
             }
             .onDisappear(perform: saveNow)
         }
+    }
+
+    /// 上面是場景的窗、下面是半頁（PixelBellStack 分）。場景整塊固定這一頁加狀態列那麼高，
+    /// 半頁上來時只往上推。RootView 給這一頁左右留了頁面的內距：往外推回去，兩塊才貼到螢幕邊。
+    private func page(_ run: FocusRun, late: Int) -> some View {
+        GeometryReader { proxy in
+            PixelBellStack(raised: raised, displayScale: displayScale) {
+                PixelBellScene(tall: proxy.size.height + proxy.safeAreaInsets.top)
+                PixelBellSheet(
+                    run: run,
+                    late: late,
+                    draft: draft,
+                    gain: gain,
+                    onNote: { noteOpen = true },
+                    onKeep: keep,
+                    onFlow: { minutes in flow(minutes) }
+                )
+            }
+        }
+        .environment(desk)
+        .padding(.horizontal, -Tokens.Space.screen)
+    }
+
+    /// 這一頁出現：帶回存著的那句、算一次部落與這趟換到什麼，半頁上來。
+    private func arrive(_ run: FocusRun) {
+        draft = run.draft
+        if let book, book.isOn {
+            desk.refresh(model.state, book: book, trips: trips, now: TimeText.nowMillis())
+            gain = PixelBellGain.find(
+                model.state,
+                run: run,
+                tree: book.tree,
+                stocks: desk.snapshot?.stocks ?? []
+            )
+        }
+        withAnimation(reduceMotion ? nil : Tokens.Motion.transition) { raised = true }
     }
 
     private func saveLater(_ text: String) {
@@ -66,71 +110,16 @@ struct BellScreen: View {
         model.setDraft(draft)
     }
 
-    /// 放得下就上下置中，放不下才捲。
-    private func receipt(_ run: FocusRun, late: Int) -> some View {
-        GeometryReader { proxy in
-            ScrollView {
-                BellReceipt(
-                    state: model.state,
-                    run: run,
-                    type: Machine.typeOf(model.state, run.typeId),
-                    late: late,
-                    draft: draft
-                ) {
-                    noteOpen = true
-                }
-                .padding(.vertical, Tokens.Layout.group)
-                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
-            }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-        }
-        // 也可以把那顆番茄往下拖，放開過了門檻就收下（手感層 12-20）
-        .modifier(
-            BellPull(tint: model.state.tint(typeId: run.typeId), minutes: run.len, onKeep: keep)
-        )
-    }
-
-    /// 收下帶著字走，收完這顆就沒了：等著的那次不用再存。點收下、把番茄拖下去放開都走這裡。
+    /// 收下帶著字走，收完這趟就沒了：等著的那次不用再存。點收下、把旗子拖下去放開都走這裡。
     private func keep() {
         draftWait?.cancel()
         draftWait = nil
         model.keep(text: draft)
     }
 
-    /// 一顆只准延一次，延過就不畫「再做」那兩顆。
-    private func buttons(_ run: FocusRun, late: Int) -> some View {
-        VStack(spacing: Tokens.Layout.group) {
-            BigButton(label: late > 0 ? Words.keepThis : Words.keepAndRest, action: keep)
-            if !run.flowed {
-                HStack(spacing: Tokens.Layout.group) {
-                    ForEach(Params.flowMinutes, id: \.self) { minutes in
-                        flowButton(minutes)
-                    }
-                }
-            }
-        }
-        .minimumScaleFactor(Tokens.Bell.shrink)
-        .frame(width: Tokens.Bell.buttonWidth)
-        .padding(.top, Tokens.Layout.group)
-        .padding(.bottom, Tokens.Layout.footerTop)
-    }
-
-    private func flowButton(_ minutes: Int) -> some View {
-        Button {
-            // 再做一下不帶字，用的是存著的那句：先把等著的存進去
-            saveNow()
-            model.flow(minutes: minutes)
-        } label: {
-            Text(Words.flowMore(minutes))
-                .font(Tokens.Fonts.chip)
-                .foregroundStyle(Tokens.Colors.textPrimary)
-                .lineLimit(1)
-                .padding(.horizontal, Tokens.Layout.tight)
-                .frame(maxWidth: .infinity, minHeight: Tokens.Shape.tapMin)
-                .background(Tokens.Colors.fillButton, in: Capsule())
-                .contentShape(Capsule())
-        }
-        .buttonStyle(PressStyle())
+    /// 再做一下不帶字，用的是存著的那句：先把等著的存進去。
+    private func flow(_ minutes: Int) {
+        saveNow()
+        model.flow(minutes: minutes)
     }
 }

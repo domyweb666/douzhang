@@ -1,95 +1,73 @@
 import SwiftUI
 
-/// 鈴響頁那張收據：旗子插在上緣、一半在外面，紙邊描一圈框。由上到下分三段，段與段之間一條虛線：
-/// 這顆（做了什麼、多長；下面一行小字是標籤與起訖）、今天那排小旗、寫給自己的那句與計時中記的；
-/// 下緣是撕下來的鋸齒（多米 12-10：「收據文字的排版區隔不太對勁」）。
+/// 鈴響頁半頁裡收據那一塊（介面改版 DD4）：亮階羊皮紙的像素框，一段一段用分隔線隔開。
+/// 由上到下：在做什麼與起訖、今天那排小旗、寫給自己的那句（寫過才有，點了開筆記本）、計時中記的。
+/// 標題、響了多久、標籤與長度、那面大旗搬到半頁上面（PixelBellHead、PixelBellTitle）。
 struct BellReceipt: View {
     var state: AppState
     var run: FocusRun
     var type: TagType
-    /// 響了幾分鐘才回來；不算久是 0
-    var late: Int
     var draft: String
     var onNote: () -> Void
 
+    private var hasNote: Bool {
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var hasJots: Bool {
+        !(run.notes.isEmpty && run.pings.isEmpty)
+    }
+
     var body: some View {
-        ZStack(alignment: .top) {
-            VStack(spacing: Tokens.Layout.section) {
-                title
-                lines
-                VStack(alignment: .leading, spacing: Tokens.Layout.group) {
-                    NoteLines(draft: draft, action: onNote)
+        PixelPanel {
+            VStack(alignment: .leading, spacing: Tokens.Layout.group) {
+                // 有寫在做什麼：那句是粗的、起訖靠右；沒寫就只有起訖
+                ReceiptLine(
+                    label: run.doing,
+                    value: Words.clockRange(run.startedAt, run.endAt),
+                    strong: !run.doing.isEmpty
+                )
+                PixelDivider()
+                TodayRow(state: state, run: run, type: type)
+                if hasNote {
+                    PixelDivider()
+                    note
+                }
+                if hasJots {
+                    PixelDivider()
                     Jotted(run: run)
                 }
             }
-            .padding(.horizontal, Tokens.Layout.section)
-            .padding(.top, Tokens.Bell.tomato / 2 + Tokens.Layout.section)
-            .padding(.bottom, Tokens.Layout.section + Tokens.Bell.tooth)
-            .background(Tokens.Colors.card, in: ReceiptPaper())
-            .overlay {
-                ReceiptPaper().stroke(Tokens.Colors.fieldBorder, lineWidth: Tokens.Bell.edge)
-            }
-            .padding(.top, Tokens.Bell.tomato / 2)
-            BellFlag(tint: state.tint(of: type)).modifier(BellFlagSlot())
+            .padding(.vertical, Tokens.Layout.rowPadV)
         }
-        .frame(maxWidth: Tokens.Bell.receiptWidth)
     }
 
-    private var title: some View {
-        VStack(spacing: .zero) {
-            Text(Words.ripeTitle)
-                .font(Tokens.Fonts.title)
-                .foregroundStyle(Tokens.Colors.textPrimary)
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
-            if late > 0 {
-                HomeCaption(text: Words.rangAgo(late))
-            }
+    /// 寫過的那句：只露前幾行，全文在筆記本裡看。讀屏走上面「專注筆記」那顆，這裡略過。
+    private var note: some View {
+        Button(action: onNote) {
+            Text(draft)
+                .font(Tokens.Fonts.body)
+                .foregroundStyle(Tokens.Pixel.ink)
+                .lineLimit(Tokens.Notebook.receiptLines)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity)
-    }
-
-    /// 這顆一段、今天一段，中間虛線隔開。這顆：粗的一列是做了什麼與長度，下面淡的小字是標籤與起訖。
-    /// 沒寫在做什麼：標籤升到粗的那列，起訖靠右排在長度下面。
-    private var lines: some View {
-        let hasDoing = !run.doing.isEmpty
-        return VStack(spacing: Tokens.Layout.section) {
-            VStack(spacing: Tokens.Layout.tight) {
-                ReceiptLine(
-                    label: hasDoing ? run.doing : type.name,
-                    value: Words.lenWithFlow(run.len, flow: run.flowMin),
-                    strong: true
-                )
-                ReceiptLine(
-                    label: hasDoing ? type.name : "",
-                    value: Words.clockRange(run.startedAt, run.endAt),
-                    strong: false
-                )
-            }
-            dash
-            TodayRow(state: state, run: run, type: type)
-        }
-        .padding(.vertical, Tokens.Layout.rowPadV)
-        .overlay(alignment: .top) { dash }
-        .overlay(alignment: .bottom) { dash }
-    }
-
-    private var dash: some View {
-        DashLine()
-            .stroke(Tokens.Colors.fieldBorder, style: Tokens.Bell.dash)
-            .frame(height: Tokens.Shape.hairline)
+        .buttonStyle(FadeStyle())
+        .accessibilityHidden(true)
     }
 }
 
 /// 走完那趟的旗子：畫面出現的那一瞬間彈出來一下，只這一次，不擋操作。減少動態時只淡入。
 struct BellFlag: View {
     var tint: TagTint
+    var size = Tokens.Bell.tomato
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
 
     var body: some View {
-        FlagView(tint: tint, size: Tokens.Bell.tomato)
+        FlagView(tint: tint, size: size)
             .scaleEffect(shown || reduceMotion ? 1 : Tokens.Motion.celebrateFrom)
             .opacity(shown ? 1 : 0)
             .onAppear {
@@ -128,7 +106,7 @@ struct ReceiptLine: View {
                 .layoutPriority(1)
         }
         .font(strong ? Tokens.Fonts.bodyStrong : Tokens.Fonts.sub)
-        .foregroundStyle(strong ? Tokens.Colors.textPrimary : Tokens.Colors.textSecondary)
+        .foregroundStyle(strong ? Tokens.Pixel.ink : Tokens.Pixel.inkSub)
         .accessibilityElement(children: .combine)
     }
 }
@@ -155,7 +133,7 @@ struct TodayRow: View {
                     }
                 }
                 .font(Tokens.Fonts.body)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .fixedSize()
                 flags(kept.stableSorted { $0.keptAt }.suffix(Params.celebrateTomatoes - 1))
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -166,7 +144,7 @@ struct TodayRow: View {
             if let usual = Insights.usualShown(state, todayKey: Machine.dayKey(of: run)) {
                 Text(Words.usual(usual))
                     .font(Tokens.Fonts.caption)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
             }
         }
     }
@@ -230,7 +208,7 @@ struct NoteLines: View {
 }
 
 /// 計時中記的念頭與有人找：寫給自己那句的橫線下面，一筆一列，跟那句分得開（QC-0008 第 57 筆，多米選 C）。
-/// 左邊淡紫圓裡一個線條圖示（念頭是燈泡、有人找是對話框），右邊上行種類、下行那句。
+/// 左邊小像素框裡一個線條圖示（念頭是燈泡、有人找是對話框），右邊上行種類、下行那句。
 /// 清單空就什麼都不畫，不寫「沒有紀錄」。沒寫字的不列空行，合成一列「有人找 2 次」。
 struct Jotted: View {
     var run: FocusRun
@@ -264,24 +242,24 @@ struct BellJot: Equatable {
     var text: String
 }
 
-/// 一筆：圖示圓、種類、那句。讀屏一列念成一句「冒出念頭，很好」。
+/// 一筆：小圖框、種類、那句。讀屏一列念成一句「冒出念頭，很好」。
 struct BellJotRow: View {
     var jot: BellJot
 
     var body: some View {
         HStack(alignment: .top, spacing: Tokens.Layout.group) {
             LineIconView(kind: jot.kind == .notes ? .bulb : .bubble, size: Tokens.Bell.jotIcon)
-                .foregroundStyle(Tokens.Colors.accentText)
-                .frame(width: Tokens.Bell.jotBadge, height: Tokens.Bell.jotBadge)
-                .background(Tokens.Colors.soft, in: Circle())
+                .foregroundStyle(Tokens.Pixel.ink)
+                .frame(width: Tokens.PixelBell.jotBox, height: Tokens.PixelBell.jotBox)
+                .pixelFrame(fill: Tokens.Pixel.parch, unit: Tokens.Pixel.unitSmall)
             VStack(alignment: .leading, spacing: .zero) {
                 Text(jot.label)
                     .font(Tokens.Fonts.chip)
-                    .foregroundStyle(Tokens.Colors.accentText)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
                 if !jot.text.isEmpty {
                     Text(jot.text)
                         .font(Tokens.Fonts.body)
-                        .foregroundStyle(Tokens.Colors.textPrimary)
+                        .foregroundStyle(Tokens.Pixel.ink)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

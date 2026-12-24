@@ -34,7 +34,8 @@ struct BellFlagSlot: ViewModifier {
 
 /// 有重量的收下（手感層 12-20）：鈴響頁那面旗可以往下拖。拖的時候有重量（往下只跟八成半、用彈簧跟手所以落後一點，
 /// 左右與往上越拉越緊），越往下越接近它照長度算的大小（BeanSize）；放開過了門檻就收下，沒過彈回原位。
-/// 掛在收據那一塊上，浮著的旗子畫在捲動區外面：不會被收據裁掉，也不跟捲動搶手勢。
+/// 掛在半頁上面那一段（介面改版 DD4 起旗子在「這趟走完了」右邊），浮著的旗子畫在捲動區外面：
+/// 不會被捲動區裁掉，也不跟捲動搶手勢。
 /// 「點收下」那顆鈕完全沒動；這一層讀屏略過，減少動態時整層不掛（不做位移動畫）。拖的途中不震，收下那一下照原本的。
 struct BellPull: ViewModifier {
     var tint: TagTint
@@ -142,16 +143,16 @@ struct BellPull: ViewModifier {
         }
     }
 
-    /// 拖的時候收據下緣那一句：還差一點，或放開就收下。
+    /// 拖的時候那一段下緣的那一句：還差一點，或放開就收下。亮階羊皮紙的小像素框。
     private func hint(_ size: CGSize) -> some View {
         let ready = Heft.progress(pulled: Double(pull.height), rule: Tokens.Heft.pull) >= 1
         let shown = dragging && pull.height > Tokens.Heft.hintFrom
         return Text(ready ? Words.pullRelease : Words.pullMore)
-            .font(Tokens.Fonts.chip)
-            .foregroundStyle(Tokens.Colors.accentText)
+            .font(Tokens.Pixel.fontMid)
+            .foregroundStyle(Tokens.Pixel.ink)
             .padding(.horizontal, Tokens.Layout.cardPad)
             .frame(minHeight: Tokens.Shape.buttonCompact)
-            .background(Tokens.Colors.soft, in: Capsule())
+            .pixelFrame(fill: Tokens.Pixel.parchHi, unit: Tokens.Pixel.unitSmall)
             .position(x: size.width / 2, y: size.height - Tokens.Shape.buttonCompact)
             .opacity(shown ? 1 : 0)
             .animation(Tokens.Motion.transition, value: shown)
