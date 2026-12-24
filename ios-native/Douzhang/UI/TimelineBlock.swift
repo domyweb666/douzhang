@@ -3,6 +3,8 @@ import SwiftUI
 /// 時間軸上的一顆番茄或一次作廢。第一行一律是標籤名，再來長度、在做什麼、筆記，放得下多少寫多少
 /// （多米 2026-11-27，照 FocusPomo）。天全寫；3 天每樣一行、放得下才加；週只露名字一行。
 /// 12-13 照抄蒜日子後一小時只有 56 點：天檢視第一行前面加開始時刻，只放得下一行時接在做什麼（照比較稿）。
+/// 介面改版 DD7：沒有圓角。天檢視是羊皮紙的像素框、左邊一條標籤色，第一行右邊是這一趟換到幾份（有才寫）；
+/// 3 天與週一格太窄，整塊填標籤色加一圈線。字放幾行的算法沒動。
 struct TimelineBlock: View {
     var block: DayBlock
     var view: RackView
@@ -11,6 +13,8 @@ struct TimelineBlock: View {
     var tint: TagTint
     /// 畫多高（點）
     var height: Double
+    /// 這一趟換到幾份；nil 就不寫
+    var got: Int?
     var action: () -> Void
 
     @ScaledMetric(relativeTo: .caption) private var weekLine = Tokens.Rack.timelineLineWeek
@@ -25,31 +29,39 @@ struct TimelineBlock: View {
         view != .day || !isVoid
     }
 
-    private var radius: CGFloat {
-        switch view {
-        case .week: Tokens.Rack.timelineRadiusWeek
-        case .three: Tokens.Rack.timelineRadius
-        case .day, .month: Tokens.Rack.timelineRadius
-        }
+    /// 天檢視（左邊一條標籤色的那種）
+    private var hasStrip: Bool {
+        view == .day || view == .month
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius)
         Button(action: action) {
             ZStack(alignment: alignTop ? .topLeading : .leading) {
-                if isVoid {
-                    // 作廢只畫虛線框，不靠顏色
-                    shape.stroke(Tokens.Colors.textSecondary, style: Tokens.Rack.voidStroke)
-                } else {
-                    shape.fill(Tokens.Tomato.mutedFill(tint))
-                }
-                text.foregroundStyle(Tokens.Tomato.onMuted(tint))
+                back
+                text.foregroundStyle(hasStrip ? Tokens.Pixel.ink : Tokens.Tomato.onMuted(tint))
             }
-            .clipShape(shape)
-            .contentShape(shape)
+            .clipShape(Rectangle())
+            .contentShape(Rectangle())
         }
         .buttonStyle(FadeStyle())
         .accessibilityLabel(a11yLabel)
+    }
+
+    /// 底：作廢只畫虛線框，不靠顏色；天檢視是亮階羊皮紙的像素框加左邊那一條；其他整塊填標籤色。
+    @ViewBuilder private var back: some View {
+        if isVoid {
+            PixelRackTile(fill: nil)
+        } else if hasStrip {
+            PixelFrame(fill: Tokens.Pixel.parchHi, unit: Tokens.Pixel.unitSmall)
+            HStack(spacing: .zero) {
+                Tokens.Tomato.mutedFill(tint).frame(width: Tokens.PixelRack.strip)
+                Tokens.Pixel.line.frame(width: Tokens.Pixel.unitSmall)
+            }
+            .padding(Tokens.Pixel.unitSmall)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else {
+            PixelRackTile(fill: Tokens.Tomato.mutedFill(tint))
+        }
     }
 
     private var name: String {
@@ -103,17 +115,22 @@ struct TimelineBlock: View {
         let fit = dayFit
         let hasDoing = !item.doing.isEmpty && fit > 2
         let clueLines = fit - 2 - (hasDoing ? 1 : 0)
+        let head = Words.rackBlockHead(item.start, name: name, doing: fit > 1 ? "" : item.doing)
         return VStack(alignment: .leading, spacing: .zero) {
             if block.lanes > 1 {
                 if !isVoid {
                     Text(name).fontWeight(.semibold).lineLimit(1)
                 }
             } else if isVoid {
-                Text(voidLine).foregroundStyle(Tokens.Colors.textSecondary).lineLimit(1)
+                Text(voidLine).foregroundStyle(Tokens.Pixel.inkSub).lineLimit(1)
             } else {
-                Text(Words.rackBlockHead(item.start, name: name, doing: fit > 1 ? "" : item.doing))
-                    .fontWeight(.semibold)
-                    .lineLimit(1)
+                HStack(spacing: Tokens.Layout.item) {
+                    Text(head).fontWeight(.semibold).lineLimit(1)
+                    if let got {
+                        Spacer(minLength: .zero)
+                        PixelRackPlus(amount: got)
+                    }
+                }
                 if fit > 1 {
                     Text(length).lineLimit(1)
                 }
@@ -129,6 +146,8 @@ struct TimelineBlock: View {
         }
         .font(Tokens.Fonts.caption)
         .padding(.horizontal, Tokens.Layout.item)
+        // 讓出左邊那一條標籤色與它右邊的線（作廢沒有那一條）
+        .padding(.leading, isVoid ? .zero : Tokens.PixelRack.strip + Tokens.Pixel.unitSmall)
         .padding(.top, alignTop ? Tokens.Layout.tight : .zero)
     }
 
@@ -152,7 +171,7 @@ struct TimelineBlock: View {
         }
         .font(Tokens.Fonts.caption)
         .padding(.horizontal, Tokens.Layout.tight)
-        .padding(.vertical, Tokens.Rack.timelineLaneGap)
+        .padding(.vertical, Tokens.Rack.timelineLaneGap + Tokens.Pixel.unitSmall)
     }
 
     private func threeLines(hasDoing: Bool = false, hasClue: Bool = false) -> some View {
@@ -182,11 +201,16 @@ struct TimelineBlock: View {
                 alignment: .topLeading
             )
             .clipped()
-            .padding(Tokens.Rack.timelineLaneGap)
+            .padding(Tokens.Rack.timelineLaneGap + Tokens.Pixel.unitSmall)
     }
 
     /// 讀屏念的那一句：番茄是「專注，25 分，寫第三節，寫完開頭」，作廢是「作廢，第幾分鐘…」。
+    /// 換到幾份接在最後（「…，換到石頭 65 份」）。
     private var a11yLabel: String {
-        isVoid ? voidLine : Words.blockA11y(block.item, name: name)
+        guard !isVoid else { return voidLine }
+        let line = Words.blockA11y(block.item, name: name)
+        guard let got else { return line }
+        let goods = TribeRule.goods(TribeRule.god(type.id))
+        return line + WordsPixelRack.gotTail(goods: goods, amount: got)
     }
 }

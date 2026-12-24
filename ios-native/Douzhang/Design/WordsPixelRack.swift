@@ -29,6 +29,11 @@ enum WordsPixelRack {
         got + tagGot(goods: goods, amount: amount)
     }
 
+    /// 接在一趟、一個標籤原本那一句讀屏的字後面：「，換到石頭 65 份」
+    static func gotTail(goods: TribeGoods, amount: Int) -> String {
+        "，" + gotSpoken(goods: goods, amount: amount)
+    }
+
     /// 讀屏念「這天換到」那一列：「這天換到石頭 65 份、顏料 30 份」
     static func dayGotSpoken(_ parts: [String]) -> String {
         dayGot + parts.joined(separator: "、")

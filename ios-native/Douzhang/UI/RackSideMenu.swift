@@ -4,6 +4,7 @@ import SwiftUI
 /// 上面 app 名，再來月、週、3 天、天，分隔線下面「分析」。目前那一種整列標起來。
 /// 只能按左上圓鈕打開，不從螢幕左緣拖出來：三頁本來就左右滑換頁，會打架。
 /// 收起來：點暗幕、選一列、把側邊欄往左拉。拉的手勢掛在整片上，打開時左右滑不會換頁。
+/// 介面改版 DD7：白底換羊皮紙、右緣一條線，目前那一列是亮階的像素框；滑出來與收起來的做法照舊。
 struct RackSideMenu: View {
     @Binding var isOpen: Bool
     var mode: RackMode
@@ -63,7 +64,7 @@ struct RackSideMenu: View {
                         .accessibilityHidden(true)
                     Text(Words.appName)
                         .font(Tokens.Fonts.section)
-                        .foregroundStyle(Tokens.Colors.textPrimary)
+                        .foregroundStyle(Tokens.Pixel.ink)
                         .accessibilityAddTraits(.isHeader)
                 }
                 .padding(Tokens.Layout.cardPad)
@@ -74,8 +75,7 @@ struct RackSideMenu: View {
                         onPick(.calendar, item)
                     }
                 }
-                Tokens.Colors.separator
-                    .frame(height: Tokens.Shape.hairline)
+                PixelDivider()
                     .padding(.horizontal, Tokens.Layout.cardPad)
                     .padding(.vertical, Tokens.Layout.item)
                 row(Words.rackModeStats, isCurrent: mode == .stats) {
@@ -90,7 +90,11 @@ struct RackSideMenu: View {
         .scrollBounceBehavior(.basedOnSize)
         .frame(width: Tokens.RackMenu.width)
         .frame(maxHeight: .infinity)
-        .background(Tokens.Colors.card.ignoresSafeArea())
+        .background(Tokens.Pixel.parch.ignoresSafeArea())
+        // 右緣一條線：跟後面的頁面分開（線佔側邊欄自己的寬，不往外多畫）
+        .overlay(alignment: .trailing) {
+            Tokens.Pixel.line.frame(width: Tokens.Pixel.unit).ignoresSafeArea()
+        }
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { isOpen = false }
     }
@@ -104,30 +108,30 @@ struct RackSideMenu: View {
         }
     }
 
-    /// 一列：圖示在左、名稱在右。目前那一種整列淡底，左邊貼齊螢幕、右邊是圓的。
+    /// 一列：圖示在左、名稱在右。目前那一種整列是亮階羊皮紙的像素框。
     private func row(
         _ title: String,
         isCurrent: Bool,
         @ViewBuilder icon: () -> some View,
         action: @escaping () -> Void
     ) -> some View {
-        let half = Tokens.RackMenu.row / 2
-        return Button(action: action) {
+        Button(action: action) {
             HStack(spacing: Tokens.Layout.cardPad) {
                 icon().frame(width: Tokens.RackMenu.iconColumn)
                 Text(title).font(Tokens.Fonts.bodyStrong)
                 Spacer(minLength: .zero)
             }
-            .foregroundStyle(isCurrent ? Tokens.Colors.accentText : Tokens.Colors.textPrimary)
+            .foregroundStyle(Tokens.Pixel.ink)
             .padding(.horizontal, Tokens.Layout.cardPad)
             .frame(minHeight: Tokens.RackMenu.row)
-            .background(
-                UnevenRoundedRectangle(bottomTrailingRadius: half, topTrailingRadius: half)
-                    .fill(isCurrent ? Tokens.Colors.soft : .clear)
-            )
+            .background {
+                if isCurrent {
+                    PixelFrame(fill: Tokens.Pixel.parchHi)
+                }
+            }
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(FadeStyle())
         .accessibilityLabel(title)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
@@ -149,7 +153,7 @@ struct RackViewIcon: View {
     var body: some View {
         let line = Tokens.RackMenu.iconLine
         let grid = grid
-        RoundedRectangle(cornerRadius: Tokens.RackMenu.iconRadius)
+        Rectangle()
             .strokeBorder(lineWidth: line)
             .overlay {
                 GeometryReader { proxy in
@@ -173,11 +177,11 @@ struct RackViewIcon: View {
     }
 }
 
-/// 分析的小圖示：三根長短不一的直條，跟檢視圖示一樣大。
+/// 分析的小圖示：三根長短不一的直條（像素畫的），跟檢視圖示佔一樣大的位子。
 struct RackStatsIcon: View {
     var body: some View {
-        Image(systemName: "chart.bar")
-            .font(Tokens.Fonts.bodyStrong)
+        PixelRackGlyph(kind: .bars)
+            .frame(width: Tokens.PixelRack.glyph, height: Tokens.PixelRack.glyph)
             .frame(width: Tokens.RackMenu.iconWidth, height: Tokens.RackMenu.iconHeight)
             .accessibilityHidden(true)
     }

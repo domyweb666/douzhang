@@ -4,9 +4,12 @@ import SwiftUI
 /// 有番茄的週攤成一張卡，一顆一個標籤色方塊；沒番茄的週收成一行，只剩日期與色點（多米 12-13 代決）。
 /// 點一天，那週正下方展開當天面板；再點一次或按面板右上收合。點面板裡的一列開那天的收據。
 /// 一打開停在今天那週；換月不用箭頭，上下捲就到。
+/// 介面改版 DD7：只換每一週裡面的長相（像素框、點陣數字的日期、沒有圓角的方塊），捲動與回報的做法一行沒動。
 struct RackMonthView: View {
     var state: AppState
     var todayKey: String
+    /// 每一趟換到幾份；nil 就不寫
+    var got: PixelRackGot?
     /// 展開面板的那天；nil 是都沒展開
     var openKey: String?
     var scroll: RackScroll
@@ -52,6 +55,7 @@ struct RackMonthView: View {
             week: week,
             state: state,
             todayKey: todayKey,
+            got: got,
             openKey: openKey,
             onToggle: onToggle,
             onOpenDay: onOpenDay
@@ -73,7 +77,7 @@ struct RackMonthView: View {
             ForEach(Words.weekdayShort, id: \.self) { name in
                 Text(name)
                     .font(Tokens.Fonts.caption)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
                     .frame(maxWidth: .infinity)
             }
         }
@@ -103,6 +107,7 @@ struct RackWeekBlock: View {
     var week: RackWeek
     var state: AppState
     var todayKey: String
+    var got: PixelRackGot?
     var openKey: String?
     var onToggle: (String) -> Void
     var onOpenDay: (String) -> Void
@@ -121,15 +126,18 @@ struct RackWeekBlock: View {
             }
             .padding(.top, week.isOpen ? Tokens.Layout.item : .zero)
             .padding(.bottom, week.isOpen ? Tokens.Layout.group : .zero)
-            .background(
-                week.isOpen ? Tokens.Colors.card : .clear,
-                in: RoundedRectangle(cornerRadius: Tokens.RackGrid.weekRadius)
-            )
+            .background {
+                if week.isOpen {
+                    // 線畫在左右往外一條線寬的地方：七欄的寬度跟收起的週一樣，上下的線落在原本的留白裡
+                    PixelFrame(fill: Tokens.Pixel.parchHi).padding(.horizontal, -Tokens.Pixel.unit)
+                }
+            }
             .padding(.horizontal, Tokens.RackGrid.margin)
             if let openKey, let day = week.days.first(where: { $0.key == openKey }) {
                 RackDayPanel(
                     day: day,
                     state: state,
+                    got: got,
                     onClose: { onToggle(openKey) },
                     onOpen: { onOpenDay(day.key) }
                 )
@@ -168,43 +176,50 @@ struct RackWeekBlock: View {
     }
 }
 
-/// 日期膠囊（照蒜日子 DayNumber）：今天主色實心圓，點開的那天主色框；過去的字淡一階。
-/// 攤開的週 30 點、收起的週 26 點；每月 1 號寫「12/1」，字小一號。
+/// 日期（點陣數字）：今天是主色實心的方塊，點開的那天多一圈選取框；過去的淡一階。
+/// 攤開的週最少 30 點、收起的週 26 點；每月 1 號前面多一段小的「12/」（一格 1 點）。
+/// 讀屏由外面那顆鈕念整句，這裡略過。
 struct RackDayNumber: View {
     var key: String
     var todayKey: String
     var isOpen: Bool
     var small: Bool
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        let label = Words.rackCell(key)
+        let parts = PixelRackText.cell(Words.rackCell(key))
         let isToday = key == todayKey
-        let isLong = label.count > 2
         let side = small ? Tokens.RackGrid.dayCircleSmall : Tokens.RackGrid.dayCircle
-        let font = small
-            ? (isLong ? Tokens.Fonts.chipSmall : Tokens.Fonts.chip)
-            : (isLong ? Tokens.Fonts.chip : Tokens.Fonts.bodyStrong)
+        // 字級放大時日期畫大一階；前面帶「12/」的那一格放不下，照舊
+        let isBig = typeSize >= .xxLarge && parts.lead.isEmpty
         let ink = isToday
-            ? Tokens.Colors.onAccent
-            : (key < todayKey ? Tokens.Colors.textSecondary : Tokens.Colors.textPrimary)
-        Text(label)
-            .font(font)
-            .foregroundStyle(ink)
-            .lineLimit(1)
-            .minimumScaleFactor(Tokens.RackGrid.dayShrink)
-            .padding(.horizontal, Tokens.RackGrid.gap)
-            .frame(minWidth: side, minHeight: side)
-            .background(Capsule().fill(isToday ? Tokens.Colors.accent : .clear))
-            .overlay(
-                Capsule().strokeBorder(
-                    isOpen ? Tokens.Colors.accent : .clear,
-                    lineWidth: Tokens.RackGrid.ring
-                )
+            ? Tokens.Pixel.onMain
+            : (key < todayKey ? Tokens.Pixel.inkSub : Tokens.Pixel.ink)
+        HStack(alignment: .bottom, spacing: Tokens.PixelRack.leadGap) {
+            if !parts.lead.isEmpty {
+                PixelDigits(text: parts.lead, cell: Tokens.PixelRack.digitTiny, color: ink)
+            }
+            PixelDigits(
+                text: parts.day,
+                cell: isBig ? Tokens.Pixel.digitMid : Tokens.Pixel.digitSmall,
+                color: ink
             )
+        }
+        .padding(.horizontal, Tokens.RackGrid.gap)
+        .frame(minWidth: side, minHeight: side)
+        .background(isToday ? Tokens.Pixel.main : .clear)
+        .overlay(
+            Rectangle().strokeBorder(
+                isOpen ? Tokens.Pixel.pick : .clear,
+                lineWidth: Tokens.RackGrid.ring
+            )
+        )
+        .accessibilityHidden(true)
     }
 }
 
-/// 攤開的週一格：一顆一個標籤色方塊寫標籤名，作廢是虛線框不填色；最多 5 個，再多寫「還有 N 顆」。
+/// 攤開的週一格：一趟一個標籤色方塊寫標籤名（一圈線、沒有圓角），作廢是虛線框不填色；最多 5 個，再多寫「還有 N 趟」。
 struct RackChips: View {
     var day: RackDay
     var state: AppState
@@ -219,7 +234,7 @@ struct RackChips: View {
             if more > 0 {
                 Text(Words.rackMore(more))
                     .font(Tokens.Fonts.tab)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
                     .lineLimit(1)
                     .minimumScaleFactor(Tokens.RackGrid.moreShrink)
             }
@@ -231,30 +246,21 @@ struct RackChips: View {
         let type = Machine.typeOf(state, item.typeId)
         let isVoid = item.kind == .voided
         let shade = state.tint(of: type)
-        let tint = Tokens.Tomato.mutedFill(shade)
-        let shape = RoundedRectangle(cornerRadius: Tokens.RackGrid.chipRadius)
         return Text(type.name)
             .font(Tokens.Fonts.chipSmall)
             .multilineTextAlignment(.center)
             .lineLimit(2)
             .minimumScaleFactor(Tokens.RackGrid.chipShrink)
-            .foregroundStyle(
-                isVoid ? Tokens.Colors.textSecondary : Tokens.Tomato.onMuted(shade)
-            )
+            .foregroundStyle(isVoid ? Tokens.Pixel.inkSub : Tokens.Tomato.onMuted(shade))
             .padding(.vertical, Tokens.RackGrid.chipPadV)
-            .padding(.horizontal, Tokens.RackGrid.chipPadH)
+            // 左右多讓一條線寬；上下的線落在原本的留白裡，方塊一樣高
+            .padding(.horizontal, Tokens.RackGrid.chipPadH + Tokens.Pixel.unitSmall)
             .frame(maxWidth: .infinity)
-            .background {
-                if isVoid {
-                    shape.strokeBorder(tint, style: Tokens.RackGrid.voidStroke)
-                } else {
-                    shape.fill(tint)
-                }
-            }
+            .background(PixelRackTile(fill: isVoid ? nil : Tokens.Tomato.mutedFill(shade)))
     }
 }
 
-/// 收成一行的週一格：最多 4 個色點。番茄是標籤色實心，作廢是空心圈（收起的週不會有番茄，只會有作廢）。
+/// 收成一行的週一格：最多 4 個小方點。收下的是標籤色實心，作廢是空心框（收起的週只會有作廢）。
 struct RackDots: View {
     var day: RackDay
     var state: AppState
@@ -268,9 +274,9 @@ struct RackDots: View {
                 let tint = Tokens.Tomato.mutedFill(state.tint(typeId: item.typeId))
                 Group {
                     if item.kind == .voided {
-                        Circle().strokeBorder(tint, lineWidth: Tokens.Shape.hairline)
+                        Rectangle().strokeBorder(tint, lineWidth: Tokens.Shape.hairline)
                     } else {
-                        Circle().fill(tint)
+                        Rectangle().fill(tint)
                     }
                 }
                 .frame(width: size, height: size)

@@ -18,8 +18,8 @@ struct PixelRackTile: View {
 
     var body: some View {
         if let fill {
-            let edge = Rectangle().strokeBorder(Tokens.Pixel.line, lineWidth: Tokens.Pixel.unitSmall)
-            Rectangle().fill(fill).overlay(edge)
+            let wide = Tokens.Pixel.unitSmall
+            Rectangle().fill(fill).overlay(Rectangle().strokeBorder(Tokens.Pixel.line, lineWidth: wide))
         } else {
             Rectangle().strokeBorder(Tokens.Pixel.inkSub, style: Tokens.PixelRack.voidDash)
         }

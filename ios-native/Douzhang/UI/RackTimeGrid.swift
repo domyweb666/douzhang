@@ -6,11 +6,15 @@ import SwiftUI
 /// 字照番茄帳原本的規則（TimelineBlock 的天／3 天／週三種密度）。
 /// 高度照長度：空的鐘頭不收窄（照蒜日子，12-13 代決）；太短的長到放得下一行字，擠到的往下推（Core/RackCalendar.swift）。
 /// 換上一段、下一段用標題列的 ‹ ›，這裡不收左右滑（三頁本來就左右滑換頁）。
+/// 介面改版 DD7：整點換成小的點陣數字、線換成暗階羊皮紙的 2 點線、今天換成主色的方塊；
+/// 天檢視日期下面多一列「這天換到」（有才寫）。格子的大小與捲動的做法沒動。
 struct RackTimeGrid: View {
     var state: AppState
     var view: RackView
     var keys: [String]
     var todayKey: String
+    /// 每一趟換到幾份；nil 就不寫
+    var got: PixelRackGot?
     /// 點了上面的日期（3 天、週）
     var onPickDay: (String) -> Void
     /// 點了某一天的方塊
@@ -26,7 +30,7 @@ struct RackTimeGrid: View {
             } else {
                 heads
             }
-            Tokens.Colors.separator.frame(height: Tokens.Shape.hairline)
+            Tokens.Pixel.line.frame(height: Tokens.Pixel.unitSmall)
             ScrollViewReader { proxy in
                 ScrollView {
                     grid(columns)
@@ -71,10 +75,8 @@ struct RackTimeGrid: View {
                     VStack(spacing: Tokens.RackGrid.rowGap) {
                         Text(weekday(key))
                             .font(Tokens.Fonts.tab)
-                            .foregroundStyle(
-                                isToday ? Tokens.Colors.accentText : Tokens.Colors.textSecondary
-                            )
-                        number(key, isToday: isToday)
+                            .foregroundStyle(isToday ? Tokens.Pixel.ink : Tokens.Pixel.inkSub)
+                        number(key, isToday: isToday).accessibilityHidden(true)
                     }
                     .frame(maxWidth: .infinity, minHeight: Tokens.Shape.tapMin)
                     .contentShape(Rectangle())
@@ -86,25 +88,31 @@ struct RackTimeGrid: View {
         .padding(.vertical, Tokens.Layout.item)
     }
 
-    /// 天：一列，日期圓、週幾，右邊幾顆多久（沒番茄不寫）。
+    /// 天：一列，日期、週幾，右邊幾趟多久（沒紀錄不寫）；下面一列這天換到什麼（有才寫）。
     private var dayHead: some View {
         let key = keys.first ?? todayKey
-        return HStack(spacing: Tokens.Layout.item) {
-            number(key, isToday: key == todayKey)
-            Text(Words.rackWeekday(key))
-                .font(Tokens.Fonts.bodyStrong)
-                .foregroundStyle(Tokens.Colors.textPrimary)
-            Spacer(minLength: .zero)
-            if let sum = Receipt.daySum(state.days[key]) {
-                let line = Words.daySumLine(sum.beans, sum.minutes)
-                Text(line)
-                    .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
-                    .modifier(NumberChange(value: line))
+        let shares = got?.shares(key, state: state) ?? []
+        return VStack(alignment: .leading, spacing: Tokens.Layout.item) {
+            HStack(spacing: Tokens.Layout.item) {
+                number(key, isToday: key == todayKey)
+                Text(Words.rackWeekday(key))
+                    .font(Tokens.Fonts.bodyStrong)
+                    .foregroundStyle(Tokens.Pixel.ink)
+                Spacer(minLength: .zero)
+                if let sum = Receipt.daySum(state.days[key]) {
+                    let line = Words.daySumLine(sum.beans, sum.minutes)
+                    Text(line)
+                        .font(Tokens.Fonts.sub)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
+                        .modifier(NumberChange(value: line))
+                }
+            }
+            .accessibilityElement(children: .combine)
+            if !shares.isEmpty {
+                PixelRackDayGot(shares: shares, state: state)
             }
         }
         .padding(.vertical, Tokens.Layout.item)
-        .accessibilityElement(children: .combine)
     }
 
     private func weekday(_ key: String) -> String {
@@ -112,11 +120,12 @@ struct RackTimeGrid: View {
     }
 
     private func number(_ key: String, isToday: Bool) -> some View {
-        Text(String(Int(key.suffix(2)) ?? 0))
-            .font(Tokens.Fonts.bodyStrong)
-            .foregroundStyle(isToday ? Tokens.Colors.onAccent : Tokens.Colors.textPrimary)
-            .frame(minWidth: Tokens.RackTime.headCircle, minHeight: Tokens.RackTime.headCircle)
-            .background(Circle().fill(isToday ? Tokens.Colors.accent : .clear))
+        PixelDigits(
+            text: String(Int(key.suffix(2)) ?? 0),
+            color: isToday ? Tokens.Pixel.onMain : Tokens.Pixel.ink
+        )
+        .frame(minWidth: Tokens.RackTime.headCircle, minHeight: Tokens.RackTime.headCircle)
+        .background(isToday ? Tokens.Pixel.main : .clear)
     }
 
     private func beanCount(_ key: String) -> Int {
@@ -140,23 +149,23 @@ struct RackTimeGrid: View {
         .background(alignment: .top) { lines }
     }
 
-    /// 左邊的整點「08:00」，字的中間對齊那條線；0 點不寫（貼著最上面）。
+    /// 左邊的整點「08:00」（點陣數字，一格 1 點），數字的中間對齊那條線；0 點不寫（貼著最上面）。
     private var labels: some View {
         VStack(spacing: .zero) {
             ForEach(0 ..< Params.hoursPerDay, id: \.self) { index in
-                Text(Words.rackHour(index))
-                    .font(Tokens.Fonts.tab.monospacedDigit())
-                    .foregroundStyle(Tokens.Colors.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(Tokens.RackTime.labelShrink)
-                    .frame(
-                        width: Tokens.RackTime.gutter - Tokens.RackTime.labelInset,
-                        height: hour,
-                        alignment: .topTrailing
-                    )
-                    .offset(y: -Tokens.RackTime.labelLift)
-                    .opacity(index == 0 ? 0 : 1)
-                    .id(index)
+                PixelDigits(
+                    text: Words.rackHour(index),
+                    cell: Tokens.PixelRack.digitTiny,
+                    color: Tokens.Pixel.inkSub
+                )
+                .frame(
+                    width: Tokens.RackTime.gutter - Tokens.RackTime.labelInset,
+                    height: hour,
+                    alignment: .topTrailing
+                )
+                .offset(y: -Tokens.PixelRack.hourLift)
+                .opacity(index == 0 ? 0 : 1)
+                .id(index)
             }
         }
         .frame(width: Tokens.RackTime.gutter, alignment: .leading)
@@ -167,7 +176,7 @@ struct RackTimeGrid: View {
         VStack(spacing: .zero) {
             ForEach(0 ..< Params.hoursPerDay, id: \.self) { _ in
                 VStack(spacing: .zero) {
-                    Tokens.Colors.separator.frame(height: Tokens.Shape.hairline)
+                    Tokens.Pixel.parchLo.frame(height: Tokens.Pixel.unitSmall)
                     Spacer(minLength: .zero)
                 }
                 .frame(height: hour)
@@ -179,7 +188,7 @@ struct RackTimeGrid: View {
     private func column(_ key: String, blocks: [DayBlock]) -> some View {
         GeometryReader { proxy in
             ZStack(alignment: .topLeading) {
-                Tokens.Colors.separator.frame(width: Tokens.Shape.hairline)
+                Tokens.Pixel.parchLo.frame(width: Tokens.Pixel.unitSmall)
                 ForEach(Array(blocks.enumerated()), id: \.offset) { entry in
                     let block = entry.element
                     let width = proxy.size.width / CGFloat(block.lanes)
@@ -189,7 +198,8 @@ struct RackTimeGrid: View {
                         view: view,
                         type: Machine.typeOf(state, block.item.typeId),
                         tint: state.tint(typeId: block.item.typeId),
-                        height: Double(height)
+                        height: Double(height),
+                        got: got?.amount(block.item, dayKey: key)
                     ) {
                         onOpen(key)
                     }
@@ -208,7 +218,7 @@ struct RackTimeGrid: View {
     }
 }
 
-/// 今天那欄的現在：一條主色的線，左端一顆圓點，每分鐘往下走一點。
+/// 今天那欄的現在：一條主色的線，左端一個小方塊，每分鐘往下走一點。
 struct RackNowLine: View {
     var dayKey: String
     var width: CGFloat
@@ -220,9 +230,9 @@ struct RackNowLine: View {
             let line = Tokens.RackTime.nowLine
             let dot = Tokens.RackTime.nowDot
             ZStack(alignment: .leading) {
-                Rectangle().fill(Tokens.Colors.accent).frame(width: width, height: line)
-                Circle()
-                    .fill(Tokens.Colors.accent)
+                Rectangle().fill(Tokens.Pixel.main).frame(width: width, height: line)
+                Rectangle()
+                    .fill(Tokens.Pixel.main)
                     .frame(width: dot, height: dot)
                     .offset(x: -dot / 2)
             }

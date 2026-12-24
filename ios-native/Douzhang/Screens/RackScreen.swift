@@ -18,6 +18,7 @@ struct OpenDay: Identifiable {
 struct RackScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(PagerMotion.self) private var pager
+    @Environment(TribeBook.self) private var book: TribeBook?
     @State private var seen = RackSeen()
     @State private var mode = LaunchOptions.rackMode
     @State private var view = LaunchOptions.rackView
@@ -42,7 +43,7 @@ struct RackScreen: View {
     }
 
     var body: some View {
-        let shown = seen.refreshed(from: model, inView: inView)
+        let shown = seen.refreshed(from: model, book: book, inView: inView)
         let isEmpty = !Receipt.hasAnyRecord(shown.state)
         VStack(alignment: .leading, spacing: .zero) {
             RackHeader(
@@ -67,6 +68,8 @@ struct RackScreen: View {
         }
         // 整塊貼齊最上面：標題不能掉到畫面中間（空狀態自己會在剩下的空間置中）
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // 整頁鋪羊皮紙（介面改版 DD7）：跟首頁、設定同一種紙
+        .background { PixelRackBack() }
         // 選單打開時，後面的不給讀屏念
         .accessibilityHidden(menuOpen)
         .overlay {
@@ -91,7 +94,7 @@ struct RackScreen: View {
         ContentUnavailableView {
             Text(seen.wiped ? Words.wipedLine : Words.rackEmpty)
                 .font(Tokens.Fonts.title3)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .foregroundStyle(Tokens.Pixel.ink)
         } actions: {
             CompactButton(label: seen.wiped ? Words.wipedAction : Words.rackEmptyAction) {
                 withAnimation(Tokens.Motion.transition) {
@@ -109,6 +112,7 @@ struct RackScreen: View {
                 RackMonthView(
                     state: state,
                     todayKey: seen.todayKey,
+                    got: seen.got,
                     openKey: panelKey,
                     scroll: scroll,
                     onToggle: toggle,
@@ -120,6 +124,7 @@ struct RackScreen: View {
                     view: view,
                     keys: RackCalendar.viewDays(view, selected: selected),
                     todayKey: seen.todayKey,
+                    got: seen.got,
                     onPickDay: pickDay,
                     onOpen: { openDay = OpenDay(id: $0) }
                 )
@@ -135,6 +140,7 @@ struct RackScreen: View {
         ScrollView {
             RackStatsPart(
                 state: seen.state,
+                got: seen.got,
                 range: $range,
                 selected: selected,
                 todayKey: seen.todayKey,

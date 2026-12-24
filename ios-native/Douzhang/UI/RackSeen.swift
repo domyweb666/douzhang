@@ -8,12 +8,24 @@ final class RackSeen {
     private(set) var state = Store.blank()
     private(set) var todayKey = ""
     private(set) var wiped = false
+    /// 每一趟換到幾份（介面改版 DD7）。部落關掉、沒有小本子、跟倉庫對不上帳都是 nil：畫面就不寫「換到」
+    private(set) var got: PixelRackGot?
+    /// 上一次算 got 用的那棵樹；部落關掉、沒有小本子是 nil
+    private var tree: TreeLog?
     private var taken = false
 
-    /// 看得到、或一次都還沒拿過：照 model 現在的樣子換新。只有這裡讀 model，讀到的欄位 SwiftUI 才會盯著。
-    func refreshed(from model: AppModel, inView: Bool) -> RackSeen {
+    /// 看得到、或一次都還沒拿過：照 model 現在的樣子換新。
+    /// 只有這裡讀 model（與部落的小本子），讀到的欄位 SwiftUI 才會盯著。
+    /// 「換到」只在紀錄或樹真的變了才重算：要把全部的紀錄走過一遍，不能每畫一次算一次。
+    func refreshed(from model: AppModel, book: TribeBook? = nil, inView: Bool) -> RackSeen {
         if inView || !taken {
-            state = model.state
+            let next = model.state
+            let nextTree: TreeLog? = book.flatMap { $0.isOn ? $0.tree : nil }
+            if !taken || next != state || nextTree != tree {
+                got = nextTree.flatMap { PixelRackGot.find(next, tree: $0) }
+            }
+            state = next
+            tree = nextTree
             todayKey = model.todayKey
             wiped = model.wiped
             taken = true

@@ -168,6 +168,7 @@ final class PixelRackTests: XCTestCase {
         XCTAssertEqual(WordsPixelRack.tagGot(goods: .stone, amount: 65), "石頭 65 份")
         XCTAssertEqual(WordsPixelRack.plus(65), "+65")
         XCTAssertEqual(WordsPixelRack.gotSpoken(goods: .grain, amount: 25), "換到穀子 25 份")
+        XCTAssertEqual(WordsPixelRack.gotTail(goods: .clay, amount: 8), "，換到陶土 8 份")
         XCTAssertEqual(
             WordsPixelRack.dayGotSpoken(["石頭 65 份", "顏料 30 份"]), "這天換到石頭 65 份、顏料 30 份"
         )

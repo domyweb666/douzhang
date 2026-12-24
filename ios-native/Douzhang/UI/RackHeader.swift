@@ -80,9 +80,10 @@ final class RackScroll {
     }
 }
 
-/// 番茄架最上面那一列（照蒜日子 CalendarScreen 的 header）：左上選單圓鈕、大字月份＋小字年份，
-/// 右邊「今天」膠囊（今天不在畫面上才出現，位置一直留著）。週、3 天、天的「今天」兩邊多 ‹ ›，換上一段、下一段。
+/// 番茄架最上面那一列（照蒜日子 CalendarScreen 的 header）：左上選單鈕、大字月份＋小的年份，
+/// 右邊「今天」牌子（今天不在畫面上才出現，位置一直留著）。週、3 天、天的「今天」兩邊多 ‹ ›，換上一段、下一段。
 /// 分析沒有月份，大字寫「分析」。
+/// 介面改版 DD7：圓鈕、膠囊換成像素框與小圖示，年份換點陣數字；排法、讀屏的字照舊。
 struct RackHeader: View {
     var mode: RackMode
     var view: RackView
@@ -100,13 +101,13 @@ struct RackHeader: View {
 
     var body: some View {
         HStack(spacing: Tokens.Layout.item) {
-            RackRoundButton(systemName: "line.3.horizontal", a11yLabel: Words.rackMenuA11y) {
+            PixelRackIconButton(kind: .menu, a11yLabel: Words.rackMenuA11y, framed: true) {
                 onMenu()
             }
             if mode == .stats {
                 Text(Words.rackModeStats)
                     .font(Tokens.Fonts.largeTitle)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
+                    .foregroundStyle(Tokens.Pixel.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: .zero)
             } else {
@@ -136,11 +137,9 @@ struct RackHeader: View {
         return HStack(alignment: .firstTextBaseline, spacing: Tokens.Layout.tight) {
             Text(month)
                 .font(Tokens.Fonts.largeTitle)
-                .foregroundStyle(Tokens.Colors.textPrimary)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .contentTransition(.numericText())
-            Text(Words.rackYear(shown))
-                .font(Tokens.Fonts.body)
-                .foregroundStyle(Tokens.Colors.textSecondary)
+            PixelDigits(text: Words.rackYear(shown), color: Tokens.Pixel.inkSub)
         }
         .animation(Tokens.Motion.change, value: month)
         .lineLimit(1)
@@ -162,11 +161,11 @@ struct RackHeader: View {
         } else {
             let atToday = RackCalendar.reachesToday(view, selected: selected, todayKey: todayKey)
             HStack(spacing: Tokens.Layout.tight) {
-                RackRoundButton(systemName: "chevron.left", a11yLabel: Words.prevPeriodA11y) {
+                PixelRackIconButton(kind: .back, a11yLabel: Words.prevPeriodA11y) {
                     onShift(-1)
                 }
                 todayPill(place)
-                RackRoundButton(systemName: "chevron.right", a11yLabel: Words.nextPeriodA11y) {
+                PixelRackIconButton(kind: .forth, a11yLabel: Words.nextPeriodA11y) {
                     onShift(1)
                 }
                 .opacity(atToday ? 0 : 1)
@@ -180,20 +179,16 @@ struct RackHeader: View {
         let isHidden = place == .shown
         return Button(action: onToday) {
             Text(Words.rackTodayLabel(place, vertical: isMonth))
-                .font(Tokens.Fonts.bodyStrong)
-                .foregroundStyle(Tokens.Colors.accentText)
+                .font(Tokens.Pixel.fontMid)
+                .foregroundStyle(Tokens.Pixel.ink)
                 .lineLimit(1)
                 .fixedSize()
-                .padding(.horizontal, Tokens.Layout.cardPad)
+                .padding(.horizontal, Tokens.Layout.group)
                 .frame(minHeight: Tokens.Shape.tapMin)
-                .background(Tokens.Colors.card, in: Capsule())
-                .shadow(
-                    color: Tokens.Colors.shadow.opacity(Tokens.RackHead.pillShadow.opacity),
-                    radius: Tokens.RackHead.pillShadow.radius,
-                    y: Tokens.RackHead.pillShadow.y
-                )
+                .background(PixelFrame(fill: Tokens.Pixel.parchHi))
+                .contentShape(Rectangle())
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(FadeStyle())
         .accessibilityLabel(Words.rackTodayA11y(place, vertical: isMonth))
         .opacity(isHidden ? 0 : 1)
         .allowsHitTesting(!isHidden)
@@ -202,7 +197,8 @@ struct RackHeader: View {
     }
 }
 
-/// 白底圓鈕、主色圖示（照蒜日子 CircleIconButton）：左上選單、時間軸的 ‹ ›。
+/// 白底圓鈕、主色圖示（照蒜日子 CircleIconButton）：原本的左上選單、時間軸的 ‹ ›。
+/// 介面改版 DD7 之後沒有人掛（換成 PixelRackIconButton），先留著不刪。
 struct RackRoundButton: View {
     var systemName: String
     var a11yLabel: String
