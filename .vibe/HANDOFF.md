@@ -1,4 +1,11 @@
-# Handoff：小工具寫完推上去了，雲端還在排隊，一次都沒編過
+# Handoff：小工具寫完推上去了，格式與規矩綠了，macOS 那輪還在排隊
+
+> **12-25 18:05 接續後的現況（下面舊的段落跟這裡不一樣時，以這裡為準）**
+> - 新的一輪是 run **51767247197**（c417131）。51765839055 還沒開始跑就取消了，換成含修正的這版
+> - Linux 先驗全綠（run 51766952449：SwiftLint、SwiftFormat、規則層 746 條）。小工具的畫面、WidgetKit、小工具那兩份測試要等 macOS 那輪才算數
+> - 修了一個：剛開 app 部落還沒算好時，會先把上次畫好的部落小圖刪掉，桌面閃一下空地（`HomeTribe.paintWidget`）
+> - 安全標準補了 P8、P1 改對；詞彙表補了小工具那一節
+> - macOS 排不到時的做法：`git show 12c62dbb:.github/workflows/linux.yml` 那份放進暫用分支、拿掉 `ios-native-ci.yml`，兩分鐘驗完格式與規矩，用完刪分支
 
 > 產出時間：2026-12-25
 > 位置：worktree `E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`
@@ -16,11 +23,9 @@
 
 ## 🚧 還沒做完／待決定
 
-- **雲端一次都沒編過**。run **51765839055**（iOS Native CI，fbbc82d）寫這份時還在排隊。整批是在 Windows 上盲寫的，第一輪多半會紅格式（下載 `swiftformat-patch` 用 `git apply` 套），也可能有編譯錯
-- **本機有沒推的 commit**（這份交接與規格，`[skip ci]`）。**等 51765839055 跑完再推**：上一個對話就是怕推了會打斷正在跑的那一輪
+- **macOS 上一次都沒編過**。run **51767247197** 寫這份時還在排隊。整批是在 Windows 上盲寫的，可能有編譯錯
+- **本機有沒推的 commit**（這份交接與規格，`[skip ci]`）。**等 51767247197 跑完再推**：上一個對話就是怕推了會打斷正在跑的那一輪
 - CI 綠了之後下載 `screens` 那一包看 108、109：兩張小的、兩張中的、鎖定畫面四張有沒有照樣子畫出來；中的那張窗裡有沒有部落（沒有＝`ImageRenderer` 沒畫出來，或半頁拿不到 `AppModel`／`TribeBook`，窗裡只會是天、地、營火）
-- `.vibe/安全標準.md` 還沒補：群組資料夾裡有標籤名與「在做什麼」（使用者打的字），只留在手機；P1 那格寫的「沒有 App Group」已經不對
-- 詞彙表還沒補小工具選單的名字與兩句說明（`DouzhangLive/TribeWidgets.swift` 的 `TribeWidgetWords`）
 - 真機都沒驗：EE-1～EE-18，加上之前的 CC1–CC19、DD-1–DD-19、橫放大時鐘
 
 ## 📌 關鍵決策
@@ -48,11 +53,11 @@
 
 ## ⏭️ 下一步從哪繼續
 
-1. `git status`、`git log -5`；`gh run view 51765839055`
-2. 紅了：先看哪一步。格式紅就 `gh run download 51765839055 -n swiftformat-patch` 再 `git apply`；編譯、lint、測試紅就照訊息修。同一輪四步都會跑完，一次修完再推
+1. `git status`、`git log -5`；`gh run view 51767247197`
+2. 紅了：先看哪一步。格式紅就 `gh run download 51767247197 -n swiftformat-patch` 再 `git apply`；編譯、lint、測試紅就照訊息修。同一輪四步都會跑完，一次修完再推
 3. 推之前把本機沒推的 commit 一起帶上（最後一個 commit 不能帶 `[skip ci]`，不然不會跑）
 4. 綠了下載截圖看 108、109，對比較稿（`EE-小工具/截圖/`）
-5. 補安全標準那一條、更新這份交接
+5. 更新這份交接
 6. 回報多米：App Group 的事、要不要打包
 
 ## ⚠️ 會踩到的
