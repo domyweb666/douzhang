@@ -72,7 +72,8 @@ struct HomeTribe: ViewModifier {
             .onChange(of: trips?.sheet) { _, _ in refreshBook() }
             .onChange(of: book?.isOn) { _, _ in refresh() }
             // 中的小工具上面那張部落小圖：部落看起來不一樣了才重畫（WidgetShelf 自己比）
-            .onChange(of: widgetLook, initial: true) { _, look in model.widgets.paint(look) }
+            .onChange(of: widgetLook, initial: true) { _, _ in paintWidget() }
+            .onChange(of: model.loaded) { _, _ in paintWidget() }
             .onChange(of: canShow) { _, can in
                 if !can {
                     closeAll()
@@ -177,6 +178,12 @@ struct HomeTribe: ViewModifier {
     private var widgetLook: WidgetSceneLook? {
         guard let book, book.isOn else { return nil }
         return desk.snapshot.map { WidgetSceneLook($0) }
+    }
+
+    /// 剛開 app 檔還沒讀完、部落還沒算好時不動：不然會先把上次畫好的圖換成空地，桌面閃一下。
+    private func paintWidget() {
+        guard model.loaded, let book, !book.isOn || desk.snapshot != nil else { return }
+        model.widgets.paint(widgetLook)
     }
 
     /// 重算一次；待機時順便看剛收下的那趟要不要講（響了很久才收，收下直接回待機）。
