@@ -51,7 +51,7 @@ enum SupportChatSetup {
 
 /// 設定 → 支援對話 推進來的「我的回報」清單頁。
 /// 跟番茄工作法那頁一樣：鋪畫布色、導覽列不出現毛玻璃、返回鍵用可點的字色。
-/// 推進來時左右滑換頁鎖住（PagerMotion.supportOpen），左緣滑回只剩返回。
+/// 有沒有推進來記在 PackRoute.supportOpen，左緣滑回就是返回。
 struct SupportChatPage: View {
     let config: SupportChatConfig
 

@@ -1,9 +1,10 @@
 import Foundation
 import Observation
 
-/// 左右滑的三頁：番茄架｜主畫面｜設定。
-enum Page: Hashable, CaseIterable {
-    case rack, home, settings
+/// 現在在哪一層：地面（主畫面），或地窖裡的倉庫、日記、行囊（介面以玩法重排 GG1）。
+/// 主畫面永遠掛在下面，不是 home 時地窖疊在上面（RootView）。
+enum Page: Hashable {
+    case home, store, diary, pack
 }
 
 /// 有意義的那幾刻各數一次，RootView 照著震一下。只活在記憶體裡，不存檔。
@@ -37,7 +38,7 @@ final class AppModel {
     /// 本機檔讀不懂：先不覆蓋，只有匯入或清空能換掉
     private(set) var unreadable = false
     var notif = NotifStatus.undetermined
-    var page: Page? = Page.home
+    var page = Page.home
     /// 剛清空過：番茄架的空狀態換一句話
     var wiped = false
     /// 作廢答完回待機，開始鈕上面那一行（這週同一個原因第幾顆）。按開始或滑到別頁就收掉，不存檔

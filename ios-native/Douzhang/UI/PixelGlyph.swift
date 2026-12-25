@@ -6,6 +6,8 @@ struct PixelGlyph: Shape {
     enum Kind {
         /// 背景音、記一筆與改在做什麼、結束、科技樹、改長度的上下、往下一頁
         case note, pencil, stop, tree, upward, downward, forward
+        /// 行囊的袋子（地窖右上那塊牌子；點陣照 GG 比較稿 body.part.mjs 的 PIX.bag）
+        case bag
     }
 
     var kind: Kind
@@ -31,6 +33,8 @@ struct PixelGlyph: Shape {
             [[1, 3, 6, 1], [2, 4, 4, 1], [3, 5, 2, 1]]
         case .forward:
             [[3, 1, 1, 1], [3, 2, 2, 1], [3, 3, 3, 1], [3, 4, 2, 1], [3, 5, 1, 1]]
+        case .bag:
+            [[3, 0, 2, 1], [2, 1, 1, 1], [5, 1, 1, 1], [1, 2, 6, 5], [2, 7, 4, 1]]
         }
     }
 

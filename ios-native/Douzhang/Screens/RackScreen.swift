@@ -10,17 +10,19 @@ struct OpenDay: Identifiable {
     var id: String
 }
 
-/// 番茄架（左右滑三頁的左邊那頁）：時間帳本，12-13 照抄蒜日子的版面（比較稿主版＋X 左上選單）。
+/// 番茄架：時間帳本，12-13 照抄蒜日子的版面（比較稿主版＋X 左上選單）。
 /// 最上面一列：左上選單圓鈕、大字月份、「今天」膠囊；選單裡換月／週／3 天／天，分隔線下面是分析。
 /// 月檢視一週一週上下捲，點一天在那週下面展開當天面板；週、3 天、天是時間軸，換一段按標題列的 ‹ ›。
-/// 這頁本身在左右滑的分頁裡：頁面裡不收左右滑，選單也只能按圓鈕打開。
 /// 沒番茄的日子不寫 0、沒有連續數字。
+/// 介面以玩法重排 GG1 起掛在地窖裡（CellarScreen），新的倉庫、日記做好之前先頂著：
+/// 倉庫那一頁掛分析（mode 是 stats，沒有最上面那一列），日記那一頁掛行事曆；
+/// 選單裡的「分析」換到倉庫那一頁。看哪一半由外面給，這裡不自己換。
 struct RackScreen: View {
+    /// 畫的那份資料：地窖外面拿著，進出地窖、換分頁不重算「換到」
+    var seen: RackSeen
+    var mode: RackMode
     @Environment(AppModel.self) private var model
-    @Environment(PagerMotion.self) private var pager
     @Environment(TribeBook.self) private var book: TribeBook?
-    @State private var seen = RackSeen()
-    @State private var mode = LaunchOptions.rackMode
     @State private var view = LaunchOptions.rackView
     @State private var range = StatsRange.week
     /// 時間軸與分析排的那段裡的一天；空的＝還沒選過，就是今天
@@ -35,27 +37,23 @@ struct RackScreen: View {
         picked.isEmpty ? seen.todayKey : picked
     }
 
-    /// 這頁看得到嗎：停在這頁，或三頁正在滑（滑一開始就換新，滑進來時已經是新的、不會空白或閃一下）。
-    /// iOS 17 沒有「開始滑」的通知，滑過半才知道，所以一律當看得到（跟以前一樣每次都算）。
-    private var inView: Bool {
-        guard #available(iOS 18.0, *) else { return true }
-        return pager.rest == nil || pager.rest == .rack
-    }
-
     var body: some View {
-        let shown = seen.refreshed(from: model, book: book, inView: inView)
+        // 掛著就是看得到（不在地窖、不在這一頁時整個不掛），所以每次都照 model 現在的樣子
+        let shown = seen.refreshed(from: model, book: book, inView: true)
         let isEmpty = !Receipt.hasAnyRecord(shown.state)
         VStack(alignment: .leading, spacing: .zero) {
-            RackHeader(
-                mode: mode,
-                view: view,
-                selected: selected,
-                todayKey: seen.todayKey,
-                scroll: scroll,
-                onMenu: { menuOpen = true },
-                onToday: goToday,
-                onShift: shift
-            )
+            if mode == .calendar {
+                RackHeader(
+                    mode: mode,
+                    view: view,
+                    selected: selected,
+                    todayKey: seen.todayKey,
+                    scroll: scroll,
+                    onMenu: { menuOpen = true },
+                    onToday: goToday,
+                    onShift: shift
+                )
+            }
             if isEmpty {
                 empty.padding(.bottom, Tokens.Layout.bottomClear)
             } else if mode == .stats {
@@ -77,12 +75,6 @@ struct RackScreen: View {
                 // 頁面本身留了左右邊距，選單要貼齊螢幕邊
                 .padding(.horizontal, -Tokens.Space.screen)
         }
-        // 滑到別頁就收起來，回來時不會還開著
-        .onChange(of: pager.rest) { _, rest in
-            if let rest, rest != .rack {
-                menuOpen = false
-            }
-        }
         .sheet(item: $openDay) { day in
             DaySheet(dayKey: day.id, day: model.state.days[day.id])
         }
@@ -100,7 +92,7 @@ struct RackScreen: View {
     }
 
     /// 空狀態（系統的 ContentUnavailableView，字照舊）：
-    /// 第一次是「第一顆響完…」＋回去開始一顆；剛清空是「全部清掉了…」＋去設定匯入。
+    /// 第一次是「第一顆響完…」＋回去開始一顆；剛清空是「全部清掉了…」＋去行囊匯入。
     private var empty: some View {
         ContentUnavailableView {
             Text(seen.wiped ? Words.wipedLine : Words.rackEmpty)
@@ -110,7 +102,7 @@ struct RackScreen: View {
         } actions: {
             CompactButton(label: seen.wiped ? Words.wipedAction : Words.rackEmptyAction) {
                 withAnimation(Tokens.Motion.transition) {
-                    model.page = seen.wiped ? .settings : .home
+                    model.page = seen.wiped ? .pack : .home
                 }
             }
         }
@@ -165,13 +157,17 @@ struct RackScreen: View {
         .defaultScrollAnchor(LaunchOptions.statsEnd ? .bottom : nil)
     }
 
-    /// 選單選了一種：換過去、收起選單。
+    /// 選單選了一種：換過去、收起選單。分析在倉庫那一頁（GG1），選了就換到那一頁。
     private func pick(_ next: RackMode, _ nextView: RackView) {
-        if next != .calendar || nextView != .month {
+        guard next == .calendar else {
+            menuOpen = false
+            model.page = .store
+            return
+        }
+        if nextView != .month {
             scroll.leave()
         }
         withAnimation(Tokens.Motion.transition) {
-            mode = next
             view = nextView
             menuOpen = false
         }

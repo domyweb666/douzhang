@@ -3,7 +3,8 @@ import Foundation
 import Observation
 
 /// 首頁、休息卡、整頁部落、樹頁共用的那一份：算好的 snapshot、開著哪塊地、那句話、拜的訊號。
-/// HomeScreen 用 @State 拿著，HomeTribe 用 .environment 傳下去（PagerMotion 的做法）。
+/// StrataView（RootView.swift）用 @State 拿著、用 .environment 傳下去（GG1 從 HomeScreen 搬上去：
+/// 地窖與掛在主畫面上的半頁也讀得到）；HomeTribe 照舊再傳一次給它蓋上來的整頁。
 /// snapshot 要掃整份紀錄：只在紀錄、標籤、地塊、樹變了時算（refresh），不在每次重畫時算。
 /// 那句話、跳一下、拜的訊號都自己收掉：畫面換來換去，不會有哪一個晚出現的把舊的再演一遍。
 /// 那句話與跳一下的型別、選地模式、截圖用的定格在 TribeDesk+More.swift；

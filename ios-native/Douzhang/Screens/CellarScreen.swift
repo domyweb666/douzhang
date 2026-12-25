@@ -1,0 +1,142 @@
+import SwiftUI
+import UIKit
+
+/// 地窖（介面以玩法重排 GG1，甲 地層）：疊在主畫面上面的那一層，這裡是它的外框。
+/// 最上面一條草地（鋪進狀態列後面），底是土色；上面那一排左邊「地面」牌子回主畫面，
+/// 中間「倉庫」「日記」兩顆分頁（只能點，不能左右滑），右邊行囊的圖示牌子。行囊那一頁沒有分頁。
+/// 現在在哪一頁看 model.page（store、diary、pack）；進出的轉場在 StrataView。
+/// 裡面這一輪先掛舊的：倉庫＝原本的分析、日記＝原本的紀錄（月、週、3 天、天）、行囊＝原本的設定。
+/// 舊頁面的字都是寫在羊皮紙上的，所以內容那一塊先墊一整片中階的紙；
+/// 新的倉庫、日記是土色底上一張張面板，做好之後那片紙跟舊頁面的左右留白一起拿掉。
+/// 讀屏：進來說一次換畫面了；兩指 Z 字回地面；下面的主畫面由 StrataView 藏起來。
+struct CellarScreen: View {
+    /// 舊紀錄與舊分析畫的那份資料（StrataView 拿著）
+    var seen: RackSeen
+    @Environment(AppModel.self) private var model
+    /// 最後停在地窖的哪一頁：收起來往下滑的那一下 page 已經是 home，內容要停在離開前那一頁
+    @State private var kept = Page.store
+
+    private var shown: Page {
+        model.page == .home ? kept : model.page
+    }
+
+    var body: some View {
+        VStack(spacing: .zero) {
+            CellarTurf()
+            CellarBar(page: shown) { model.page = $0 }
+            content
+                .padding(.horizontal, Tokens.Cellar.oldSide)
+                // 讓出那片紙上緣的線與亮線
+                .padding(.top, Tokens.Pixel.unit * 2)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background {
+                    PixelSlab(fill: Tokens.Pixel.parch, glint: Tokens.Pixel.parchHi)
+                        .ignoresSafeArea(edges: .bottom)
+                        .accessibilityHidden(true)
+                }
+        }
+        .background(Tokens.Pixel.soil.ignoresSafeArea())
+        .accessibilityAction(.escape) { model.page = .home }
+        .onChange(of: model.page, initial: true) { _, page in
+            if page != .home {
+                kept = page
+            }
+        }
+        .onAppear {
+            UIAccessibility.post(notification: .screenChanged, argument: WordsCellar.cellar)
+        }
+    }
+
+    /// 三頁各自是不同的一塊：換分頁時舊頁面自己記的東西（看月還是週、捲到哪）不留。
+    @ViewBuilder private var content: some View {
+        switch shown {
+        case .home, .store:
+            RackScreen(seen: seen, mode: .stats)
+        case .diary:
+            RackScreen(seen: seen, mode: .calendar)
+        case .pack:
+            SettingsScreen()
+        }
+    }
+}
+
+/// 地窖最上面那條草地：顏色往上鋪進狀態列後面，下緣一條線、一條土的亮線。純裝飾，讀屏略過。
+struct CellarTurf: View {
+    var body: some View {
+        VStack(spacing: .zero) {
+            Tokens.Cellar.grass
+                .frame(height: Tokens.Cellar.turfTall - Tokens.Cellar.turfSafe)
+                .background(Tokens.Cellar.grass.ignoresSafeArea(edges: .top))
+            Tokens.Pixel.line.frame(height: Tokens.Pixel.unit)
+            Tokens.Pixel.soilHi.frame(height: Tokens.Pixel.unit)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// 地窖上面那一排：左「地面」牌子、中間兩顆分頁、右行囊的圖示牌子。
+/// 分頁選著的是主色底配上面的字色、字最粗；沒選的是中階的紙。行囊那一頁中間沒有分頁。
+/// 已經在那一頁再點一次不會有事（page 沒變）。
+struct CellarBar: View {
+    /// 現在在地窖的哪一頁
+    var page: Page
+    var onPick: (Page) -> Void
+
+    var body: some View {
+        HStack(spacing: .zero) {
+            PixelPlate(action: { onPick(.home) }, label: {
+                PixelGlyphView(kind: .upward, size: Tokens.PixelHome.glyphSmall)
+                Text(WordsCellar.ground)
+            })
+            .accessibilityLabel(WordsCellar.groundA11y)
+            Spacer(minLength: Tokens.Cellar.barGap)
+            if page != .pack {
+                HStack(spacing: Tokens.Cellar.tabGap) {
+                    tab(WordsCellar.store, .store)
+                    tab(WordsTribeUI.diary, .diary)
+                }
+                Spacer(minLength: Tokens.Cellar.barGap)
+            }
+            packPlate
+        }
+        // 這一排不捲也不換行：字放到最大會比螢幕寬，到這一級為止
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.horizontal, Tokens.Cellar.side)
+        .padding(.top, Tokens.Cellar.barTop)
+        .padding(.bottom, Tokens.Cellar.bodyTop)
+    }
+
+    private func tab(_ label: String, _ target: Page) -> some View {
+        let isOn = page == target
+        return Button {
+            onPick(target)
+        } label: {
+            Text(label)
+                .font(isOn ? Tokens.Cellar.tabFontOn : Tokens.Cellar.tabFont)
+                .foregroundStyle(isOn ? Tokens.Pixel.onMain : Tokens.Pixel.ink)
+                .lineLimit(1)
+                .padding(.horizontal, Tokens.Cellar.tabPad)
+                .frame(minHeight: Tokens.Cellar.barTall)
+                .pixelFrame(fill: isOn ? Tokens.Pixel.main : Tokens.Pixel.parch)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(FadeStyle())
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    /// 行囊：只有圖示的正方形牌子，讀屏念「行囊」。
+    private var packPlate: some View {
+        Button {
+            onPick(.pack)
+        } label: {
+            PixelGlyphView(kind: .bag, size: Tokens.Cellar.packGlyph)
+                .foregroundStyle(Tokens.Pixel.ink)
+                .frame(width: Tokens.Cellar.barTall, height: Tokens.Cellar.barTall)
+                .pixelFrame(fill: Tokens.Pixel.parch)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(FadeStyle())
+        .accessibilityLabel(WordsCellar.pack)
+        .accessibilityAddTraits(page == .pack ? .isSelected : [])
+    }
+}

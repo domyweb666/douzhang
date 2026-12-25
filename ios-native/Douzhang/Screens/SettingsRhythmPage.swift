@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 設定 → 番茄工作法 推進來的那一頁（12-13 多米：設定只留一列，點進去才是整段，像別的 app 的「選擇機械軸」）。
 /// 內容就是原本攤在設定頁的那一段（SettingsRhythm），原封不動；短休息、長休息的半頁照舊由設定頁開（onOpen）。
-/// 左上返回由系統畫；這一頁沒有自己的左右滑手勢，左右滑換頁在推進來時鎖住（PagerMotion.pushed）。
+/// 左上返回由系統畫；這一頁沒有自己的左右滑手勢，左緣滑回就是返回。有沒有推進來記在 PackRoute.pushed。
 struct SettingsRhythmPage: View {
     var onOpen: (SettingsSheet) -> Void
 

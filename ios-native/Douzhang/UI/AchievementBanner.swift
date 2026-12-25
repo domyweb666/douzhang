@@ -45,7 +45,7 @@ struct AchievementBanner: View {
 }
 
 /// 掛在最外層一次（照豆鍵 ContentView）：新拿到的從上面滑下一條，5 秒自己收、又拿到就重新計時；
-/// 點了一張就開那張的詳情（貼上來），好幾張就換到設定頁、打開所有成就。所有成就頁也從這裡開。
+/// 點了一張就開那張的詳情（貼上來），好幾張就換到行囊、打開所有成就。所有成就頁也從這裡開。
 /// 聚焦模式（橫放的整頁時鐘）照跳，點了只收起來，不開直向的頁。
 struct AchievementLayer: ViewModifier {
     @Environment(AppModel.self) private var model
@@ -105,9 +105,9 @@ struct AchievementLayer: ViewModifier {
         if tapped.count == 1, let one = tapped.first {
             detail = one
         } else {
-            // 計時中鎖在主畫面，不換頁，直接開所有成就
-            if model.phase != .focus {
-                model.page = .settings
+            // 計時中與鈴響鎖在地面，不進地窖，直接開所有成就；其他時候先換到行囊（成就卡在那裡）
+            if model.phase != .focus, model.phase != .bell {
+                model.page = .pack
             }
             model.allAchievementsOpen = true
         }

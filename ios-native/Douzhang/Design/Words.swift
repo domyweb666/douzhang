@@ -92,12 +92,6 @@ enum Words {
     static let saveFailed = "這台裝置沒辦法存，記得匯出資料"
     static let importUnreadable = "這個檔案讀不懂，原本的資料沒動"
 
-    // MARK: 分頁
-
-    static let rack = "紀錄"
-    static let home = "部落"
-    static let settings = "設定"
-
     // MARK: 設定：節奏、提醒、手感
 
     /// 設定頁那一區的標題（12-13 從「節奏」改）
@@ -145,8 +139,8 @@ enum Words {
     static let wipeExportFirst = "先匯出資料"
     static let wipeAgainTitle = "真的要清除？清了就拿不回來"
     static let wipeAgainOk = "永久清除"
-    static let wipedLine = "全部清掉了。清掉的拿不回來，有匯出過的備份可以在設定匯入。"
-    static let wipedAction = "去設定匯入"
+    static let wipedLine = "全部清掉了。清掉的拿不回來，有匯出過的備份可以在行囊匯入。"
+    static let wipedAction = "去行囊匯入"
 
     // MARK: 白噪音
 

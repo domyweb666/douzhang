@@ -22,9 +22,9 @@ struct HomeScreen: View {
     @State private var sheet: HomeSheet?
     /// 開著改長度的整頁刻度尺
     @State private var dialing = false
-    /// 部落的畫面共用的那一份（算好的內容、開著哪塊地、那句話）
-    /// 首頁這一份不算地圖（12-24 退場），以前多搬回來的物資單獨算
-    @State private var desk = TribeDesk(mapped: false)
+    /// 部落的畫面共用的那一份（算好的內容、開著哪塊地、那句話）。RootView 拿著、傳下來（GG1）：
+    /// 地窖與掛在這一頁上的半頁也讀得到
+    @Environment(TribeDesk.self) private var desk
     /// 開著整頁部落（休息畫面那張卡打開的；從休息開樹選了要蓋的，樹收好之後也開它）
     @State private var inTribe = false
 

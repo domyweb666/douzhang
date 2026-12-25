@@ -17,11 +17,13 @@ enum LaunchOptions {
         return path.isEmpty ? nil : URL(fileURLWithPath: path)
     }
 
+    /// 一開始停在哪一層（GG1）："rack" 是地窖的日記，DOUZHANG_RACK 指定分析時是倉庫；
+    /// 原本開設定的那幾種都是行囊
     static var page: Page {
         switch value("DOUZHANG_PAGE") {
-        case "rack": .rack
-        case "settings", "settings-data", "full", "theme", "rhythm", "support": .settings
-        case "pixel-sample", "widget-sample", "achievements": .settings
+        case "rack": rackMode == .stats ? .store : .diary
+        case "settings", "settings-data", "full", "theme", "rhythm", "support": .pack
+        case "pixel-sample", "widget-sample", "achievements": .pack
         default: .home
         }
     }

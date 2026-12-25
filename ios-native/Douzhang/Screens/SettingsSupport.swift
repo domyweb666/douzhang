@@ -7,7 +7,7 @@ import VeggieKit
 /// 意見回饋只開寫信畫面，寄不寄由使用者自己按；信末只帶版本、iOS、機型、語言，不帶任何紀錄。
 struct SettingsSupport: View {
     @Environment(\.openURL) private var openURL
-    @Environment(PagerMotion.self) private var pager
+    @Environment(PackRoute.self) private var route
     /// 多米回了幾則還沒讀，所有回報加起來（App 回到前景時問官網、清單頁撈到時加總，SupportChatUnread 存的）
     @AppStorage(SupportChatSetup.unreadKey) private var supportUnread = 0
     @State private var writingMail = false
@@ -26,7 +26,7 @@ struct SettingsSupport: View {
                     label: SupportChatText.title,
                     value: supportUnread > 0 ? SupportChatText.unreadBadge(supportUnread) : nil
                 ) {
-                    pager.supportOpen = true
+                    route.supportOpen = true
                 }
                 SettingsDivider()
             }

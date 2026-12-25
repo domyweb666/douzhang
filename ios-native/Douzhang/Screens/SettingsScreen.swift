@@ -10,49 +10,47 @@ enum SettingsSheet: Identifiable, Hashable {
     }
 }
 
-/// 設定（左右滑三頁的右邊那頁）。順序照多米 iOS 開發準則 3-3：
+/// 行囊（原本的設定；介面以玩法重排 GG1 起掛在地窖裡，CellarScreen 的外框包著）。順序照多米 iOS 開發準則 3-3：
 /// 成就卡（照豆鍵排最上面）→ 主題卡 → app 專屬（節奏、專注、手感）→ 一般 → 資料（清除排最後）→ 購買 → 支援 → 關於 → 頁尾。
 /// 列的樣子與全家共用的字來自 VeggieKit，顏色與字級在最外層用 veggieStyle 給一次。
 /// 改完立刻生效（下一拍就讀新設定）。卡片下不放常駐說明，只有出錯與結果才出現一行（3-4）。
-/// 番茄工作法只留一列，點了用 NavigationStack 推進一頁（SettingsRhythmPage）。推進去的時候左右滑換頁鎖住
-/// （PagerMotion.pushed），左緣滑回只剩返回一個意思。設定這一層的導覽列藏起來，標題照舊用 PageTitle。
+/// 番茄工作法只留一列，點了用 NavigationStack 推進一頁（SettingsRhythmPage）；推進哪一頁記在 PackRoute，
+/// 離開行囊就退回第一層。這一層的導覽列藏起來，標題照舊用 PageTitle。
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Purchases.self) private var shop
-    @Environment(PagerMotion.self) private var pager
+    @Environment(PackRoute.self) private var route
     @Environment(TribeBook.self) private var tribe: TribeBook?
     @State private var sheet: SettingsSheet?
 
     var body: some View {
-        @Bindable var pager = pager
+        @Bindable var route = route
         NavigationStack {
             list
-                // 推進去那頁的返回鍵寫「設定」；這一層導覽列藏著，看不到這個標題
-                .navigationTitle(Words.settings)
+                // 推進去那頁的返回鍵寫「行囊」；這一層導覽列藏著，看不到這個標題
+                .navigationTitle(WordsCellar.pack)
                 .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(isPresented: $pager.pushed) {
+                .navigationDestination(isPresented: $route.pushed) {
                     SettingsRhythmPage { sheet = $0 }
                 }
                 // 支援那一區的「支援對話」列推進來的「我的回報」清單
-                .navigationDestination(isPresented: $pager.supportOpen) {
+                .navigationDestination(isPresented: $route.supportOpen) {
                     if let chat = SupportChatSetup.config {
                         SupportChatPage(config: chat)
                     }
                 }
         }
         // 支援對話的輸入列在最下面：鍵盤出來時整疊抬到鍵盤上緣
-        .modifier(KeyboardRoom(active: pager.supportOpen))
+        .modifier(KeyboardRoom(active: route.supportOpen))
         // 半頁掛在整個 NavigationStack 外面：推進去那頁開短休息、長休息也從這裡開
         .sheet(item: $sheet) { which in sheetBody(which) }
         .veggieStyle(.pixel)
-        // 外面三頁的 scrollDisabled 會一路傳進來：推進去鎖住左右滑時，這裡面的上下捲動與半頁照樣能捲
-        .environment(\.isScrollEnabled, true)
         .task { await openRhythmForShot() }
     }
 
     private var list: some View {
         VStack(spacing: .zero) {
-            PageTitle(text: Words.settings)
+            PageTitle(text: WordsCellar.pack)
             // ScrollViewReader 只給開發版截圖走查捲到「資料」那區用，正式 build 不捲
             ScrollViewReader { proxy in
                 scroller.task { await scrollToDataForShot(proxy) }
@@ -112,7 +110,7 @@ struct SettingsScreen: View {
                 label: Words.rhythm,
                 value: Words.restModeTitle(model.state.settings.restMode)
             ) {
-                pager.pushed = true
+                route.pushed = true
             }
         }
     }
@@ -123,9 +121,9 @@ struct SettingsScreen: View {
         guard LaunchOptions.opensRhythm || LaunchOptions.opensSupport else { return }
         try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
         if LaunchOptions.opensSupport {
-            pager.supportOpen = true
+            route.supportOpen = true
         } else {
-            pager.pushed = true
+            route.pushed = true
         }
     }
 

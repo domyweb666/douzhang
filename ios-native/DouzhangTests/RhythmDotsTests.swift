@@ -1,7 +1,7 @@
 @testable import Douzhang
 import XCTest
 
-/// 12-13 改版 C：番茄工作法三列的字、最下面那行跟著設定走；小圓點的第幾頁與換頁到頭就停。
+/// 12-13 改版 C：番茄工作法三列的字、最下面那行跟著設定走。
 final class RhythmDotsTests: XCTestCase {
     private func settings(_ mode: RestMode, every: Int = 4, minutes: Int = 15) -> AppSettings {
         var settings = Store.blank().settings
@@ -52,14 +52,5 @@ final class RhythmDotsTests: XCTestCase {
             Words.restFooter(settings(.own)),
             "休息不倒數，也不會響，所以沒有休息長度要設。"
         )
-    }
-
-    func test換隔壁頁到頭就停還沒停好當主畫面() {
-        XCTAssertEqual(Page.neighbor(of: .home, step: 1), .settings)
-        XCTAssertEqual(Page.neighbor(of: .home, step: -1), .rack)
-        XCTAssertEqual(Page.neighbor(of: .rack, step: -1), .rack)
-        XCTAssertEqual(Page.neighbor(of: .settings, step: 1), .settings)
-        XCTAssertEqual(Page.neighbor(of: nil, step: 1), .settings)
-        XCTAssertEqual(Page.neighbor(of: nil, step: .zero), .home)
     }
 }

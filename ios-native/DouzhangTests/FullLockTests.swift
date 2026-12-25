@@ -139,8 +139,6 @@ final class FullLockTests: XCTestCase {
         model.enterZen()
         XCTAssertTrue(model.zenOn)
         XCTAssertEqual(ScreenTurn.allowed, .landscape)
-        // 三頁被聚焦整頁換掉時，捲動位置可能寫回 nil
-        model.page = nil
         model.setFull(.notOwned)
         XCTAssertEqual(model.page, Page.home)
         XCTAssertFalse(model.zenOn)
@@ -164,9 +162,9 @@ final class FullLockTests: XCTestCase {
         // 結束了的那顆，記號還留著
         XCTAssertNotNil(model.zenFor)
         XCTAssertFalse(model.zenOn)
-        model.page = .settings
+        model.page = .pack
         model.setFull(.notOwned)
-        XCTAssertEqual(model.page, Page.settings)
+        XCTAssertEqual(model.page, Page.pack)
     }
 
     func test沒買與不知道進不了聚焦() async throws {

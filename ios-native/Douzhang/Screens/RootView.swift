@@ -3,7 +3,7 @@ import UIKit
 
 /// 最外層：中階的羊皮紙鋪滿（介面改版 DD8，跟番茄架、科技樹、設定自己鋪的同一個色），
 /// 上面是狀態那幾行，下面依現在哪一態換畫面。
-/// 聚焦模式是橫放的整頁時鐘；其他時候是左右滑的三頁。鈴響也在主畫面那一頁（HomeRunPage）：
+/// 聚焦模式是橫放的整頁時鐘；其他時候是地面與地窖那一層（StrataView）。鈴響也在主畫面那一頁（HomeRunPage）：
 /// 換成另一頁的話場景會重建，響的那一刻畫面就跳了。
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -17,7 +17,7 @@ struct RootView: View {
             } else if model.loaded {
                 VStack(spacing: .zero) {
                     StatusLines()
-                    PagerView()
+                    StrataView()
                 }
             }
         }
@@ -88,86 +88,57 @@ enum SystemSettings {
     }
 }
 
-/// 左右滑三頁（番茄架在左、主畫面在中、設定在右）。原本下面的懸浮分頁列 12-13 拿掉；
-/// 同一天加過三個小圓點，多米說礙眼也拿掉了（大家知道左右滑），畫面上沒有換頁提示。
-/// 讀屏的人靠三指左右滑、動作轉輪換頁（PagerVoiceOver）。計時中與鈴響時鎖在主畫面：
-/// 不能滑，讀屏的換頁動作也不動。
-struct PagerView: View {
+/// 地面與地窖（介面以玩法重排 GG1，取代原本左右滑的三頁）：主畫面永遠掛在下面，
+/// 不在地面時（model.page 不是 home）地窖疊在上面、從下面推上來。
+/// 用同一層換畫面，不用整頁蓋上來：最外層的成就橫幅、存檔失敗那幾行、更新提示、iCloud 詢問照常；
+/// 開始計時、響了只要 page 回 home 就回地面（AppModel.enter），計時中與鈴響時地窖的入口不在畫面上。
+/// 部落共用的那一份（TribeDesk）與行囊推進哪一頁（PackRoute）由這裡拿著往下傳：
+/// 主畫面、地窖、掛在主畫面上的半頁都讀得到。
+struct StrataView: View {
     @Environment(AppModel.self) private var model
-    @State private var pager = PagerMotion()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 部落的畫面共用的那一份（算好的內容、開著哪塊地、那句話）。
+    /// 這一份不算地圖（12-24 退場），以前多搬回來的物資單獨算。什麼時候重算由 HomeTribe 管
+    @State private var desk = TribeDesk(mapped: false)
+    @State private var route = PackRoute()
+    /// 地窖裡先掛著的舊紀錄、舊分析畫的那份資料：放在這裡，進出地窖、換分頁不用把全部的紀錄再走一遍
+    @State private var seen = RackSeen()
 
     var body: some View {
-        @Bindable var model = model
         let running = model.phase == .focus || model.phase == .bell
-        ScrollView(.horizontal) {
-            HStack(spacing: .zero) {
-                page(RackScreen(), .rack)
-                page(HomeScreen(), .home)
-                page(SettingsScreen(), .settings)
+        let below = model.page != .home
+        ZStack {
+            HomeScreen()
+                .padding(.horizontal, Tokens.Space.screen)
+                // 地窖開著：下面這一層不給讀屏念、不收點擊（部落的走動自己看 model.page 停）
+                .accessibilityHidden(below)
+                .allowsHitTesting(!below)
+            // 只有地窖進出帶動畫；主畫面自己的變化不跟著補間
+            ZStack {
+                if below {
+                    CellarScreen(seen: seen)
+                        // 開了「減少動態效果」就不推，只淡入淡出
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                }
             }
-            .scrollTargetLayout()
-            .background(PromptTouches())
+            .animation(Tokens.Motion.transition, value: below)
         }
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $model.page)
-        .modifier(PagerWatch(pager: pager))
-        .environment(pager)
-        // 一開始停在中間那頁（主畫面）
-        .defaultScrollAnchor(.center)
-        .scrollIndicators(.hidden)
-        // 計時中與鈴響時、設定推進番茄工作法或支援對話那頁時不能滑（那頁左緣滑是返回）
-        .scrollDisabled(running || pager.locked)
-        .modifier(PagerVoiceOver(locked: running || pager.locked))
-        // 只有支援對話打開時三頁不理鍵盤，由 KeyboardRoom 自己抬（少了這行它量到的底邊會跟鍵盤一樣高）；
+        .environment(desk)
+        .environment(route)
+        // 只有支援對話打開時這一層不理鍵盤，由 KeyboardRoom 自己抬（少了這行它量到的底邊會跟鍵盤一樣高）；
         // 計時中與鈴響時也不理：打字都在半頁裡，後面的部落不能跟著鍵盤動。其他時候照系統原本的讓法
-        .ignoresSafeArea(.keyboard, edges: pager.supportOpen || running ? .bottom : [])
-        // 換頁輕震一下（原本掛在分頁列上，滑過去也震）
+        .ignoresSafeArea(.keyboard, edges: route.supportOpen || running ? .bottom : [])
+        // 進出地窖、換分頁輕震一下（原本是左右滑換頁那一下）
         .haptic(.selection, trigger: model.page)
+        // 離開行囊：推進去的那頁退回第一層
+        .onChange(of: model.page) { _, page in route.moved(to: page) }
         .task {
-            // 開發版截圖走查指定了別頁：第一次排版一律停在中間，排好之後再換過去
+            // 開發版截圖走查指定了別頁：第一次排版一律在地面，排好之後再換過去
             let target = LaunchOptions.page
             if target != .home {
                 try? await Task.sleep(for: .milliseconds(Params.tickMs))
                 model.page = target
             }
         }
-    }
-
-    private func page(_ content: some View, _ page: Page) -> some View {
-        content
-            .padding(.horizontal, Tokens.Space.screen)
-            .containerRelativeFrame(.horizontal)
-            .id(page)
-    }
-}
-
-/// 讀屏的人原本靠分頁列換頁：拿掉之後，三指左右滑換到隔壁那頁，
-/// 或在動作轉輪選「番茄架」「種番茄」「設定」直接跳過去。
-struct PagerVoiceOver: ViewModifier {
-    @Environment(AppModel.self) private var model
-    var locked: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .accessibilityScrollAction { edge in
-                switch edge {
-                // 三指往左滑＝看右邊那頁（跟系統的分頁捲動一樣）
-                case .leading: turn(1)
-                case .trailing: turn(-1)
-                case .top, .bottom: break
-                }
-            }
-            .accessibilityAction(named: Words.rack) { go(.rack) }
-            .accessibilityAction(named: Words.home) { go(.home) }
-            .accessibilityAction(named: Words.settings) { go(.settings) }
-    }
-
-    private func turn(_ step: Int) {
-        go(Page.neighbor(of: model.page, step: step))
-    }
-
-    private func go(_ page: Page) {
-        guard !locked, page != model.page else { return }
-        withAnimation(Tokens.Motion.transition) { model.page = page }
     }
 }
