@@ -249,22 +249,20 @@ ${godRow("閱讀", "智慧之神", 30, "mural", "下一樣：壁畫，還差 70 
 <button style="width: 100%; height: 46px; margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 700; ${frame(PARCH_HI, 3, 4)}">${pix("plus", 16)}多拜一位神（新增標籤）</button>`),
 ].join("\n"));
 
-// ---- 收下這趟：地平線那一排固定在狀態列下面，半頁蓋住下半塊地 ----
+// ---- 收下這趟：多米 12-25 在另一個對話選了「跟首頁同一個畫面」（FF-新手與鈴響 題二的丙）。這張照那一版擺，
+//      倒數原地變成 +N；多加的只有「水井還差幾份」那一顆。旗子不用了，今天的紀錄用標籤色塊 ----
+const bellSide = (label) => `<button style="box-sizing: border-box; width: 78px; height: 60px; font-size: 13px; font-weight: 700; ${frame(PARCH, 3, 5)}">${label}</button>`;
 const mkBell = () => phone(SKY, [
-  at(150, 66, sp("cloud")),
-  at(330, 58, sp("sun", 3)),
-  at(0, 96, sp("fieldCheer")),
-  sheet(410, `<div style="display: flex; justify-content: space-between; align-items: center; height: 44px">
-<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700">${sq(TAG.工作)}工作 · 45 分</div>
-<button style="height: 44px; padding: 0 4px; background: transparent; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: ${SUB}">${pix("pencil", 16)}專注筆記</button>
-</div>
-<h1 style="font-size: 26px; font-weight: 900; line-height: 34px">這趟走完了</h1>
-<p style="font-size: 13px; font-weight: 500; line-height: 18px; color: ${SUB}">響了 2 分鐘前</p>
-<div style="display: flex; align-items: center; gap: 12px; height: 56px">${px("+45", 5)}${sq(TAG.工作, 16, 3)}<div style="font-size: 22px; font-weight: 900">穀子</div></div>
-<div style="display: flex; align-items: center; gap: 8px; height: 34px; margin-top: 4px">${sp("well", 2)}<span style="font-size: 13px; font-weight: 700">水井</span>${bar(TAG.工作, 145 / 300)}<span style="font-size: 12px; font-weight: 700; white-space: nowrap">還差 155 份</span></div>
-<div style="display: flex; justify-content: space-between; align-items: center; height: 40px; margin-top: 10px; padding: 0 12px; font-size: 14px; font-weight: 700; ${frame(PARCH_HI, 2)}"><span>看 yt</span>${px("16:46", 2)}</div>
-<div style="margin-top: 16px">${mainBtn(F.home, "收下這趟")}</div>
-<div style="display: flex; gap: 15px; margin-top: 17px">${paperBtn(null, "再做 15 分")}${paperBtn(null, "再做 30 分")}</div>`),
+  at(26, 178, sp("cloud")),
+  at(326, 172, sp("sun", 4)),
+  `<div style="position: absolute; left: 19px; right: 19px; top: 60px; display: flex; justify-content: space-between; align-items: center"><div style="${PLATE}; ${frame(PARCH)}">${sq(TAG.工作)}工作 · 45 分</div>${plate(null, `${pix("pencil", 16)}專注筆記`)}</div>`,
+  `<div style="position: absolute; left: 0; right: 0; top: 156px; height: 48px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; color: ${SUB}"><span style="font-size: 17px; font-weight: 700">看 yt，走完了</span><span style="font-size: 12px; font-weight: 500">響了 2 分鐘前</span></div>`,
+  `<div style="position: absolute; left: 0; right: 0; top: 208px; height: 88px; display: flex; justify-content: center; align-items: center; gap: 14px">${px("+45", 6)}<span style="display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 900">${sq(TAG.工作, 16, 3)}穀子</span></div>`,
+  `<div style="position: absolute; left: 0; right: 0; top: 302px; display: flex; justify-content: center; font-size: 15px; font-weight: 700">收下之後倉庫有 145 份</div>`,
+  goalChip(334, "水井還差 155 份"),
+  at(0, 382, sp("fieldCheer")),
+  `<div style="position: absolute; left: 19px; right: 19px; top: 590px; height: 34px; padding: 0 10px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; ${frame(PARCH_HI, 2)}"><span>今天</span>${sq(TAG.休閒, 10)}${sq(TAG.工作, 10)}<span style="flex: 1"></span>${px("16:46", 2, SUB)}<span style="color: ${SUB}">到</span>${px("17:31", 2, SUB)}</div>`,
+  deck(`${bellSide("再做 15 分")}${tap(F.home, `flex: 1; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: ${ON_PLUM}; ${frame(PLUM, 3, 5, `inset 0 3px 0 0 ${PLUM_HI}`)}`, "收下這趟")}${bellSide("再做 30 分")}`),
 ].join("\n"));
 
 // ---- 地窖的外框（A）與一般頁的外框（C） ----
@@ -539,11 +537,11 @@ const index = {
     },
     s3: {
       x: -520, y: 2700, w: 420, fill: "blue",
-      text: "每一頁改了什麼\n· 首頁：多一行「水井還差幾份」，這趟走完會剩多少先講。\n· 這趟為誰專注：標籤從設定搬過來。一個標籤一位神，選的時候就看得到那條線的下一樣。\n· 收下這趟：地平線那排固定在狀態列下面，不再頂上去被遮住。換到的物資下面接著寫離下一樣多遠。\n· 倉庫：原本的分析。同樣的時數與趟數，多了每種物資離下一樣多遠。\n· 日記：原本的紀錄加上部落日記。專注和部落的事寫在同一條繩上。\n· 行囊：設定拿掉標籤與成就之後剩下的。",
+      text: "每一頁改了什麼\n· 首頁：多一行「水井還差幾份」，這趟走完會剩多少先講。\n· 這趟為誰專注：標籤從設定搬過來。一個標籤一位神，選的時候就看得到那條線的下一樣。\n· 收下這趟：跟首頁同一個畫面，部落不會再被推上去遮住。換到的物資下面接著寫離下一樣多遠。\n· 倉庫：原本的分析。同樣的時數與趟數，多了每種物資離下一樣多遠。\n· 日記：原本的紀錄加上部落日記。專注和部落的事寫在同一條繩上。\n· 行囊：設定拿掉標籤與成就之後剩下的。",
     },
     s4: {
       x: 940, y: 3640, w: 390, fill: "orange",
-      text: "收下這趟這一頁，另一個對話正在出三個方向的比較頁。這張只示範「不被狀態列遮住」怎麼擺，其他以那邊選的為準。",
+      text: "收下這趟照多米在另一個對話選的那一版擺：跟首頁同一個畫面，倒數原地變成加幾份。這裡多加的只有「水井還差幾份」那一顆。",
     },
   },
   designSystems: [],
