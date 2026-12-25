@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// 休息天空那一塊（介面改版 DD2）：跟待機同一個場景，最上面讓出牌子那一排，物資條，
-/// 「休息」兩個字、點陣的大時間、這趟換到什麼那一行。「回來了」在土層（HomeScreen 掛的）。
+/// 「休息」兩個字、點陣的大時間、這趟換到什麼那一行、下一樣還差幾份那一顆（HomeGoalSlot，
+/// 跟待機同一個位置）。「回來了」在土層（HomeScreen 掛的）。
 /// 原本那張卡（TribeGainCard）首頁不再用：換到什麼寫成那一行，點了一樣開整頁部落；
 /// 點後面的部落也是開整頁部落（HomeScreen）。新手第一樣蓋好，那一行換成蓋好了什麼。部落關掉時那一行只標這一趟是哪個標籤。
 struct HomeRest: View {
@@ -13,6 +14,8 @@ struct HomeRest: View {
     @Environment(TribeDesk.self) private var desk: TribeDesk?
 
     var body: some View {
+        // 下一樣那一顆算的是下一趟：待機選著的標籤與長度，回到待機時那一顆不會換字
+        let next = Machine.typeOf(model.state, model.state.settings.typeId)
         VStack(spacing: .zero) {
             HomePlateRoom()
             HomeStockSlot()
@@ -28,6 +31,7 @@ struct HomeRest: View {
             line
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.top, Tokens.PixelHome.clockGap)
+            HomeGoalSlot(type: next, len: model.idleLen(next))
         }
     }
 

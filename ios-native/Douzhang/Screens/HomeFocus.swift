@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// 專注中天空那一塊（介面改版 DD2）：左上是標籤的牌子，右上是聚焦模式（買了完整版才有），
-/// 中間是「在做什麼」那一句（點了改）、點陣的大時間（點了記一筆）、「走完換什麼」那一行。
+/// 中間是「在做什麼」那一句（點了改）、點陣的大時間（點了記一筆）、「走完換什麼」那一行、
+/// 下一樣還差幾份那一顆（HomeGoalSlot，跟待機同一個位置，不可點）。
 /// 進度不再是一圈環：太陽沿弧線走，畫在後面的場景裡（HomeTribeDawn）。
 /// 背景音、記一筆、結束在土層（HomeFocusDeck）。物資條不顯示，位子留著，地平線才跟待機一樣高。
 struct HomeFocus: View {
@@ -28,6 +29,9 @@ struct HomeFocus: View {
             }
             .frame(minHeight: Tokens.Shape.tapMin)
             .padding(.top, Tokens.PixelHome.clockGap)
+            // 鈴響時這一塊還在原位撐高度（HomeRunPage 把整塊藏起來）：那一顆照樣佔著位子，
+            // 響的那一刻地平線才不會跳。鈴響頁自己那一顆（還差幾份）之後就放在這個空位
+            HomeGoalSlot(type: type, len: run.len, run: run)
         }
     }
 

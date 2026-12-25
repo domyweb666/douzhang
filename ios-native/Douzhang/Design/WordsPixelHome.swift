@@ -13,4 +13,33 @@ enum WordsPixelHome {
     static func focusYield(goods: TribeGoods, amount: Int) -> String {
         "走完換\(WordsTribe.goodsName(goods)) \(amount) 份"
     }
+
+    // MARK: 下一樣（GG2，詞彙表 2026-12-25 那一節；數字是 TribeGoal 算的）
+
+    /// 首頁大時間下面那一顆，待機、休息、專注中同一句。name 是下一棟的名字（WordsTribe.buildingName）。
+    /// 這趟走完剩 0 份就換成 goalReach 那一句：畫面上不寫 0。
+    static func goalLine(name: String, lack: Int, left: Int) -> String {
+        left > 0 ? goalAhead(name: name, lack: lack, left: left) : goalReach(name: name)
+    }
+
+    /// 「水井還差 200 份，這趟走完剩 155」
+    static func goalAhead(name: String, lack: Int, left: Int) -> String {
+        "\(name)還差 \(lack) 份，這趟走完剩 \(left)"
+    }
+
+    /// 「這趟走完就蓋得起水井」
+    static func goalReach(name: String) -> String {
+        "這趟走完就蓋得起\(name)"
+    }
+
+    /// 鈴響頁要用的（版面是鈴響頁自己的，這裡只放字，還沒有畫面在用）：「水井還差 155 份」。
+    /// lack 是收下這趟之後還差幾份；是 0 就用 bellGoalReady，不寫 0。
+    static func bellGoalLack(name: String, lack: Int) -> String {
+        "\(name)還差 \(lack) 份"
+    }
+
+    /// 鈴響頁要用的：「蓋得起水井了」
+    static func bellGoalReady(name: String) -> String {
+        "蓋得起\(name)了"
+    }
 }

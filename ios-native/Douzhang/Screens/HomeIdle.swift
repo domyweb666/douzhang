@@ -14,9 +14,10 @@ struct HomeCaption: View {
 }
 
 /// 待機天空那一塊（介面改版 DD2）：最上面讓出牌子那一排（時代、科技樹由 HomeTribe 疊上去），
-/// 物資條、「在做什麼」那一句、點陣的大時間（點了改長度）、這一趟換什麼那一行。
+/// 物資條、「在做什麼」那一句、點陣的大時間（點了改長度）、這一趟換什麼那一行、
+/// 下一樣還差幾份那一顆（HomeGoalSlot）。
 /// 背景音、開始、標籤在土層（HomeIdleDeck）；後面是部落的場景，上下怎麼分在 HomePage。
-/// 部落關掉就沒有物資條與換什麼那一行。
+/// 部落關掉就沒有物資條、換什麼那一行與下一樣那一顆。
 /// 剛作廢並選了原因回來時，換什麼那一行先換成那句事實（這週同一個原因第幾趟），不接建議。
 /// 空白處的點擊要落到後面的地塊，所以這裡的容器不加 contentShape、不加底色。
 struct HomeIdle: View {
@@ -36,6 +37,7 @@ struct HomeIdle: View {
             lines
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.top, Tokens.PixelHome.clockGap)
+            HomeGoalSlot(type: type, len: model.idleLen(type))
         }
         .background { IdleLineReset() }
     }
