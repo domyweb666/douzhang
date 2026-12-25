@@ -71,6 +71,14 @@ struct DiaryStickerButton: View {
         }
         .buttonStyle(FadeStyle())
         .accessibilityLabel(WordsDiary.stickerSpoken(got, of: total))
+        .task { await openForShot() }
+    }
+
+    /// 開發版截圖走查：排版好了再開所有成就，跟點這一顆同一條路。
+    private func openForShot() async {
+        guard LaunchOptions.opensAchievements else { return }
+        try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
+        model.allAchievementsOpen = true
     }
 }
 
@@ -123,7 +131,7 @@ struct DiaryWeekFace: View {
                 .foregroundStyle(Tokens.Pixel.inkSub)
             PixelDigits(text: String(DayKeys.dateOf(cell.key).map(dayNumber) ?? 1))
             VStack(spacing: Tokens.Diary.blockLap) {
-                ForEach(Array(cell.blocks.enumerated().reversed()), id: \.offset) { item in
+                ForEach(Array(cell.blocks.enumerated()).reversed(), id: \.offset) { item in
                     DiaryBlock(tint: state.tint(of: Machine.typeOf(state, item.element)))
                 }
             }

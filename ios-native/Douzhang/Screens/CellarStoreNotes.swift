@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 倉庫第三張「神諭」：上一個完整的週，不跟上面的週／月走。上週不到 5 趟只有一句（算的那邊決定）。
-/// 還沒看過的那一週右上有「新的」：這張一出現就記成看過，牌子留到離開倉庫為止。
+/// 還沒看過的那一週右上有「新的」：捲到整張都看得到才記成看過，牌子留到離開倉庫為止。
 struct StoreOracle: View {
     var oracle: TribeOracle
     @Environment(TribeBook.self) private var book: TribeBook?
@@ -23,13 +23,16 @@ struct StoreOracle: View {
             .padding(.top, Tokens.Store.lineGap)
             .accessibilityElement(children: .combine)
         }
-        .onAppear(perform: note)
-    }
-
-    private func note() {
-        guard let book, book.isOracleNew(oracle) else { return }
-        isNew = true
-        book.markOracleSeen(oracle.weekKey)
+        .onAppear { isNew = book?.isOracleNew(oracle) == true }
+        // 倉庫是一整條一起排版的，這張還在螢幕外面也會 onAppear：要看它的下緣捲進來了沒
+        .onGeometryChange(for: Bool.self) { proxy in
+            let room = proxy.bounds(of: .scrollView(axis: .vertical))
+            return room.map { $0.maxY >= proxy.size.height } ?? false
+        } action: { inSight in
+            if inSight, let book, book.isOracleNew(oracle) {
+                book.markOracleSeen(oracle.weekKey)
+            }
+        }
     }
 }
 

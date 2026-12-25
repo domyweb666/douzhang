@@ -23,7 +23,8 @@ enum LaunchOptions {
         switch value("DOUZHANG_PAGE") {
         case "rack": rackMode == .stats ? .store : .diary
         case "settings", "settings-data", "full", "theme", "rhythm", "support": .pack
-        case "pixel-sample", "widget-sample", "achievements": .pack
+        case "pixel-sample", "widget-sample": .pack
+        case "achievements": .diary
         default: .home
         }
     }
@@ -45,7 +46,7 @@ enum LaunchOptions {
         return page.hasPrefix(head) ? HomeShot(rawValue: String(page.dropFirst(head.count))) : nil
     }
 
-    /// 打開就從設定頁開「所有成就」那張半頁（設定→成就卡最下面那一列）。只開畫面
+    /// 打開就從日記開「所有成就」那張半頁（日記最上面的貼紙）。只開畫面
     static var opensAchievements: Bool {
         value("DOUZHANG_PAGE") == "achievements"
     }

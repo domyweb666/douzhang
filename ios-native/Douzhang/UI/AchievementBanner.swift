@@ -105,9 +105,9 @@ struct AchievementLayer: ViewModifier {
         if tapped.count == 1, let one = tapped.first {
             detail = one
         } else {
-            // 計時中與鈴響鎖在地面，不進地窖，直接開所有成就；其他時候先換到行囊（成就卡在那裡）
+            // 計時中與鈴響鎖在地面，不進地窖，直接開所有成就；其他時候先換到日記（貼紙的入口在那裡）
             if model.phase != .focus, model.phase != .bell {
-                model.page = .pack
+                model.page = .diary
             }
             model.allAchievementsOpen = true
         }
