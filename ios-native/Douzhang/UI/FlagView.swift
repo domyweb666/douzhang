@@ -104,39 +104,3 @@ struct FlagView: View {
         .accessibilityHidden(true)
     }
 }
-
-/// 計時中慢慢變大的那面：每一格直接從時間算大小，不用動畫補，所以回前景、換到聚焦模式都不會追一段。
-/// 位子固定是走完時的大小、整面等比縮放：改 frame 會每次對到像素，一格一格跳。
-/// 再做一下的那段已經走完了，減少動態時也不變大：都固定最大，不必每格重算。
-struct GrowingFlag: View {
-    var run: FocusRun
-    var fill: RGB
-    /// 走完時的大小
-    var size: CGFloat
-    /// 畫面時鐘
-    var now: Millis
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-
-    var body: some View {
-        let still = reduceMotion || run.flowed
-        // 最後一分鐘輕輕脈動、不出聲（手感層 12-20）；再做一下的那段快到點也一樣。減少動態時不動
-        let pulsing = !reduceMotion && Heft.pulses(run, now: now, rule: Tokens.Heft.pulse)
-        // 只在背景停：回前景的過場（inactive）就要開始算，露出來的第一格才是對的大小
-        let paused = (still && !pulsing) || scenePhase == .background
-        let gap = pulsing ? Tokens.Heft.pulseRedraw : Grow.redraw(run)
-        TimelineView(.animation(minimumInterval: gap, paused: paused)) { timeline in
-            FlagView(fill: fill, size: size)
-                .scaleEffect(scale(at: timeline.date, still: still, pulsing: pulsing))
-        }
-    }
-
-    /// 兩個時刻取晚的：TimelineView 停著的時候它的時刻會留在過去，旗子不能縮回去。
-    private func scale(at frame: Date, still: Bool, pulsing: Bool) -> CGFloat {
-        let time = max(now, frame.timeIntervalSince1970 * Params.msPerSecond)
-        let grown = still ? 1 : Grow.scale(Grow.progress(.focus(run), now: time))
-        let beat = pulsing ? Heft.pulse(run, now: time, rule: Tokens.Heft.pulse) : 0
-        return CGFloat(grown * (1 + beat))
-    }
-}

@@ -51,18 +51,6 @@ enum Tokens {
         static var clockRing: Font {
             clock(56, cap: 1.4)
         }
-
-        /// 聚焦模式的大數字：大小跟著畫面寬，不跟系統字級放大，不然會撐出畫面
-        static func zenDigit(_ size: CGFloat) -> Font {
-            Font.system(size: size, weight: .heavy).monospacedDigit()
-        }
-
-        /// 上面那種數字一個有多寬（字級的幾成）：等寬，量一次就好
-        static let zenDigitWidth: CGFloat = {
-            let size: CGFloat = 100
-            let font = UIFont.monospacedDigitSystemFont(ofSize: size, weight: .heavy)
-            return NSAttributedString(string: "0", attributes: [.font: font]).size().width / size
-        }()
     }
 
     /// 間距：Domy 的刻度 4／8／12／16／20／24／32。
