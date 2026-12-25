@@ -240,7 +240,9 @@ for shot in "${shots[@]}"; do
   # 12-22 那一輪 25、27、33、39、40、42 都拍到「還沒開」。先留一張 6 秒的（.early.png）再多等一次才拍正式的：
   # early 沒開、正式的有開＝只是慢；兩張都沒開＝真的開不了，要回頭查 app
   case "$page" in
-    tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support | pixel-sample | \
+    # rack、settings 也是先在地面排好再換到地窖（GG1），慢的機器 6 秒還停在首頁
+    rack | settings | \
+      tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support | pixel-sample | \
       widget-sample | \
       home-* | achievements)
       layered=yes
@@ -249,10 +251,6 @@ for shot in "${shots[@]}"; do
       layered=no
       ;;
   esac
-  # 月曆的當天面板也是打開後自己再點開的
-  if [[ "$rack" == panel ]]; then
-    layered=yes
-  fi
   if [[ "$layered" == yes ]]; then
     xcrun simctl io "$UDID" screenshot "$OUT/$name.early.png" >/dev/null
     sleep 6

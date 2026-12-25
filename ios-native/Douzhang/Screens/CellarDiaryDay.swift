@@ -57,7 +57,8 @@ struct CellarDiaryDay: View {
             .accessibilityHidden(true)
     }
 
-    /// 點陣日期、星期，右邊那天幾趟、換到幾份。整條可以點：開那天的時間格。
+    /// 點陣日期、星期，右邊那天幾趟、換到幾份；字放大到一行放不下就改成上下排。
+    /// 整條可以點：開那天的時間格。
     private var head: some View {
         let sum = WordsDiary.daySum(
             trips: day.trips,
@@ -67,17 +68,19 @@ struct CellarDiaryDay: View {
         return Button {
             onOpen(.hours(day.key))
         } label: {
-            HStack(spacing: Tokens.Diary.rowGap) {
-                PixelDigits(text: WordsDiary.dayDigits(day.key), color: Tokens.Diary.onSoil)
-                Text(WordsDiary.dayName(day.key, todayKey: todayKey))
-                    .font(Tokens.Diary.titleFont)
-                Spacer(minLength: .zero)
-                if let sum {
-                    Text(sum)
-                        .font(Tokens.Diary.noteFont)
-                        .multilineTextAlignment(.trailing)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Tokens.Diary.rowGap) {
+                    headDate
+                    Spacer(minLength: .zero)
+                    headSum(sum)
                 }
+                VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
+                    headDate
+                    headSum(sum)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .multilineTextAlignment(.leading)
             .foregroundStyle(Tokens.Diary.onSoil)
             .frame(minHeight: Tokens.Shape.tapMin)
             .contentShape(Rectangle())
@@ -86,6 +89,20 @@ struct CellarDiaryDay: View {
         .accessibilityLabel(WordsDiary.daySpoken(day.key, todayKey: todayKey, sum: sum))
         .accessibilityHint(WordsDiary.hoursHint)
         .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var headDate: some View {
+        PixelDigits(text: WordsDiary.dayDigits(day.key), color: Tokens.Diary.onSoil)
+        Text(WordsDiary.dayName(day.key, todayKey: todayKey))
+            .font(Tokens.Diary.titleFont)
+    }
+
+    @ViewBuilder
+    private func headSum(_ sum: String?) -> some View {
+        if let sum {
+            Text(sum)
+                .font(Tokens.Diary.noteFont)
+        }
     }
 }
 
@@ -112,8 +129,8 @@ struct DiaryKnotRow: View {
             DiaryDeed(text: WordsTribe.history(.era(era, time: time))) { EmptyView() }
         case let .learned(key, _):
             DiaryDeed(text: WordsDiary.learned(key)) { EmptyView() }
-        case let .sticker(name, _):
-            sticker(name)
+        case let .sticker(names, _):
+            stickers(names)
         }
     }
 
@@ -137,9 +154,12 @@ struct DiaryKnotRow: View {
     }
 
     @ViewBuilder
-    private func sticker(_ name: String) -> some View {
-        if let item = model.achievements.all.first(where: { $0.id == name }) {
-            DiaryDeed(text: WordsDiary.sticker(item.title)) { EmptyView() }
+    private func stickers(_ names: [String]) -> some View {
+        let titles = names.compactMap { name in
+            model.achievements.all.first { $0.id == name }?.title
+        }
+        if !titles.isEmpty {
+            DiaryDeed(text: WordsDiary.sticker(titles)) { EmptyView() }
         }
     }
 }
@@ -248,45 +268,5 @@ struct DiaryRowText: View {
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// 部落的事：中階紙的小條，小圖加一句。沒有現成小圖的（時代、學會、貼紙）只放字。
-struct DiaryDeed<Icon: View>: View {
-    var text: String
-    @ViewBuilder var icon: Icon
-
-    var body: some View {
-        HStack(spacing: Tokens.Diary.deedGap) {
-            icon
-            Text(text)
-                .font(Tokens.Diary.deedFont)
-                .foregroundStyle(Tokens.Pixel.ink)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, Tokens.Diary.deedPad)
-        .padding(.vertical, Tokens.Diary.deedPadV)
-        .frame(minHeight: Tokens.Diary.deedTall)
-        .background(Tokens.Pixel.parch)
-        .padding(Tokens.Pixel.unitSmall)
-        .background(Tokens.Pixel.parchLo)
-        .padding(.leading, Tokens.Diary.lane + Tokens.Diary.laneGap)
-        .padding(.top, Tokens.Diary.deedTop)
-        .padding(.bottom, Tokens.Diary.deedBottom)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text)
-    }
-}
-
-/// 那一棟（或小東西）的小圖。
-struct DiaryHouse: View {
-    var god: TribeGod
-    var tier: Int
-    var color: TomatoColor
-
-    var body: some View {
-        PixelIcon(god: god, tier: tier, color: color, built: true, size: Tokens.Diary.deedIcon)
     }
 }

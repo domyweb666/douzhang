@@ -52,7 +52,8 @@ final class TribeDiaryWordsTests: XCTestCase {
         let bare = WordsDiary.tripSpoken(time: "16:46", tag: "工作", doing: "", got: nil)
         XCTAssertEqual(bare, "16:46，工作")
         XCTAssertEqual(WordsDiary.stickerCount(8, of: 17), "8/17")
-        XCTAssertEqual(WordsDiary.sticker("三種顏色"), "拿到貼紙：三種顏色")
+        XCTAssertEqual(WordsDiary.sticker(["三種顏色"]), "拿到貼紙：三種顏色")
+        XCTAssertEqual(WordsDiary.sticker(["三種顏色", "一輪"]), "拿到貼紙：三種顏色、一輪")
     }
 }
 

@@ -20,6 +20,7 @@ struct HomeGoalSlot: View {
             if amount > 0, let goal = TribeGoal.find(shot, typeId: type.id, gain: amount) {
                 HomeGoalChip(goal: goal, color: type.color)
                     .padding(.top, Tokens.Cellar.goalTop)
+                    .padding(.bottom, Tokens.Cellar.goalBottom)
             }
         }
     }

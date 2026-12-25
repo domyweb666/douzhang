@@ -11,7 +11,7 @@ private extension DiaryKnot {
         case let .built(raise): "built-\(raise.plot)"
         case let .started(raise): "start-\(raise.plot)"
         case let .learned(key, _): key.text
-        case let .sticker(name, _): "sticker-\(name)"
+        case let .sticker(names, _): "sticker-\(names.joined(separator: "+"))"
         }
     }
 }
@@ -132,8 +132,20 @@ final class TribeDiaryRopeTests: XCTestCase {
         let tribe = DiaryTribe(plots: [:], stickers: ["first": date, "basket": date])
         let days = DiaryRope.days(Store.blank(), tribe: tribe)
         XCTAssertEqual(days.map(\.key), [third])
-        let knots = [DiaryKnot.sticker("basket", time: time), .sticker("first", time: time)]
-        XCTAssertEqual(days.first?.knots, knots)
+        XCTAssertEqual(days.first?.knots, [.sticker(["basket", "first"], time: time)])
+    }
+
+    func test貼紙中間隔著別的事就分開列() {
+        let state = SyncSample.state([
+            third: DayRecord(beans: [SyncSample.bean("b1", at: Moment.local(2026, 11, 3, 10))]),
+        ])
+        let stickers = [
+            "early": Store.date(Moment.local(2026, 11, 3, 8)),
+            "late": Store.date(Moment.local(2026, 11, 3, 12)),
+            "later": Store.date(Moment.local(2026, 11, 3, 13)),
+        ]
+        let days = DiaryRope.days(state, tribe: DiaryTribe(plots: [:], stickers: stickers))
+        XCTAssertEqual(marks(days), [["sticker-early", "trip-b1", "sticker-late+later"]])
     }
 
     func test部落關掉只剩專注與作廢() {
@@ -188,8 +200,7 @@ final class TribeDiaryRopeTests: XCTestCase {
             "built-5",
             "join:plow",
             "tech:0:t1",
-            "sticker-basket",
-            "sticker-first",
+            "sticker-basket+first",
         ]
         for _ in 0 ..< 5 {
             XCTAssertEqual(marks(DiaryRope.days(state, tribe: tribe)), [order])

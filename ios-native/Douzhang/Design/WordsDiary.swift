@@ -113,8 +113,9 @@ enum WordsDiary {
         "學會「\(name)」"
     }
 
-    static func sticker(_ title: String) -> String {
-        "拿到貼紙：\(title)"
+    /// 「拿到貼紙：營火點起來了」；連著拿到好幾張就一起列
+    static func sticker(_ titles: [String]) -> String {
+        "拿到貼紙：\(titles.joined(separator: "、"))"
     }
 
     /// 最新一趟下面那一行現況：「穀子 145 份，水井還差 155 份」。

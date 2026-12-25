@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 日記最上面那張：左邊時代、一共專注多久、離下一個時代還多久（還沒點起火就不寫），
-/// 右邊「貼紙 8/17」，點了開所有成就。部落關掉只剩貼紙那一半。
+/// 日記最上面那張：左邊時代、一共專注多久、離下一個時代還多久（還沒點起火就只寫時代），
+/// 右邊「貼紙 8/17」，點了開所有成就。部落關掉只剩貼紙，靠左。
 struct CellarDiaryTop: View {
     var shot: TribeSnapshot?
 
@@ -9,10 +9,13 @@ struct CellarDiaryTop: View {
         PixelPanel {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Tokens.Layout.group) {
-                    total
-                    Spacer(minLength: .zero)
+                    if shot != nil {
+                        total
+                        Spacer(minLength: .zero)
+                    }
                     DiaryStickerButton()
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                     total
                     DiaryStickerButton()
@@ -24,17 +27,19 @@ struct CellarDiaryTop: View {
     }
 
     @ViewBuilder private var total: some View {
-        if let shot, shot.hasFire {
+        if let shot {
             VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                 Text(WordsTribe.eraName(shot.era))
                     .font(Tokens.Diary.titleFont)
                     .foregroundStyle(Tokens.Pixel.ink)
-                Text(WordsTribeUI.total(hours: shot.totalHours))
-                    .font(Tokens.Diary.noteFont)
-                    .foregroundStyle(Tokens.Pixel.ink)
-                Text(ahead(shot))
-                    .font(Tokens.Diary.noteFont)
-                    .foregroundStyle(Tokens.Pixel.inkSub)
+                if shot.hasFire {
+                    Text(WordsTribeUI.total(hours: shot.totalHours))
+                        .font(Tokens.Diary.noteFont)
+                        .foregroundStyle(Tokens.Pixel.ink)
+                    Text(ahead(shot))
+                        .font(Tokens.Diary.noteFont)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
+                }
             }
             .accessibilityElement(children: .combine)
         }

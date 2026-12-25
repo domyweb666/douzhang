@@ -55,6 +55,9 @@ extension Tokens {
         static let goalIcon: CGFloat = 28
         /// 「這趟換什麼」那一行到這一顆
         static let goalTop = Layout.tight
+        /// 這一顆下面讓給佈景：地平線的算法當最下面那行字自己有一段空（lineSlack），
+        /// 這一顆是實心的框沒有那段空，不補的話樹梢會頂進框裡
+        static let goalBottom = PixelHome.lineSlack + Space.xs
         /// 那句話的字（稿子 13 點粗體，照舊跟著系統字級放大）；一行放不下時最多縮到幾成
         static let goalFont = Fonts.caption.weight(.bold)
         static let goalShrink: CGFloat = 0.7

@@ -11,8 +11,8 @@ enum DiaryKnot: Equatable {
     case started(TribeRaise)
     /// 蓋法、技術、祭典、合
     case learned(TreeKey, time: Millis)
-    /// 貼紙的編號
-    case sticker(String, time: Millis)
+    /// 貼紙的編號。連著拿到的幾張併成一條：更新或匯入那一次是一起補記的，一張一條會把那天的專注擠掉
+    case sticker([String], time: Millis)
 
     /// 排在繩上的時刻。一趟用收下那一刻：跟一天的收據同一個排法，
     /// 新時代才會緊跟在讓它到達的那一趟後面。
@@ -80,10 +80,22 @@ enum DiaryRope {
             let record = state.days[key]
             return DiaryDay(
                 key: key,
-                knots: (found[key] ?? []).stableSorted { stamp($0.time) },
+                knots: merged((found[key] ?? []).stableSorted { stamp($0.time) }),
                 trips: record?.beans.count ?? 0,
                 voids: record?.voids.count ?? 0
             )
+        }
+    }
+
+    /// 排好之後，中間沒有隔著別的事的幾張貼紙併成一條，時刻用第一張的。
+    private static func merged(_ knots: [DiaryKnot]) -> [DiaryKnot] {
+        knots.reduce(into: []) { row, knot in
+            guard case let .sticker(names, _) = knot,
+                  case let .sticker(before, time)? = row.last else {
+                row.append(knot)
+                return
+            }
+            row[row.count - 1] = .sticker(before + names, time: time)
         }
     }
 
@@ -140,7 +152,7 @@ enum DiaryRope {
     private static func stickers(_ unlocked: [String: Date]) -> [DiaryKnot] {
         unlocked.keys.sorted().compactMap { name -> DiaryKnot? in
             guard let date = unlocked[name] else { return nil }
-            return DiaryKnot.sticker(name, time: date.timeIntervalSince1970 * Params.msPerSecond)
+            return .sticker([name], time: date.timeIntervalSince1970 * Params.msPerSecond)
         }
     }
 
