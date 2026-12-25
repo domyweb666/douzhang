@@ -165,11 +165,13 @@ const goodsRow = (tag, have, week, spent, icon, name, cost, last = false) =>
 <div style="font-size: 12px; font-weight: 500; line-height: 16px; color: ${SUB}; margin-top: 4px">這週進 ${week} 份，花掉 ${spent} 份</div>
 <div style="display: flex; align-items: center; gap: 8px; margin-top: 8px">${sp(icon, 2)}<span style="width: 40px; font-size: 13px; font-weight: 700">${name}</span>${bar(TAG[tag], have / cost)}<span style="font-size: 12px; font-weight: 700; white-space: nowrap">還差 ${cost - have} 份</span></div>
 </div>`;
-const storeBody = (shell) => [
+const storeHead = (shell) =>
   `<div style="display: flex; align-items: center; justify-content: space-between; height: 38px; color: ${capOf(shell)}">
 <div style="display: flex; align-items: center; gap: 4px"><button aria-label="上一週" style="width: 44px; height: 38px; background: transparent; display: flex; align-items: center; justify-content: center">${pix("left", 16)}</button><span style="font-size: 15px; font-weight: 900">這週</span><button aria-label="下一週" style="width: 44px; height: 38px; background: transparent; display: flex; align-items: center; justify-content: center; opacity: 0.4">${pix("right", 16)}</button></div>
 <div style="display: flex; gap: 6px; color: ${TEXT}"><div aria-current="true" style="height: 32px; padding: 0 14px; display: flex; align-items: center; font-size: 13px; font-weight: 900; color: ${ON_PLUM}; ${frame(PLUM, 2)}">週</div><button style="height: 32px; padding: 0 14px; font-size: 13px; font-weight: 700; ${frame(PARCH_LO, 2)}">月</button></div>
-</div>`,
+</div>`;
+const storeBody = (shell) => [
+  storeHead(shell),
   pan(`<div style="font-size: 14px; font-weight: 900; margin-bottom: 8px">這週進倉</div>
 <div style="display: flex; justify-content: space-between">${stat("專注", `${px("2", 3)}<span style="font-size: 13px; font-weight: 700">小時</span>${px("15", 3)}<span style="font-size: 13px; font-weight: 700">分</span>`)}${stat("收下", num("3", "趟"))}${stat("換到", num("135", "份"))}</div>
 ${weekBars()}`),
@@ -182,6 +184,62 @@ ${goodsRow("閱讀", 30, 0, 0, "mural", "壁畫", 100, true)}`, "14px 14px 2px")
 <div style="display: flex; align-items: center; justify-content: space-between; height: 44px; margin-top: 8px; box-shadow: inset 0 2px 0 0 ${PARCH_LO}; font-size: 14px; font-weight: 700"><span>完整的週報、月報</span><span style="display: flex; align-items: center; gap: 6px; color: ${SUB}">完整版${pix("right", 14)}</span></div>`, "14px 14px 4px"),
 ].join("\n");
 const mkStore = (shell = "A") => (shell === "A" ? cellar("倉庫", 950, storeBody(shell)) : paper("倉庫", 844, storeBody(shell)));
+
+// ---- 倉庫四張與神諭卡（12-25 分析流程定案，等多米看版面）。字串編號 S-、W- 在 .analytics/07-圖表與文案.md 最後一節 ----
+const STORE4_H = 1284;
+const ORACLE_SIZE = [1584, 552];
+/** 卡片裡的分隔線：跟 storeBody「完整版」那一列上面那條同一種。 */
+const rule = () => `box-shadow: inset 0 2px 0 0 ${PARCH_LO}`;
+const LINE14 = "font-size: 14px; font-weight: 500; line-height: 21px";
+const SMALL = () => `font-size: 12px; font-weight: 700; line-height: 16px; color: ${SUB}`;
+// ① 這週進倉：三格與長條照舊，「你平常一天」收在最下面一列（S-1 到 S-3）
+const weekCard = () => pan(`<div style="font-size: 14px; font-weight: 900; margin-bottom: 8px">這週進倉</div>
+<div style="display: flex; justify-content: space-between">${stat("專注", `${px("2", 3)}<span style="font-size: 13px; font-weight: 700">小時</span>${px("15", 3)}<span style="font-size: 13px; font-weight: 700">分</span>`)}${stat("收下", num("3", "趟"))}${stat("換到", num("135", "份"))}</div>
+${weekBars()}
+<div style="display: flex; align-items: center; justify-content: space-between; height: 40px; margin-top: 10px; ${rule()}"><span style="${SMALL()}">你平常一天</span><span style="display: flex; align-items: baseline; gap: 4px; font-size: 13px; font-weight: 700">${px("3", 2)}到${px("4", 2)}趟</span></div>`, "14px 14px 2px");
+// ② 每一種物資：小字多一句這週的時間；這週沒進的那種不寫進幾份（S-4 到 S-7）
+const goodsRow4 = (tag, have, note, icon, name, cost, last = false) =>
+  `<div style="padding: 12px 0;${last ? "" : ` box-shadow: inset 0 -2px 0 0 ${PARCH_LO};`}">
+<div style="display: flex; align-items: center; gap: 8px">${sq(TAG[tag], 12)}<span style="font-size: 16px; font-weight: 900">${GOODS[tag]}</span><span style="font-size: 12px; font-weight: 700; color: ${SUB}">${tag}</span><span style="flex: 1"></span><span style="font-size: 12px; font-weight: 700; color: ${SUB}">現有</span>${px(String(have), 3)}</div>
+<div style="font-size: 12px; font-weight: 500; line-height: 16px; color: ${SUB}; margin-top: 4px">${note}</div>
+<div style="display: flex; align-items: center; gap: 8px; margin-top: 8px">${sp(icon, 2)}<span style="width: 40px; font-size: 13px; font-weight: 700">${name}</span>${bar(TAG[tag], have / cost)}<span style="font-size: 12px; font-weight: 700; white-space: nowrap">還差 ${cost - have} 份</span></div>
+</div>`;
+const goodsCard = () => pan(`<div style="font-size: 14px; font-weight: 900">每一種物資，離下一樣多遠</div>
+${goodsRow4("工作", 145, "這週進 45 份，45 分。一共花掉 60 份", "well", "水井", 300)}
+${goodsRow4("休閒", 90, "這週進 90 份，1 小時 30 分。一共花掉 100 份", "hut", "小屋", 100)}
+${goodsRow4("閱讀", 30, "一共花掉 70 份", "mural", "壁畫", 100, true)}`, "14px 14px 2px");
+// ③ 神諭：more 是事實下面接的東西（完整版的觀察、沒買的人的入口），這一輪的倉庫不接（W-1 到 W-9）
+const ORACLE_USUAL = ["你專注了 3 小時 45 分，最常在晚上。", "工作花的時間最多。"];
+const oracleCard = (lines, more = "", pad = "14px") => pan(`<div style="display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 900"><span>神諭</span><span style="padding: 1px 6px; font-size: 11px; font-weight: 700; line-height: 15px; ${frame(GOLD_SOFT, 2)}">新的</span></div>
+<div style="${SMALL()}; margin-top: 4px">12月14日 那週</div>
+${lines.map((text, i) => `<p style="${LINE14};${i ? "" : " margin-top: 6px"}">${text}</p>`).join("\n")}${more}`, pad);
+// ④ 這兩週記了什麼：精怪併在上面。精怪的小圖還沒上傳，先放灰色方塊（動工時用 chatter、doorChild 那兩張）
+const spiritRow = (name, what) => `<div style="display: flex; align-items: center; gap: 10px; height: 36px">${sq(WIRE_GREY, 18)}<span style="font-size: 14px; font-weight: 900">${name}</span><span style="font-size: 12px; font-weight: 700; color: ${SUB}">${what}</span></div>`;
+const jotRow = (head, text) => `<div style="padding: 6px 0"><div style="font-size: 13px; font-weight: 700; line-height: 18px">${head}</div><div style="font-size: 12px; font-weight: 500; line-height: 17px; color: ${SUB}">${text}</div></div>`;
+const jotCard = () => pan(`<div style="font-size: 14px; font-weight: 900">這兩週記了什麼、作廢的原因</div>
+<div style="margin-top: 6px">${spiritRow("嘰喳鳥", "冒出念頭・撐過 3／10 次")}${spiritRow("敲門小鬼", "有人找・撐過 1／10 次")}</div>
+<div style="margin-top: 8px; padding-top: 12px; ${rule()}"><p style="${LINE14}">這兩週記了 4 筆。</p><p style="${LINE14}">作廢 1 趟。</p></div>
+<div style="margin-top: 6px">${jotRow("星期五 16:46・工作", "念頭 2 次")}${jotRow("星期六 01:34・休閒", "作廢，第 6 分鐘・其他：突然要用 app")}</div>`, "14px 14px 8px");
+const mkStore4 = () => cellar("倉庫", STORE4_H, [storeHead("A"), weekCard(), goodsCard(), oracleCard(ORACLE_USUAL), jotCard()].join("\n"));
+// 神諭卡的四種樣子：前兩張這一輪做，後兩張是之後做週報才有的
+const mkOracle = () => {
+  const col = (label, card) => `<div style="width: 352px; flex: none"><div style="font-size: 13px; font-weight: 700; line-height: 18px; color: ${SUB}; margin-bottom: 14px">${label}</div>${card}</div>`;
+  const paid = `<div style="margin-top: 12px; padding-top: 12px; ${rule()}"><p style="${LINE14}">工作 45 分，最近 14 趟：響了就收 9、延長 2、提早做完 1、作廢 2。</p>
+<button style="height: 32px; padding: 0 12px; margin-top: 10px; font-size: 13px; font-weight: 700; ${frame(PARCH, 2)}">改長度</button></div>
+<div style="margin-top: 14px; padding-top: 12px; ${rule()}"><div style="${SMALL()}">這週部落</div><p style="${LINE14}; margin-top: 4px">農田蓋好了。</p><p style="${LINE14}">學會「揉土」。</p></div>
+<div style="display: flex; align-items: center; height: 44px; margin-top: 12px; ${rule()}"><button style="height: 44px; background: transparent; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700">${pix("left", 14)}上一週</button></div>`;
+  const free = `<div style="display: flex; align-items: center; justify-content: space-between; height: 44px; margin-top: 8px; ${rule()}; font-size: 14px; font-weight: 700"><span>一則觀察、這週部落長了什麼</span><span style="display: flex; align-items: center; gap: 6px; color: ${SUB}">完整版${pix("right", 14)}</span></div>`;
+  return `<div style="width: ${ORACLE_SIZE[0]}px; height: ${ORACLE_SIZE[1]}px; box-sizing: border-box; padding: 36px 40px; background: ${PARCH}; color: ${TEXT}; ${TC}">
+<h1 style="font-size: 28px; font-weight: 900; line-height: 38px">神諭卡的四種樣子</h1>
+<p style="font-size: 15px; font-weight: 500; line-height: 22px; color: ${SUB}; margin-top: 4px">同一張卡。左邊兩張這一輪做，右邊兩張等之後做週報再做。</p>
+<div style="display: flex; align-items: flex-start; gap: 32px; margin-top: 24px">
+${col("上週不到 5 趟", oracleCard(["你專注了 1 小時 30 分。"]))}
+${col("平常（這一輪做這張）", oracleCard(ORACLE_USUAL))}
+${col("之後做了週報，完整版的人（這一輪不做）", oracleCard(ORACLE_USUAL, paid, "14px 14px 0"))}
+${col("之後做了週報，沒買的人（這一輪不做）", oracleCard(ORACLE_USUAL, free, "14px 14px 4px"))}
+</div>
+</div>`;
+};
 
 // ---- 日記（原本的紀錄，加上部落日記的「發生過的事」） ----
 const knot = (color, hollow = false) => `<span style="position: absolute; left: -24px; top: 50%; margin-top: -6px; width: 12px; height: 12px; background: ${hollow ? PARCH_HI : color}; box-shadow: 0 0 0 2px ${INK}"></span>`;
@@ -324,6 +382,8 @@ const FILES = {
   "A-diary.dc.html": ["日記", mkDiary("A"), [390, 1060], true],
   "A-month.dc.html": ["日記：整個月", mkMonth(), PHONE, true],
   "A-pack.dc.html": ["行囊", mkPack(), [390, 980], true],
+  "B-store.dc.html": ["倉庫：四張", mkStore4(), [390, STORE4_H], true],
+  "B-oracle.dc.html": ["神諭卡的四種樣子", mkOracle(), ORACLE_SIZE],
 };
 const HELMET = `<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -374,6 +434,7 @@ const pos = {
   "S-strata.dc.html": [0, 1000], "S-village.dc.html": [680, 1000], "S-pager.dc.html": [1150, 1000],
   "A-home.dc.html": [0, 2700], "A-gods.dc.html": [470, 2700], "A-bell.dc.html": [940, 2700], "A-store.dc.html": [1410, 2700],
   "A-diary.dc.html": [1880, 2700], "A-month.dc.html": [2350, 2700], "A-pack.dc.html": [2820, 2700],
+  "B-store.dc.html": [0, 4200], "B-oracle.dc.html": [470, 4200],
 };
 const boards = {};
 for (const [name, [title, , size = PHONE, live]] of Object.entries(FILES)) {
@@ -403,6 +464,11 @@ const index = {
     s4: {
       x: 940, y: 3640, w: 390, fill: "orange",
       text: "收下這趟照多米在另一個對話選的那一版擺：跟首頁同一個畫面，倒數原地變成加幾份。這裡多加的只有「水井還差幾份」那一顆。",
+    },
+    t4: { x: 0, y: 3900, text: "倉庫四張與神諭卡（12-25 分析流程定案，等多米看版面）", kind: "title1", maxW: 2054 },
+    s5: {
+      x: -520, y: 4200, w: 420, fill: "teal",
+      text: "倉庫：四張（左）\n· 原本六、七張卡，收成四張。上一排那張「倉庫」是舊的，留著對照。\n· 第一張：「你平常一天」收在最下面一列。\n· 第二張：每種物資多一句這週花的時間，標籤占幾成那張拿掉。這週沒進的那種，小字就不寫進幾份。\n· 第三張：神諭旁邊標「新的」。完整版那一列這一輪不畫。\n· 第四張：精怪併在「這兩週記了什麼」上面。精怪先放灰色方塊，動工時換成現成的小圖。\n\n神諭卡的四種樣子（右）\n· 左邊兩張這一輪做。上週不到 5 趟，就留專注多久那一句。\n· 右邊兩張等之後做週報再做，這一輪不做，先看方向。\n\n多米看過版面再動畫面。",
     },
   },
   designSystems: [],
