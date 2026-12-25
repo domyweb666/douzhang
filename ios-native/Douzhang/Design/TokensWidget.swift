@@ -7,11 +7,13 @@ extension Tokens {
         static let rows = 44
         /// 地平線在第幾格
         static let horizon = 31
-        /// 太陽：平常靠右，離右邊、離上面幾格；專注中升高、往中間（在寬的幾成）
+        /// 太陽：平常靠右，離右邊、離上面幾格；專注中升高、往中間（在寬的幾成）。
+        /// 窗比這張圖扁，圖的最上面會被切掉（iPhone SE 切 4.1 格、iPhone 17 切 2.3 格）：
+        /// 離上面不准少於 5 格，不然太陽缺一塊（WidgetShelfTests 會查）
         static let sunInset = 8
-        static let sunTop = 4
-        static let sunTopFocus = 1
-        static let sunShareFocus = 0.6
+        static let sunTop = 6
+        static let sunTopFocus = 5
+        static let sunShareFocus = 0.56
         /// 雲離左邊、離上面幾格（這個時代有雲才畫）
         static let cloudLeft = 8
         static let cloudTop = 6

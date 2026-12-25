@@ -89,6 +89,22 @@ final class WidgetShelfTests: XCTestCase {
         XCTAssertNotEqual(plain, night)
     }
 
+    /// 窗比圖扁，圖貼著下緣放大，最上面會被切掉：每款手機的中小工具都不准切到太陽與雲
+    func test太陽與雲在每款手機的窗裡都不會被切到() {
+        typealias Art = Tokens.WidgetArt
+        let sizes: [(wide: CGFloat, tall: CGFloat)] = [
+            (321, 148), (329, 155), (338, 158), (360, 169), (364, 170), (372, 176),
+        ]
+        for size in sizes {
+            let window = size.tall - WidgetTokens.stripLine - WidgetTokens.stripTall
+            let cell = max(size.wide / CGFloat(Art.cols), window / CGFloat(Art.rows))
+            let cut = CGFloat(Art.rows) - window / cell
+            for top in [Art.sunTop, Art.sunTopFocus, Art.cloudTop] {
+                XCTAssertGreaterThan(CGFloat(top), cut, "\(size.wide)×\(size.tall)")
+            }
+        }
+    }
+
     @MainActor
     func test部落變了才重畫關掉就把圖刪掉() throws {
         let folder = try makeFolder()

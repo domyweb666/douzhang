@@ -4,7 +4,7 @@
 > - run 51767247197（c417131）全綠：格式、規矩、編譯、測試、截圖。截圖 108、109 對過比較稿，淺色深色都對，窗裡有自己的部落
 > - 多米說 App Group 在 Apple 後台建好了、全綠就打包。`tfn-24` 打在 c417131，打包 run 51773983288 成功，**1.1.0 (125)** 已上傳（12-25 19:48），App Group 簽進 app 與擴充兩邊
 > - 下一個 tag 是 `tfn-25`
-> - 看到還沒修：中的那張專注中，太陽頂端被切掉一兩格（`Tokens.WidgetArt.sunTopFocus` 現在是 1，窗的比例會切掉圖最上面兩三格；改 3 左右）。下一批一起改
+> - 太陽頂端被切掉：修好了（`Tokens.WidgetArt` 的 sunTop 6、sunTopFocus 5、sunShareFocus 0.56，`WidgetShelfTests` 查每款手機），**不在 125 裡**，要下一次打包（tfn-25）才有；雲端結果看最新一輪 iOS Native CI
 > - 修過一個：剛開 app 部落還沒算好時會先刪掉上次畫好的部落小圖（`HomeTribe.paintWidget`）
 > - 安全標準補了 P8、P1 改對；詞彙表補了小工具那一節
 > - macOS 排不到時：`git show 12c62dbb:.github/workflows/linux.yml` 放進暫用分支、拿掉 `ios-native-ci.yml`，兩分鐘驗完格式與規矩，用完刪分支
