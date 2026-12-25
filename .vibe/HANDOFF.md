@@ -1,60 +1,69 @@
-# Handoff：專注部落收費分法定了、橫放大時鐘換 logo 營火、小工具挑好方向還沒動工
+# Handoff：小工具寫完推上去了，雲端還在排隊，一次都沒編過
 
 > 產出時間：2026-12-25
 > 位置：worktree `E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`
-> 上一份（科技樹寫完）：`.vibe/handoff/archive/HANDOFF-2026-12-24-科技樹-覆寫前.md`
+> 上一份（收費分法、橫放大時鐘、小工具規格）：`.vibe/handoff/archive/HANDOFF-2026-12-25-小工具動工前.md`
 
 ## ✅ 這次完成了什麼
 
-- **現況對過**：科技樹、介面改版八片、新 icon 都在 1.1.0 (124)（`tfn-23`，12-24 上 TestFlight）。支援對話的同意框（83ff823）在那之後才合進來，不在 124 裡。上一份交接寫「沒打 TestFlight、下一個 tfn-23」是舊的
-- **橫放大時鐘（聚焦模式）**：多米說旗子跟畫風不合。中間換成 app 的 logo 營火（他先說火炬、後來更正是 logo），數字換成點陣數字，付費頁的預覽一起換。commit 720a29b、0900ccc，已推。新檔 `ios-native/Douzhang/UI/LogoFireView.swift`，改 `ZenClock.swift`、`FocusScreen.swift`、`FullPreview.swift`、`TokensPages.swift`，`FlagView.swift` 的 `GrowingFlag` 刪了
-- **收費**：多米定買斷 290、七項功能的免費與完整版分法（`.vibe/update-feel-1220/EE-完整版分法.md`）。測試商品檔改成 290
-- **小工具比較稿**：多米選了**小的丙（營火）、中的乙（部落）**。規格寫好在 `.vibe/update-feel-1220/EE-小工具/規格.md`，Swift 一行沒動
+- run 51758621840（橫放大時鐘換 logo 營火，0900ccc）全綠。本機那兩個 commit（0d3de2d、62ddadd）已經在遠端
+- **小工具照規格寫完**，commit fbbc82d，已推。桌面小的（丙：營火）、中的（乙：部落的窗）、鎖定畫面圓的／長的／時間上面那一行，都在擴充 `DouzhangLive` 裡
+- `project.yml`：app 與擴充都加了 App Group `group.org.domyweb.douzhang`
+- app 端：`Core/WidgetPlan`（算那一包）、`App/WidgetShelf`（寫檔、叫系統重畫），接在 `AppModel` 三個 `live.sync` 旁邊；測試 `WidgetPlanTests`、`WidgetShelfTests`
+- 營火格子（`Shared/LogoFireGrid`）與點陣數字（`Shared/PixelDigitArt`，從 UI 搬來）兩邊共用，app 改讀同一份
+- 畫面寫在 `Shared/Widget*.swift`；樣本頁最下面加了「小工具」一區（`Screens/PixelSampleWidgets`），截圖 108、109
+- 規格補了「寫完之後」那一節與編號的真機測試清單 EE-1～EE-18：`.vibe/update-feel-1220/EE-小工具/規格.md`
 
 ## 🚧 還沒做完／待決定
 
-- **0900ccc 的雲端結果還沒看到**：run 51758621840（iOS Native CI），這份寫的時候還在編。先 `gh run view 51758621840`。紅了先修這個再做別的；第一版（720a29b）的 run 是我自己取消的，不算
-- **本機有一個 commit 沒推**：0d3de2d（小工具比較稿，`[skip ci]`），加上這份交接與規格。等上面那輪跑完再推，免得打斷它
-- **小工具還沒寫**：照規格做。最大的不確定有兩個，規格裡都寫了：App Group 要不要多米到後台手動建、`ImageRenderer` 畫不畫得出部落
-- 橫放大時鐘我代決的四件，多米還沒回：營火照舊從小長到大、火固定紅橘黃（原本綠黃紅沒了）、火會晃（兩張輪流，第二張只動火尖與火星）、換秒直接換不滾動
-- 真機都沒驗：CC1–CC19、DD-1–DD-19，加上這次的橫放大時鐘
-- 多米還沒回的：Watch 要不要做（有沒有錶可以試）、先上架還是全做完才上、家人共享／控制中心一鍵開始／專注模式連動要不要
-- 上一份留下來沒動的：截圖看到的四件事、拿不準的五句字、新功能頁沒提換介面、`.aso` 文案與截圖、技術與祭典的圖、地圖的程式沒刪
+- **雲端一次都沒編過**。run **51765839055**（iOS Native CI，fbbc82d）寫這份時還在排隊。整批是在 Windows 上盲寫的，第一輪多半會紅格式（下載 `swiftformat-patch` 用 `git apply` 套），也可能有編譯錯
+- **本機有沒推的 commit**（這份交接與規格，`[skip ci]`）。**等 51765839055 跑完再推**：上一個對話就是怕推了會打斷正在跑的那一輪
+- CI 綠了之後下載 `screens` 那一包看 108、109：兩張小的、兩張中的、鎖定畫面四張有沒有照樣子畫出來；中的那張窗裡有沒有部落（沒有＝`ImageRenderer` 沒畫出來，或半頁拿不到 `AppModel`／`TribeBook`，窗裡只會是天、地、營火）
+- `.vibe/安全標準.md` 還沒補：群組資料夾裡有標籤名與「在做什麼」（使用者打的字），只留在手機；P1 那格寫的「沒有 App Group」已經不對
+- 詞彙表還沒補小工具選單的名字與兩句說明（`DouzhangLive/TribeWidgets.swift` 的 `TribeWidgetWords`）
+- 真機都沒驗：EE-1～EE-18，加上之前的 CC1–CC19、DD-1–DD-19、橫放大時鐘
 
 ## 📌 關鍵決策
 
-多米定的：
-- 買斷 290。免費：桌面與鎖定畫面小工具、動態島、待機模式。完整版加：Apple Watch、週報月報、匯出表格檔、行事曆同步
-- 橫放大時鐘中間是 logo 營火、數字是我們自己的點陣數字
-- 小工具：小的丙、中的乙
+多米定的：小的丙、中的乙，鎖定畫面與待機模式跟著來，全部免費；沒說打包不准打 TestFlight。
 
-我代決、可以推翻的：橫放大時鐘那四件（上面）、小工具規格裡「我代決的」五條
+我代決、可以推翻的（全文在規格「寫完之後」）：
+- 中的那張的部落小圖**不是把整頁部落縮小**，是照比較稿另外排一張 128×44 格的小圖（蓋好的前 5 樣站一排、營火與最多 4 個村民在前面），一樣由 app 畫好存起來
+- 「在做什麼」在鎖定畫面長的那張與時間上面那一行加了系統的遮蔽（手機鎖著時照系統設定遮）
+- 專注超過 4 小時只排最後 240 分鐘的時間軸；排完不再自己要，靠 app 叫系統重畫
+- 讀不到資料時的字與色碼寫在 `Shared/WidgetTokens.swift`，測試會比對跟 Tokens 一樣
+
+## ❓ 要多米決定的
+
+- **App Group 可能要他到 Apple 後台手動建**：developer.apple.com 建 `group.org.domyweb.douzhang`，勾進 `org.domyweb.douzhang` 與 `org.domyweb.douzhang.Live` 兩個 App ID（iCloud 容器 11-24 就是他手動建的）。平常的 CI 不簽章不受影響；打 TestFlight 那一步會不會自己建不確定。**不要自己試簽章**，打包前先問他
+- 要不要打 TestFlight（下一個 tag `tfn-24`，打在不帶 `[skip ci]` 的 commit 上）
 
 ## 📂 下個會話最重要的檔案
 
-- `.vibe/update-feel-1220/EE-小工具/規格.md`：小工具要做什麼、查到的現況、做法、測試清單
-- `.vibe/update-feel-1220/EE-小工具/說明.md`、`gen.py`、`截圖/`：比較稿與怎麼改畫布
-- `.vibe/update-feel-1220/EE-完整版分法.md`：收費分法與還沒定的
-- `.vibe/安全標準.md`、`.vibe/規矩檔.md`：動工前必讀（講 douzhang/、Expo 的部分不適用 ios-native）
-- 程式：`ios-native/project.yml`、`DouzhangLive/`、`Shared/`、`Douzhang/Core/LivePlan.swift`、`App/LiveIsland.swift`、`App/AppModel.swift` 的 `follow()`
+- `.vibe/update-feel-1220/EE-小工具/規格.md`：要做什麼、寫完之後的差異、真機測試清單
+- `ios-native/Shared/Widget*.swift`、`ios-native/DouzhangLive/TribeWidgets.swift`
+- `ios-native/Douzhang/Core/WidgetPlan.swift`、`App/WidgetShelf.swift`、`UI/WidgetScenePaint.swift`、`Screens/PixelSampleWidgets.swift`
+- `ios-native/DouzhangTests/WidgetPlanTests.swift`、`WidgetShelfTests.swift`
+- `.vibe/安全標準.md`、`.vibe/規矩檔.md`
 
 ## ⏭️ 下一步從哪繼續
 
-1. `git status`、`git log -5`，看 run 51758621840 的結果；綠了就推本機那幾個 commit
-2. 下載那一輪的截圖看付費頁（22、23）：聚焦預覽中間是營火、數字是點陣。聚焦模式本身是橫放的，截圖走查沒有，只能等多米真機
-3. 照規格寫小工具。順序建議：先加 App Group 與 app 寫資料那一包（含測試）→ Shared 的畫面與樣本頁那一區 → 小工具本體 → 推上去編
-4. 打 TestFlight 之前先跟多米講 App Group 的事。他沒說打包就不打；下一個 tag 是 `tfn-24`，打在不帶 `[skip ci]` 的 commit 上
+1. `git status`、`git log -5`；`gh run view 51765839055`
+2. 紅了：先看哪一步。格式紅就 `gh run download 51765839055 -n swiftformat-patch` 再 `git apply`；編譯、lint、測試紅就照訊息修。同一輪四步都會跑完，一次修完再推
+3. 推之前把本機沒推的 commit 一起帶上（最後一個 commit 不能帶 `[skip ci]`，不然不會跑）
+4. 綠了下載截圖看 108、109，對比較稿（`EE-小工具/截圖/`）
+5. 補安全標準那一條、更新這份交接
+6. 回報多米：App Group 的事、要不要打包
 
 ## ⚠️ 會踩到的
 
-- 本機編不了 Swift，全靠推分支跑 GitHub；一輪大約 40 分鐘
-- 這台 Git Bash 的 heredoc 會吃反斜線：改檔用 Write 寫成 py 檔再跑。repo 裡有些檔是 CRLF，用字串取代時要先看換行
-- 分支最新的 commit 帶 `[skip ci]` 推上去不會跑 CI
+- 本機編不了 Swift；一輪約 40 分鐘，排不到 macOS 機器時更久
+- SwiftLint 是 `--strict`：一行最多 100 字、檔案 300 行、函式 40 行、名字最少 3 個字
+- 這台 Git Bash 的 heredoc 會吃反斜線：改檔用 Write 或寫成 py 檔再跑（這次用 `$TEMP/*.py`，字串比對到才寫）
+- 樣本頁那一區用 `@Environment(AppModel.self)` 的選填寫法：半頁拿不到就只是不畫部落，不會當掉
 - 別的對話也會在這個分支 commit，動工前先看 log
-- 上一份交接「會踩到的」那六條照舊（arm64 排不到改 Intel、不准用「顆」數東西等）
 
 ## 🗑️ 別再重新討論
 
-- 價錢與分法：定了
-- 小工具的方向：定了，甲不做
-- 橫放大時鐘中間放什麼：logo 營火，不是旗子也不是火炬
+- 小工具的方向（小丙、中乙）、價錢與分法：定了
+- 整頁部落直接縮小放進小工具：算過，房子只剩十幾點，不做
