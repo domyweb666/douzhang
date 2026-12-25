@@ -91,7 +91,8 @@ enum DiaryRope {
     private static func merged(_ knots: [DiaryKnot]) -> [DiaryKnot] {
         knots.reduce(into: []) { row, knot in
             guard case let .sticker(names, _) = knot,
-                  case let .sticker(before, time)? = row.last else {
+                  case let .sticker(before, time)? = row.last
+            else {
                 row.append(knot)
                 return
             }
