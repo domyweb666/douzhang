@@ -67,6 +67,9 @@ targets:
           - CloudDocuments
         # 開發版與正式版看同一份，跟茄記一樣
         com.apple.developer.icloud-container-environment: Production
+        # 桌面與鎖定畫面的小工具：app 把今天的資料與部落的小圖寫進這個資料夾，擴充讀（Shared/WidgetStore.swift）
+        com.apple.security.application-groups:
+          - group.org.domyweb.douzhang
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.domyweb.douzhang
@@ -78,7 +81,8 @@ targets:
 
   # 鎖定畫面與動態島的卡片（Live Activity）。做法照茄記的擴充與米說的即時動態：
   # 卡片型別與開始鈕的動作放 Shared 兩邊都編；顏色字級只帶 DomyTokens 這一個檔，番茄色與字由 app 放進卡片。
-  # 不用 App Group：開始鈕是 LiveActivityIntent，系統在 app 的行程裡跑。
+  # 開始鈕是 LiveActivityIntent，系統在 app 的行程裡跑。
+  # 12-25 加桌面與鎖定畫面的小工具：讀 app 寫在 App Group 資料夾的那一包（Shared/WidgetStore.swift）。
   DouzhangLive:
     type: app-extension
     platform: iOS
@@ -97,6 +101,12 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    # 這個檔由 XcodeGen 每次產生，不進 repo。群組要跟 app 那邊同一個
+    entitlements:
+      path: DouzhangLive/DouzhangLive.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.org.domyweb.douzhang
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.domyweb.douzhang.Live

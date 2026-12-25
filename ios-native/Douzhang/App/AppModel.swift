@@ -79,6 +79,8 @@ final class AppModel {
     @ObservationIgnored let notifier = Notifier()
     /// 鎖定畫面與動態島那張卡（AppModel+Live）
     @ObservationIgnored let live = LiveIsland()
+    /// 桌面與鎖定畫面的小工具：寫給它們的那一包與部落的小圖（App/WidgetShelf）
+    @ObservationIgnored let widgets = WidgetShelf()
     @ObservationIgnored let soundscape = Soundscape()
     @ObservationIgnored let shield = AppShield()
     @ObservationIgnored let poseWatch = PoseWatch()
@@ -174,6 +176,7 @@ final class AppModel {
         }
         syncGates()
         live.sync(state, now: TimeText.nowMillis())
+        widgets.sync(state, now: TimeText.nowMillis())
     }
 
     /// 狀態改了之後：算現在哪一態、對齊通知與那幾個跟著狀態走的開關。
@@ -188,6 +191,7 @@ final class AppModel {
         }
         notifier.sync(state, now: time, force: force)
         live.sync(state, now: time, force: force)
+        widgets.sync(state, now: time, force: force)
     }
 
     /// 現在這一態（過期的休息先收掉）。動作都從這份算新狀態。
@@ -255,6 +259,7 @@ final class AppModel {
         // 鎖定畫面的卡片：接回殺掉前那張、收掉待機太久的。還沒讀完檔不對（空狀態會把計時中那張收掉）
         if loaded {
             live.sync(state, now: TimeText.nowMillis(), force: true)
+            widgets.sync(state, now: TimeText.nowMillis(), force: true)
         }
     }
 

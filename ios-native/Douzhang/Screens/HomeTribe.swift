@@ -71,6 +71,8 @@ struct HomeTribe: ViewModifier {
             // 以前地圖多搬回來的物資從出門紀錄算：別台合進來就跟著重算
             .onChange(of: trips?.sheet) { _, _ in refreshBook() }
             .onChange(of: book?.isOn) { _, _ in refresh() }
+            // 中的小工具上面那張部落小圖：部落看起來不一樣了才重畫（WidgetShelf 自己比）
+            .onChange(of: widgetLook, initial: true) { _, look in model.widgets.paint(look) }
             .onChange(of: canShow) { _, can in
                 if !can {
                     closeAll()
@@ -169,6 +171,12 @@ struct HomeTribe: ViewModifier {
             .presentationDragIndicator(.visible)
             .pixelSheetShell()
         }
+    }
+
+    /// 小工具那張部落小圖要畫的樣子；部落關著、還沒算好是 nil（小工具自己畫天、地、營火）。
+    private var widgetLook: WidgetSceneLook? {
+        guard let book, book.isOn else { return nil }
+        return desk.snapshot.map { WidgetSceneLook($0) }
     }
 
     /// 重算一次；待機時順便看剛收下的那趟要不要講（響了很久才收，收下直接回待機）。

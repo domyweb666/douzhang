@@ -2,11 +2,13 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-/// 番茄帳的擴充只有一樣：鎖定畫面與動態島那張卡。
+/// 擴充裡有三樣：鎖定畫面與動態島那張卡、桌面的小工具、鎖定畫面的小工具（後兩樣在 TribeWidgets.swift）。
 @main
 struct LiveBundle: WidgetBundle {
     var body: some Widget {
         FocusLive()
+        TribeToday()
+        TribeLock()
     }
 }
 

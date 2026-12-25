@@ -1,43 +1,11 @@
 import SwiftUI
 
-/// 聚焦模式中間那堆營火（12-25 起取代旗子）：就是 app 的 logo，格子照 .icon/tools/make_drafts.py 的「營火」，兩邊要一起改。
-/// 14×15 格，字查 Tokens.TribeArt.palette。第二張只動火尖與兩邊的火星，輪流畫就是火在晃。
+/// 聚焦模式中間那堆營火（12-25 起取代旗子）：就是 app 的 logo。
+/// 格子在 Shared/LogoFireGrid.swift（小工具也畫這一堆，兩邊讀同一份），字查 Tokens.TribeArt.palette。
+/// 第二張只動火尖與兩邊的火星，輪流畫就是火在晃。
 enum LogoFireArt {
-    static let lit = PixelSprite([
-        "......rr......",
-        "......rrr.....",
-        ".....rror.....",
-        ".....rooor....",
-        "....rrofor.r..",
-        "..r.roffoorr..",
-        "..rrroffforr..",
-        ".rrooffffoorr.",
-        ".rroffwwffoor.",
-        ".rroffwwffoor.",
-        "..rrofffforr..",
-        "..kBBrrrrBBk..",
-        ".kbbbBBBBbbbk.",
-        "kggGkggGGkgGGk",
-        ".kkk.kkkk.kkk.",
-    ])
-
-    static let litAlt = PixelSprite([
-        ".......rr.....",
-        "......rrr.....",
-        ".....rror.....",
-        ".....rooor....",
-        "..r.rrofor....",
-        "....roffoor.r.",
-        "..rrroffforr..",
-        ".rrooffffoorr.",
-        ".rroffwwffoor.",
-        ".rroffwwffoor.",
-        "..rrofffforr..",
-        "..kBBrrrrBBk..",
-        ".kbbbBBBBbbbk.",
-        "kggGkggGGkgGGk",
-        ".kkk.kkkk.kkk.",
-    ])
+    static let lit = PixelSprite(LogoFireGrid.lit)
+    static let litAlt = PixelSprite(LogoFireGrid.litAlt)
 
     /// 這一刻畫哪一張：一拍換一次
     static func frame(at seconds: Double, beat: Double) -> PixelSprite {

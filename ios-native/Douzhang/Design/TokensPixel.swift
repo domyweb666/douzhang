@@ -69,16 +69,20 @@ extension Tokens {
         // MARK: 顏色（七套主題都一樣）
 
         /// 線。深色外觀用淺褐：黑線在深色的紙上看不到
-        static let line = TintPair(0x2B2329, 0xA8946F).color
+        static let lineTint = TintPair(0x2B2329, 0xA8946F)
+        static let line = lineTint.color
         /// 字、次要的字
-        static let ink = TintPair(0x2B2329, 0xF2E8DA).color
-        static let inkSub = TintPair(0x4A4048, 0xC4B59C).color
+        static let inkTint = TintPair(0x2B2329, 0xF2E8DA)
+        static let ink = inkTint.color
+        static let inkSubTint = TintPair(0x4A4048, 0xC4B59C)
+        static let inkSub = inkSubTint.color
         /// 土層、它上緣那一條亮線
         static let soilTint = TintPair(0x5B4032, 0x241A14)
         static let soil = soilTint.color
         static let soilHi = TintPair(0x7C5A44, 0x3A2A20).color
         /// 現在可以點的：金框、淡金底
-        static let gold = TintPair(0xE0A82E, 0xF2C94C).color
+        static let goldTint = TintPair(0xE0A82E, 0xF2C94C)
+        static let gold = goldTint.color
         static let goldSoft = TintPair(0xFFF1C2, 0x3D3113).color
         /// 還沒輪到的：方塊裡的字、名字（按不下去的鈕也用後面這個）
         static let dimGlyph = TintPair(0x6E6352, 0x8F8473).color

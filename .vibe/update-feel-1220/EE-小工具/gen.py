@@ -13,6 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 UI = ROOT / "ios-native" / "Douzhang" / "UI"
+# 12-25 動工後：營火的格子與點陣數字搬到 Shared（app 與小工具讀同一份）
+SHARED = ROOT / "ios-native" / "Shared"
 OUT = Path(sys.argv[1])
 
 INK, SUB = "#2B2329", "#4A4048"
@@ -31,15 +33,18 @@ TC = "font-family: 'Noto Sans TC', system-ui, sans-serif"
 
 def sprites():
     found = {}
-    for path in sorted(UI.glob("PixelArt*.swift")) + [UI / "LogoFireView.swift"]:
+    for path in sorted(UI.glob("PixelArt*.swift")):
         src = path.read_text(encoding="utf-8")
         for m in re.finditer(r"static let (\w+) = PixelSprite\(\[(.*?)\]\)", src, re.S):
             found.setdefault(m.group(1), re.findall(r'"([^"]+)"', m.group(2)))
+    fire = (SHARED / "LogoFireGrid.swift").read_text(encoding="utf-8")
+    for m in re.finditer(r"static let (\w+) = \[(.*?)\]", fire, re.S):
+        found.setdefault(m.group(1), re.findall(r'"([^"]+)"', m.group(2)))
     return found
 
 
 def glyphs():
-    src = (UI / "PixelDigitArt.swift").read_text(encoding="utf-8")
+    src = (SHARED / "PixelDigitArt.swift").read_text(encoding="utf-8")
     return {m.group(1): re.findall(r'"([#.]+)"', m.group(2)) for m in re.finditer(r'"(.)": \[(.*?)\]', src, re.S)}
 
 

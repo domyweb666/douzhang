@@ -191,6 +191,10 @@ shots=(
   "105-home-note        focus       home-note    day  light"
   "106-home-void        focus       home-void    day  light"
   "107-home-dial        idle        home-dial    day  light"
+  # 小工具（12-25）：樣本頁最下面那一區照實際大小畫桌面小的、中的與鎖定畫面的。
+  # 用蓋了幾樣的那一份，中的那張的窗裡才有房子
+  "108-widget-sample      tribe-v2  widget-sample  day  light"
+  "109-widget-sample-dark tribe-v2  widget-sample  day  dark"
 )
 
 for shot in "${shots[@]}"; do
@@ -226,6 +230,7 @@ for shot in "${shots[@]}"; do
   # early 沒開、正式的有開＝只是慢；兩張都沒開＝真的開不了，要回頭查 app
   case "$page" in
     tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support | pixel-sample | \
+      widget-sample | \
       home-* | achievements)
       layered=yes
       ;;

@@ -60,4 +60,10 @@ enum WordsPixelSample {
     static let tag = "專注"
     static let jot = "記一筆"
     static let stop = "結束"
+
+    // MARK: 小工具
+
+    static let widgets = "小工具（照實際大小）"
+    /// 專注中那幾張寫的「在做什麼」
+    static let widgetDoing = "寫作"
 }
