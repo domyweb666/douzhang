@@ -155,14 +155,17 @@ final class TribeCellarStockTests: XCTestCase {
 /// 倉庫那一列的字（WordsStore，.analytics/07 的 S-1、S-4 到 S-7）：0 的那一半不寫。
 final class TribeCellarStockWordsTests: XCTestCase {
     func test標題() {
-        XCTAssertEqual(WordsStore.weekTitle, "這週進倉")
-        XCTAssertEqual(WordsStore.monthTitle, "這個月進倉")
+        XCTAssertEqual(WordsStore.title(.thisWeek), "這週進倉")
+        XCTAssertEqual(WordsStore.title(.thisMonth), "這個月進倉")
+        // 往前翻到以前的那一段，不能還寫「這週」
+        XCTAssertEqual(WordsStore.title(.pastWeek), "那週進倉")
+        XCTAssertEqual(WordsStore.title(.pastMonth), "那個月進倉")
         XCTAssertEqual(WordsStore.stockTitle, "每一種物資，離下一樣多遠")
     }
 
-    func test第一行現有是零那一半不寫() {
+    func test第一行現有是零寫用完了() {
         XCTAssertEqual(WordsStore.head(goods: .grain, tag: "一般", balance: 145), "穀子　一般　現有 145")
-        XCTAssertEqual(WordsStore.head(goods: .stone, tag: "工作", balance: 0), "石頭　工作")
+        XCTAssertEqual(WordsStore.head(goods: .stone, tag: "工作", balance: 0), "石頭　工作　用完了")
     }
 
     func test小字三樣都有() {
@@ -173,6 +176,21 @@ final class TribeCellarStockWordsTests: XCTestCase {
         XCTAssertEqual(
             WordsStore.flow(gained: 300, minutes: 25, spent: 1200),
             "這週進 300 份，25 分。一共花掉 1200 份"
+        )
+    }
+
+    func test小字切到月開頭跟著換() {
+        XCTAssertEqual(
+            WordsStore.flow(gained: 45, minutes: 90, spent: 60, span: .thisMonth),
+            "這個月進 45 份，1 小時 30 分。一共花掉 60 份"
+        )
+        XCTAssertEqual(
+            WordsStore.flow(gained: nil, minutes: 90, spent: 0, span: .pastWeek),
+            "那週 1 小時 30 分"
+        )
+        XCTAssertEqual(
+            WordsStore.flow(gained: 0, minutes: 0, spent: 60, span: .pastMonth),
+            "一共花掉 60 份"
         )
     }
 
@@ -213,5 +231,6 @@ final class TribeCellarStockWordsTests: XCTestCase {
     func test下一樣兩種句子() {
         XCTAssertEqual(WordsStore.next(name: "水井", lack: 200), "水井　還差 200 份")
         XCTAssertEqual(WordsStore.next(name: "水井", lack: 0), "蓋得起水井了")
+        XCTAssertEqual(WordsStore.short(155), "還差 155 份")
     }
 }

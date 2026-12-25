@@ -11,7 +11,7 @@ enum SettingsSheet: Identifiable, Hashable {
 }
 
 /// 行囊（原本的設定；介面以玩法重排 GG1 起掛在地窖裡，CellarScreen 的外框包著）。順序照多米 iOS 開發準則 3-3：
-/// 成就卡（照豆鍵排最上面）→ 主題卡 → app 專屬（節奏、專注、手感）→ 一般 → 資料（清除排最後）→ 購買 → 支援 → 關於 → 頁尾。
+/// 主題卡（成就卡 GG4 搬到日記最上面的「貼紙」）→ app 專屬（節奏、專注、手感）→ 一般 → 資料（清除排最後）→ 購買 → 支援 → 關於 → 頁尾。
 /// 列的樣子與全家共用的字來自 VeggieKit，顏色與字級在最外層用 veggieStyle 給一次。
 /// 改完立刻生效（下一拍就讀新設定）。卡片下不放常駐說明，只有出錯與結果才出現一行（3-4）。
 /// 番茄工作法只留一列，點了用 NavigationStack 推進一頁（SettingsRhythmPage）；推進哪一頁記在 PackRoute，
@@ -63,8 +63,6 @@ struct SettingsScreen: View {
     private var scroller: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Layout.section) {
-                // 成就卡排最上面（照豆鍵設定頁的入口）
-                SettingsAchievements()
                 // 主題卡：七個圓片點一下就換（12-13 晚上設計稿 M，從「一般」那一列搬上來）
                 SettingsThemeCard()
                 rhythmRow

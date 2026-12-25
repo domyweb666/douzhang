@@ -5,12 +5,11 @@ import UIKit
 /// 最上面一條草地（鋪進狀態列後面），底是土色；上面那一排左邊「地面」牌子回主畫面，
 /// 中間「倉庫」「日記」兩顆分頁（只能點，不能左右滑），右邊行囊的圖示牌子。行囊那一頁沒有分頁。
 /// 現在在哪一頁看 model.page（store、diary、pack）；進出的轉場在 StrataView。
-/// 裡面這一輪先掛舊的：倉庫＝原本的分析、日記＝原本的紀錄（月、週、3 天、天）、行囊＝原本的設定。
-/// 舊頁面的字都是寫在羊皮紙上的，所以內容那一塊先墊一整片中階的紙；
-/// 新的倉庫、日記是土色底上一張張面板，做好之後那片紙跟舊頁面的左右留白一起拿掉。
+/// 倉庫（CellarStore）、日記（CellarDiary）是土色底上一張張面板，各自管自己的捲動與左右留白。
+/// 行囊還是原本的設定頁：它的字是寫在羊皮紙上的，所以墊一整片中階的紙（CellarOldPage）。
 /// 讀屏：進來說一次換畫面了；兩指 Z 字回地面；下面的主畫面由 StrataView 藏起來。
 struct CellarScreen: View {
-    /// 舊紀錄與舊分析畫的那份資料（StrataView 拿著）
+    /// 紀錄與每一趟「換到」幾份的那份資料（StrataView 拿著，進出地窖不用重算）
     var seen: RackSeen
     @Environment(AppModel.self) private var model
     /// 最後停在地窖的哪一頁：收起來往下滑的那一下 page 已經是 home，內容要停在離開前那一頁
@@ -25,15 +24,7 @@ struct CellarScreen: View {
             CellarTurf()
             CellarBar(page: shown) { model.page = $0 }
             content
-                .padding(.horizontal, Tokens.Cellar.oldSide)
-                // 讓出那片紙上緣的線與亮線
-                .padding(.top, Tokens.Pixel.unit * 2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background {
-                    PixelSlab(fill: Tokens.Pixel.parch, glint: Tokens.Pixel.parchHi)
-                        .ignoresSafeArea(edges: .bottom)
-                        .accessibilityHidden(true)
-                }
         }
         .background(Tokens.Pixel.soil.ignoresSafeArea())
         .accessibilityAction(.escape) { model.page = .home }
@@ -47,16 +38,34 @@ struct CellarScreen: View {
         }
     }
 
-    /// 三頁各自是不同的一塊：換分頁時舊頁面自己記的東西（看月還是週、捲到哪）不留。
+    /// 三頁各自是不同的一塊：換分頁時那一頁自己記的東西（看週還是月、捲到哪）不留。
     @ViewBuilder private var content: some View {
         switch shown {
         case .home, .store:
-            RackScreen(seen: seen, mode: .stats)
+            CellarStore(seen: seen)
         case .diary:
-            RackScreen(seen: seen, mode: .calendar)
+            CellarDiary(seen: seen)
         case .pack:
-            SettingsScreen()
+            CellarOldPage { SettingsScreen() }
         }
+    }
+}
+
+/// 還沒換成面板的舊頁面（現在只剩行囊）：照它原本的頁面內距，下面墊一整片中階的紙。
+struct CellarOldPage<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        content
+            .padding(.horizontal, Tokens.Cellar.oldSide)
+            // 讓出那片紙上緣的線與亮線
+            .padding(.top, Tokens.Pixel.unit * 2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                PixelSlab(fill: Tokens.Pixel.parch, glint: Tokens.Pixel.parchHi)
+                    .ignoresSafeArea(edges: .bottom)
+                    .accessibilityHidden(true)
+            }
     }
 }
 

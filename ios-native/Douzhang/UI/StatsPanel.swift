@@ -60,7 +60,7 @@ struct StatsPanel<Footer: View>: View {
     }
 
     /// 上面那張：專注多久、收了幾趟；這一段有換到物資再多一格換到幾份。
-    private func numbers(_ result: StatsResult, keys: [String]) -> [PixelRackStat] {
+    func numbers(_ result: StatsResult, keys: [String]) -> [PixelRackStat] {
         var stats = [
             PixelRackStat(label: Words.statsFocus, value: Words.duration(result.minutes)),
             PixelRackStat(label: Words.statsKept, value: Words.beansCount(result.beans)),
@@ -73,7 +73,7 @@ struct StatsPanel<Footer: View>: View {
     }
 
     @ViewBuilder
-    private func chart(_ result: StatsResult) -> some View {
+    func chart(_ result: StatsResult) -> some View {
         if range == .day {
             // 那天收下的依時間排一排，顏色跟標籤
             FlowRow(spacing: Tokens.Space.xs) {
