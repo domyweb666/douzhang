@@ -212,8 +212,11 @@ enum Insights {
         return gap > longest * 2 && gap >= Params.Insight.backMinGap
     }
 
-    /// 鈴響頁第二行要不要出現：日子夠、而且不是斷了一陣子回來的第一天。
+    /// 分析頁「你平常一天」要不要出現：日子夠、不是斷了一陣子回來的第一天、範圍碰到 0 也不放（畫面上不出現 0）。
     static func usualShown(_ state: AppState, todayKey: String) -> ClosedRange<Int>? {
-        cameBack(state, todayKey: todayKey) ? nil : usualRange(state, todayKey: todayKey)
+        guard !cameBack(state, todayKey: todayKey),
+              let range = usualRange(state, todayKey: todayKey),
+              range.lowerBound > 0 else { return nil }
+        return range
     }
 }

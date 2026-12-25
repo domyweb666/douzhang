@@ -17,7 +17,10 @@ struct RackStatsPart: View {
     ]
 
     var body: some View {
-        StatsPanel(state: state, got: got, range: range, selected: selected, period: period) {
+        StatsPanel(
+            state: state, got: got, range: range,
+            selected: selected, todayKey: todayKey, period: period
+        ) {
             VStack(spacing: .zero) {
                 Segmented(options: ranges, value: range) { range = $0 }
                     .frame(maxWidth: .infinity, alignment: .leading)
