@@ -1,11 +1,15 @@
-# Handoff：小工具寫完推上去了，格式與規矩綠了，macOS 那輪還在排隊
+# Handoff：小工具雲端全綠，tfn-24 打包中（1.1.0 (125)）
 
-> **12-25 18:05 接續後的現況（下面舊的段落跟這裡不一樣時，以這裡為準）**
-> - 新的一輪是 run **51767247197**（c417131）。51765839055 還沒開始跑就取消了，換成含修正的這版
-> - Linux 先驗全綠（run 51766952449：SwiftLint、SwiftFormat、規則層 746 條）。小工具的畫面、WidgetKit、小工具那兩份測試要等 macOS 那輪才算數
-> - 修了一個：剛開 app 部落還沒算好時，會先把上次畫好的部落小圖刪掉，桌面閃一下空地（`HomeTribe.paintWidget`）
+> **12-25 晚的現況（下面舊的段落跟這裡不一樣時，以這裡為準）**
+> - run 51767247197（c417131）全綠：格式、規矩、編譯、測試、截圖。截圖 108、109 對過比較稿，淺色深色都對，窗裡有自己的部落
+> - 多米說 App Group 在 Apple 後台建好了、全綠就打包。`tfn-24` 打在 c417131，打包 run **51773983288**，成功的話是 1.1.0 (125)。寫這份時還沒跑完，先 `gh run view 51773983288`
+> - 打包紅在簽章：先看是不是 `group.org.domyweb.douzhang` 沒勾進 `org.domyweb.douzhang` 或 `org.domyweb.douzhang.Live`，跟多米講，不要自己試到過
+> - 下一個 tag 是 `tfn-25`
+> - 看到還沒修：中的那張專注中，太陽頂端被切掉一兩格（`Tokens.WidgetArt.sunTopFocus` 現在是 1，窗的比例會切掉圖最上面兩三格；改 3 左右）。下一批一起改
+> - 修過一個：剛開 app 部落還沒算好時會先刪掉上次畫好的部落小圖（`HomeTribe.paintWidget`）
 > - 安全標準補了 P8、P1 改對；詞彙表補了小工具那一節
-> - macOS 排不到時的做法：`git show 12c62dbb:.github/workflows/linux.yml` 那份放進暫用分支、拿掉 `ios-native-ci.yml`，兩分鐘驗完格式與規矩，用完刪分支
+> - macOS 排不到時：`git show 12c62dbb:.github/workflows/linux.yml` 放進暫用分支、拿掉 `ios-native-ci.yml`，兩分鐘驗完格式與規矩，用完刪分支
+> - **接下來等多米真機驗** EE-1～EE-18（規格裡），加上之前的 CC、DD 兩份
 
 > 產出時間：2026-12-25
 > 位置：worktree `E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`
