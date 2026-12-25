@@ -1,71 +1,60 @@
-# Handoff：專注部落退回「給物資蓋房子」＋科技樹，寫完、雲端全綠、已推分支，等多米真機試
+# Handoff：專注部落收費分法定了、橫放大時鐘換 logo 營火、小工具挑好方向還沒動工
 
-> 產出時間：2026-12-24
-> 位置：worktree `E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`（已推）
-> 上一份（動工中的即時進度，含每個子代理做了什麼）：`.vibe/handoff/archive/HANDOFF-2026-12-24-科技樹動工中-覆寫前.md`
+> 產出時間：2026-12-25
+> 位置：worktree `E:/豆帳/.claude/worktrees/update-feel`，分支 `feat-20261222-village`
+> 上一份（科技樹寫完）：`.vibe/handoff/archive/HANDOFF-2026-12-24-科技樹-覆寫前.md`
 
 ## ✅ 這次完成了什麼
 
-多米 12-23 試過 1.1.0 (123) 說不喜歡開拓地圖，喜歡舊的「給物資蓋房子、可以點科技樹」。原型他玩過說好玩，12-24 定了「樹與部落全免費」「名字改專注部落」。12-24 他在新對話只說「繼續」，我當成動工（他沒有明講「動工」兩個字）。
-
-- 照 `CC-科技樹規格.md` 第 8 節派子代理寫完：規則與存檔、場景 22 種祭典、樹頁與字、首頁與退地圖、改名、付費頁剩五列、新功能頁、截圖腳本
-- 補齊：新測試與答案工具、既有測試改新價錢、`make_state.py` 五個 tree 情境、擺法檔讀不懂先另存不傳不覆寫、介面新字口吻查過
-- **雲端全綠**：Linux（格式、規矩、規則層）＋ macOS Intel run 51492736216（編譯、1410 條測試 0 紅、截圖）
-- 程式 3436e7a；分支推到 origin（一般 push）；九個暫用分支 `ci-tree-*` 刪了
-- 截圖總覽四張：`.vibe/update-feel-1220/CC-截圖/`
+- **現況對過**：科技樹、介面改版八片、新 icon 都在 1.1.0 (124)（`tfn-23`，12-24 上 TestFlight）。支援對話的同意框（83ff823）在那之後才合進來，不在 124 裡。上一份交接寫「沒打 TestFlight、下一個 tfn-23」是舊的
+- **橫放大時鐘（聚焦模式）**：多米說旗子跟畫風不合。中間換成 app 的 logo 營火（他先說火炬、後來更正是 logo），數字換成點陣數字，付費頁的預覽一起換。commit 720a29b、0900ccc，已推。新檔 `ios-native/Douzhang/UI/LogoFireView.swift`，改 `ZenClock.swift`、`FocusScreen.swift`、`FullPreview.swift`、`TokensPages.swift`，`FlagView.swift` 的 `GrowingFlag` 刪了
+- **收費**：多米定買斷 290、七項功能的免費與完整版分法（`.vibe/update-feel-1220/EE-完整版分法.md`）。測試商品檔改成 290
+- **小工具比較稿**：多米選了**小的丙（營火）、中的乙（部落）**。規格寫好在 `.vibe/update-feel-1220/EE-小工具/規格.md`，Swift 一行沒動
 
 ## 🚧 還沒做完／待決定
 
-- **真機一條都沒驗**：CC1–CC19，在 `.vibe/update-feel-1220/CC-科技樹驗收.md`
-- **沒打 TestFlight**。12-24 問過多米，他說「先不要」。下一個 tag 是 `tfn-23`；要打的時候 tag 得打在不帶 `[skip ci]` 的 commit 上
-- 截圖看到的四件事（驗收表「看截圖看到的」）：天上的祭典壓到首頁的鈕、房子發光像黃色方塊、「用「專注」專注換穀子」、最大字級樹只剩兩排半。都沒修，等多米看過
-- 換物資半頁的截圖：第一次沒拍到，是截圖腳本待機時沒開整頁部落。`HomeTribe.swift` 的 `openForShot` 加了 `LaunchOptions.tribeSwap`，補拍拍到了，見本檔最下面
-- 拿不準的五句字：驗收表「要你自己看的字」
-- 要多米決定：什麼時候打 TestFlight（12-24 說先不要）；壞檔的手機只收不傳，畫面上要不要講一句；價錢 290 或 390
-- 沒做：工地每滿四分之一村民拜一次；技術與祭典的圖（先用字）；地圖的程式還在（不掛、不刪）；icon、App Store 名稱副標、`.aso` 文案與截圖
+- **0900ccc 的雲端結果還沒看到**：run 51758621840（iOS Native CI），這份寫的時候還在編。先 `gh run view 51758621840`。紅了先修這個再做別的；第一版（720a29b）的 run 是我自己取消的，不算
+- **本機有一個 commit 沒推**：0d3de2d（小工具比較稿，`[skip ci]`），加上這份交接與規格。等上面那輪跑完再推，免得打斷它
+- **小工具還沒寫**：照規格做。最大的不確定有兩個，規格裡都寫了：App Group 要不要多米到後台手動建、`ImageRenderer` 畫不畫得出部落
+- 橫放大時鐘我代決的四件，多米還沒回：營火照舊從小長到大、火固定紅橘黃（原本綠黃紅沒了）、火會晃（兩張輪流，第二張只動火尖與火星）、換秒直接換不滾動
+- 真機都沒驗：CC1–CC19、DD-1–DD-19，加上這次的橫放大時鐘
+- 多米還沒回的：Watch 要不要做（有沒有錶可以試）、先上架還是全做完才上、家人共享／控制中心一鍵開始／專注模式連動要不要
+- 上一份留下來沒動的：截圖看到的四件事、拿不準的五句字、新功能頁沒提換介面、`.aso` 文案與截圖、技術與祭典的圖、地圖的程式沒刪
 
 ## 📌 關鍵決策
 
 多米定的：
-- 退回蓋房子＋科技樹；樹與部落全免費；名字「專注部落」
-- 原型（`CC-科技樹/index.html`）的玩法與數字
+- 買斷 290。免費：桌面與鎖定畫面小工具、動態島、待機模式。完整版加：Apple Watch、週報月報、匯出表格檔、行事曆同步
+- 橫放大時鐘中間是 logo 營火、數字是我們自己的點陣數字
+- 小工具：小的丙、中的乙
 
-我代決、可以推翻的：
-- 規格第 10 節 18 條
-- 驗收表「這一輪做的決定」13 條（第 13 條：樹上的東西用「個」數，不用「顆」）
+我代決、可以推翻的：橫放大時鐘那四件（上面）、小工具規格裡「我代決的」五條
 
 ## 📂 下個會話最重要的檔案
 
-- `.vibe/update-feel-1220/CC-科技樹驗收.md`：真機驗收表、最該先看的、代決、截圖看到的
-- `.vibe/update-feel-1220/CC-科技樹規格.md`：唯一規格
-- `.vibe/update-feel-1220/CC-截圖/`：這一輪的截圖總覽
-- `.vibe/安全標準.md`、`.vibe/規矩檔.md`：動工前必讀
-- 程式入口：`ios-native/Douzhang/Core/Tree*.swift`、`Screens/TreeScreen.swift`、`TreeDesk.swift`、`HomeTribe.swift`、`UI/PixelShow*.swift`、`Design/WordsTree*.swift`
-- 工具：`.vibe/update-feel-1220/Y-工具/ci_snap.sh <分支>`（工作資料夾含沒 commit 的推到暫用分支，Linux 與 macOS 一起驗；`INTEL=1` 改 Intel 機器）
+- `.vibe/update-feel-1220/EE-小工具/規格.md`：小工具要做什麼、查到的現況、做法、測試清單
+- `.vibe/update-feel-1220/EE-小工具/說明.md`、`gen.py`、`截圖/`：比較稿與怎麼改畫布
+- `.vibe/update-feel-1220/EE-完整版分法.md`：收費分法與還沒定的
+- `.vibe/安全標準.md`、`.vibe/規矩檔.md`：動工前必讀（講 douzhang/、Expo 的部分不適用 ios-native）
+- 程式：`ios-native/project.yml`、`DouzhangLive/`、`Shared/`、`Douzhang/Core/LivePlan.swift`、`App/LiveIsland.swift`、`App/AppModel.swift` 的 `follow()`
 
 ## ⏭️ 下一步從哪繼續
 
-1. `git status`、`git log -5`。**別的對話也在這個分支上 commit**（12-24 的 e0970a4 是介面改版的畫布與規格），動工前先看
-2. 等多米說要不要打 TestFlight。要打：tag `tfn-23` 打在不帶 `[skip ci]` 的 commit 上、單獨推；arm64 分不到機器就照 tfn-22 的做法改 Intel
-3. 多米真機試完回報，對驗收表的編號修。同一個問題修第二次沒好就先量
-4. 介面改版（甲 像素當家）是另一條線，規格在 `.vibe/update-feel-1220/DD-介面重新規劃` 那邊，跟這一批分開
+1. `git status`、`git log -5`，看 run 51758621840 的結果；綠了就推本機那幾個 commit
+2. 下載那一輪的截圖看付費頁（22、23）：聚焦預覽中間是營火、數字是點陣。聚焦模式本身是橫放的，截圖走查沒有，只能等多米真機
+3. 照規格寫小工具。順序建議：先加 App Group 與 app 寫資料那一包（含測試）→ Shared 的畫面與樣本頁那一區 → 小工具本體 → 推上去編
+4. 打 TestFlight 之前先跟多米講 App Group 的事。他沒說打包就不打；下一個 tag 是 `tfn-24`，打在不帶 `[skip ci]` 的 commit 上
 
 ## ⚠️ 會踩到的
 
-- 本機編不了 Swift。Linux 先驗只看得到規則層，畫面層要 macOS
-- Linux 的 SwiftLint 抓不到 `void_function_in_ternary`，macOS 才會紅
-- 介面的字不准用「顆」數東西（`WordsOldThemeTests`），只有出門、地圖那幾個檔例外
-- arm64 機器「not acquired by Runner」會排一小時才被取消；一開始就同時推 Intel 版
-- 帳號同時只能跑 5 個 macOS 工作，別的 repo 的不要取消
-- 分支最新的 commit 帶 `[skip ci]` 時推上去不會跑 CI
+- 本機編不了 Swift，全靠推分支跑 GitHub；一輪大約 40 分鐘
+- 這台 Git Bash 的 heredoc 會吃反斜線：改檔用 Write 寫成 py 檔再跑。repo 裡有些檔是 CRLF，用字串取代時要先看換行
+- 分支最新的 commit 帶 `[skip ci]` 推上去不會跑 CI
+- 別的對話也會在這個分支 commit，動工前先看 log
+- 上一份交接「會踩到的」那六條照舊（arm64 排不到改 Intel、不准用「顆」數東西等）
 
 ## 🗑️ 別再重新討論
 
-- 地圖玩法：多米不要了
-- 收費的線與名字：定了
-
-## 補拍結果
-
-拍到了。暫用分支 `ci-tree-snap6-intel`（Intel 機器，run 51498908653）格式、lint、編譯、單元測試、截圖走查全過，`76-swap-sheet` 是整頁部落上面開著「換物資」半頁，六種物資各一列。那一行已經 commit 進功能分支（37ba864，只影響開發版的截圖走查），暫用分支刪了。`CC-截圖/2-樹頁深色與大字.jpg` 的第三格換成這張。
-
-順便看到一件事：截圖用的假資料裡，獸皮跟陶土的色點是同一個綠。陶土是自訂標籤的物資，顏色跟著那個標籤走，假資料剛好給了綠色，真機上會不會撞色要看多米自己的標籤顏色。沒動。
+- 價錢與分法：定了
+- 小工具的方向：定了，甲不做
+- 橫放大時鐘中間放什麼：logo 營火，不是旗子也不是火炬
