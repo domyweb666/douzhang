@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 土層上旁邊那種小鈕：上面一個圖、下面一行小字（現在的值或名字）。待機的背景音與標籤。
+/// 土層上旁邊那種小鈕：上面一個圖、下面一行小字（現在的值或名字）。地窖與標籤。
 /// 寬跟著系統字級放大；字放不下就縮。讀屏念的是 a11yLabel 與 a11yValue。
 struct HomeDeckSquare<Icon: View>: View {
     var label: String
@@ -76,24 +76,30 @@ struct HomeDeckMain: View {
     }
 }
 
-/// 待機的土層：背景音、開始、標籤（原本浮在場景上的那一排）。
+/// 土層左邊的「地窖」：點了往下進倉庫（GG1）。待機與休息都有；計時中與鈴響沒有這顆，進不去。
+struct HomeCellarSquare: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HomeDeckSquare(
+            label: WordsCellar.cellar,
+            a11yLabel: WordsCellar.cellarA11y,
+            action: { model.page = .store },
+            icon: { PixelGlyphView(kind: .downward) }
+        )
+    }
+}
+
+/// 待機的土層：地窖、開始、標籤。背景音搬到右上那一排牌子（HomeTopPlates）。
 /// 開發版在設定開了「測試模式」，開始鈕就直接開一趟幾秒的測試。
 struct HomeIdleDeck: View {
     var type: TagType
-    var onSound: () -> Void
     var onTag: () -> Void
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let settings = model.state.settings
-        HomeDeckSquare(
-            label: Words.ambienceChip(settings.ambience),
-            a11yLabel: Words.ambienceTitle,
-            a11yValue: Words.ambienceKind(settings.ambience),
-            action: onSound
-        ) {
-            PixelGlyphView(kind: .note)
-        }
+        HomeCellarSquare()
         if settings.demo {
             HomeDeckMain(label: Words.startTest(Machine.devType.len)) {
                 model.start(typeId: Machine.devTypeId)

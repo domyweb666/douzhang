@@ -9,21 +9,22 @@ struct TribeSkylineKey: PreferenceKey {
     }
 }
 
-/// 首頁上跟部落有關的那一層：左上的時代牌子（待機與休息，點了開日記半頁）、右上的「科技樹」牌子、
-/// 最上面那句話與選地模式那一條、休息時開的整頁部落，還有什麼時候重算（紀錄、標籤、地塊、樹、開關變了）。
+/// 首頁上跟部落有關的那一層：最上面那一排牌子（HomeTopPlates：時代、背景音、科技樹）、
+/// 那句話與選地模式那一條、休息時開的整頁部落，還有什麼時候重算（紀錄、標籤、地塊、樹、開關變了）。
 /// 部落的場景本身在待機那頁的背景（HomeTribeBack）。
-/// 設定裡把部落關掉，這一層什麼都不畫。開始計時、響了：半頁、日記、樹頁、整頁、選地模式全部收掉。
-/// 日記掛在時代鈕、整頁部落掛在這裡、地塊的半頁、樹頁與精怪的說明各掛在後面一塊看不見的底上，
+/// 行囊裡把部落關掉，這一層只剩待機右上的背景音。開始計時、響了：半頁、樹頁、整頁、選地模式全部收掉。
+/// 整頁部落掛在這裡、地塊的半頁、樹頁與精怪的說明各掛在後面一塊看不見的底上，
 /// 各在不同的 View 上才不會互相擋。計時中後面的場景在 HomeTribeDawn（HomeScreen 掛的），
 /// 所以紀錄變了照樣重算（refresh 不看現在是哪一態）；兩顆鈕與那句話計時中不顯示。
 struct HomeTribe: ViewModifier {
     var desk: TribeDesk
     /// 整頁部落開著（休息畫面那張卡打開的，所以開關由 HomeScreen 拿著）
     @Binding var cover: Bool
+    /// 開背景音半頁（半頁由 HomeScreen 拿著）
+    var onSound: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(TripBook.self) private var trips: TripBook?
-    @State private var diary = false
 
     /// 只有待機與休息進得去部落與樹
     private var canShow: Bool {
@@ -43,8 +44,9 @@ struct HomeTribe: ViewModifier {
     private func layered(_ content: Content) -> some View {
         content
             .environment(desk)
-            .overlay(alignment: .topLeading) { eraChip }
-            .overlay(alignment: .topTrailing) { treePill }
+            .overlay(alignment: .top) {
+                HomeTopPlates(desk: desk, showsTribe: canShow, onSound: onSound)
+            }
             // 休息畫面的卡片自己會講這趟換到什麼；整頁部落有自己的那一條
             .overlay(alignment: .top) { topLines }
             .background { HomePlotHost(desk: desk, presents: canShow && !cover) }
@@ -83,39 +85,6 @@ struct HomeTribe: ViewModifier {
                 }
             }
             .task { await openForShot() }
-    }
-
-    /// 時代牌子與它開的日記半頁。日記自己帶標題與關閉鈕。待機與休息都有（介面改版 DD2 起休息左上不再是標籤）。
-    private var eraChip: some View {
-        ZStack {
-            if canShow, let era = desk.snapshot?.era {
-                PixelPlate(action: { diary = true }, label: {
-                    Text(WordsTribe.eraName(era))
-                    PixelGlyphView(kind: .forward, size: Tokens.PixelHome.glyphSmall)
-                })
-                .accessibilityLabel(WordsTribeUI.eraChipSpoken(era))
-                .modifier(HomePlateSpot())
-            }
-        }
-        .sheet(isPresented: $diary) { diarySheet }
-    }
-
-    /// 右上的「科技樹」牌子：有點得起的節點時後面帶一個點陣數字。不是紅色、不閃、不震。
-    @ViewBuilder private var treePill: some View {
-        if canShow, let shot = desk.snapshot {
-            let ready = shot.tree.ready
-            PixelPlate(action: { desk.tree.open(at: nil) }, label: {
-                PixelGlyphView(kind: .tree, size: Tokens.PixelHome.glyphSmall)
-                Text(WordsTree.title)
-                if ready >= 1 {
-                    HomeTreeCount(ready: ready)
-                }
-            })
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(WordsTree.pillSpoken(ready: ready))
-            .accessibilityAddTraits(.isButton)
-            .modifier(HomePlateSpot())
-        }
     }
 
     /// 選地模式那一條（不會自己消失）在上，那句話在下。往下讓開左右上角那一排膠囊。
@@ -167,17 +136,6 @@ struct HomeTribe: ViewModifier {
         }
     }
 
-    @ViewBuilder private var diarySheet: some View {
-        if let book, let shot = desk.snapshot {
-            NavigationStack {
-                TribeDiary(snapshot: shot, book: book)
-            }
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
-            .pixelSheetShell()
-        }
-    }
-
     /// 小工具那張部落小圖要畫的樣子；部落關著、還沒算好是 nil（小工具自己畫天、地、營火）。
     private var widgetLook: WidgetSceneLook? {
         guard let book, book.isOn else { return nil }
@@ -213,7 +171,6 @@ struct HomeTribe: ViewModifier {
 
     private func closeAll() {
         desk.leftHome(model.phase)
-        diary = false
         cover = false
         desk.closeAll()
     }
@@ -229,7 +186,10 @@ extension HomeTribe {
         try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
         guard canShow else { return }
         let asksWhole = LaunchOptions.tribeCover || LaunchOptions.tribeSwap
-        if let page = LaunchOptions.treePage {
+        if LaunchOptions.tribeDiary {
+            // 日記搬進地窖了：跟點時代牌子同一條路
+            model.page = .diary
+        } else if let page = LaunchOptions.treePage {
             desk.tree.open(at: page.key(in: desk.snapshot?.tree))
         } else if LaunchOptions.tribePlanting {
             await plantForShot()
@@ -241,9 +201,6 @@ extension HomeTribe {
     }
 
     private func openOnHome() {
-        if LaunchOptions.tribeDiary {
-            diary = true
-        }
         if let plot = LaunchOptions.tribePlot {
             desk.tap(plot)
         }
@@ -269,7 +226,7 @@ extension HomeTribe {
 }
 
 /// 最上面那一排牌子放在哪：跟天空那一塊同一個上緣、同樣往外推到離螢幕邊 16 點（HomePage）。
-/// 字再放大，左右兩顆會碰在一起。
+/// 字放大到這一級為止：再大，縮了字的時代牌子還是會碰到右邊兩顆。
 struct HomePlateSpot: ViewModifier {
     func body(content: Content) -> some View {
         content

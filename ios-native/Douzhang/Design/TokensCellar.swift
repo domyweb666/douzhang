@@ -38,6 +38,13 @@ extension Tokens {
         /// 它們自己往外推的底與選單才對得上
         static let oldSide = Layout.screenMargin
 
+        // MARK: 首頁入口（稿子的 A-home 最上面那一排）
+
+        /// 牌子與牌子中間最少留多少（稿子 12，扣掉兩條線）
+        static let homePlateGap: CGFloat = 12 - Pixel.unit * 2
+        /// 三顆放不下時，時代牌子的字最多縮到幾成
+        static let homeEraShrink: CGFloat = 0.6
+
         // MARK: 首頁「下一樣」那一顆（稿子的 goalChip）
 
         /// 線裡面最少多高、左右留白、小圖到那句話（線是 Pixel.unitSmall）

@@ -5,6 +5,8 @@ import Foundation
 enum WordsCellar {
     /// 整層的名字：讀屏進來時念一次
     static let cellar = "地窖"
+    /// 讀屏念土層左邊那顆「地窖」鈕：先說裡面有什麼
+    static let cellarA11y = "地窖，倉庫與日記"
     /// 左上那塊牌子上的字：點了回主畫面
     static let ground = "地面"
     /// 讀屏念那塊牌子

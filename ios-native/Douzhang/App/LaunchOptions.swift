@@ -88,7 +88,7 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE").hasPrefix("tribe-")
     }
 
-    /// 一打開就開日記半頁（待機左上的時代鈕、整頁部落右上的日記）
+    /// 一打開就進地窖的日記（跟點左上的時代牌子同一條路）。待機與休息都是
     static var tribeDiary: Bool {
         value("DOUZHANG_PAGE") == "tribe-diary"
     }

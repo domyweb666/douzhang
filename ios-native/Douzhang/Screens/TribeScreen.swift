@@ -1,17 +1,15 @@
 import SwiftUI
 
 /// 整頁部落：休息畫面那張卡打開的（休息那頁沒有地）；從休息開樹選了要蓋的，也在這裡選地。
-/// 場景是 TribeYard；上面一排時代名、「科技樹」「日記」與「關閉」，再一排物資，學會以物易物多一顆「換物資」。
+/// 場景是 TribeYard；上面一排時代名、「科技樹」與「關閉」（日記搬進地窖了），再一排物資，學會以物易物多一顆「換物資」。
 /// 共用同一份 TribeDesk：在這裡蓋的，關掉回去首頁就是那個樣子。
 /// 休息到點回到待機，這一頁留著（正蓋到一半不把人趕走）；開始計時、響了才自己收（HomeTribe）。
-/// 日記掛在日記鈕、換物資掛在它那顆鈕、精怪的說明掛在 header、地塊的半頁在 TribeYard、
+/// 換物資掛在它那顆鈕、精怪的說明掛在 header、地塊的半頁在 TribeYard、
 /// 樹頁掛在後面一塊看不見的底上，各在不同的 View 上才不會互相擋。
 struct TribeScreen: View {
     @Environment(TribeDesk.self) private var desk
-    @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.displayScale) private var displayScale
-    @State private var diary = false
     @State private var swapping = false
 
     var body: some View {
@@ -51,23 +49,6 @@ struct TribeScreen: View {
         }
     }
 
-    /// 日記的半頁掛在自己這顆鈕上，才不會跟別的半頁互相擋。
-    private var diaryPill: some View {
-        SoftPill(label: WordsTribeUI.diary, a11yLabel: WordsTribeUI.diary) { diary = true }
-            .sheet(isPresented: $diary) { diarySheet }
-    }
-
-    @ViewBuilder private var diarySheet: some View {
-        if let book, let shot = desk.snapshot {
-            NavigationStack {
-                TribeDiary(snapshot: shot, book: book)
-            }
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
-            .pixelSheetShell()
-        }
-    }
-
     /// 學會以物易物才有。半頁掛在自己這顆鈕上。
     @ViewBuilder private var swapPill: some View {
         if desk.snapshot?.tree.swapRate != nil {
@@ -82,9 +63,6 @@ struct TribeScreen: View {
     private func openForShot() async {
         guard LaunchOptions.tribeShot else { return }
         try? await Task.sleep(for: .milliseconds(Params.tickMs * 4))
-        if LaunchOptions.tribeDiary {
-            diary = true
-        }
         if let plot = LaunchOptions.tribePlot {
             desk.tap(plot)
         }
@@ -110,7 +88,6 @@ struct TribeScreen: View {
                 }
                 Spacer(minLength: .zero)
                 treePill
-                diaryPill
                 SoftPill(label: Words.close, a11yLabel: Words.close) { dismiss() }
             }
             if let shot = desk.snapshot {
