@@ -15,6 +15,8 @@ extension Params {
     static let rackDotsMax = 4
     /// 時間軸畫面上沒有今天、也沒有番茄時，一打開捲到早上幾點（照蒜日子）
     static let rackStartHour = 7
+    /// 看得到今天時，最多從現在往回幾個鐘頭開始看：再多，小手機上現在那條線會掉到畫面外
+    static let rackLookBackHours = 7
     static let hoursPerDay = 24
     /// 剛進月曆時等多久再捲一次到今天那週、清掉與放回之間隔多久（毫秒，照蒜日子 settleFirstScroll）：
     /// 上面那些收成一行的週高度還沒量好就捲，會差半列

@@ -52,13 +52,12 @@ struct RackTimeGrid: View {
         )
     }
 
-    /// 一打開捲到哪個鐘頭：看得到今天就是現在的前一小時；不然最早那顆的前一小時；都沒有就早上 7 點。
+    /// 一打開捲到哪個鐘頭（規則在 RackCalendar.startHour）：看得到今天就先看到今天做的。
     private func startHour(_ columns: [[DayBlock]]) -> Int {
-        if keys.contains(todayKey) {
-            let now = (TimeText.nowMillis() - DayKeys.start(todayKey)) / Params.msPerHour
-            return min(Params.hoursPerDay - 1, max(0, Int(now) - 1))
-        }
-        return RackCalendar.axisHours(columns)?.from ?? Params.rackStartHour
+        let now = keys.contains(todayKey)
+            ? (TimeText.nowMillis() - DayKeys.start(todayKey)) / Params.msPerHour
+            : nil
+        return RackCalendar.startHour(columns, now: now)
     }
 
     // MARK: 上面的日期

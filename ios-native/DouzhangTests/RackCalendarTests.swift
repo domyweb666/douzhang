@@ -190,6 +190,25 @@ final class RackCalendarTests: XCTestCase {
         XCTAssertNil(RackCalendar.axisHours([[], []]))
     }
 
+    func test一打開先看到今天做的而且現在那條線留在畫面上() {
+        let morning = RackCalendar.dayBlocks(
+            November.day(November.bean(17, 7, 10, len: 25)),
+            key: key,
+            minHours: minHours
+        )
+        // 早上 7 點做過、現在 10 點半：從 6 點看起
+        XCTAssertEqual(RackCalendar.startHour([morning], now: 10.5), 6)
+        // 現在晚上 9 點：離太遠，只往回 7 個鐘頭
+        XCTAssertEqual(RackCalendar.startHour([morning], now: 21), 14)
+        // 今天還沒做過、同一週別天做的時間比現在晚：現在的前一小時
+        XCTAssertEqual(RackCalendar.startHour([[]], now: 10.5), 9)
+        XCTAssertEqual(RackCalendar.startHour([morning], now: 5), 4)
+        XCTAssertEqual(RackCalendar.startHour([[]], now: 0.2), 0)
+        // 看不到今天：最早那顆的前一小時；都沒有就早上 7 點
+        XCTAssertEqual(RackCalendar.startHour([morning], now: nil), 6)
+        XCTAssertEqual(RackCalendar.startHour([[]], now: nil), Params.rackStartHour)
+    }
+
     /// 這天只有一顆時的時間軸與方塊：from 要小於 upTo，方塊要在軸裡。
     private func assertFits(_ bean: Bean, line: UInt = #line) {
         let blocks = RackCalendar.dayBlocks(November.day(bean), key: key, minHours: minHours)

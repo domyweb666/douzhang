@@ -161,4 +161,17 @@ enum RackCalendar {
             upTo: min(Int(hoursPerDay), Int(last.rounded(.up)) + 1)
         )
     }
+
+    /// 時間軸一打開捲到哪個鐘頭。now 是今天過了幾個鐘頭，看不到今天是 nil。
+    /// 看得到今天：從最早那顆的前一小時看起，今天做的都在畫面上；離現在太遠就只往回
+    /// rackLookBackHours 個鐘頭，現在那條線才留得住；還沒做過是現在的前一小時。
+    /// 看不到今天：最早那顆的前一小時；都沒有就 rackStartHour。
+    static func startHour(_ columns: [[DayBlock]], now: Double?) -> Int {
+        let first = axisHours(columns)?.from
+        guard let now else { return first ?? Params.rackStartHour }
+        let hour = min(Int(hoursPerDay) - 1, max(0, Int(now)))
+        let latest = max(0, hour - 1)
+        let earliest = max(0, hour - Params.rackLookBackHours)
+        return min(latest, max(earliest, first ?? latest))
+    }
 }
