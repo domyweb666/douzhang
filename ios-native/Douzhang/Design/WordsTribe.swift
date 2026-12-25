@@ -167,7 +167,8 @@ enum WordsTribe {
         Words.weekOf(oracle.weekKey)
     }
 
-    /// 神諭的句子，一句一件事：專注多久與最常在哪個時段、哪個標籤最多。
+    /// 神諭的句子，一句一件事：專注多久與最常在哪個時段（W-1）、哪個標籤最多（W-2）。
+    /// 那一週不到 5 趟（TribeRule.oracleDetailBeans）時段與標籤是 nil：只剩「你專注了 1 小時 40 分。」
     static func oracleLines(_ oracle: TribeOracle) -> [String] {
         var first = "你專注了 \(Words.duration(oracle.minutes))"
         if let part = oracle.bestPart {

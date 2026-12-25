@@ -3,12 +3,17 @@ import Foundation
 /// 每週神諭：上一個完整的週（週一到週日）專注多久、最常在哪個時段、哪個標籤最多。只陳述，不比較。
 extension Tribe {
     /// 那一週沒有任何番茄就沒有神諭。哪一週看番茄歸在 days 的哪一格。
+    /// 那一週收下的不到 TribeRule.oracleDetailBeans 趟：只有專注多久，時段與標籤都是 nil（M13 的門檻）。
     static func oracle(_ state: AppState, now: Millis) -> TribeOracle? {
         let thisWeek = DayKeys.weekStart(Store.dayKey(now))
         let weekKey = DayKeys.shiftWeek(thisWeek, weeks: -1)
         let all = DayKeys.weekDays(weekKey).flatMap { state.days[$0]?.beans ?? [] }
         let beans = all.stableSorted { $0.keptAt }
         guard !beans.isEmpty else { return nil }
+        let total = beans.reduce(0.0) { $0 + minutes($1) }
+        guard beans.count >= TribeRule.oracleDetailBeans else {
+            return TribeOracle(weekKey: weekKey, minutes: total)
+        }
         let types = beans.map { owner(state, $0) }
         let byPart = beans.map { (key: TribeRule.part(hour: startHour($0)), minutes: minutes($0)) }
         let byTag = beans.indices.map { (key: types[$0].id, minutes: minutes(beans[$0])) }
@@ -16,7 +21,7 @@ extension Tribe {
         let topType = types.first { $0.id == topId }
         return TribeOracle(
             weekKey: weekKey,
-            minutes: beans.reduce(0.0) { $0 + minutes($1) },
+            minutes: total,
             bestPart: top(byPart),
             topGod: topType.map { TribeRule.god($0.id) },
             topTagName: topType?.name

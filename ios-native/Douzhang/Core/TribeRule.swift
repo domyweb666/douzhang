@@ -31,6 +31,8 @@ enum TribeRule {
     static let spiritPerDay = 2
     static let spiritNeed = 10
     static let historyMax = 30
+    /// 神諭：上一週收下的滿幾趟才寫時段與哪個標籤最多，不到只寫專注多久（.analytics/05 的 M13）
+    static let oracleDetailBeans = 5
     /// 點房子看是哪幾顆番茄蓋的：一顆用在這一樣上不到幾份就不列、畫面最多列幾顆
     static let sourceMin = 0.5
     static let sourceShown = 5

@@ -66,24 +66,50 @@ final class TribeOracleTests: XCTestCase {
         hours.map { TribeRule.part(hour: $0) }
     }
 
-    func test上一週的總分鐘最常的時段最多的標籤() throws {
-        let state = week([
+    /// 上一週的五趟：上午 85 分、下午 40 分、晚上 5 分；工作 85 分、閱讀 40 分、一般 5 分。
+    private func five() -> AppState {
+        week([
             10: [November.bean(10, 9, 0, len: 50, typeId: "t2")],
             11: [November.bean(11, 14, 0, len: 25, typeId: "t3", flow: 15)],
             12: [November.bean(12, 10, 30, len: 25, typeId: "t2")],
+            13: [November.bean(13, 8, 0, len: 10, typeId: "t2")],
+            14: [November.bean(14, 19, 0, len: 5)],
         ])
-        let oracle = try XCTUnwrap(TribeSample.shot(state).oracle)
+    }
+
+    func test上一週的總分鐘最常的時段最多的標籤() throws {
+        let oracle = try XCTUnwrap(TribeSample.shot(five()).oracle)
         XCTAssertEqual(oracle.weekKey, "2026-11-09")
-        XCTAssertEqual(oracle.minutes, 115)
+        XCTAssertEqual(oracle.minutes, 130)
         XCTAssertEqual(oracle.bestPart, .morning)
         XCTAssertEqual(oracle.topGod, .forge)
         XCTAssertEqual(oracle.topTagName, "工作")
     }
 
+    func test滿五趟時段與標籤都寫() throws {
+        XCTAssertEqual(TribeRule.oracleDetailBeans, 5)
+        let oracle = try XCTUnwrap(TribeSample.shot(five()).oracle)
+        let lines = ["你專注了 2 小時 10 分，最常在上午。", "工作花的時間最多。"]
+        XCTAssertEqual(WordsTribe.oracleLines(oracle), lines)
+    }
+
+    func test不到五趟只寫專注多久() throws {
+        var state = five()
+        state.days[Sample.key(14)] = nil
+        let oracle = try XCTUnwrap(TribeSample.shot(state).oracle)
+        XCTAssertEqual(oracle.weekKey, "2026-11-09")
+        XCTAssertEqual(oracle.minutes, 125)
+        XCTAssertNil(oracle.bestPart)
+        XCTAssertNil(oracle.topGod)
+        XCTAssertNil(oracle.topTagName)
+        XCTAssertEqual(WordsTribe.oracleLines(oracle), ["你專注了 2 小時 5 分。"])
+        XCTAssertEqual(WordsTribe.oracle(oracle), "11月9日 那週，你專注了 2 小時 5 分。")
+    }
+
     func test這週與更早的不算() throws {
         let state = week([
             8: [November.bean(8, 20, 0, len: 90, typeId: "t5")],
-            15: [November.bean(15, 6, 0, len: 25, typeId: "t4")],
+            15: (0 ..< 5).map { November.bean(15, 6, $0 * 5, len: 5, typeId: "t4") },
             16: [November.bean(16, 20, 0, len: 90, typeId: "t5")],
         ])
         let oracle = try XCTUnwrap(TribeSample.shot(state).oracle)
@@ -101,7 +127,8 @@ final class TribeOracleTests: XCTestCase {
     }
 
     func test自訂標籤最多時帶標籤名() throws {
-        var state = week([13: [November.bean(13, 23, 30, len: 40, typeId: "c1")]])
+        let beans = (0 ..< 5).map { November.bean(13, 23, $0 * 10, len: 8, typeId: "c1") }
+        var state = week([13: beans])
         state.settings.types.append(TagType(id: "c1", name: "畫畫", len: 40, color: .blue))
         let oracle = try XCTUnwrap(TribeSample.shot(state).oracle)
         XCTAssertEqual(oracle.bestPart, .night)

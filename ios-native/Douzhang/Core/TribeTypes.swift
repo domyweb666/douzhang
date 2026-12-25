@@ -43,6 +43,7 @@ struct TribeSpirit: Equatable, Identifiable {
 
 /// 上一個完整的週（週一到週日）。weekKey 是那週週一的日期鍵。
 /// topTagName 是花最多時間那個標籤的名字：無名之神不只一位，句子要靠它分。
+/// 那一週不到 TribeRule.oracleDetailBeans 趟：bestPart、topGod、topTagName 都是 nil，句子只寫專注多久。
 struct TribeOracle: Equatable {
     var weekKey: String
     var minutes: Double
