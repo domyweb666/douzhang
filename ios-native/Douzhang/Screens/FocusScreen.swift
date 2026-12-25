@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 聚焦模式：計時中橫放的整頁時鐘。黑底、分與秒兩個大數字，中間那支慢慢變大的火炬就是冒號，
+/// 聚焦模式：計時中橫放的整頁時鐘。黑底、分與秒兩個大數字，中間那堆慢慢變大的營火就是冒號，
 /// 下面一行在做什麼（沒填就是標籤名）。淺色深色都是這一組。
 /// 平常只有時鐘；點一下畫面，那一行收起來換成一排按鈕，過幾秒自己換回來。
 /// 背景音、記一筆與結束都要打字或選，橫向時放不下也會被鍵盤蓋掉，所以按了先回直向的主畫面再開那張半頁。
@@ -149,7 +149,7 @@ struct ZenFace<Below: View>: View {
         let insets = proxy.safeAreaInsets
         let screen = proxy.size.width + insets.leading + insets.trailing
         return ZenClock(parts: parts, screen: screen, width: proxy.size.width) { size in
-            GrowingTorch(run: run, size: size, now: model.now)
+            GrowingLogoFire(run: run, size: size, now: model.now)
         }
     }
 }

@@ -5,12 +5,12 @@
   ],
   "products" : [
     {
-      "displayPrice" : "390.0",
+      "displayPrice" : "290.0",
       "familyShareable" : false,
       "internalID" : "6829151902",
       "localizations" : [
         {
-          "description" : "第二、第三個地區、iCloud 同步、計時中擋住其他 app、聚焦模式、另外六套主題",
+          "description" : "iCloud 同步、計時中擋住其他 app、聚焦模式、另外六套主題",
           "displayName" : "專注部落完整版",
           "locale" : "zh_TW"
         }

@@ -1,18 +1,18 @@
 import SwiftUI
 
-/// 聚焦模式的大時鐘：分、火炬、秒。聚焦模式與付費頁的預覽用同一份排版。
+/// 聚焦模式的大時鐘：分、營火、秒。聚焦模式與付費頁的預覽用同一份排版。
 /// 數字是點陣數字（PixelDigits），跟首頁的大時間同一套字形。
-/// 兩個數字各佔火炬旁邊一樣寬的一塊、靠著火炬排，換秒時火炬不會左右動。
+/// 兩個數字各佔營火旁邊一樣寬的一塊、靠著營火排，換秒時營火不會左右動。
 /// 數字多高照整個畫面的寬；放不下（安全區、分鐘有三位）就縮到剛好。
-struct ZenClock<Torch: View>: View {
+struct ZenClock<Mark: View>: View {
     var parts: (minutes: String, seconds: String)
     /// 整個畫面多寬
     var screen: CGFloat
     /// 扣掉左右安全區剩多寬
     var width: CGFloat
     var gap = Tokens.Layout.section
-    /// 走完時大小的那支火炬
-    @ViewBuilder var torch: (CGFloat) -> Torch
+    /// 走完時大小的那堆營火
+    @ViewBuilder var mark: (CGFloat) -> Mark
 
     @Environment(\.displayScale) private var displayScale
 
@@ -23,7 +23,7 @@ struct ZenClock<Torch: View>: View {
         HStack(spacing: gap) {
             number(parts.minutes, cell: cell)
                 .frame(width: room, alignment: .trailing)
-            torch(side)
+            mark(side)
             number(parts.seconds, cell: cell)
                 .frame(width: room, alignment: .leading)
         }

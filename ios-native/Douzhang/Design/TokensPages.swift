@@ -52,14 +52,14 @@ extension Tokens {
         static let blockFade = 0.75
     }
 
-    /// 聚焦模式：兩個大數字中間一支火炬。數字的高與火炬是「佔整個畫面寬的幾成」，火炬有上限。
+    /// 聚焦模式：兩個大數字中間一堆營火（app 的 logo）。數字的高與營火是「佔整個畫面寬的幾成」，營火有上限。
     enum ZenLayout {
         /// 點陣數字多高
         static let digitTall: CGFloat = 0.19
         static let tomato: CGFloat = 0.17
         static let tomatoMax: CGFloat = 148
         /// 火晃一下多久（秒），跟部落的營火同一拍
-        static let torchBeat = Tokens.TribeArt.walkBeat
+        static let fireBeat = Tokens.TribeArt.walkBeat
         /// 點一下畫面，底下的鈕出現這麼久（秒）
         static let controlsSeconds = 3
     }
