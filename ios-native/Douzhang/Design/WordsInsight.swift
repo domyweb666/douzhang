@@ -17,11 +17,14 @@ extension Words {
         stored == legacyPingReason ? notePing : stored
     }
 
-    /// G-2：鈴響頁第二行。兩個數字一樣就只寫一個。
+    /// G-2：分析頁那一格的名稱。寫「一天」，才不會被讀成這週、這個月的範圍。
+    static let usualTitle = "你平常一天"
+
+    /// G-2：那一格的數字。兩個數字一樣就只寫一個。
     static func usual(_ range: ClosedRange<Int>) -> String {
         range.lowerBound == range.upperBound
-            ? "你平常 \(range.lowerBound) 趟"
-            : "你平常 \(range.lowerBound) 到 \(range.upperBound) 趟"
+            ? beansCount(range.lowerBound)
+            : "\(range.lowerBound) 到 \(beansCount(range.upperBound))"
     }
 
     /// O-1：標籤編輯半頁，這個長度最近怎麼結束的。不到門檻就說還差幾顆。

@@ -6,6 +6,7 @@ import SwiftUI
 /// 換這週、這個月與 ‹ 這一段 › 那排（footer）在最上面（12-13 番茄架改版的頁首）。
 /// 最下面加回 11-26 版的「這兩週記了什麼、作廢的原因」（StatsJotCard）：固定看最近兩週，不跟週／月走，
 /// 這一段沒有紀錄時照樣顯示；兩週都沒記錄就不放。
+/// 它上面是「你平常一天」（12-25 從鈴響頁搬來，多米指定）：看今天之前三週，也不跟週／月走；日子不夠就不放。
 /// 只陳述，不跟上一段比：沒有箭頭、百分比、紅字。數字都是 Core/Stats.swift 算的，這裡只畫。
 /// 長條、標籤列的色塊都用主頁那組鮮豔的標籤色（12-15 配色第二版，多米指定）。
 /// 介面改版 DD7：白卡換羊皮紙的像素框、旗子換色塊、大數字換點陣數字、長條與橫條換成整數點沒有圓角的畫法；
@@ -17,6 +18,7 @@ struct StatsPanel<Footer: View>: View {
     var range: StatsRange
     /// 這一段裡的任一天
     var selected: String
+    var todayKey: String
     /// 這一段叫什麼：「這週」「這個月」，或某一段的名字（這版的卡片上不寫，頁首自己寫）
     var period: String
     /// 換這週、這個月與前後翻的那排
@@ -41,6 +43,12 @@ struct StatsPanel<Footer: View>: View {
                 VStack(spacing: .zero) {
                     ForEach(result.tags, id: \.type.id) { tag in tagRow(tag, keys: keys) }
                 }
+                .modifier(StatsCard())
+            }
+            if let usual = Insights.usualShown(state, todayKey: todayKey) {
+                PixelRackStats(stats: [
+                    PixelRackStat(label: Words.usualTitle, value: Words.usual(usual)),
+                ])
                 .modifier(StatsCard())
             }
             let tally = Insights.jotTally(state, now: TimeText.nowMillis())

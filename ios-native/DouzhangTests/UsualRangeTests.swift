@@ -71,13 +71,25 @@ final class UsualRangeTests: XCTestCase {
         XCTAssertEqual(Insights.usualShown(made, todayKey: Sample.key(17)), 4 ... 4)
         XCTAssertNil(Insights.usualShown(made, todayKey: Sample.key(20)))
     }
+
+    func test範圍碰到零就不顯示() {
+        var made = state([1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2])
+        for day in 7 ... 10 {
+            made.days[Sample.key(day)] = DayRecord(
+                beans: [],
+                voids: [Sample.voided(day, 9, minute: 8)]
+            )
+        }
+        XCTAssertEqual(Insights.usualRange(made, todayKey: Sample.key(11)), 0 ... 2)
+        XCTAssertNil(Insights.usualShown(made, todayKey: Sample.key(11)))
+    }
 }
 
 /// 分析的字（.analytics/07-圖表與文案.md 的字串表）。
 final class InsightWordsTests: XCTestCase {
     func test你平常幾顆兩個數字一樣只寫一個() {
-        XCTAssertEqual(Words.usual(4 ... 6), "你平常 4 到 6 趟")
-        XCTAssertEqual(Words.usual(3 ... 3), "你平常 3 趟")
+        XCTAssertEqual(Words.usual(4 ... 6), "4 到 6 趟")
+        XCTAssertEqual(Words.usual(3 ... 3), "3 趟")
     }
 
     func test這個長度的結果零的不寫作廢少的列分鐘() {

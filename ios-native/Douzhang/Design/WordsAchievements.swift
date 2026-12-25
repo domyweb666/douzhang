@@ -121,7 +121,7 @@ extension Words {
         ),
         VeggieAchievement(
             id: "beans100", title: "第一百趟", detail: "收下 100 趟",
-            icon: "flag.fill", group: groupBeans
+            icon: "signpost.right.fill", group: groupBeans
         ),
         VeggieAchievement(
             id: "beans300", title: "部落好熱鬧", detail: "收下 300 趟",
@@ -168,7 +168,7 @@ extension Words {
             icon: "bubble.left.fill", group: groupJots
         ),
         VeggieAchievement(
-            id: "tags3", title: "三面旗子", detail: "用過 3 個不同的標籤",
+            id: "tags3", title: "三樣事情", detail: "用過 3 個不同的標籤",
             icon: "tag.fill", group: groupJots
         ),
         VeggieAchievement(
