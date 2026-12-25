@@ -125,4 +125,6 @@ struct TribeSnapshot: Equatable {
     var craftOffers: [CraftOffer] = []
     /// 科技樹現在的樣子
     var tree = TreeShot()
+    /// 新手的前兩趟走到哪一步；不用帶路是 nil
+    var step: TribeStep?
 }

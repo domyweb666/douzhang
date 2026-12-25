@@ -109,7 +109,6 @@ extension WidgetPack {
             lenText: "",
             kept: 0,
             tint: 0,
-            leaf: 0,
             // 還不知道要開哪個標籤：不放開始鈕（跟休息完會自己開始的那種同一條路）
             autoNext: true,
             words: LiveWords(ripe: "到了", resting: "", restDone: "", start: "開始")

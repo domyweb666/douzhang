@@ -86,7 +86,7 @@ struct HomeDock<Doing: View, Clock: View, Once: View>: View {
                 BigButton(label: Words.start) { model.start() }
             }
             RoundIconButton(
-                face: .flag(model.state.tint(of: type)),
+                face: .swatch(model.state.tint(of: type)),
                 label: type.name,
                 a11yLabel: Words.taskType,
                 a11yValue: type.name,

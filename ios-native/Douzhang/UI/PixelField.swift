@@ -76,11 +76,16 @@ struct PixelField: View {
     var shows: [TreeShow: [String]] = [:]
     /// 選地模式：空地的「＋」變金色
     var planting = false
+    /// 有值＝第一個村民照這個姿勢站在營火左邊講話（泡泡由外面疊，PixelTalk）
+    var talk: PixelPose?
+    /// 有值＝第一個村民在這一刻（秒）講完話，正從營火左邊走回去
+    var hushed: Double?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.folkCheers) private var folkCheers
 
     /// 正在播的那一次崇拜；播完清掉
     @State private var began: PixelBegan?
@@ -146,7 +151,7 @@ struct PixelField: View {
         // 哪幾種祭典、哪幾棟冒煙在這裡先算好：裡面每一拍只填第幾拍，不重找一次
         let fest = showFrame(grid, rite: rite)
         let usual = rite == nil ? Art.walkBeat : Art.riteBeat
-        let gap = leaving ? Art.leaveBeat : fest.gap(usual)
+        let gap = leaving || hushed != nil ? Art.leaveBeat : fest.gap(usual)
         let rests = stopped || (trek != nil && !leaving)
         return TimelineView(.animation(minimumInterval: gap, paused: rests)) { timeline in
             folkCanvas(
@@ -195,7 +200,10 @@ struct PixelField: View {
             asking: showsAsk,
             outing: outing,
             guests: guests,
-            show: show
+            show: show,
+            talk: talk,
+            hushed: hushed,
+            cheers: folkCheers
         )
         return Canvas { context, _ in
             painter.draw(&context)

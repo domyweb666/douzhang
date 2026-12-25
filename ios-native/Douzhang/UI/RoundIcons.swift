@@ -156,7 +156,8 @@ struct LineIconView: View {
 struct RoundIconButton: View {
     enum Face {
         case line(LineIcon.Kind)
-        case flag(TagTint)
+        /// 標籤的色塊
+        case swatch(TagTint)
     }
 
     var face: Face
@@ -192,7 +193,13 @@ struct RoundIconButton: View {
     @ViewBuilder private var icon: some View {
         switch face {
         case let .line(kind): LineIconView(kind: kind)
-        case let .flag(tint): FlagView(tint: tint, size: Tokens.Home.roundTomato)
+        case let .swatch(tint):
+            // 跟土層上的標籤鈕（HomeDeck）同一種大小
+            PixelSwatch(
+                color: Tokens.Tomato.fill(tint),
+                size: Tokens.Pixel.swatchBig,
+                edge: Tokens.Pixel.unit
+            )
         }
     }
 }

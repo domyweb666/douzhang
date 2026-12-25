@@ -26,6 +26,12 @@ struct PixelFolkPainter {
     var guests: [Int] = []
     /// 點過的祭典這一格要畫的（PixelShow.swift）；預設什麼都沒有
     var show = PixelShowFrame()
+    /// 第一個村民正在講話：照這個姿勢站著不走動。泡泡是另外疊的字，這裡不畫
+    var talk: PixelPose?
+    /// 第一個村民講完話的那一刻（秒）：從講話的地方走回去
+    var hushed: Double?
+    /// 鈴響時大家舉著手，照常走動。在拜的那幾秒照拜的走
+    var cheers = false
 
     func draw(_ context: inout GraphicsContext) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
@@ -67,14 +73,26 @@ struct PixelFolkPainter {
         stage.stamp(sprite, &context, col: col, foot: grid.frontFoot)
     }
 
+    /// 在講話的那一個站什麼姿勢；拜的那幾秒跟著拜，就是 nil
+    private var standing: PixelPose? {
+        rite == nil ? talk : nil
+    }
+
+    /// 第一個村民剛講完話就從那裡走回去；其他人、減少動態照平常的位置
+    private func share(_ index: Int, _ usual: Double) -> Double {
+        guard index == 0, !still, let hushed else { return usual }
+        return PixelTalkMath.strolled(to: usual, past: time - hushed)
+    }
+
     /// 最前面那一排的村民：走路時一拍換一隻腳，舉手、彎腰不看 step
     private func drawFolk(step: Bool, _ context: inout GraphicsContext, stage: PixelStage) {
-        let count = min(max(asking ? 1 : 0, folk), TribeRule.folkMax)
+        let stays = asking || talk != nil
+        let count = min(max(stays ? 1 : 0, folk), TribeRule.folkMax)
         let looks = PixelArt.folkLooks(era)
         // 祭典的舉手與跳：沒有在拜的時候才有，拜的那幾秒照拜的走
         let hop = rite == nil ? PixelShow.hop(show) : nil
-        // 有話要問的是第 0 個，最後畫：別人走過去時蓋不到他與泡泡
-        let order = asking ? Array((0 ..< count).reversed()) : Array(0 ..< count)
+        // 有話要講的是第 0 個，最後畫：別人走過去時蓋不到他與泡泡
+        let order = stays ? Array((0 ..< count).reversed()) : Array(0 ..< count)
         for index in order {
             let stance = PixelFolk.stance(
                 index: index,
@@ -83,16 +101,18 @@ struct PixelFolkPainter {
                 rite: rite,
                 still: still
             )
-            let asks = asking && index == 0
+            let asks = stays && index == 0
             let lift = asks ? nil : hop
-            let pose = lift == nil ? stance.pose : .raise
-            let sprite = PixelArt.folk(index, pose: pose, step: step, looks: looks)
+            let posed = asks ? standing : nil
+            let usual = cheers && rite == nil ? PixelPose.raise : stance.pose
+            let pose = posed ?? (lift == nil ? usual : .raise)
+            let sprite = PixelArt.folk(index, pose: pose, step: step && posed == nil, looks: looks)
             let col = asks
                 ? grid.askCol(width: sprite.width)
-                : grid.col(stance.share, width: sprite.width)
+                : grid.col(share(index, stance.share), width: sprite.width)
             let foot = grid.frontFoot - (lift ?? 0) * grid.unit
             stage.stamp(sprite, &context, col: col, foot: foot)
-            if asks {
+            if asks, asking {
                 drawBubble(over: sprite, col: col, &context, stage: stage)
             }
         }

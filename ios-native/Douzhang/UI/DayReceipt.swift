@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 一天收下的排成一串方的色塊，50 分的那趟比較寬；作廢是虛線框、不填色，不靠顏色。
-/// 介面改版 DD7：小三角旗換成色塊，跟紀錄頁當天清單前面那一塊同一種畫法、一樣大。
+/// 跟紀錄頁當天清單前面那一塊同一種畫法、一樣大。
 struct BuntingRow: View {
     var items: [PodItem]
 
@@ -25,23 +25,6 @@ struct BuntingRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// 一片掛著的旗：方的，底下切一個三角缺口。介面改版 DD7 之後沒有人掛（BuntingRow 改畫色塊），先留著。
-struct BuntingFlag: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.addLine(to: CGPoint(
-            x: rect.midX,
-            y: rect.maxY - rect.height * Tokens.Flag.notch
-        ))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.closeSubpath()
-        return path
     }
 }
 

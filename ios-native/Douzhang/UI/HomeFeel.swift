@@ -3,12 +3,12 @@ import SwiftUI
 /// 疊在主畫面上飛一小段就消失的東西。from 是它一開始在螢幕上的框。
 struct Flight: Identifiable {
     enum Kind {
-        /// 作廢的那趟：那一刻的旗子顏色與大小（走完的幾成），捲小了收進口袋
-        case furl(fill: RGB, scale: CGFloat)
+        /// 作廢的那趟：標籤色塊，大小照走完的幾成，縮小了收進口袋
+        case furl(tint: TagTint, scale: CGFloat)
         /// 計時中記下的那一筆：紙條摺好飛進口袋
         case note
-        /// 鈴響頁拖著放開的那面旗：接著往下掉出畫面
-        case fall(tint: TagTint)
+        /// 鈴響時拖著放開的大數字：接著往下掉出畫面
+        case fall(token: BellToken)
     }
 
     let id = UUID()
@@ -16,7 +16,7 @@ struct Flight: Identifiable {
     var from: CGRect
 }
 
-/// 手感層疊在主畫面上的三種小動畫（12-20）：收旗、一張紙條、放手的旗子接著往下掉。
+/// 手感層疊在主畫面上的三種小動畫（12-20）：收起來的色塊、一張紙條、放手的大數字接著往下掉。
 /// 都只是畫：點不到、讀屏略過，狀態在動作當下就改完了，這裡不擋任何操作；減少動態時一個都不畫。
 /// 不另外震：作廢那一下、收下那一下都由 RootView 照原本的震一次。
 struct HomeFeel: ViewModifier {
@@ -43,7 +43,7 @@ struct HomeFeel: ViewModifier {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
-            .onAppear(perform: catchToss)
+            .onChange(of: model.phase, initial: true) { _, _ in catchToss() }
             .onChange(of: model.state.focusRun) { old, new in
                 runChanged(from: old, into: new)
             }
@@ -54,22 +54,16 @@ struct HomeFeel: ViewModifier {
             }
     }
 
-    /// 鈴響頁把旗子拖下去放開，收下之後是休息：那面接著往下掉出畫面。
-    /// 主畫面在鈴響時整個拆掉，收下之後才掛回來：掛回來那一刻接。
+    /// 鈴響時把大數字拖下去放開，收下之後是休息：那一顆接著往下掉出畫面。
+    /// 這一層鈴響時也掛著，換態那一刻接。
     private func catchToss() {
         guard model.phase == .rest, let toss = FeelCues.shared.take() else { return }
-        let from = CGRect(
-            x: toss.x - toss.size / 2,
-            y: toss.y - toss.size / 2,
-            width: toss.size,
-            height: toss.size
-        )
         if !reduceMotion {
-            flights.append(Flight(kind: .fall(tint: toss.tint), from: from))
+            flights.append(Flight(kind: .fall(token: toss.token), from: toss.frame))
         }
     }
 
-    /// 還在計時的那趟沒了＝作廢或停下來：收旗。響了之後才收下的不會經過這裡（那時主畫面不在）。
+    /// 還在計時的那趟沒了＝作廢或停下來：色塊收起來。響了之後才收下的已經過了 endAt，不算。
     /// 同一顆多記了一筆：紙條飛進口袋；半頁還開著就等它收起來。
     private func runChanged(from old: FocusRun?, into new: FocusRun?) {
         guard let old else { return }
@@ -89,17 +83,17 @@ struct HomeFeel: ViewModifier {
         guard !reduceMotion, from.width > 0 else { return }
         let progress = Grow.progress(.focus(run), now: now)
         let kind = Flight.Kind.furl(
-            fill: Tokens.Tomato.ripeningRGB(progress),
+            tint: model.state.tint(typeId: run.typeId),
             scale: CGFloat(Grow.scale(progress))
         )
         flights.append(Flight(kind: kind, from: from))
     }
 
-    /// 紙條從計時中那面旗的下緣出現：半頁在下面，蓋不到這裡。
+    /// 紙條從計時中大時間的下緣出現：半頁在下面，蓋不到這裡。半頁開著時響了就不飛。
     private func sendNote() {
         noteWaiting = false
         let ring = FeelCues.shared.ring
-        guard !reduceMotion, model.state.focusRun != nil, ring.width > 0 else { return }
+        guard !reduceMotion, model.phase == .focus, ring.width > 0 else { return }
         let slip = Tokens.Heft.slip
         let from = CGRect(
             x: ring.midX - slip.width / 2,
@@ -111,8 +105,8 @@ struct HomeFeel: ViewModifier {
     }
 }
 
-/// 一個在飛的東西：先在原地變樣子（旗子縮小、紙條對摺），再飛走；放手的旗子直接往下掉。
-/// 收起來的旗與紙條飛向主畫面右下角（口袋在那個方向），邊飛邊縮、淡掉。
+/// 一個在飛的東西：先在原地變樣子（色塊縮小、紙條對摺），再飛走；放手的大數字直接往下掉。
+/// 收起來的色塊與紙條飛向主畫面右下角（口袋在那個方向），邊飛邊縮、淡掉。
 private struct FlightView: View {
     var flight: Flight
     /// 主畫面在螢幕上的框
@@ -159,13 +153,17 @@ private struct FlightView: View {
 
     @ViewBuilder private var art: some View {
         switch flight.kind {
-        case let .furl(fill, scale):
-            FlagView(fill: fill, size: flight.from.width)
-                .scaleEffect(step == 0 ? scale : Tokens.Heft.furlShrink)
+        case let .furl(tint, scale):
+            PixelSwatch(
+                color: Tokens.Tomato.fill(tint),
+                size: flight.from.width - Tokens.Pixel.unit * 2,
+                edge: Tokens.Pixel.unit
+            )
+            .scaleEffect(step == 0 ? scale : Tokens.Heft.furlShrink)
         case .note:
             SlipView().scaleEffect(x: 1, y: step == 0 ? 1 : Tokens.Heft.slipFold)
-        case let .fall(tint):
-            FlagView(tint: tint, size: flight.from.width)
+        case let .fall(token):
+            BellTokenView(token: token)
         }
     }
 }

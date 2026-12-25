@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// 首頁三態共用的版面（介面改版 DD2）：上面是天空那一塊（牌子、物資條、那句話、大時間、換什麼那一行），
+/// 首頁四態共用的版面（介面改版 DD2）：上面是天空那一塊（牌子、物資條、那句話、大時間、換什麼那一行），
 /// 後面是部落的場景，最下面是土層操作列。場景只鋪到土層的上緣：營火與村民那一排不會被土層蓋住。
-/// 天空那一塊的框往後送給場景算地平線（TribeSkylineKey），三態用同一個算法，換態時地不會跳。
+/// 天空那一塊的框往後送給場景算地平線（TribeSkylineKey），四態用同一個算法，換態時地不會跳。
+/// front 疊在場景前面、一樣拿得到那個框：鈴響時「今天」那條。其他三態沒有這一層。
 /// 天空上空白處的點擊要落到後面的地塊，所以這裡的容器不加 contentShape、不加底色。
-struct HomePage<Sky: View, Back: View, Deck: View>: View {
+struct HomePage<Sky: View, Back: View, Front: View, Deck: View>: View {
     @ViewBuilder var sky: Sky
     @ViewBuilder var back: (Anchor<CGRect>?) -> Back
+    @ViewBuilder var front: (Anchor<CGRect>?) -> Front
     @ViewBuilder var deck: Deck
 
     var body: some View {
@@ -17,11 +19,23 @@ struct HomePage<Sky: View, Back: View, Deck: View>: View {
                 .anchorPreference(key: TribeSkylineKey.self, value: .bounds) { $0 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .backgroundPreferenceValue(TribeSkylineKey.self) { back($0) }
+                .overlayPreferenceValue(TribeSkylineKey.self) { front($0) }
             SoilDeck { deck }
                 .padding(.horizontal, -Tokens.Layout.screenMargin)
         }
         // 這一頁不捲動：字再放大，天空那一塊會把地面擠到沒有
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+}
+
+extension HomePage where Front == EmptyView {
+    /// 前面沒有東西的那幾態
+    init(
+        @ViewBuilder sky: () -> Sky,
+        @ViewBuilder back: @escaping (Anchor<CGRect>?) -> Back,
+        @ViewBuilder deck: () -> Deck
+    ) {
+        self.init(sky: sky, back: back, front: { _ in EmptyView() }, deck: deck)
     }
 }
 
@@ -38,6 +52,37 @@ enum HomeSkyline {
         let free = height - (sky.maxY - Tokens.PixelHome.lineSlack)
         let share = CGFloat(rise) / CGFloat(Tokens.TribeArt.fieldRows)
         return max(usual, height - free / (1 + share))
+    }
+
+    /// 計時中與鈴響時場景的格子：地平線照天空那一塊的框算，排幾排照時代與擺法。
+    /// 場景與它前面「今天」那條都拿這一份，兩邊才對得上。部落還沒算好或關掉（shot 是 nil）當石器時代。
+    static func grid(
+        sky: CGRect,
+        size: CGSize,
+        displayScale: CGFloat,
+        shot: TribeSnapshot?
+    ) -> PixelFieldGrid {
+        let era = shot?.era ?? .stone
+        return PixelFieldGrid(
+            size: size,
+            horizonY: horizon(sky: sky, size: size, displayScale: displayScale, era: era),
+            displayScale: displayScale,
+            rows: TribeLand.shownRows(era: era, plots: shot?.plots ?? [])
+        )
+    }
+
+    static func horizon(
+        sky: CGRect,
+        size: CGSize,
+        displayScale: CGFloat,
+        era: TribeEra
+    ) -> CGFloat {
+        horizon(
+            sky: sky,
+            height: size.height,
+            ground: PixelFieldLayout.naturalGround(width: size.width, displayScale: displayScale),
+            rise: PixelArtScenery.decor(era).rise
+        )
     }
 
     /// 待機與休息時太陽與雲的腳在哪（場景的座標）：放在大時間那一排的左右兩邊，那裡沒有字。

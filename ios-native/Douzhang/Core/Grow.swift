@@ -34,20 +34,6 @@ enum Grow {
         return max(Params.growFastest, span / Params.growSteps)
     }
 
-    /// 計時中的番茄什麼顏色：照停點一段一段線性混（停點 at 由小到大，colors 一一對齊）。
-    /// 跟標籤、主題、深淺模式都無關；超出頭尾就是頭尾那色。
-    static func ripening(_ progress: Double, at stops: [Double], colors: [RGB]) -> RGB {
-        let done = clamp(progress)
-        let count = min(stops.count, colors.count)
-        for index in 1 ..< max(count, 1) where done <= stops[index] {
-            let start = stops[index - 1]
-            let span = stops[index] - start
-            let mix = span > 0 ? (done - start) / span : 1
-            return ripeColor(mix, unripe: colors[index - 1], ripe: colors[index])
-        }
-        return colors.last ?? RGB(red: 0, green: 0, blue: 0)
-    }
-
     /// 兩個顏色之間線性混：progress 0 是 unripe、1 是 ripe（同色分深淺、番茄堆的亮光也用）。
     static func ripeColor(_ progress: Double, unripe: RGB, ripe: RGB) -> RGB {
         let mix = clamp(progress)

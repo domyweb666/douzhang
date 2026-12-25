@@ -3,7 +3,8 @@ import UIKit
 
 /// 最外層：中階的羊皮紙鋪滿（介面改版 DD8，跟番茄架、科技樹、設定自己鋪的同一個色），
 /// 上面是狀態那幾行，下面依現在哪一態換畫面。
-/// 鈴響是另一整頁（自己貼到螢幕左右邊，這裡不給內距）；聚焦模式是橫放的整頁時鐘；其他時候是左右滑的三頁。
+/// 聚焦模式是橫放的整頁時鐘；其他時候是左右滑的三頁。鈴響也在主畫面那一頁（HomeRunPage）：
+/// 換成另一頁的話場景會重建，響的那一刻畫面就跳了。
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(Purchases.self) private var shop
@@ -16,11 +17,7 @@ struct RootView: View {
             } else if model.loaded {
                 VStack(spacing: .zero) {
                     StatusLines()
-                    if model.phase == .bell {
-                        BellScreen()
-                    } else {
-                        PagerView()
-                    }
+                    PagerView()
                 }
             }
         }
@@ -43,7 +40,7 @@ struct RootView: View {
     }
 }
 
-/// 最上面那幾行狀態：本機檔讀不懂、存不進去、計時中通知沒開。都沒有就什麼都不佔。
+/// 最上面那幾行狀態：本機檔讀不懂、存不進去、計時中與鈴響時通知沒開。都沒有就什麼都不佔。
 struct StatusLines: View {
     @Environment(AppModel.self) private var model
 
@@ -55,7 +52,8 @@ struct StatusLines: View {
             if model.saveFailed {
                 dangerLine(Words.saveFailed)
             }
-            if model.notif == .denied, model.phase == .focus {
+            // 鈴響時也留著：響的那一刻少一行，整頁會往上跳
+            if model.notif == .denied, model.phase == .focus || model.phase == .bell {
                 notificationOff
             }
         }
@@ -70,7 +68,7 @@ struct StatusLines: View {
             .padding(.top, Tokens.Space.s)
     }
 
-    /// 通知被拒：一行狀態（不是錯誤）＋去系統設定的路。只在計時中顯示，不再跳任何框。
+    /// 通知被拒：一行狀態（不是錯誤）＋去系統設定的路。只在計時中與鈴響時顯示，不再跳任何框。
     private var notificationOff: some View {
         HStack {
             Text(Words.notificationOffLine)
@@ -92,14 +90,15 @@ enum SystemSettings {
 
 /// 左右滑三頁（番茄架在左、主畫面在中、設定在右）。原本下面的懸浮分頁列 12-13 拿掉；
 /// 同一天加過三個小圓點，多米說礙眼也拿掉了（大家知道左右滑），畫面上沒有換頁提示。
-/// 讀屏的人靠三指左右滑、動作轉輪換頁（PagerVoiceOver）。計時中鎖在主畫面：不能滑，讀屏的換頁動作也不動。
+/// 讀屏的人靠三指左右滑、動作轉輪換頁（PagerVoiceOver）。計時中與鈴響時鎖在主畫面：
+/// 不能滑，讀屏的換頁動作也不動。
 struct PagerView: View {
     @Environment(AppModel.self) private var model
     @State private var pager = PagerMotion()
 
     var body: some View {
         @Bindable var model = model
-        let focusing = model.phase == .focus
+        let running = model.phase == .focus || model.phase == .bell
         ScrollView(.horizontal) {
             HStack(spacing: .zero) {
                 page(RackScreen(), .rack)
@@ -116,12 +115,12 @@ struct PagerView: View {
         // 一開始停在中間那頁（主畫面）
         .defaultScrollAnchor(.center)
         .scrollIndicators(.hidden)
-        // 計時中、設定推進番茄工作法或支援對話那頁時不能滑（那頁左緣滑是返回）
-        .scrollDisabled(focusing || pager.locked)
-        .modifier(PagerVoiceOver(locked: focusing || pager.locked))
+        // 計時中與鈴響時、設定推進番茄工作法或支援對話那頁時不能滑（那頁左緣滑是返回）
+        .scrollDisabled(running || pager.locked)
+        .modifier(PagerVoiceOver(locked: running || pager.locked))
         // 只有支援對話打開時三頁不理鍵盤，由 KeyboardRoom 自己抬（少了這行它量到的底邊會跟鍵盤一樣高）；
-        // 其他時候照系統原本的讓法
-        .ignoresSafeArea(.keyboard, edges: pager.supportOpen ? .bottom : [])
+        // 計時中與鈴響時也不理：打字都在半頁裡，後面的部落不能跟著鍵盤動。其他時候照系統原本的讓法
+        .ignoresSafeArea(.keyboard, edges: pager.supportOpen || running ? .bottom : [])
         // 換頁輕震一下（原本掛在分頁列上，滑過去也震）
         .haptic(.selection, trigger: model.page)
         .task {

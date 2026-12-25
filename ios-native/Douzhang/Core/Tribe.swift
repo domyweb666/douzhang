@@ -8,12 +8,14 @@ enum Tribe {
     /// 掛著的畫面不傳 trip（地圖 12-24 收起來了）：花在據點、招待、乾糧的就等於退了；
     /// 以前地圖多搬回來的物資用 hauled 傳進來（Trip.hauled），沒給的話餘額會比真的少。
     /// trip 只剩沒掛的地圖檔在傳，要用同一份 plots 先算好（Trip.snapshot）。
+    /// marks 是每塊地動過的時刻（TribeBook.guideMarks），只有新手帶路在看；沒給就當動過，不帶路。
     static func snapshot(
         _ state: AppState,
         plots: [Int: TribePlot],
         trip: TripSnapshot? = nil,
         tree: TreeLog = TreeLog(),
         hauled: [String: Int] = [:],
+        marks: [Int: Millis]? = nil,
         now: Millis
     ) -> TribeSnapshot {
         let beans = sortedBeans(state)
@@ -23,6 +25,11 @@ enum Tribe {
         let land = TribeLand.states(state, plots: plots, stocks: stocks, era: era, tree: tree)
         // 村民數：有 trip 是地圖的算法；沒有就照科技樹的（蓋好的樣數與技術給的）
         let folk = TribeLand.folk(land, extra: TreeEffects(tree).folk)
+        let gain = lastGain(state, tree: tree)
+        let sheet = marks.map { TribeSheet(plots: plots, marks: $0, tree: tree) }
+        let lead = TribeGuide.lead(sheet, stocks: stocks, gain: gain)
+        let usual = TribeLand.offers(stocks: stocks, plots: plots, tree: tree)
+        let offers = TribeGuide.priced(usual, lead: lead)
         return TribeSnapshot(
             era: era,
             totalHours: total / TribeRule.minutesPerHour,
@@ -30,15 +37,16 @@ enum Tribe {
             hasFire: !beans.isEmpty,
             stocks: stocks,
             plots: land,
-            offers: TribeLand.offers(stocks: stocks, plots: plots, tree: tree),
+            offers: offers,
             openRows: TribeRule.openRows(era),
             folk: trip.map { min(TribeRule.folkMax, $0.people) } ?? folk,
-            lastGain: lastGain(state, tree: tree),
+            lastGain: gain,
             spirits: spirits(state),
             oracle: oracle(state, now: now),
             history: history(state, beans: beans, plots: plots),
             craftOffers: TribeLand.craftOffers(trip?.made ?? [:], stocks: stocks, plots: plots),
-            tree: Tree.shot(stocks: stocks, plots: plots, tree: tree)
+            tree: Tree.shot(stocks: stocks, plots: plots, tree: tree),
+            step: TribeGuide.step(state, sheet: sheet, lead: lead, offers: offers, land: land)
         )
     }
 

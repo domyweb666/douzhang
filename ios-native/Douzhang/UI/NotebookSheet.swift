@@ -6,6 +6,8 @@ import UIKit
 /// 番茄架「改這顆的字」寫回它的草稿，按「好」才存。
 struct NotebookSheet: View {
     @Binding var text: String
+    /// 鈴響時給：計時中記的念頭與有人找列在橫線紙上面。改舊紀錄時不給
+    var run: FocusRun?
 
     @Environment(\.dismiss) private var dismiss
     @ScaledMetric(relativeTo: .body) private var pitch = Tokens.Notebook.line
@@ -22,6 +24,7 @@ struct NotebookSheet: View {
             }
             .padding(.horizontal, Tokens.Layout.screenMargin)
             .padding(.top, Tokens.Layout.section)
+            jotted
             PaperEditor(text: $text, pitch: pitch)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .topLeading) { placeholder }
@@ -30,6 +33,20 @@ struct NotebookSheet: View {
         .pixelSheetShell()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+    }
+
+    /// 沒記過就不佔位子；記很多時自己捲，橫線紙才留得下位子打字。
+    @ViewBuilder private var jotted: some View {
+        if let run, Heft.jotted(run) > 0 {
+            ScrollView {
+                Jotted(run: run)
+                    .padding(.horizontal, Tokens.Layout.screenMargin)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: Tokens.PixelBell.jotMost)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, Tokens.Layout.item)
+        }
     }
 
     /// 右上的打勾。圖示的右緣對齊紙上的線，多出來的點擊範圍往外伸進頁邊。

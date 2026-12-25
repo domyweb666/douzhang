@@ -86,7 +86,15 @@ final class TribeBook {
     /// 現在這一本算出來的樣子。每個動作都先自己算一次、驗過才動，不信畫面傳進來的數字。
     /// trip 只剩沒掛的地圖在傳；掛著的畫面不傳，餘額照 hauled。
     func shot(_ state: AppState, trip: TripSnapshot? = nil, now: Millis) -> TribeSnapshot {
-        Tribe.snapshot(state, plots: plots, trip: trip, tree: tree, hauled: hauled, now: now)
+        Tribe.snapshot(
+            state,
+            plots: plots,
+            trip: trip,
+            tree: tree,
+            hauled: hauled,
+            marks: guideMarks,
+            now: now
+        )
     }
 
     /// 成功才換掉地塊、記下動過的那幾塊地的時刻並存檔；失敗什麼都不動。
@@ -126,6 +134,11 @@ final class TribeBook {
     /// 手上這份少了以前的，傳了會蓋掉自己在雲端完整的那一份。
     var cloudSheet: TribeSheet? {
         isSaved && !isUnread && !hasCopies ? sheet : nil
+    }
+
+    /// 新手帶路看的「地上動沒動過」。原檔讀不懂時是 nil：不知道動過沒有，當動過，舊使用者才不會被重教一次。
+    var guideMarks: [Int: Millis]? {
+        isUnread || hasCopies ? nil : marks
     }
 
     /// 整份擺法換掉並存檔：同步合進來的、匯入的（TribeBook+Share）。

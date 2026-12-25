@@ -14,7 +14,9 @@ enum Params {
     static let tickMs = 250
     /// 響的那一刻 app 開著才震：到點後這麼久內換成鈴響才算（毫秒）。切回來才看到收據的那次早就響過，不震
     static let bellBuzzWindowMs = 2000.0
-    /// 鈴響頁寫那一句：停手這麼久才存（毫秒）。每個字都存的話，注音組字每一步都整份寫一次檔
+    /// 人看著它響的那一刻起，土層的鈕這麼久不收點擊（毫秒）：「記一筆」的位置剛變成「收下」
+    static let bellShutMs = 600
+    /// 鈴響時寫那一句：停手這麼久才存（毫秒）。每個字都存的話，注音組字每一步都整份寫一次檔
     static let draftSaveMs = 500
     /// 設定頁做完一件事的那一句（已複製版本資訊）留多久（毫秒）
     static let noticeMs = 2600
@@ -26,9 +28,9 @@ enum Params {
     static let doingMaxChars = 60
     /// 鈴響後「再做一下」的兩個選項
     static let flowMinutes = [15, 30]
-    /// 慶祝畫面「今天收了幾顆」那排最多畫幾顆（多的只畫最後這幾顆）
+    /// 慶祝畫面「今天收了幾顆」那條最多畫幾塊（多的只畫最後這幾塊）
     static let celebrateTomatoes = 12
-    /// 那排從第幾顆起寫總數：第 8 顆起番茄折成兩行，「今天」下面剛好有空位
+    /// 從第幾趟起在「今天」旁邊寫總數：第 8 趟起一排可能放不下
     static let todayTotalFrom = 8
     /// 番茄大小：25 分鐘那顆半徑多少（pt）；別的長度是它的幾倍，最小、最大夾在這之間（Core/BeanSize.swift）
     static let beanRadius = 28.0
@@ -56,10 +58,6 @@ enum Params {
     static let growFastest = 0.9 / 120
     /// 休息時那顆還沒長的小青番茄：全熟大小的幾成
     static let restTomatoScale = 0.4
-    /// 計時中番茄的顏色停點（走了幾成）：綠、黃綠、黃、橘、紅，色碼在 Tokens.Tomato.ripeStops，一一對齊。
-    /// 12-13 晚上多米選的設計稿 M：前一半綠、四分之三左右轉黃、最後八分之一才紅
-    static let ripeStops: [Double] = [0, 0.5, 0.72, 0.87, 1]
-
     /// 「加一個標籤」新標籤的長度
     static let newTypeMinutes = 15.0
     /// 休息完自動開始：休息到點後先停在待機這麼久，讓剛收的那顆掉進番茄堆

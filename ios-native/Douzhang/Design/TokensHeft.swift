@@ -30,7 +30,7 @@ extension Tokens {
 
         // MARK: 有重量的收下
 
-        /// 往下跟八成半；左右、往上越拉越緊，最多 36、24；旗子往下 120 算收下；
+        /// 往下跟八成半；左右、往上越拉越緊，最多 36、24；大數字往下 120 算收下；
         /// 拉過門檻的四成再往下甩，估會到 200 也算
         static let pull = PullRule(
             follow: 0.85,
@@ -42,16 +42,18 @@ extension Tokens {
         )
         /// 往下拉超過這麼多才出現那句提示：只是碰一下不跳字
         static let hintFrom: CGFloat = 12
-        /// 沒過門檻彈回去大約多久（秒）：之後換回收據上原本那顆
+        /// 那句提示的中線在大數字上緣再上面多少：剛好蓋住標題那一行
+        static let hintLift: CGFloat = 26
+        /// 沒過門檻彈回去大約多久（秒）：之後換回原位那顆
         static let settleTime = 0.5
         /// 放手的速度（pt/秒）夾在這之間；放手超過這麼久（秒）才有人接就不接了（FeelCues.take）
         static let tossMin = 200.0
         static let tossMax = 1400.0
         static let tossFresh = 1.0
 
-        // MARK: 收旗與紙條
+        // MARK: 收起來的色塊與紙條
 
-        /// 作廢時旗子縮到幾成，再飛走
+        /// 作廢時標籤色塊縮到幾成，再飛走
         static let furlShrink: CGFloat = 0.2
         /// 紙條多大、摺起來剩幾成高、上面兩條線多長多粗
         static let slip = CGSize(width: 38, height: 30)

@@ -133,6 +133,22 @@ final class WidgetPlanTests: XCTestCase {
         XCTAssertEqual(WidgetGridMath.width(LogoFireGrid.lit), LogoFireArt.lit.width)
     }
 
+    func test營火放進框裡置中不超出去() {
+        let fire = LogoFireArt.lit
+        for scale in [2.0, 3.0] as [CGFloat] {
+            for side in [Tokens.RackMenu.logo, Tokens.ZenLayout.tomatoMax] {
+                let size = CGSize(width: side, height: side)
+                let spot = LogoFireArt.spot(fire, size: size, displayScale: scale)
+                let full = Int((side * scale).rounded())
+                XCTAssertGreaterThanOrEqual(spot.unit, 1)
+                XCTAssertGreaterThanOrEqual(spot.x, 0, "\(side)")
+                XCTAssertGreaterThanOrEqual(spot.y, 0, "\(side)")
+                XCTAssertLessThanOrEqual(spot.x + fire.width * spot.unit, full, "\(side)")
+                XCTAssertLessThanOrEqual(spot.y + fire.height * spot.unit, full, "\(side)")
+            }
+        }
+    }
+
     func test點陣數字拼出來的寬高跟app那一套一樣() {
         for text in ["1:20", "24", "5"] {
             let rows = WidgetGridMath.digitRows(text)

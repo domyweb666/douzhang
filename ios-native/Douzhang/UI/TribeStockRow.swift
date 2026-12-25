@@ -2,7 +2,7 @@ import Accessibility
 import SwiftUI
 
 /// 物資條（介面改版 DD2）：一條中階羊皮紙的像素框，一個標籤一格。每格上面是標籤色的色塊與物資名，
-/// 下面是點陣數字的份數。待機與休息在天空上、整頁部落在最上面。
+/// 下面是點陣數字的份數，花光了寫「用完了」。待機與休息在天空上、整頁部落在最上面。
 /// 只列拿過物資的標籤（不出現一排 0），最多 chipMax 個；現在選著的標籤排第一個。一個都沒有就整條不畫。
 /// 平常一排五格；輔助使用的大字級、或超過五種時一排三格（五種排成三加二）。不能點。
 struct TribeStockRow: View {
@@ -84,22 +84,41 @@ struct TribeStockCell: View {
                     .lineLimit(1)
                     .minimumScaleFactor(Tokens.TribePage.chipShrink)
             }
+            count
+                .scaleEffect(popped ? Tokens.TribePage.chipBump : 1)
+                .animation(Tokens.Motion.change, value: popped)
+        }
+        .task(id: bump) { await pulse() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(WordsTribeUI.stockSpoken(stock))
+    }
+
+    private var cell: CGFloat {
+        isBig ? Tokens.Pixel.digitMid : Tokens.Pixel.digitSmall
+    }
+
+    @ViewBuilder private var count: some View {
+        if stock.balance >= 1 {
             ViewThatFits(in: .horizontal) {
-                PixelDigits(
-                    text: amount,
-                    cell: isBig ? Tokens.Pixel.digitMid : Tokens.Pixel.digitSmall
-                )
+                PixelDigits(text: amount, cell: cell)
                 PixelDigits(
                     text: amount,
                     cell: isBig ? Tokens.Pixel.digitSmall : Tokens.PixelHome.digitTiny
                 )
             }
-            .scaleEffect(popped ? Tokens.TribePage.chipBump : 1)
-            .animation(Tokens.Motion.change, value: popped)
+        } else {
+            // 跟數字一樣高：花光的那一下整條不變高，大時間不會跳；格子窄就把字縮小
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: PixelDigitMath.size(amount, cell: cell).height)
+                .overlay {
+                    Text(WordsTribeGuide.usedUp)
+                        .font(Tokens.PixelHome.stockFont)
+                        .foregroundStyle(Tokens.Pixel.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(Tokens.TribePage.chipShrink)
+                }
         }
-        .task(id: bump) { await pulse() }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(WordsTribeUI.stockSpoken(stock))
     }
 
     private var amount: String {

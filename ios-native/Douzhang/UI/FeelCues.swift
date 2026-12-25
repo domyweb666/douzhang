@@ -1,24 +1,22 @@
 import Foundation
 
-/// 鈴響頁拖著放開的那顆：放手那一刻在螢幕上的哪裡、多大、往下多快、什麼色、什麼時候放的。
+/// 鈴響時拖著放開的那顆：放手那一刻在螢幕上的框、往下多快、上面是什麼、什麼時候放的。
 struct Toss {
-    var x: Double
-    var y: Double
-    var size: Double
+    var frame: CGRect
     var speed: Double
-    var tint: TagTint
+    var token: BellToken
     /// 開機到放手的秒數（ProcessInfo.systemUptime）
     var heldAt: TimeInterval
 }
 
 /// 手感層（12-20）跨畫面傳的兩樣東西，只活在記憶體裡。是盒子不是狀態：改了不該讓任何畫面重算。
-/// 鈴響頁收下那一刻整頁就換掉了，放手的那顆要交給下一個畫面接著掉；
-/// 作廢那一刻計時中的旗子也已經不在，收旗要知道它原本在哪。
+/// 鈴響時收下那一刻整頁就換掉了，放手的那顆要交給下一個畫面接著掉；
+/// 作廢那一刻計時中的大時間也已經不在，收起來的色塊要知道從哪出發。
 @MainActor
 final class FeelCues {
     static let shared = FeelCues()
 
-    /// 計時中那面旗在螢幕上的框（走完時的大小那一格）；還沒量到是 zero
+    /// 計時中大時間在螢幕上的那一格；還沒量到是 zero
     var ring = CGRect.zero
     private var toss: Toss?
 

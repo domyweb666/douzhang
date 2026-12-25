@@ -132,11 +132,9 @@ final class HeftTests: XCTestCase {
     @MainActor
     func test放手的那顆只拿得到一次() {
         let toss = Toss(
-            x: 120,
-            y: 300,
-            size: 56,
+            frame: CGRect(x: 120, y: 300, width: 160, height: 54),
             speed: 600,
-            tint: TagTint(color: .red),
+            token: BellToken(text: "+25", tint: TagTint(color: .red)),
             heldAt: 100
         )
         FeelCues.shared.hold(toss)

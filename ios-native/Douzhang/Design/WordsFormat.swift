@@ -111,7 +111,7 @@ extension Words {
         "\(count) 趟"
     }
 
-    /// 鈴響收據「今天」下面的總數：旗子還排一行時不寫。
+    /// 鈴響收據「今天」下面的總數：色塊還排一行時不寫。
     static func todayTotal(_ count: Int) -> String? {
         count >= Params.todayTotalFrom ? beansCount(count) : nil
     }

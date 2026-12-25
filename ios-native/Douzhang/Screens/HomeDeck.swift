@@ -152,3 +152,51 @@ struct HomeFocusDeck: View {
         )
     }
 }
+
+/// 鈴響時的土層：再做 15 分、收下、再做 30 分。一趟只准延一次，延過就只剩滿寬的主按鈕。
+/// isShut：剛響那一小段整排不收點擊。三顆的位置原本是背景音、記一筆、結束，手指可能正要落下去。
+struct HomeBellDeck: View {
+    var run: FocusRun
+    var isShut: Bool
+    var onKeep: () -> Void
+    var onFlow: (Int) -> Void
+
+    var body: some View {
+        let more = run.flowed ? [] : Params.flowMinutes
+        Group {
+            ForEach(more.prefix(1), id: \.self) { minutes in
+                HomeDeckAgain(minutes: minutes) { onFlow(minutes) }
+            }
+            BellMinutes(run: run) { late in
+                HomeDeckMain(label: late > 0 ? Words.keepThis : Words.keepAndRest, action: onKeep)
+            }
+            ForEach(more.dropFirst(), id: \.self) { minutes in
+                HomeDeckAgain(minutes: minutes) { onFlow(minutes) }
+            }
+        }
+        .allowsHitTesting(!isShut)
+    }
+}
+
+/// 「再做 15 分」那種小鈕，兩行字。寬固定、不跟系統字級放大：放大的話中間的主按鈕會被擠到看不到。
+struct HomeDeckAgain: View {
+    var minutes: Int
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: .zero) {
+                Text(WordsPixelBell.again)
+                Text(Words.typeLen(Double(minutes)))
+            }
+            .font(Tokens.Pixel.fontMid)
+            .lineLimit(1)
+            .minimumScaleFactor(Tokens.Home.shrink)
+            .frame(width: Tokens.Pixel.deckButton)
+            .frame(minHeight: Tokens.Pixel.deckButton)
+        }
+        .buttonStyle(PixelButtonStyle(look: .deck))
+        .dynamicTypeSize(.large)
+        .accessibilityLabel(Words.flowMore(minutes))
+    }
+}

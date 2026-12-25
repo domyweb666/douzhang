@@ -13,7 +13,7 @@ struct TribeSkylineKey: PreferenceKey {
 /// 最上面那句話與選地模式那一條、休息時開的整頁部落，還有什麼時候重算（紀錄、標籤、地塊、樹、開關變了）。
 /// 部落的場景本身在待機那頁的背景（HomeTribeBack）。
 /// 設定裡把部落關掉，這一層什麼都不畫。開始計時、響了：半頁、日記、樹頁、整頁、選地模式全部收掉。
-/// 地塊的半頁掛在 TribeYard、日記掛在時代鈕、整頁部落掛在這裡、樹頁與精怪的說明各掛在後面一塊看不見的底上，
+/// 日記掛在時代鈕、整頁部落掛在這裡、地塊的半頁、樹頁與精怪的說明各掛在後面一塊看不見的底上，
 /// 各在不同的 View 上才不會互相擋。計時中後面的場景在 HomeTribeDawn（HomeScreen 掛的），
 /// 所以紀錄變了照樣重算（refresh 不看現在是哪一態）；兩顆鈕與那句話計時中不顯示。
 struct HomeTribe: ViewModifier {
@@ -47,6 +47,7 @@ struct HomeTribe: ViewModifier {
             .overlay(alignment: .topTrailing) { treePill }
             // 休息畫面的卡片自己會講這趟換到什麼；整頁部落有自己的那一條
             .overlay(alignment: .top) { topLines }
+            .background { HomePlotHost(desk: desk, presents: canShow && !cover) }
             .background { spiritHost }
             .background { treeHost }
             .fullScreenCover(isPresented: $cover) {
@@ -68,6 +69,8 @@ struct HomeTribe: ViewModifier {
             .onChange(of: model.state.settings.types) { _, _ in refresh() }
             .onChange(of: book?.plots) { _, _ in refreshBook() }
             .onChange(of: book?.tree) { _, _ in refreshBook() }
+            // 別台拆光了：地塊一樣是空的，只有時刻變，新手的價錢要跟著收掉
+            .onChange(of: book?.guideMarks) { _, _ in refreshBook() }
             // 以前地圖多搬回來的物資從出門紀錄算：別台合進來就跟著重算
             .onChange(of: trips?.sheet) { _, _ in refreshBook() }
             .onChange(of: book?.isOn) { _, _ in refresh() }
@@ -121,7 +124,8 @@ struct HomeTribe: ViewModifier {
             if isFront, !desk.tree.isOpen, let line = desk.placingLine {
                 TribePlantBar(text: line) { desk.stopPlacing() }
             }
-            TribeToastLine(toast: isFront ? desk.toast : nil)
+            // 休息那頁只有新手蓋第一樣時點得到地，點到還沒開的排要看得到那句話
+            TribeToastLine(toast: isFront || (desk.asksForPlot && !cover) ? desk.toast : nil)
         }
         .padding(.top, Tokens.TribePage.toastDrop)
     }
@@ -208,22 +212,28 @@ struct HomeTribe: ViewModifier {
     }
 
     private func closeAll() {
+        desk.leftHome(model.phase)
         diary = false
         cover = false
         desk.closeAll()
     }
+}
 
+/// 開發版截圖走查。
+extension HomeTribe {
     /// 開發版截圖走查：排版好了再開，跟用手點同一條路。
     /// 休息那頁沒有地：部落的畫面一律先開整頁部落，裡面的由它接著開（TribeScreen）。
+    /// 新手要蓋第一樣時例外，直接在休息那頁開。
     private func openForShot() async {
         guard LaunchOptions.tribeShot || LaunchOptions.treePage != nil else { return }
         try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
         guard canShow else { return }
+        let asksWhole = LaunchOptions.tribeCover || LaunchOptions.tribeSwap
         if let page = LaunchOptions.treePage {
             desk.tree.open(at: page.key(in: desk.snapshot?.tree))
         } else if LaunchOptions.tribePlanting {
             await plantForShot()
-        } else if LaunchOptions.tribeCover || LaunchOptions.tribeSwap || model.phase == .rest {
+        } else if asksWhole || desk.opensWhole(model.phase) {
             cover = true
         } else {
             openOnHome()

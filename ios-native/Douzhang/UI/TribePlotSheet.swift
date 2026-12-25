@@ -37,6 +37,7 @@ struct TribePlotSheet: View {
 
 /// 空地：現在蓋得起的每一樣一列，點了就在這塊地動工。蓋不起的不列，最下面一句講還有幾樣。
 /// 下一棟還不會蓋的排在蓋得起的後面：寫要先學會蓋法與幾份，右邊「看樹」，點了開樹頁停在那一顆。
+/// 地上從來沒動過時只列第一樣，下面一行講之後要幾份；蓋過就是完整的選單。
 struct TribeMenu: View {
     var shot: TribeSnapshot
     @Environment(AppModel.self) private var model
@@ -45,10 +46,28 @@ struct TribeMenu: View {
     @Environment(TribeDesk.self) private var desk
 
     var body: some View {
+        if case let .plant(offer)? = shot.step {
+            first(offer)
+        } else {
+            menu
+        }
+    }
+
+    private func first(_ offer: TribeOffer) -> some View {
+        SheetCard(title: WordsTribeUI.menuTitle) {
+            VStack(alignment: .leading, spacing: .zero) {
+                row(offer)
+                note(WordsTribeGuide.firstNote(offer, gain: shot.lastGain))
+                    .padding(.top, Tokens.Layout.group)
+            }
+        }
+    }
+
+    private var menu: some View {
         let ready = shot.offers.filter(\.canStart)
         let gated = shot.offers.filter { $0.gate != nil }
         let waiting = shot.offers.count - ready.count - gated.count
-        SheetCard(title: WordsTribeUI.menuTitle) {
+        return SheetCard(title: WordsTribeUI.menuTitle) {
             VStack(alignment: .leading, spacing: .zero) {
                 if ready.isEmpty {
                     note(WordsTribeUI.menuShort)

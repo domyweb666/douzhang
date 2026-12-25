@@ -150,6 +150,19 @@ final class LivePlanTests: XCTestCase {
         XCTAssertTrue(LivePlan.shouldEnd(shown: idle, next: idle, now: date(limitAt)))
     }
 
+    // MARK: 更新前就在鎖定畫面上的卡
+
+    func test舊卡多帶一個旗桿色照樣讀得進來() throws {
+        let card = LivePlan.card(focusing(), now: base)
+        let data = try JSONEncoder().encode(card)
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertNil(old["leaf"])
+        old["leaf"] = 0xB5824F
+        let stored = try JSONSerialization.data(withJSONObject: old)
+        let loaded = try JSONDecoder().decode(LiveCard.self, from: stored)
+        XCTAssertEqual(loaded, card)
+    }
+
     func test色碼換回來是同一個顏色() {
         XCTAssertEqual(LivePlan.hex(RGB(hex: 0xE4472F)), 0xE4472F)
         XCTAssertEqual(LivePlan.hex(RGB(hex: 0x6FAE52)), 0x6FAE52)

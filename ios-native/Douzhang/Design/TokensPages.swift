@@ -22,8 +22,7 @@ extension Tokens {
         /// 開始鈕的直徑：12-13 首頁 A 版從 180（heroButton）縮成 148，下面讓給番茄堆
         static let start: CGFloat = 148
         static let round = DomyTokens.Size.button
-        /// 標籤圓鈕裡那顆番茄；計時中那排圓鈕一欄多寬
-        static let roundTomato: CGFloat = 34
+        /// 計時中那排圓鈕一欄多寬
         static let roundColumn: CGFloat = 80
         /// 那句旁邊的筆、大時間旁邊的箭頭
         static let sideIcon: CGFloat = 20
@@ -91,15 +90,18 @@ extension Tokens {
         static let shrink: CGFloat = 0.5
         /// 收據的外框：紙邊描一圈，跟背景分得開（多米 12-10：「收據應該要描邊框」）
         static let edge: CGFloat = 1.5
-        /// 「今天」那排小番茄最小、最大是 25 分鐘那顆的幾倍。比 BeanSize 的上下限窄：一排要排得下、看起來不亂
+        /// 「今天」那條的色塊：25 分那塊連線多大；最小、最大是它的幾倍（比 BeanSize 的上下限窄：一排要排得下、
+        /// 看起來不亂）；最大的那塊多大
+        static let dotBase: CGFloat = 20
         static let dotMin = 0.7
         static let dotMax = 1.4
+        static let dotMost = dotBase * CGFloat(dotMax)
 
-        /// 「今天」那排一顆小番茄多大：跟 BeanSize 同一個算法，面積跟分鐘走，所以半徑跟√分鐘走。
+        /// 「今天」那條一塊多大（連線，整數點，邊才不糊）：跟 BeanSize 同一個算法，面積跟分鐘走，所以半徑跟√分鐘走。
         /// 同一個標籤做了不同長度，大小就不同（多米 12-10：「相同類型但是不同時間，大小應該也要不同」）。
         static func dot(minutes: Double) -> CGFloat {
             let ratio = BeanSize.ratio(minutes: max(0, minutes))
-            return Tokens.Shape.celebrateDot * CGFloat(min(dotMax, max(dotMin, ratio)))
+            return (dotBase * CGFloat(min(dotMax, max(dotMin, ratio)))).rounded()
         }
     }
 }

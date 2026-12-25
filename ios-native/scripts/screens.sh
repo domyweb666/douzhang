@@ -165,11 +165,11 @@ shots=(
   "88-home-sound        idle        home-sound   day  light"
   "89-home-tag          idle        home-tag     day  light"
   "90-home-end          focus       home-end     day  light"
-  # DD4 鈴響頁：深色、最大字級、部落關掉（上面那一窗只鋪紙、沒有換到那一行）
+  # 鈴響：深色、最大字級、部落關掉（後面只鋪紙、大數字寫這趟的長度、沒有倉庫那一行）
   "91-bell-dark         bell        home         day  dark"
   "92-bell-huge         bell        home         day  light"
   "93-bell-plain        bell        home         day  light"
-  # 延長過的一趟：左上那一行多「＋15」、沒有「再做一下」那一排；部落同 tribe-v2，上面那一窗有蓋好的東西
+  # 延長過的一趟：左上那一行多「＋15」、沒有「再做一下」那一排；主按鈕滿寬；部落同 tribe-v2
   "94-bell-flow         bell-flow   home         day  light"
   # DD5 科技樹：「合」那一頁深色
   "95-tree-join-dark    tree-join   tree-join    day  dark"
@@ -195,6 +195,17 @@ shots=(
   # 用蓋了幾樣的那一份，中的那張的窗裡才有房子
   "108-widget-sample      tribe-v2  widget-sample  day  light"
   "109-widget-sample-dark tribe-v2  widget-sample  day  dark"
+  # 新手的前兩趟：村民帶路（12-25）。第一次打開、收下第一趟的休息、點地只列一樣的選單、第一樣蓋好、深色
+  "110-guide-first      empty       home         day  light"
+  "111-guide-rest       rest-first  home         day  light"
+  "112-guide-menu       rest-first  tribe-plot-1 day  light"
+  "113-guide-built      rest-built  home         day  light"
+  "114-guide-rest-dark  rest-first  home         day  dark"
+  # 鈴響跟計時中同一個畫面（12-25）：有筆記的農耕部落（「今天」那條兩行）、城邦（六排，那條別蓋太多）、
+  # 響了很久才回來（多一行、主按鈕是「收下這趟」）
+  "115-bell-farm        bell-farm   home         day  light"
+  "116-bell-city        bell-city   home         day  light"
+  "117-bell-late        bell-late   home         day  light"
 )
 
 for shot in "${shots[@]}"; do

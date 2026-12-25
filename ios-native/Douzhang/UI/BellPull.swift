@@ -1,95 +1,122 @@
 import SwiftUI
 
-/// 收據上那面旗的框，往上送給拖曳那一層（BellPull）。
-struct BellFlagKey: PreferenceKey {
-    static let defaultValue: Anchor<CGRect>? = nil
+/// 鈴響時可以往下拖的那一顆：標籤色塊加點陣的大數字（+N，沒有就是這趟的長度）。
+struct BellToken: Equatable {
+    var text: String
+    var tint: TagTint
+}
 
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+/// 那一顆的長相。原位、拖著、放手之後往下掉，三個地方畫同一個。
+struct BellTokenView: View {
+    var token: BellToken
+
+    var body: some View {
+        HStack(spacing: Tokens.Layout.group) {
+            PixelSwatch(
+                color: Tokens.Tomato.fill(token.tint),
+                size: Tokens.Pixel.swatchBig,
+                edge: Tokens.Pixel.unit
+            )
+            PixelDigits(text: token.text, cell: Tokens.Pixel.digitBig)
+        }
+        .fixedSize()
+    }
+}
+
+/// 那一顆原位的框與內容，一起往上送給拖曳那一層（BellPull）。
+struct BellGrip {
+    var anchor: Anchor<CGRect>
+    var token: BellToken
+}
+
+struct BellGripKey: PreferenceKey {
+    static let defaultValue: BellGrip? = nil
+
+    static func reduce(value: inout BellGrip?, nextValue: () -> BellGrip?) {
         value = value ?? nextValue()
     }
 }
 
-private struct FlagLiftedKey: EnvironmentKey {
+private struct TokenLiftedKey: EnvironmentKey {
     static let defaultValue = false
 }
 
 extension EnvironmentValues {
-    /// 收據上那面旗被拿起來了：原位那面先藏起來，畫面上是浮在最上層的那一面
-    var flagLifted: Bool {
-        get { self[FlagLiftedKey.self] }
-        set { self[FlagLiftedKey.self] = newValue }
+    /// 那一顆被拿起來了：原位的先藏起來，畫面上是浮在最上層的那一個
+    var tokenLifted: Bool {
+        get { self[TokenLiftedKey.self] }
+        set { self[TokenLiftedKey.self] = newValue }
     }
 }
 
-/// 掛在收據那面旗上：回報自己的框；被拿起來時藏起來（位子留著，收據不會動）。
-struct BellFlagSlot: ViewModifier {
-    @Environment(\.flagLifted) private var lifted
+/// 掛在原位那一顆上：回報自己的框與內容；被拿起來時藏起來（位子留著，旁邊的字不會動）。
+struct BellTokenSlot: ViewModifier {
+    var token: BellToken
+    @Environment(\.tokenLifted) private var lifted
 
     func body(content: Content) -> some View {
         content
             .opacity(lifted ? 0 : 1)
-            .anchorPreference(key: BellFlagKey.self, value: .bounds) { $0 }
+            .anchorPreference(key: BellGripKey.self, value: .bounds) { anchor in
+                BellGrip(anchor: anchor, token: token)
+            }
     }
 }
 
-/// 有重量的收下（手感層 12-20）：鈴響頁那面旗可以往下拖。拖的時候有重量（往下只跟八成半、用彈簧跟手所以落後一點，
-/// 左右與往上越拉越緊），越往下越接近它照長度算的大小（BeanSize）；放開過了門檻就收下，沒過彈回原位。
-/// 掛在半頁上面那一段（介面改版 DD4 起旗子在「這趟走完了」右邊），浮著的旗子畫在捲動區外面：
-/// 不會被捲動區裁掉，也不跟捲動搶手勢。
-/// 「點收下」那顆鈕完全沒動；這一層讀屏略過，減少動態時整層不掛（不做位移動畫）。拖的途中不震，收下那一下照原本的。
+/// 有重量的收下（手感層 12-20）：鈴響時的大數字可以往下拖。拖的時候有重量（往下只跟八成半、用彈簧跟手所以落後一點，
+/// 左右與往上越拉越緊）；放開過了門檻就收下，沒過彈回原位。
+/// 掛在整個 HomePage 外面，浮著的那一顆才蓋得過場景與土層。計時中也掛著，用 isOn 關掉，
+/// 不能用 if 包：場景會跟著重建，響的那一刻就跳了。
+/// 「收下」那顆鈕完全沒動；這一層讀屏略過，減少動態時整層不掛（不做位移動畫）。拖的途中不震，收下那一下照原本的。
 struct BellPull: ViewModifier {
-    var tint: TagTint
-    /// 這顆多長：算它照長度該多大
-    var minutes: Double
+    var isOn: Bool
     var onKeep: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lifted = false
     @State private var dragging = false
-    /// 旗子離開原位多遠（已經算過重量）
+    /// 離開原位多遠（已經算過重量）
     @State private var pull = CGSize.zero
 
     func body(content: Content) -> some View {
         content
-            .environment(\.flagLifted, lifted)
-            .overlayPreferenceValue(BellFlagKey.self) { anchor in
+            .environment(\.tokenLifted, lifted)
+            .overlayPreferenceValue(BellGripKey.self) { grip in
                 GeometryReader { proxy in
-                    if let anchor, !reduceMotion {
-                        layer(home: proxy[anchor], area: proxy.frame(in: .global))
+                    if isOn, let grip, !reduceMotion {
+                        layer(
+                            grip.token,
+                            home: proxy[grip.anchor],
+                            area: proxy.frame(in: .global)
+                        )
                     }
                 }
                 .accessibilityHidden(true)
             }
-    }
-
-    /// home 是旗子原位（這一塊的座標），area 是這一塊在螢幕上的框。
-    /// 收據捲上去、旗子不在這一塊裡時不給拖：看不到的東西不該抓得到。
-    @ViewBuilder
-    private func layer(home: CGRect, area: CGRect) -> some View {
-        if CGRect(origin: .zero, size: area.size).contains(home) {
-            if lifted {
-                FlagView(tint: tint, size: home.width)
-                    .scaleEffect(shrink(home))
-                    .position(x: home.midX + pull.width, y: home.midY + pull.height)
-                    .animation(Tokens.Motion.heft, value: pull)
-                    .allowsHitTesting(false)
+            // 拖到一半按了「再做」：這一層還掛著，不歸零的話下次響時原位那一顆會是藏著的
+            .onChange(of: isOn) { _, _ in
+                lifted = false
+                dragging = false
+                pull = .zero
             }
-            Color.clear
-                .frame(width: home.width, height: home.height)
-                .contentShape(Circle())
-                // 手勢先掛、再擺位置：能抓的只有旗子那一圈，不是整塊收據
-                .gesture(drag(home: home, area: area))
-                .position(x: home.midX, y: home.midY)
-            hint(area.size)
-        }
     }
 
-    /// 往下拉了幾成，就往照長度算的大小靠幾成。
-    private func shrink(_ home: CGRect) -> CGFloat {
-        let piled = BeanSize.radius(minutes: minutes) * 2
-        let share = home.width > 0 ? min(1, CGFloat(piled) / home.width) : 1
-        let done = Heft.progress(pulled: Double(pull.height), rule: Tokens.Heft.pull)
-        return 1 - (1 - share) * CGFloat(done)
+    /// home 是原位（這一頁的座標），area 是這一頁在螢幕上的框。
+    @ViewBuilder
+    private func layer(_ token: BellToken, home: CGRect, area: CGRect) -> some View {
+        hint(home)
+        if lifted {
+            BellTokenView(token: token)
+                .position(x: home.midX + pull.width, y: home.midY + pull.height)
+                .animation(Tokens.Motion.heft, value: pull)
+                .allowsHitTesting(false)
+        }
+        Color.clear
+            .frame(width: home.width, height: home.height)
+            .contentShape(Rectangle())
+            // 手勢先掛、再擺位置：能抓的只有那一顆，不是整頁
+            .gesture(drag(token, home: home, area: area))
+            .position(x: home.midX, y: home.midY)
     }
 
     private func weighed(_ move: CGSize) -> CGSize {
@@ -99,7 +126,7 @@ struct BellPull: ViewModifier {
     }
 
     /// 一碰就拿起來（不等手指走一段）；放開時照拉了多遠、放手多快決定收不收。
-    private func drag(home: CGRect, area: CGRect) -> some Gesture {
+    private func drag(_ token: BellToken, home: CGRect, area: CGRect) -> some Gesture {
         DragGesture(minimumDistance: .zero)
             .onChanged { value in
                 lifted = true
@@ -111,28 +138,31 @@ struct BellPull: ViewModifier {
                 let pulled = Double(pull.height)
                 let landing = Double(weighed(value.predictedEndTranslation).height)
                 if Heft.letsGo(pulled: pulled, predicted: landing, rule: Tokens.Heft.pull) {
-                    release(home: home, area: area, speed: Double(value.velocity.height))
+                    let shift = home.offsetBy(dx: pull.width, dy: pull.height)
+                    release(
+                        token,
+                        from: shift.offsetBy(dx: area.minX, dy: area.minY),
+                        speed: Double(value.velocity.height)
+                    )
                 } else {
                     settle()
                 }
             }
     }
 
-    /// 過了門檻：當場收下（狀態立刻改，這一頁跟著換掉），放手的那面交給下一個畫面接著往下掉。
-    private func release(home: CGRect, area: CGRect, speed: Double) {
+    /// 過了門檻：當場收下（狀態立刻改，這一頁跟著換掉），放手的那一顆交給手感層接著往下掉。
+    private func release(_ token: BellToken, from frame: CGRect, speed: Double) {
         let toss = Toss(
-            x: Double(area.minX + home.midX + pull.width),
-            y: Double(area.minY + home.midY + pull.height),
-            size: Double(home.width * shrink(home)),
+            frame: frame,
             speed: min(Tokens.Heft.tossMax, max(Tokens.Heft.tossMin, speed)),
-            tint: tint,
+            token: token,
             heldAt: ProcessInfo.processInfo.systemUptime
         )
         FeelCues.shared.hold(toss)
         onKeep()
     }
 
-    /// 沒過門檻：彈回原位，停穩了換回收據上原本那面。
+    /// 沒過門檻：彈回原位，停穩了換回原本那一顆。
     private func settle() {
         pull = .zero
         Task {
@@ -143,8 +173,8 @@ struct BellPull: ViewModifier {
         }
     }
 
-    /// 拖的時候那一段下緣的那一句：還差一點，或放開就收下。亮階羊皮紙的小像素框。
-    private func hint(_ size: CGSize) -> some View {
+    /// 拖的時候那一句：還差一點，或放開就收下。蓋在標題那一行：在手指上面，拖著的那一顆也碰不到它。
+    private func hint(_ home: CGRect) -> some View {
         let ready = Heft.progress(pulled: Double(pull.height), rule: Tokens.Heft.pull) >= 1
         let shown = dragging && pull.height > Tokens.Heft.hintFrom
         return Text(ready ? Words.pullRelease : Words.pullMore)
@@ -153,7 +183,9 @@ struct BellPull: ViewModifier {
             .padding(.horizontal, Tokens.Layout.cardPad)
             .frame(minHeight: Tokens.Shape.buttonCompact)
             .pixelFrame(fill: Tokens.Pixel.parchHi, unit: Tokens.Pixel.unitSmall)
-            .position(x: size.width / 2, y: size.height - Tokens.Shape.buttonCompact)
+            // 這一層在 HomePage 外面，字級上限要自己再給一次
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .position(x: home.midX, y: home.minY - Tokens.Heft.hintLift)
             .opacity(shown ? 1 : 0)
             .animation(Tokens.Motion.transition, value: shown)
             .allowsHitTesting(false)

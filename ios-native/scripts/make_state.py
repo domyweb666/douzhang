@@ -2,6 +2,8 @@
 
 情境：idle 待機、focus 計時中（走了三成多，綠）、focus-late 計時中（走了八成多，橘黃）、rest 休息、rest-first 只收過一顆的休息、bell 響了、
 bell-flow 響過一次、再做了 15 分又響（部落同 tribe-v2，鈴響頁上面那一窗看得到蓋好的東西）、
+bell-farm 剛響、還沒延長過（部落同 tribe-v2，有專注筆記），bell-city 同上、部落同 tribe-city，bell-late 響了四十分鐘才回來、
+rest-built 同 rest-first，第一樣（25 份的麥田）剛蓋好、
 tribe 待機、部落到了青銅時代（多三十八天紀錄，另寫一份舊格式的部落存檔 tribe.v1.json，順便驗升級）、
 tribe-v2 待機、部落到了農耕時代（多十天紀錄，另寫一份擺好地塊的 tribe.v2.json）、
 tribe-spirits 同 tribe-v2，另外有幾天記過念頭與有人找（兩隻精怪都還在出沒、都還沒學會）、
@@ -145,7 +147,7 @@ LINK_REST = ("link-team", "link-goody", "link-clear")
 LINK_CITY = ("link-guest", "link-goody", "link-clear", "link-full")
 RESTS = TRIP_REST + LINK_REST
 TRIPS = TRIP_V2 + ("trip-done", "link-hut") + LINK_CITY
-TRIBE_V2 = ("tribe-v2", "tribe-spirits", "tribe-dawn", "tribe-noon", "bell-flow") + TRIP_V2
+TRIBE_V2 = ("tribe-v2", "tribe-spirits", "tribe-dawn", "tribe-noon", "bell-flow", "bell-farm", "bell-late") + TRIP_V2
 # 每塊地上有什麼（字串的編號 → 地塊）。None 是這個情境不寫 tribe.v2.json
 plots = None
 if scenario in TRIBE_V2:
@@ -187,7 +189,7 @@ if scenario in TRIBE_V2:
 # 一樣東西幾份：小東西 50、第 1 到第 5 棟 100／900／2400／4800／9600（TribeRule.smallCost、houseCosts）
 COSTS = land_hand.COSTS
 DOINGS = ["寫企劃", "回客戶的信", "改簡報", "對帳"]
-CITY = ("tribe-city", "tribe-city-focus", "trip-done") + LINK_CITY
+CITY = ("tribe-city", "tribe-city-focus", "bell-city", "trip-done") + LINK_CITY
 # 一天的番茄（分鐘、標籤），加起來 360 分。
 # 鐵器 38 天：工作 8550 份付得起整條到第 4 棟（8200）加一樣小東西；學習、運動、專注的也都付得起。
 # 閱讀那條到第 4 棟是擺樣子的（只有兩千多份，倉庫顯示 0）：兩條都付得起要 280 小時，就不是「剛進鐵器」了
@@ -246,7 +248,7 @@ if scenario == "tribe-iron" or scenario in CITY:
         }
     assert len(plots) == len(placed), "同一塊地放了兩樣"
 
-if scenario == "rest-first":
+if scenario in ("rest-first", "rest-built"):
     days.clear()
     add(now - 26 * MIN, 25, "t1")
 
@@ -292,6 +294,11 @@ def house(type_id, tier, when, paid=None, cost=None):
     if made["paid"] >= price:
         made["doneAt"] = when
     return made
+
+
+if scenario == "rest-built":
+    # 新手第一樣收倉庫有的份數（TribeGuide）：付 25、記下 25
+    plots = {"1": house("t1", 0, now - 20 * 1000, cost=25)}
 
 
 def light(branch, row, type_id, when):
@@ -658,18 +665,20 @@ elif scenario in ("tribe-city-focus", "trip-focus"):
         "endAt": int(now + 12.5 * MIN), "notes": [], "pings": [], "flowed": False,
         "flowMin": 0, "done": False, "draft": "",
     }
-elif scenario in ("bell", "bell-flow"):
+elif scenario in ("bell", "bell-flow", "bell-farm", "bell-city", "bell-late"):
     # bell-flow：到點響了、按「再做 15 分」、又到點。一趟只能延長一次（Machine.flow），
     # 所以這一頁沒有再做一下那一排，標題那一行多寫延長的 15 分
     more = 15 if scenario == "bell-flow" else 0
+    # bell-late：超過這趟的休息長度，畫面多「響了 40 分鐘前」、主按鈕是「收下這趟」
+    late = 40 if scenario == "bell-late" else 1
     current = {
-        "phase": "focus", "typeId": "t2", "len": 50, "startedAt": now - (51 + more) * MIN,
-        "endAt": now - 1 * MIN, "notes": ["查一下引用格式"], "pings": ["小美：下午的會"],
+        "phase": "focus", "typeId": "t2", "len": 50, "startedAt": now - (50 + more + late) * MIN,
+        "endAt": now - late * MIN, "notes": ["查一下引用格式"], "pings": ["小美：下午的會"],
         "flowed": more > 0, "flowMin": more, "done": False,
-        # 多行的專注筆記：收據上只露前三行
+        # 多行的專注筆記：「今天」那條只露第一行
         "draft": "第一節改完了。\n開頭那段太長，砍掉一半。\n例子換成上週那個客戶的。\n下次從第二節的圖開始。",
     }
-elif scenario in ("rest", "rest-first", "tree-rest") + RESTS:
+elif scenario in ("rest", "rest-first", "rest-built", "tree-rest") + RESTS:
     current = {
         "phase": "rest", "typeId": "t1", "len": REST_MINUTES.get(scenario, 25), "restStart": now - 1 * MIN,
         "endAt": now + 4 * MIN, "long": False, "msg": "收下了，這趟是完整的。",

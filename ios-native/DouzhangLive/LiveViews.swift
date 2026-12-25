@@ -27,14 +27,16 @@ struct LockCard: View {
     }
 }
 
-/// 小旗＋標籤名，後面接這一態那一行（休息中、休息完了）。
+/// 色塊＋標籤名，後面接這一態那一行（休息中、休息完了）。
 struct LiveTitle: View {
     let card: LiveCard
     let shown: LiveStage
+    /// 色塊外面那圈線的顏色（LiveSwatch）
+    var line = LiveTokens.line
 
     var body: some View {
         HStack(spacing: LiveTokens.tight) {
-            LiveFlag(card: card, size: LiveTokens.tomatoSmall)
+            LiveSwatch(card: card, size: LiveTokens.swatchSmall, line: line)
             Text(card.name)
             if !card.note(for: shown).isEmpty {
                 Text(card.note(for: shown))
@@ -70,12 +72,14 @@ struct LiveHeadline: View {
 struct LiveTally: View {
     let card: LiveCard
     let shown: LiveStage
+    /// 色塊外面那圈線的顏色（LiveSwatch）
+    var line = LiveTokens.line
 
     var body: some View {
         HStack(spacing: LiveTokens.gap) {
             if card.kept > 0 {
                 HStack(spacing: LiveTokens.tight) {
-                    LiveFlag(card: card, size: LiveTokens.tomatoSmall)
+                    LiveSwatch(card: card, size: LiveTokens.swatchSmall, line: line)
                     Text(card.kept, format: .number)
                 }
             }
@@ -131,37 +135,19 @@ struct LiveCompactTime: View {
     }
 }
 
-/// 簡化的小旗：旗桿＋燕尾旗面。顏色是這個標籤的顏色（app 從 Tokens.Tomato 抄進卡片）。
-/// 擴充編不進 app 的像素圖，這裡用同樣的 12 格比例畫一面。
-struct LiveFlag: View {
+/// 標籤的色塊：帶線的正方形，跟 app 的 PixelSwatch 同一種畫法（擴充編不進 app 的元件）。
+/// 顏色是這個標籤的顏色（app 從 Tokens.Tomato 抄進卡片）；size 是線裡面的邊長。
+struct LiveSwatch: View {
     let card: LiveCard
     let size: CGFloat
+    /// 線的顏色：動態島的底永遠是黑的，要傳 LiveTokens.islandLine
+    var line = LiveTokens.line
 
     var body: some View {
-        ZStack {
-            LiveFlagPart(cells: LiveTokens.flagCloth).fill(LiveTokens.color(card.tint))
-            LiveFlagPart(cells: LiveTokens.flagPole).fill(LiveTokens.color(card.leaf))
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
-/// 旗子的一部分：幾個長方形，座標是 12×12 格的畫布。
-struct LiveFlagPart: Shape {
-    let cells: [CGRect]
-
-    func path(in rect: CGRect) -> Path {
-        let unit = min(rect.width, rect.height) / LiveTokens.flagGrid
-        var path = Path()
-        for cell in cells {
-            path.addRect(CGRect(
-                x: rect.minX + cell.minX * unit,
-                y: rect.minY + cell.minY * unit,
-                width: cell.width * unit,
-                height: cell.height * unit
-            ))
-        }
-        return path
+        LiveTokens.color(card.tint)
+            .frame(width: size, height: size)
+            .padding(LiveTokens.swatchEdge)
+            .background { line }
+            .accessibilityHidden(true)
     }
 }

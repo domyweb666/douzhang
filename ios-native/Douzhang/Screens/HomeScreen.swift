@@ -9,12 +9,13 @@ enum HomeSheet: Identifiable, Hashable {
     }
 }
 
-/// 主畫面。三態：待機、計時中、休息（鈴響是另一頁 BellScreen）。12-24 介面改版 DD2 起三態是同一個版面
+/// 主畫面。四態：待機、計時中、鈴響、休息。12-24 介面改版 DD2 起是同一個版面
 /// （HomePage）：上面天空、後面部落的場景、最下面土層操作列。
 /// 待機：物資條、在做什麼、大時間（點了改長度）、這趟換什麼在天空上，下面是可以點的地；
 /// 土層是背景音、開始、標籤。左上時代牌子開日記，右上開科技樹（HomeTribe 疊的）。
 /// 計時中：左上標籤、右上聚焦模式，大時間點一下記一筆，太陽沿弧線走（畫在場景裡）；
 /// 土層是背景音、記一筆、結束。後面的部落只看不能點，天色跟著進度變亮。
+/// 鈴響：跟計時中同一頁、同一個場景（HomeRunPage），只換字與土層的鈕。
 /// 休息：跟待機同一個場景，這趟換到什麼寫成一行；點那一行或點部落都開整頁部落。土層是「回來了」。
 struct HomeScreen: View {
     @Environment(AppModel.self) private var model
@@ -69,24 +70,13 @@ struct HomeScreen: View {
     @ViewBuilder private var content: some View {
         let state = model.state
         if let run = state.focusRun {
-            HomePage {
-                HomeFocus(run: run, onDoing: { sheet = .doing }, onNote: { sheet = .note })
-            } back: { frame in
-                // 計時中後面也是部落，只看不能點；部落關掉就只鋪紙
-                HomeTribeDawn(run: run, frame: frame)
-            } deck: {
-                HomeFocusDeck(
-                    run: run,
-                    onSound: { sheet = .sound },
-                    onNote: { sheet = .note },
-                    onEnd: { openEnd() }
-                )
-            }
+            // 計時中與鈴響都走這一個分支：場景才不會在響的那一刻重建
+            HomeRunPage(run: run, onSheet: { sheet = $0 }, onEnd: { openEnd() })
         } else if let run = state.restRun, model.phase == .rest {
             HomePage {
                 HomeRest(run: run) { inTribe = true }
             } back: { skyline in
-                // 休息後面的部落只看；點它跟點那一行一樣，開整頁部落
+                // 休息後面的部落只看；點它跟點那一行一樣，開整頁部落。新手蓋第一樣時直接在這裡點地
                 HomeTribeBack(skyline: skyline, covered: inTribe || desk.tree.isOpen) {
                     inTribe = true
                 }

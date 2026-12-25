@@ -34,6 +34,11 @@ final class TribeDesk {
     private(set) var bump: TribeBump?
     /// 地塊的半頁收好之後要開樹頁、停在這一顆（seeTree、sheetClosed）
     @ObservationIgnored var treeNext: TreeKey?
+    /// 第一樣蓋好之後開始過下一趟了（TribeDesk+Guide.swift）
+    var hasMovedOn = false
+    /// 村民講完話的那一刻（秒）：從營火旁邊走回去，走完清掉；nil＝沒有在走回去（TribeDesk+Guide.swift）
+    var hushed: Double?
+    @ObservationIgnored var hushing: Task<Void, Never>?
 
     /// 還算不算出門那一份。首頁給 false：不算，以前多搬回來的物資單獨算（Trip.hauled）。
     /// 預設 true 留給還沒刪的地圖檔與它們的測試，下一批跟地圖一起拿掉
@@ -46,6 +51,7 @@ final class TribeDesk {
     /// 上次算的時候的地塊、樹、出門紀錄：同一個動作不算兩次
     @ObservationIgnored private var seenPlots: [Int: TribePlot]?
     @ObservationIgnored private var seenTree: TreeLog?
+    @ObservationIgnored private var seenMarks: [Int: Millis]?
     @ObservationIgnored private var seenSheet: TripSheet?
     /// 最後一次拿到的出門紀錄：沒帶 trips 來重算的（樹頁）照這一份算搬回來的
     @ObservationIgnored private var past: TripSheet?
@@ -65,6 +71,7 @@ final class TribeDesk {
         past = trips?.sheet ?? past
         seenPlots = book.plots
         seenTree = book.tree
+        seenMarks = book.guideMarks
         seenSheet = trips?.sheet
         let carried = hauled(state, plots: book.plots)
         if !mapped {
@@ -77,6 +84,7 @@ final class TribeDesk {
             trip: trip.shot,
             tree: book.tree,
             hauled: carried,
+            marks: seenMarks,
             now: now
         )
         if next != snapshot {
@@ -98,7 +106,8 @@ final class TribeDesk {
 
     /// 連樹一起看：在部落裡蓋、在樹上點的當下已經算過，畫面的 onChange 不用再算一次。
     func isFresh(_ book: TribeBook, sheet: TripSheet?) -> Bool {
-        snapshot != nil && seenSheet == sheet && seenPlots == book.plots && seenTree == book.tree
+        snapshot != nil && seenSheet == sheet && seenPlots == book.plots
+            && seenTree == book.tree && seenMarks == book.guideMarks
     }
 
     /// 點了一塊地：沒有火、還沒開 → 只出那句話；其他 → 開那塊地的半頁。

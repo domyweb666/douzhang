@@ -3,7 +3,7 @@ import SwiftUI
 /// 休息天空那一塊（介面改版 DD2）：跟待機同一個場景，最上面讓出牌子那一排，物資條，
 /// 「休息」兩個字、點陣的大時間、這趟換到什麼那一行。「回來了」在土層（HomeScreen 掛的）。
 /// 原本那張卡（TribeGainCard）首頁不再用：換到什麼寫成那一行，點了一樣開整頁部落；
-/// 點後面的部落也是開整頁部落（HomeScreen）。部落關掉時那一行只標這一趟是哪個標籤。
+/// 點後面的部落也是開整頁部落（HomeScreen）。新手第一樣蓋好，那一行換成蓋好了什麼。部落關掉時那一行只標這一趟是哪個標籤。
 struct HomeRest: View {
     var run: RestRun
     /// 開整頁部落
@@ -54,7 +54,12 @@ struct HomeRest: View {
     /// 最後那趟的標籤被刪掉時沒有換到什麼好講，只剩「去部落」。這趟順便到了新時代，下面多一行。
     private func gained(_ gain: TribeGain?) -> some View {
         VStack(spacing: Tokens.Layout.tight) {
-            if let gain {
+            if let built = desk?.firstBuilt {
+                HomeLine(
+                    color: Tokens.Tomato.fill(built.color),
+                    text: WordsTribeGuide.built(built)
+                )
+            } else if let gain {
                 HomeLine(color: Tokens.Tomato.fill(gain.color), text: WordsTribeUI.gain(gain))
                 if let era = gain.era {
                     HomeNote(text: WordsTribeUI.eraOpened(era))

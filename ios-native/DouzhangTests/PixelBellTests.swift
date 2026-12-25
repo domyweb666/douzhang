@@ -1,7 +1,7 @@
 @testable import Douzhang
 import XCTest
 
-/// 鈴響頁換成像素介面之後的純算（介面改版 DD4）：上下兩塊怎麼分、這趟收下換到什麼、
+/// 鈴響時的純算（介面改版 DD4、12-25 改成跟計時中同一個畫面）：這趟收下換到什麼、
 /// 收下之後倉庫有幾份、新加的那幾句字。
 final class PixelBellTests: XCTestCase {
     private let noon = Moment.local(2026, 11, 3, 12)
@@ -16,33 +16,6 @@ final class PixelBellTests: XCTestCase {
         trip.flowMin = flow
         trip.flowed = flow > 0
         return trip
-    }
-
-    // MARK: 上下怎麼分
-
-    func test大手機半頁讓出地面與一段天空() {
-        let most = PixelBellMath.sheetMost(room: 763, ground: 312)
-        XCTAssertEqual(most, 763 - 312 - Tokens.PixelBell.skyLeast, accuracy: 0.001)
-    }
-
-    func test小手機半頁至少拿得到固定的幾成() {
-        let most = PixelBellMath.sheetMost(room: 500, ground: 312)
-        XCTAssertEqual(most, 500 * Tokens.PixelBell.sheetShare, accuracy: 0.001)
-    }
-
-    func test壞掉的高度半頁是零也不會比這一頁高() {
-        XCTAssertEqual(PixelBellMath.sheetMost(room: 0, ground: 312), 0)
-        XCTAssertEqual(PixelBellMath.sheetMost(room: .nan, ground: 312), 0)
-        XCTAssertEqual(PixelBellMath.sheetMost(room: 600, ground: .nan), 0)
-        XCTAssertEqual(PixelBellMath.sheetMost(room: 600, ground: -900), 600)
-    }
-
-    func test還沒上來只露出跟土層一樣高的一截() {
-        let peek = Tokens.PixelBell.peek
-        XCTAssertEqual(PixelBellMath.shown(tall: 400, raised: false), peek)
-        XCTAssertEqual(PixelBellMath.shown(tall: 400, raised: true), 400)
-        // 半頁比那一截還矮：露出整張，不會多出一塊空的
-        XCTAssertEqual(PixelBellMath.shown(tall: peek - 10, raised: false), peek - 10)
     }
 
     // MARK: 這趟換到什麼
@@ -99,7 +72,8 @@ final class PixelBellTests: XCTestCase {
 
     func test新加的那幾句() {
         XCTAssertEqual(WordsPixelBell.plus(25), "+25")
-        XCTAssertEqual(WordsPixelBell.stockAfter(150), "收下之後倉庫有 150 份。")
+        XCTAssertEqual(WordsPixelBell.gainLine(.stone, stock: 165), "石頭。收下之後倉庫有 165 份")
+        XCTAssertEqual(WordsPixelBell.gainLine(.stone, stock: nil), "石頭")
         XCTAssertEqual(
             WordsPixelBell.tripLabel(tag: "專注", len: 25, flow: 0),
             "專注・\(Words.typeLen(25))"

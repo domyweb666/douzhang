@@ -30,6 +30,21 @@ final class WidgetShelfTests: XCTestCase {
         XCTAssertEqual(WidgetStore.load(from: folder), pack)
     }
 
+    /// 更新後還沒開過 app：資料夾裡是舊版寫的那一包，卡片多帶一個旗桿色
+    @MainActor
+    func test舊的那一包多帶一個旗桿色照樣讀得進來() throws {
+        let folder = try makeFolder()
+        let pack = WidgetPlan.pack(Machine.start(Store.blank(), now: base), now: base)
+        let data = try JSONEncoder().encode(pack)
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var card = try XCTUnwrap(old["card"] as? [String: Any])
+        card["leaf"] = 0xB5824F
+        old["card"] = card
+        let file = folder.appendingPathComponent("widget-pack.json")
+        try JSONSerialization.data(withJSONObject: old).write(to: file)
+        XCTAssertEqual(WidgetStore.load(from: folder), pack)
+    }
+
     @MainActor
     func test沒有資料夾沒有檔讀不懂都回空的() throws {
         let folder = try makeFolder()

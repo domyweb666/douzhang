@@ -30,14 +30,14 @@ struct FocusLive: Widget {
         context.state.shown(at: .now, isStale: context.isStale)
     }
 
-    /// 靈動島的底永遠是黑的：字用系統的（白），只有旗子上色。
+    /// 靈動島的底永遠是黑的：字用系統的（白），只有色塊上色。
     private static func island(_ card: LiveCard, shown: LiveStage) -> DynamicIsland {
         DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {
-                LiveTitle(card: card, shown: shown)
+                LiveTitle(card: card, shown: shown, line: LiveTokens.islandLine)
             }
             DynamicIslandExpandedRegion(.trailing) {
-                LiveTally(card: card, shown: shown)
+                LiveTally(card: card, shown: shown, line: LiveTokens.islandLine)
             }
             DynamicIslandExpandedRegion(.bottom) {
                 HStack(spacing: LiveTokens.gap) {
@@ -49,11 +49,16 @@ struct FocusLive: Widget {
                 }
             }
         } compactLeading: {
-            LiveFlag(card: card, size: LiveTokens.tomatoCompact)
+            compactSwatch(card)
         } compactTrailing: {
             LiveCompactTime(card: card, shown: shown)
         } minimal: {
-            LiveFlag(card: card, size: LiveTokens.tomatoCompact)
+            compactSwatch(card)
         }
+    }
+
+    /// 縮起來時左邊、最小那顆圓裡的色塊
+    private static func compactSwatch(_ card: LiveCard) -> some View {
+        LiveSwatch(card: card, size: LiveTokens.swatchCompact, line: LiveTokens.islandLine)
     }
 }

@@ -31,9 +31,8 @@ struct LiveCard: Codable, Hashable {
     var lenText: String
     /// 今天收了幾顆；0 不寫（不出現「0 趟」）
     var kept: Int
-    /// 旗面與旗桿的色碼（0xRRGGBB），app 從 Tokens 抄來（leaf 是舊名，現在放旗桿）
+    /// 標籤色塊的色碼（0xRRGGBB），app 從 Tokens 抄來
     var tint: UInt32
-    var leaf: UInt32
     /// 倒數那段：計時中是這顆，休息中是這段休息。「我自己決定」的休息沒有 endAt
     var startAt: Date?
     var endAt: Date?

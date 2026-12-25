@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 聚焦模式中間那堆營火（12-25 起取代旗子）：就是 app 的 logo。
+/// app 的 logo 那堆營火：聚焦模式中間、紀錄頁側邊欄的 app 名字前面。
 /// 格子在 Shared/LogoFireGrid.swift（小工具也畫這一堆，兩邊讀同一份），字查 Tokens.TribeArt.palette。
 /// 第二張只動火尖與兩邊的火星，輪流畫就是火在晃。
 enum LogoFireArt {
@@ -12,9 +12,23 @@ enum LogoFireArt {
         guard beat > 0 else { return lit }
         return Int((seconds / beat).rounded(.down)) % 2 == 0 ? lit : litAlt
     }
+
+    /// 圖放在這麼大的方塊正中間：左上角在哪、一格多大（螢幕像素）。一格一定是整數，才不會有縫
+    static func spot(_ sprite: PixelSprite, size: CGSize, displayScale: CGFloat) -> PixelSpot {
+        let widthPx = Int((size.width * displayScale).rounded())
+        let heightPx = Int((size.height * displayScale).rounded())
+        let most = max(1, sprite.width, sprite.height)
+        let unit = max(1, min(widthPx, heightPx) / most)
+        return PixelSpot(
+            x: (widthPx - sprite.width * unit) / 2,
+            y: (heightPx - sprite.height * unit) / 2,
+            unit: unit
+        )
+    }
 }
 
-/// 一堆營火。純裝飾，讀屏略過。聚焦模式淺色深色都是黑底，所以固定用淺色那組（比較亮）。
+/// 一堆營火。純裝飾，讀屏略過。固定用淺色那組（比較亮）：聚焦模式淺色深色都是黑底，
+/// 側邊欄的淺色、深色紙底上也看得清楚。
 struct LogoFireView: View {
     var sprite = LogoFireArt.lit
     var size: CGFloat
@@ -26,7 +40,7 @@ struct LogoFireView: View {
         let inks = PixelInks.scene(dark: false)
         let scale = displayScale
         Canvas { context, canvasSize in
-            let spot = FlagArt.spot(art, size: canvasSize, displayScale: scale)
+            let spot = LogoFireArt.spot(art, size: canvasSize, displayScale: scale)
             PixelPainter.draw(art, in: &context, at: spot, inks: inks, displayScale: scale)
         }
         .frame(width: size, height: size)

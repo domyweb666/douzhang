@@ -5,6 +5,30 @@ struct TribePick: Identifiable {
     var id: Int
 }
 
+/// 點一塊地開的半頁。presents 是 false 就不開也不動 desk.picked（半頁只有一份，不能兩個地方各開各的）。
+/// 半頁收好了才開樹頁（「看樹」「去樹上看」）。
+struct TribePlotHost: ViewModifier {
+    var desk: TribeDesk
+    var presents: Bool
+
+    func body(content: Content) -> some View {
+        content.sheet(item: pick, onDismiss: { desk.sheetClosed() }, content: { item in
+            TribePlotSheet(plot: item.id).environment(desk)
+        })
+    }
+
+    private var pick: Binding<TribePick?> {
+        Binding(
+            get: { presents ? desk.picked.map { TribePick(id: $0) } : nil },
+            set: { next in
+                if next == nil, presents {
+                    desk.picked = nil
+                }
+            }
+        )
+    }
+}
+
 /// 部落的場景加上點地的半頁：待機後面、整頁部落、計時中的背景用的是同一個。
 /// 給多大畫多大，自己不管安全區；地面從 horizonY 開始（這個 View 自己的座標）。
 /// 點地、動工、送物資都交給 TribeDesk，這裡只把它算好的東西交給像素圖（PixelField）。
@@ -12,6 +36,7 @@ struct TribePick: Identifiable {
 /// 最上面那句話不在這裡畫：這一層鋪到安全區外面，那句話由 HomeTribe 與 TribeScreen 疊在安全區裡。
 /// 點到還在出沒的精怪也交給 TribeDesk（meet）；牠的說明半頁一樣由 HomeTribe 與 TribeScreen 掛。
 /// 選地模式（從樹回來要蓋一棟、要搬一棟）：空地的「＋」變金色，點空地直接動工或搬過去，不開半頁。
+/// 新手要蓋第一樣時「＋」也是金色，點了照平常開半頁。
 /// 計時中後面那一個（HomeTribeDawn）是 locked：只看不能點，天色照 dawn 走。
 struct TribeYard: View {
     var horizonY: CGFloat
@@ -28,6 +53,10 @@ struct TribeYard: View {
     var arc: PixelSunArc?
     /// 首頁待機與休息：太陽與雲放在大時間那一排的左右兩邊（HomeSkyline.clockFoot）
     var clockFoot: CGFloat?
+    /// 首頁那個村民正在講話（泡泡在 HomeTribeBack）：照這個姿勢站在營火左邊不走動
+    var talk: PixelPose?
+    /// 地塊的半頁由外面掛（首頁的在 HomeTribe）：休息到點換成待機時場景會換一個，半頁不能跟著關掉再開
+    var sheetOutside = false
     @Environment(TribeDesk.self) private var desk
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
@@ -44,27 +73,9 @@ struct TribeYard: View {
                 field(shot)
             }
         }
-        .sheet(item: pick, onDismiss: sheetClosed) { item in
-            TribePlotSheet(plot: item.id).environment(desk)
-        }
+        .modifier(TribePlotHost(desk: desk, presents: active && !sheetOutside))
         .haptic(.impact(weight: .light), trigger: desk.finished) { _ in active }
         .allowsHitTesting(!locked)
-    }
-
-    /// 半頁收好了才開樹頁（「看樹」「去樹上看」）。
-    private func sheetClosed() {
-        desk.sheetClosed()
-    }
-
-    private var pick: Binding<TribePick?> {
-        Binding(
-            get: { active ? desk.picked.map { TribePick(id: $0) } : nil },
-            set: { next in
-                if next == nil, active {
-                    desk.picked = nil
-                }
-            }
-        )
     }
 
     /// 還在出沒的精怪（在地上走、點得到）與學會的儀式（站在地平線兩邊）分開給。
@@ -93,7 +104,12 @@ struct TribeYard: View {
         }
         // 點過的祭典開的畫面；計時中後面那一個也畫，動不動由像素圖自己看 paused 與 dawn
         scene.shows = shot.tree.shows
-        scene.planting = active && desk.placing
+        scene.planting = active && (desk.placing || desk.asksForPlot)
+        scene.talk = talk
+        // 只有首頁待機、休息、計時中的村民會講話；整頁部落的照平常走
+        if talk == nil, clockFoot != nil || dawn != nil {
+            scene.hushed = desk.hushed
+        }
         return scene
     }
 

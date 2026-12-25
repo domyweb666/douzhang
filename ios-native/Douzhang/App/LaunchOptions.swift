@@ -79,7 +79,8 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "support"
     }
 
-    /// 有指定部落的哪一個畫面（下面幾種）：待機直接在首頁的部落開，休息先開整頁部落再開裡面的。
+    /// 有指定部落的哪一個畫面（下面幾種）：待機直接在首頁的部落開，休息先開整頁部落再開裡面的
+    /// （只收過一趟、地上還沒動過的休息例外，直接在休息那頁開）。
     /// 只開畫面，不蓋東西、不動開關
     static var tribeShot: Bool {
         value("DOUZHANG_PAGE").hasPrefix("tribe-")

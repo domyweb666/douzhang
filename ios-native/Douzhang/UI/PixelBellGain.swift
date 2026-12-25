@@ -1,0 +1,56 @@
+import CoreGraphics
+
+/// 鈴響時的幾個算式，都是純函式（PixelBellTests 逐條查）。
+enum PixelBellMath {
+    /// 收下之後那種物資倉庫有幾份：跟倉庫自己的算法一樣，進來的減出去的，不會是負的。
+    static func stockAfter(earned: Int, spent: Int, amount: Int) -> Int {
+        max(0, earned + max(0, amount) - spent)
+    }
+}
+
+/// 「今天」那條放哪（場景的座標，點）：底邊在最後一排地的腳，最多蓋兩排地。
+struct PixelBellSpot: Equatable {
+    var foot: CGFloat
+    var most: CGFloat
+
+    init(grid: PixelFieldGrid) {
+        foot = CGFloat(grid.foot(row: grid.rows - 1)) / grid.scale
+        most = CGFloat(grid.pitch * grid.unit * Tokens.PixelBell.todayRows) / grid.scale
+    }
+}
+
+/// 這趟收下會換到什麼：鈴響時的大數字與下面那一行要的。
+struct PixelBellGain: Equatable {
+    var goods: TribeGoods
+    var amount: Int
+    /// 收下之後那種物資倉庫有幾份；那個標籤沒有倉庫（標籤刪掉了）是 nil，那一句不顯示
+    var stock: Int?
+
+    /// 用部落自己的算法試算（HomeYield，每日上限與技術多給的都算進去）。
+    /// 延長過的那一段也算：收下時這一趟的分鐘數是原本的長度加延長的。
+    /// 算出 0 份（今天的物資領完了）回 nil，大數字改寫這趟的長度。
+    static func find(
+        _ state: AppState,
+        run: FocusRun,
+        tree: TreeLog,
+        stocks: [TribeStock]
+    ) -> PixelBellGain? {
+        let type = Machine.typeOf(state, run.typeId)
+        let trip = HomeYield.Trip(
+            typeId: type.id,
+            len: run.len + run.flowMin,
+            dayKey: Machine.dayKey(of: run),
+            keptAt: run.endAt
+        )
+        let amount = HomeYield.amount(state, tree: tree, trip: trip)
+        guard amount > 0 else { return nil }
+        let after = stocks.first { $0.id == type.id }.map { stock in
+            PixelBellMath.stockAfter(earned: stock.earned, spent: stock.spent, amount: amount)
+        }
+        return PixelBellGain(
+            goods: TribeRule.goods(TribeRule.god(type.id)),
+            amount: amount,
+            stock: after
+        )
+    }
+}

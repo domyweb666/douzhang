@@ -60,8 +60,7 @@ struct RackSideMenu: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
                 HStack(spacing: Tokens.Layout.group) {
-                    FlagView(color: .red, size: Tokens.RackMenu.logo)
-                        .accessibilityHidden(true)
+                    LogoFireView(size: Tokens.RackMenu.logo)
                     Text(Words.appName)
                         .font(Tokens.Fonts.section)
                         .foregroundStyle(Tokens.Pixel.ink)

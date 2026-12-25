@@ -91,9 +91,8 @@ enum Tokens {
         static let blockIcon: CGFloat = 16
         static let colorSwatch: CGFloat = 36
         static let selectRing: CGFloat = 2
-        /// 刻度尺那頁的旗子；鈴響收據「今天」那排的小旗（剛收的這面也一樣大）
+        /// 刻度尺那頁的旗子
         static let celebrateTomato: CGFloat = 132
-        static let celebrateDot: CGFloat = 26
         /// 進度環：最大直徑、多粗、走完時那面旗佔環直徑幾成、環最多佔中間那塊高度幾成
         static let ringSize: CGFloat = 264
         static let ringStroke: CGFloat = 10

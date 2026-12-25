@@ -42,8 +42,8 @@ enum TreeRule {
     /// 房子最多便宜百分之幾
     static let cutMost = 30
     static let percent = 100
-    /// 學了技術，小東西最便宜幾份（讀檔時收的下限）
-    static let smallLow = 30
+    /// 小東西最少幾份（讀檔時收的下限）。學了技術是 30；新手第一樣收倉庫有的份數，1 份也收（TribeGuide）
+    static let smallLow = 1
     /// 一趟至少幾分鐘才有加成：標籤可以設成 1 分鐘，沒有這一條會變成刷短趟
     static let bonusMinutes = 10.0
     /// 幾份換一份、一次拿幾份、一筆最多拿幾份、最多記幾筆
