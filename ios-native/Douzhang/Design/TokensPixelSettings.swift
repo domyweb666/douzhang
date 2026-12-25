@@ -8,9 +8,8 @@ extension Tokens {
     enum PixelSettings {
         // MARK: 列
 
-        /// 一般的列、標籤那幾列、專注節奏三種休息那幾列（兩行字）最少多高
+        /// 一般的列、專注節奏三種休息那幾列（兩行字）最少多高
         static let rowTall: CGFloat = 52
-        static let tagRowTall: CGFloat = 56
         static let modeRowTall: CGFloat = 64
         /// 一列裡東西與東西中間
         static let rowGap = Space.m
@@ -32,10 +31,8 @@ extension Tokens {
         /// 鎖往色塊外面凸出多少
         static let lockShift: CGFloat = 5
 
-        // MARK: 標籤、主題
+        // MARK: 主題
 
-        /// 標籤那一列前面的色塊（線是一個 unit）
-        static let tagSwatch: CGFloat = 14
         /// 主題卡上一套的色塊線裡面的邊長（稿子 34；七個加選取框在 375 點寬的手機排不下，收成 30）；
         /// 主題頁一列前面的大色塊、後面四個小色塊
         static let themeChip: CGFloat = 30

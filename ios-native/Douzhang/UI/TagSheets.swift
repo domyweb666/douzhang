@@ -40,7 +40,7 @@ struct TomatoColorRow: View {
 
 /// 一個標籤的編輯：改名、標籤色、滾輪選長度、最下面刪除（只剩一個時沒有）。
 /// 改了立刻存，「好」只是關。
-/// 主畫面的標籤半頁與設定頁共用。
+/// 只從主畫面的標籤半頁進來（TagPickSheet 的鉛筆與最下面那顆）；設定頁的標籤那一區 GG3 拿掉了。
 struct TagEditor: View {
     @Environment(AppModel.self) private var model
     var type: TagType
@@ -104,102 +104,104 @@ struct TagEditor: View {
     }
 }
 
-/// 標籤格裡的一格：色塊、名字、長度。選中的有主色框與淡底。
-/// 介面改版 DD8：小旗換成色塊（跟首頁土層上標籤鈕裡的一樣大）。
-struct TagCell: View {
-    var type: TagType
-    /// 這個標籤畫成什麼色（同色分深淺，AppState.tint）
-    var tint: TagTint
-    var selected: Bool
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Tokens.Space.s) {
-                PixelSwatch(color: Tokens.Tomato.fill(tint), size: Tokens.Pixel.swatchBig)
-                VStack(alignment: .leading, spacing: .zero) {
-                    Text(type.name)
-                        .font(Tokens.Fonts.bodyStrong)
-                        .foregroundStyle(Tokens.Pixel.ink)
-                        .lineLimit(1)
-                    Text(Words.typeLen(type.len))
-                        .font(Tokens.Fonts.caption)
-                        .foregroundStyle(Tokens.Pixel.inkSub)
-                }
-                Spacer(minLength: .zero)
-            }
-            .modifier(TagCellChrome(selected: selected))
-        }
-        .buttonStyle(PressStyle())
-        .accessibilityLabel("\(type.name)，\(Words.typeLen(type.len))")
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-/// 標籤格每一格的外框與底：細線的像素框，選著的是亮階的紙、裡面再一圈主題色；沒選的是暗階的紙。
-/// 介面改版 DD3：圓角換成像素框，整格多大跟原本一樣（線算在留白裡）。
-struct TagCellChrome: ViewModifier {
-    var selected: Bool
-
-    func body(content: Content) -> some View {
-        let edge = Tokens.Pixel.unitSmall
-        return content
-            .padding(.horizontal, Tokens.Space.m - edge)
-            .padding(.vertical, Tokens.Space.s - edge)
-            .frame(maxWidth: .infinity, minHeight: Tokens.Shape.tapPrimary - edge * 2)
-            .overlay {
-                Rectangle().strokeBorder(
-                    selected ? Tokens.Pixel.pick : .clear,
-                    lineWidth: Tokens.Pixel.unit
-                )
-            }
-            .pixelFrame(fill: selected ? Tokens.Pixel.parchHi : Tokens.Pixel.parchLo, unit: edge)
-    }
-}
-
-/// 「這趟要做」：兩欄排開，點一個標籤就換成它並關掉。
-/// 點「＋ 新標籤」：加一個、同一張半頁換成它的編輯，按好之後選中它。
+/// 「這趟為誰專注」（GG3；部落關掉時是「這趟要做」）：一列一個標籤（TagPickRow），點一列就換成它並關掉。
+/// 鉛筆：同一張半頁換成它的編輯，按好回清單、不順便選它。刪標籤也從那裡（編輯最下面那顆）。
+/// 最下面那顆：加一個、同一張半頁換成它的編輯，按好之後選中它並關掉（跟原本「＋ 新標籤」一樣）。
+/// 部落關掉：神名、換什麼、下一樣都不寫，只有色塊、名字、一趟幾分、鉛筆。
 struct TagPickSheet: View {
     @Environment(AppModel.self) private var model
+    @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
     @Environment(\.dismiss) private var dismiss
     @State private var editingId: String?
-
-    private let columns = [
-        GridItem(.flexible(), spacing: Tokens.Space.s),
-        GridItem(.flexible(), spacing: Tokens.Space.s),
-    ]
+    /// 剛加的那一個：按好之後選中它並關掉。用鉛筆開的不是它，只回清單
+    @State private var addedId: String?
 
     var body: some View {
         let settings = model.state.settings
         if let editingId, let type = settings.types.first(where: { $0.id == editingId }) {
             TagEditor(type: type, canDelete: settings.types.count > 1) {
-                model.pickType(editingId)
-                dismiss()
+                closeEditor(editingId)
             }
         } else {
-            SheetCard(title: Words.thisToDo) {
-                LazyVGrid(columns: columns, spacing: Tokens.Space.s) {
-                    ForEach(settings.types) { type in
-                        TagCell(
-                            type: type,
-                            tint: model.state.tint(of: type),
-                            selected: type.id == settings.typeId
-                        ) {
-                            model.pickType(type.id)
-                            dismiss()
-                        }
-                    }
-                    Button {
-                        Feel.change { editingId = model.addType() }
-                    } label: {
-                        Text(Words.newTag)
-                            .font(Tokens.Fonts.bodyStrong)
-                            .foregroundStyle(Tokens.Pixel.main)
-                            .modifier(TagCellChrome(selected: false))
-                    }
-                    .buttonStyle(PressStyle())
+            list
+        }
+    }
+
+    private var list: some View {
+        let settings = model.state.settings
+        let shot = tribeShot
+        let isTribe = shot != nil
+        return SheetCard(title: isTribe ? WordsPixelSheet.godsTitle : Words.thisToDo) {
+            VStack(spacing: Tokens.Cellar.godsGap) {
+                ForEach(settings.types) { type in
+                    TagPickRow(
+                        type: type,
+                        tint: model.state.tint(of: type),
+                        len: model.idleLen(type),
+                        selected: type.id == settings.typeId,
+                        tribe: tribe(type, shot: shot),
+                        onPick: { pick(type.id) },
+                        onEdit: { Feel.change { editingId = type.id } }
+                    )
                 }
+                PixelButton(
+                    label: isTribe ? WordsPixelSheet.godsAdd : Words.newTag,
+                    look: .paper,
+                    size: .mid
+                ) {
+                    addTag()
+                }
+                .padding(.top, Tokens.Cellar.godsAddTop - Tokens.Cellar.godsGap)
             }
         }
+    }
+
+    /// 部落算好的那一份；部落關掉（或沒有那本小本子）是 nil，清單就只寫標籤自己的事。
+    /// 首頁那一份（TribeDesk）傳得進來就用它；這張半頁掛在它外面、拿不到時，照小本子自己算一次
+    /// （TribeBook.shot，跟首頁同一個算法、同一份搬回來的物資），數字才跟首頁那一顆對得上。
+    private var tribeShot: TribeSnapshot? {
+        guard let book, book.isOn else { return nil }
+        return desk?.snapshot ?? book.shot(model.state, now: TimeText.nowMillis())
+    }
+
+    /// 這一列部落那一半：哪位神、這趟會換到幾份（跟首頁「換什麼」那一行同一個算法，HomeYield）、下一樣。
+    /// 新手村民還在帶路時不寫下一樣：第一樣的價錢是帶路自己定的，跟首頁那一顆一樣先不出現。
+    private func tribe(_ type: TagType, shot: TribeSnapshot?) -> TagPickTribe? {
+        guard let book, let shot else { return nil }
+        let len = model.idleLen(type)
+        let trip = HomeYield.Trip(
+            typeId: type.id,
+            len: len,
+            dayKey: model.todayKey,
+            keptAt: TimeText.nowMillis() + len * Params.msPerMinute
+        )
+        return TagPickTribe(
+            god: TribeRule.god(type.id),
+            amount: HomeYield.amount(model.state, tree: book.tree, trip: trip),
+            goal: shot.step == nil ? TribeGoal.find(shot, typeId: type.id) : nil
+        )
+    }
+
+    private func pick(_ id: String) {
+        model.pickType(id)
+        dismiss()
+    }
+
+    private func addTag() {
+        Feel.change {
+            let made = model.addType()
+            addedId = made
+            editingId = made
+        }
+    }
+
+    /// 編輯按了「好」（或刪掉）：剛加的那一個選中它並關掉半頁；鉛筆開的回清單，選著的不變。
+    private func closeEditor(_ id: String) {
+        guard id == addedId else {
+            Feel.change { editingId = nil }
+            return
+        }
+        pick(id)
     }
 }

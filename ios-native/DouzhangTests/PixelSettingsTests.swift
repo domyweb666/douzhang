@@ -1,7 +1,8 @@
 @testable import Douzhang
 import XCTest
 
-/// 設定頁換成像素介面（介面改版 DD6）之後純算的部分：示意圖色塊的大小、標籤那一列的字。
+/// 設定頁換成像素介面（介面改版 DD6）之後純算的部分：示意圖色塊的大小、主題色塊排不排得下。
+/// 標籤那一列的字 GG3 跟著那一區拿掉了（現在的字在 TribeGodsWordsTests）。
 final class PixelSettingsTests: XCTestCase {
     func test每趟一樣長時色塊就是原本的大小() {
         let side = Tokens.PixelSettings.stepSide(minutes: 25, shortest: 25, compact: false)
@@ -23,17 +24,6 @@ final class PixelSettingsTests: XCTestCase {
     func test最短那趟沒有長度時不會算爆() {
         let side = Tokens.PixelSettings.stepSide(minutes: 25, shortest: 0, compact: false)
         XCTAssertEqual(side, Tokens.PixelSettings.stepSwatch)
-    }
-
-    func test標籤那一列寫換哪一種物資() {
-        XCTAssertEqual(WordsPixelSettings.tagGoods(.grain), "換穀子")
-        XCTAssertEqual(WordsPixelSettings.tagGoods(.stone), "換石頭")
-    }
-
-    func test標籤那一列讀屏念的字() {
-        let type = TagType(id: "focus", name: "專注", len: 25, color: .red)
-        XCTAssertEqual(WordsPixelSettings.tagSpoken(type, goods: nil), "專注，25 分")
-        XCTAssertEqual(WordsPixelSettings.tagSpoken(type, goods: "換穀子"), "專注，25 分，換穀子")
     }
 
     func test七個主題色塊加選取框在小手機排得下() {

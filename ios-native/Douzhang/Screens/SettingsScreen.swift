@@ -1,9 +1,9 @@
 import SwiftUI
 import VeggieKit
 
-/// 設定頁現在開著哪張半頁。
+/// 設定頁現在開著哪張半頁（都是專注節奏那一頁開的；標籤的編輯 GG3 搬到主畫面的標籤半頁）。
 enum SettingsSheet: Identifiable, Hashable {
-    case tag(String), restShort, restLong
+    case restShort, restLong
 
     var id: Self {
         self
@@ -11,7 +11,7 @@ enum SettingsSheet: Identifiable, Hashable {
 }
 
 /// 設定（左右滑三頁的右邊那頁）。順序照多米 iOS 開發準則 3-3：
-/// 成就卡（照豆鍵排最上面）→ 主題卡 → app 專屬（標籤、節奏、專注、手感）→ 一般 → 資料（清除排最後）→ 購買 → 支援 → 關於 → 頁尾。
+/// 成就卡（照豆鍵排最上面）→ 主題卡 → app 專屬（節奏、專注、手感）→ 一般 → 資料（清除排最後）→ 購買 → 支援 → 關於 → 頁尾。
 /// 列的樣子與全家共用的字來自 VeggieKit，顏色與字級在最外層用 veggieStyle 給一次。
 /// 改完立刻生效（下一拍就讀新設定）。卡片下不放常駐說明，只有出錯與結果才出現一行（3-4）。
 /// 番茄工作法只留一列，點了用 NavigationStack 推進一頁（SettingsRhythmPage）。推進去的時候左右滑換頁鎖住
@@ -69,7 +69,6 @@ struct SettingsScreen: View {
                 SettingsAchievements()
                 // 主題卡：七個圓片點一下就換（12-13 晚上設計稿 M，從「一般」那一列搬上來）
                 SettingsThemeCard()
-                types
                 rhythmRow
                 // 完整版才有的列，沒買不列（準則 3-4）
                 if shop.allows(.shield) {
@@ -130,66 +129,11 @@ struct SettingsScreen: View {
         }
     }
 
-    // MARK: 標籤
-
-    private var types: some View {
-        let settings = model.state.settings
-        return SettingsSection(title: Words.taskType) {
-            ForEach(settings.types) { type in
-                typeRow(type)
-                SettingsDivider()
-            }
-            SettingsRow(icon: "plus", label: Words.addType, accessory: .none) {
-                Feel.change { _ = model.addType() }
-            }
-        }
-    }
-
-    /// 一個標籤：前面它的色塊、名字、換哪一種物資（部落開著才寫），右邊長度＋箭頭。
-    private func typeRow(_ type: TagType) -> some View {
-        let goods = goodsLine(type)
-        return Button {
-            sheet = .tag(type.id)
-        } label: {
-            HStack(spacing: Tokens.PixelSettings.rowGap) {
-                PixelSwatch(
-                    color: Tokens.Tomato.fill(model.state.tint(of: type)),
-                    size: Tokens.PixelSettings.tagSwatch,
-                    edge: Tokens.Pixel.unit
-                )
-                Text(type.name)
-                    .font(Tokens.PixelSettings.rowFont)
-                    .foregroundStyle(Tokens.Pixel.ink)
-                if let goods {
-                    Text(goods).foregroundStyle(Tokens.Pixel.inkSub)
-                }
-                Spacer(minLength: .zero)
-                Text(Words.typeLen(type.len)).foregroundStyle(Tokens.Pixel.inkSub)
-                PixelSettingsTail(tail: .push)
-            }
-            .font(Tokens.PixelSettings.valueFont)
-            .padding(.vertical, Tokens.Layout.item)
-            .frame(minHeight: Tokens.PixelSettings.tagRowTall)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(FadeStyle())
-        .accessibilityLabel(WordsPixelSettings.tagSpoken(type, goods: goods))
-    }
-
-    /// 「換穀子」：這個標籤專注完換哪一種物資。部落關掉（或沒有那本小本子）就不寫。
-    private func goodsLine(_ type: TagType) -> String? {
-        guard let tribe, tribe.isOn else { return nil }
-        return WordsPixelSettings.tagGoods(TribeRule.goods(TribeRule.god(type.id)))
-    }
+    // MARK: 半頁
 
     @ViewBuilder
     private func sheetBody(_ which: SettingsSheet) -> some View {
-        let settings = model.state.settings
         switch which {
-        case let .tag(id):
-            if let type = settings.types.first(where: { $0.id == id }) {
-                TagEditor(type: type, canDelete: settings.types.count > 1) { sheet = nil }
-            }
         case .restShort:
             RestShortSheet()
         case .restLong:
