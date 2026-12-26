@@ -116,8 +116,8 @@ extension TribeDesk {
         if owing != nil {
             owing = nil
         }
-        if cellarDips {
-            cellarDips = false
+        if feel.cellarDips {
+            feel.cellarDips = false
         }
     }
 
@@ -200,12 +200,12 @@ extension TribeDesk {
     private func follow(_ kind: PixelRiteBeat.Kind, greets: Millis?) {
         switch kind {
         case let .land(index, left):
-            struck = TribeStrike(start: kneel?.plan.cue.start ?? 0, index: index)
+            feel.struck = TribeStrike(start: kneel?.plan.cue.start ?? 0, index: index)
             land(left: left)
         case .bowed:
-            bowed += 1
+            feel.bowed += 1
         case let .dip(isDown):
-            cellarDips = isDown
+            feel.cellarDips = isDown
         case .turned:
             clearTurn()
         case .greet:

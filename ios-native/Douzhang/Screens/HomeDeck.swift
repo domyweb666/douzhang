@@ -89,7 +89,7 @@ struct HomeCellarSquare: View {
             action: { model.page = .store },
             icon: { PixelGlyphView(kind: .downward) }
         )
-        .offset(y: desk?.cellarDips == true ? CGFloat(Tokens.Turn.cellarDip) : 0)
+        .offset(y: desk?.feel.cellarDips == true ? CGFloat(Tokens.Turn.cellarDip) : 0)
     }
 }
 

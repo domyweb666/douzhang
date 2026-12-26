@@ -6,6 +6,13 @@ struct TribeStrike: Equatable {
     var index: Int
 }
 
+/// 收下祭拜叫畫面發的那幾下，變了才發：第幾包落地了、最後一拜幾次了、有沒有一包正跳進地窖。
+struct TribeRitePulse: Equatable {
+    var struck: TribeStrike?
+    var bowed = 0
+    var cellarDips = false
+}
+
 /// 收下祭拜的震動與聲音（HH）：第一包落地輕震一次、最後一拜額頭貼地更輕地震一次，
 /// 每一包落地響一聲、越後面越小聲。時刻照 PixelRiteBeat，TribeDesk 到時候改數字，這裡只管發。
 /// 掛在部落的場景上（TribeYard），看 presents 不看 active：休息那頁是鎖著的，照樣要震。
@@ -17,11 +24,11 @@ struct TribeRiteFeel: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .haptic(.impact(weight: .light), trigger: desk.struck) { strike in
+            .haptic(.impact(weight: .light), trigger: desk.feel.struck) { strike in
                 presents && strike?.index == 0
             }
-            .haptic(.impact(flexibility: .soft), trigger: desk.bowed) { _ in presents }
-            .onChange(of: desk.struck) { _, strike in
+            .haptic(.impact(flexibility: .soft), trigger: desk.feel.bowed) { _ in presents }
+            .onChange(of: desk.feel.struck) { _, strike in
                 guard presents, let strike else { return }
                 knock(strike.index)
             }
