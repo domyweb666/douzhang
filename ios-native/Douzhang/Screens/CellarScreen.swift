@@ -4,7 +4,8 @@ import UIKit
 /// 地窖（介面以玩法重排 GG1，甲 地層）：疊在主畫面上面的那一層，這裡是它的外框。
 /// 最上面一條草地（鋪進狀態列後面），底是土色；上面那一排左邊「地面」牌子回主畫面，
 /// 中間「倉庫」「日記」兩顆分頁（只能點，不能左右滑），右邊行囊的圖示牌子。行囊那一頁沒有分頁。
-/// 現在在哪一頁看 model.page（store、diary、pack）；進出的轉場在 StrataView。
+/// 現在在哪一頁看 model.page（store、diary、pack）；進出的轉場在 StrataView：
+/// 走的時候不鋪底，土從主畫面的土層接下去；停好才自己鋪一整片（StrataGlide.coversGround）。
 /// 倉庫（CellarStore）、日記（CellarDiary）是土色底上一張張面板，各自管自己的捲動與左右留白。
 /// 行囊還是原本的設定頁：它的字是寫在羊皮紙上的，所以墊一整片中階的紙（CellarOldPage）。
 /// 讀屏：進來說一次換畫面了；兩指 Z 字回地面；下面的主畫面由 StrataView 藏起來。
@@ -12,6 +13,7 @@ struct CellarScreen: View {
     /// 紀錄與每一趟「換到」幾份的那份資料（StrataView 拿著，進出地窖不用重算）
     var seen: RackSeen
     @Environment(AppModel.self) private var model
+    @Environment(\.strata) private var place
     /// 最後停在地窖的哪一頁：收起來往下滑的那一下 page 已經是 home，內容要停在離開前那一頁
     @State private var kept = Page.store
     /// 日記正在看哪個月（「整個月」）；nil 是平常那條繩。放在這裡是因為上面那一排要跟著收掉分頁
@@ -24,13 +26,28 @@ struct CellarScreen: View {
     var body: some View {
         VStack(spacing: .zero) {
             CellarTurf()
-            CellarBar(page: shown, inMonth: month != nil) { model.page = $0 }
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: .zero) {
+                CellarBar(page: shown, inMonth: month != nil) { model.page = $0 }
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .modifier(StrataRoomFade())
         }
-        .background(Tokens.Pixel.soil.ignoresSafeArea())
+        .overlay(alignment: .top) {
+            StrataCrumbs()
+                .padding(.top, Tokens.Cellar.turfLine)
+        }
+        .background {
+            if place.glide.coversGround {
+                Tokens.Pixel.soil.ignoresSafeArea()
+            }
+        }
         .accessibilityAction(.escape) { model.page = .home }
-        .onChange(of: model.page, initial: true) { _, page in
+        .onChange(of: model.page, initial: true) { old, page in
+            // 往上走到一半又下來：這一層還在，不會再 onAppear 一次
+            if old == .home, page != .home {
+                UIAccessibility.post(notification: .screenChanged, argument: WordsCellar.cellar)
+            }
             if page != .home {
                 kept = page
             }
@@ -52,6 +69,7 @@ struct CellarScreen: View {
             CellarDiary(seen: seen, month: $month)
         case .pack:
             CellarOldPage { SettingsScreen() }
+                .modifier(StrataLate(row: 1))
         }
     }
 }
@@ -75,16 +93,36 @@ struct CellarOldPage<Content: View>: View {
 }
 
 /// 地窖最上面那條草地：顏色往上鋪進狀態列後面，下緣一條線、一條土的亮線。純裝飾，讀屏略過。
+/// 顏色是部落現在那個時代的地面（主畫面的地面會淡成它）；部落關掉照舊是農耕的綠。
+/// 走的時候草地不畫，最後一段才淡進來（StrataGlide.turfFade）；那兩條線跟主畫面土層的上緣剛好疊著。
 struct CellarTurf: View {
+    @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
+    @Environment(\.strata) private var place
+
     var body: some View {
+        // 還在淡的時候整層比停好時低，往上多鋪一段才蓋得到螢幕頂
+        let over = max(place.deep, Tokens.Strata.turfReach)
         VStack(spacing: .zero) {
-            Tokens.Cellar.grass
-                .frame(height: Tokens.Cellar.turfTall - Tokens.Cellar.turfSafe)
-                .background(Tokens.Cellar.grass.ignoresSafeArea(edges: .top))
+            Color.clear
+                .frame(height: Tokens.Cellar.turfLine)
+                .background(alignment: .bottom) {
+                    StrataClock(glide: place.glide) { past in
+                        grass
+                            .frame(height: Tokens.Cellar.turfLine + CGFloat(over))
+                            .opacity(place.glide.turfFade(at: past))
+                    }
+                }
+                .anchorPreference(key: CellarTurfKey.self, value: .bounds) { $0 }
             Tokens.Pixel.line.frame(height: Tokens.Pixel.unit)
             Tokens.Pixel.soilHi.frame(height: Tokens.Pixel.unit)
         }
         .accessibilityHidden(true)
+    }
+
+    private var grass: Color {
+        guard let book, book.isOn, let era = desk?.snapshot?.era else { return Tokens.Cellar.grass }
+        return Tokens.TribeArt.look(era).ground.color
     }
 }
 

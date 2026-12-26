@@ -10,12 +10,15 @@ extension Tokens {
     enum Cellar {
         // MARK: 地窖外框（稿子的 cellar、tabs、plate、iconPlate）
 
-        /// 最上面那條草地：場景農耕時代的地面色（稿子的 GRASS 就是這一組兩個值），不另外寫色碼
+        /// 最上面那條草地，部落關掉時用的：場景農耕時代的地面色（稿子的 GRASS 就是這一組兩個值），
+        /// 不另外寫色碼。部落開著時用現在那個時代的地面色（CellarTurf）
         static let grass = TribeArt.farmingLook.ground.color
         /// 草地從螢幕頂算多高（稿子 54）。其中狀態列那一段由系統的安全區給（稿子的手機是 47）：
         /// 元件只撐安全區下面露出來的那一截，顏色往上鋪進狀態列後面
         static let turfTall: CGFloat = 54
         static let turfSafe: CGFloat = 47
+        /// 安全區下面露出來的那一截，也就是草地下緣那條線離這一層的頂多遠
+        static let turfLine = turfTall - turfSafe
         /// 草地下緣的線與土的亮線（各一個 Pixel.unit）到上面那一排：
         /// 稿子那一排離頂 74，扣掉草地、那兩條線、牌子自己的線
         static let barTop: CGFloat = 74 - turfTall - Pixel.unit * 3

@@ -82,6 +82,7 @@ struct CellarDiary: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Tokens.Diary.panelGap) {
                     CellarDiaryTop(shot: shot)
+                        .modifier(StrataLate(row: 1))
                     if Receipt.hasAnyRecord(shown.state) {
                         CellarDiaryWeek(
                             state: shown.state,
@@ -89,8 +90,10 @@ struct CellarDiary: View {
                             onMonth: { month = DayKeys.shiftMonth(shown.todayKey, months: 0) },
                             onPick: { jump(to: $0, proxy: proxy) }
                         )
+                        .modifier(StrataLate(row: 2))
                     } else {
                         CellarDiaryEmpty(wiped: shown.wiped)
+                            .modifier(StrataLate(row: 2))
                     }
                     rope(shown)
                 }
@@ -114,6 +117,8 @@ struct CellarDiary: View {
                 status: latest?.dayKey == day.key ? status(latest, state: shown.state) : nil,
                 onOpen: { opened = $0 }
             )
+            // 每一天都一起停：上面那兩張晚停，這裡不能比它們早，不然會疊到
+            .modifier(StrataLate(row: 3))
             .id(day.key)
         }
     }
