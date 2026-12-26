@@ -60,7 +60,9 @@ final class TribeDesk {
     var turn: HomeTurn?
     /// 按開始的日落日出（TribeDesk+Sunup.swift）；演完清掉
     var sunup = TribeSunup()
-    /// 收下祭拜的震動、聲音、地窖鈕往下壓（TribeRiteFeel.swift）
+    /// 收下之後正在換時代（TribeDesk+Epoch.swift）；演完清掉
+    var epoch = TribeEpoch()
+    /// 收下祭拜與換時代的震動、聲音、地窖鈕往下壓（TribeRiteFeel.swift）
     var feel = TribeRitePulse()
     /// 正在一層一層疊上去的那一塊地（TribeDesk+Raising.swift）
     var raising = TribeRaising()
@@ -115,6 +117,7 @@ final class TribeDesk {
         if next != snapshot {
             snapshot = next
             checkRaising()
+            checkEpoch()
         }
         tree.refresh(snapshot?.tree)
     }
@@ -157,7 +160,7 @@ final class TribeDesk {
               now - gain.time < Tokens.TribePage.gainWindowMs else { return }
         greeted = gain.key
         nudge(gain.typeId)
-        say(trip.welcome(gain) ?? WordsTribeUI.gainFull(gain))
+        say(trip.welcome(gain) ?? gainLine(gain))
     }
 
     /// 開始計時、響了、部落關掉：半頁（地塊的、精怪的、出門的）、樹頁、選地模式與那句話都收掉。

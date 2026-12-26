@@ -37,13 +37,14 @@ extension TribeDesk {
         raising.owed == nil ? firstBuilt : nil
     }
 
-    /// 動工、送物資：疊上去，疊完村民拜一次，蓋好了是全體拜加輕震。拆掉只有那種物資跳一下。搬家只講一句。
+    /// 動工、送物資：疊上去，疊完村民拜一次，蓋好了是全體拜加輕震。正在換時代就不疊。拆掉只有那種物資跳一下。搬家只講一句。
     /// hadSheet 是從半頁送的：等它收起來才開始疊；選地模式直接點地的不用等
     func cheer(_ done: TribeDone, hadSheet: Bool) {
         dropRaising()
         switch done.deed {
         case .started, .gave:
-            if raising.seats.isEmpty {
+            // 收下到換完時代這一段，地會換位置：不疊，直接蓋好
+            if raising.seats.isEmpty || epoch.play != nil {
                 crown(done, wasSeen: false)
             } else {
                 raise(done, wait: hadSheet ? Tokens.Layers.sheetWait : 0)

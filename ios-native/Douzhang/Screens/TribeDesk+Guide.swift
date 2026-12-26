@@ -50,7 +50,9 @@ extension TribeDesk {
             // 天色一格就換，看不出地平線動。有演的先不放：天色慢慢變，地動一下看得到
             floor = nil
         }
-        if kneel != nil {
+        if cutEpoch(at: now) {
+            // 換時代演到一半：景直接是新的，每個人從當下的位置走回去
+        } else if kneel != nil {
             // 還在祭拜：每個人都從當下的位置走回去，不用另外叫講話的那個
             cutKneel()
         } else if isTalking {

@@ -11,13 +11,13 @@ struct TribeSunup {
 /// 進聚焦模式與部落關掉（場景不見，也在 HomeTribeScene）、又按一次開始。
 extension TribeDesk {
     /// 看著按下去的那一次。press 是按下前待機那一頁寫的東西；turned 是收下換頁轉到第幾秒（沒有是 nil）。
-    /// 場景還沒量好就不演。還在祭拜的正走回去、剛講完話的另外走，都不停下來看日出。
+    /// 場景還沒量好就不演。還在祭拜、換時代的正走回去、剛講完話的另外走，都不停下來看日出。
     func beginSunup(_ press: HomeIdleFaces, turned: Double?, at start: Double) {
         dropSunup()
         guard let stage, let folk = snapshot?.folk else { return }
         let watch = PixelWatchPlan(
             start: start,
-            folk: kneel == nil ? folk : 0,
+            folk: kneel == nil && epoch.play == nil ? folk : 0,
             cols: stage.cols,
             skipped: hushed == nil ? nil : 0
         )
