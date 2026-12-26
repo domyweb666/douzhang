@@ -242,8 +242,8 @@ shots=(
   "138-raise-farm-flash  tribe-v2    tribe-raise-flash  day  light"
   "139-raise-farm-hop    tribe-v2    tribe-raise-hop    day  light"
   # 整頁部落（休息打開的那一頁）與深色
-  "140-raise-cover-stack  rest       tribe-raise-stack  day  light"
-  "141-raise-cover-hop    rest       tribe-raise-hop    day  light"
+  "140-raise-cover-stack  tree-rest  tribe-raise-stack  day  light"
+  "141-raise-cover-hop    tree-rest  tribe-raise-hop    day  light"
   "142-raise-farm-dark    tribe-v2   tribe-raise-stack  day  dark"
 )
 
