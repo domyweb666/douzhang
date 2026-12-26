@@ -171,7 +171,9 @@ extension PixelFolkPainter {
         let smoke = PixelShow.tone(Show.smoke, dark: dark, opacity: Show.smokeOpacity)
         for house in show.houses where grid.shows(house.plot) {
             let left = grid.left(of: house.plot) + (Art.plotWide - house.wide) / 2
-            let foot = grid.foot(of: house.plot)
+            // 換時代時還沒跳到新位置的那一排，煙跟著房子
+            let slip = eraSlip(row: house.plot / max(1, TribeRule.gridColumns))
+            let foot = grid.foot(of: house.plot) + slip
             if house.glows, lit {
                 let halo = PixelShow.glow(house: house, left: left)
                 stage.fill([halo], &context, base: foot, tone: glow)

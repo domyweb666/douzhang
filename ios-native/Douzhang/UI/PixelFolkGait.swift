@@ -20,7 +20,7 @@ extension PixelFolkPainter {
         let fire = PixelFlame.frames[step]
         stage.stamp(fire, &context, col: grid.fireCol(width: fire.width), foot: grid.frontFoot)
         guard !still, !isSlow else { return }
-        for ember in PixelDust.embers(time) {
+        for ember in PixelDust.embers(time) + eraEmbers {
             let tone = ember.fade < 0.5 ? Glow.emberCool : Glow.emberHot
             let rect = grid.rect(
                 x: (grid.cols / 2 + ember.col) * grid.unit,
@@ -36,20 +36,23 @@ extension PixelFolkPainter {
     }
 
     func drawFolk(_ context: inout GraphicsContext, stage: PixelStage) {
-        let stays = asking || talk != nil || kneel?.plan.cue.asker != nil
+        let asker = kneel?.plan.cue.asker ?? epoch?.plan.cue.kneel.cue.asker
+        let stays = asking || talk != nil || asker != nil
         let count = min(max(stays ? 1 : 0, folk), TribeRule.folkMax)
         let looks = PixelArt.folkLooks(era)
         // 有話要講的是第 0 個，最後畫：別人走過去時蓋不到他與泡泡
         let order = stays ? Array((0 ..< count).reversed()) : Array(0 ..< count)
         for index in order {
-            let gait = stance(index, count: count)
-            let sprite = figure(index, gait: gait, looks: looks)
+            let gait = eraGait(index) ?? stance(index, count: count)
+            let suit = eraSuit(index)
+            let sprite = figure(index, gait: gait, looks: suit?.looks ?? looks)
             let col = gait.left(width: sprite.width, cols: grid.cols)
-            stage.stamp(sprite, &context, col: col, foot: grid.frontFoot - gait.lift * grid.unit)
+            let brush = suit?.flash ?? stage
+            brush.stamp(sprite, &context, col: col, foot: grid.frontFoot - gait.lift * grid.unit)
             if gait.move == .runWide {
                 drawHeel(gait, &context)
             }
-            if index == 0, asking, kneel == nil {
+            if index == 0, asking, kneel == nil, epoch == nil {
                 drawBubble(over: sprite, col: col, &context, stage: stage)
             }
         }
@@ -79,7 +82,8 @@ extension PixelFolkPainter {
         return side ?? PixelArt.folk(index, pose: pose, looks: looks)
     }
 
-    /// 這個人這一格在哪、什麼樣子。先後：收下祭拜 → 在講話 → 小拜 → 看日出 → 祭典 → 鈴響 →
+    /// 這個人這一格在哪、什麼樣子；換時代的那一段先問 eraGait，不到這裡。先後：
+    /// 收下祭拜 → 在講話 → 小拜 → 看日出 → 祭典 → 鈴響 →
     /// 剛講完走回去 → 平常
     private func stance(_ index: Int, count: Int) -> PixelGait {
         if let kneel, let past = kneel.past(time) {
@@ -124,7 +128,7 @@ extension PixelFolkPainter {
     }
 
     /// 排的時候橫的是 from 格，現在不一樣寬就照比例換過來
-    private func fitted(_ gait: PixelGait, from: Int) -> PixelGait {
+    func fitted(_ gait: PixelGait, from: Int) -> PixelGait {
         guard from != grid.cols, from > Tokens.Kneel.body else { return gait }
         let body = Tokens.Kneel.body
         var next = gait

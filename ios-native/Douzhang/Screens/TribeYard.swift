@@ -62,7 +62,7 @@ struct TribeYard: View {
     /// 天空正在演的那一段（HomeTurn、HomeSunup）、村民停下來看日出；整頁部落沒有
     var sky: PixelSkyPlay?
     var watch: PixelWatchPlan?
-    /// 收下之後正在換時代；整頁部落不演，不給
+    /// 正在演的換時代（收下那一刻就有）；整頁部落不演，不給
     var epoch: PixelEraPlay?
     @Environment(TribeDesk.self) private var desk
     @Environment(AppModel.self) private var model
@@ -105,11 +105,12 @@ struct TribeYard: View {
             onTap: { index in touch(index) }
         )
         // 鎖著時不演，訊號照樣給：場景不重建，等一下解開鎖才看到的話，會把那一次當成新的再拜一遍
-        // 正在跪拜時也不演小拜：人在營火旁邊，抽走再放回去會跳
-        scene.skipsRites = locked || kneel != nil
+        // 正在跪拜、換時代時也不演小拜：人在營火旁邊，抽走再放回去會跳
+        scene.skipsRites = locked || kneel != nil || epoch != nil
         scene.kneel = kneel
         scene.sky = sky
         scene.watch = watch
+        scene.epoch = epoch
         scene.build = desk.raising.play
         scene.dawn = dawn
         scene.arc = arc

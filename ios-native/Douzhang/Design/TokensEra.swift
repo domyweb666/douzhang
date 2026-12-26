@@ -101,6 +101,8 @@ extension Tokens {
         static let plateTime = 0.07
         /// 一層停下來時，畫的是下一次開始動的前多久
         static let restSlack = 0.02
+        /// 場景挪動的那一刻：計時早醒也至少算到它之後多久
+        static let shakeSlack = 0.001
 
         // MARK: 聲音
 

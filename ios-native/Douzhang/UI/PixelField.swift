@@ -22,6 +22,8 @@ struct PixelFrontReady {
     var visit: PixelBegan?
     var fest: PixelShowFrame
     var beam: PixelBeam?
+    /// 換時代，照現在的格子排好的那一份；減少動態的不給（景直接是新的、村民照跪拜的俯身）
+    var epoch: PixelEraPlay?
 }
 
 /// 首頁整頁的部落場景：上面是天空（照時代與深淺色），horizonY 以下是地面與六欄的格子
@@ -94,6 +96,8 @@ struct PixelField: View {
     var watch: PixelWatchPlan?
     /// 正在蓋的那一塊地：一層一層疊上去；nil＝全部照 plots 畫
     var build: PixelBuildPlay?
+    /// 正在演的換時代：畫照它的時間表從舊的演到新的，點擊、讀屏與選著的框一開始就用新的格子
+    var epoch: PixelEraPlay?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
@@ -117,12 +121,18 @@ struct PixelField: View {
                 rows: rows
             )
             let back = backdrop(grid)
+            let scene = epoch?.fitted(grid)
             ZStack {
-                PixelFieldBack(painter: back, sky: sky, isStopped: stopped)
-                front(grid)
+                PixelFieldBack(
+                    painter: back,
+                    epoch: scene?.scenery,
+                    sky: sky,
+                    isStopped: stopped
+                )
+                front(grid, epoch: scene)
                 spoken(grid)
             }
-            .modifier(PixelShake(play: kneel, sky: back.skyTone, ground: back.groundTone))
+            .modifier(PixelShake(play: kneel, epoch: scene?.scenery, scene: back))
             .onChange(of: worship?.seq, initial: true) { old, new in
                 begin(from: old, to: new, grid: grid)
             }
@@ -160,7 +170,7 @@ struct PixelField: View {
     /// 會動的那一層。平常 0.12 秒、計時中 0.42 秒，崇拜中快一點，收下祭拜與走出門那一段最快；
     /// 點過會動的祭典就照祭典的拍子（PixelShow.swift）。
     /// 出門之後整層停著：計時中不一直重畫
-    private func front(_ grid: PixelFieldGrid) -> some View {
+    private func front(_ grid: PixelFieldGrid, epoch: PixelEraPlay?) -> some View {
         let rite = playing(grid)
         let leaving = isLeaving
         // 哪幾種祭典、哪幾棟冒煙在這裡先算好：裡面每一拍只填第幾拍，不重找一次
@@ -171,7 +181,8 @@ struct PixelField: View {
             rite: rite,
             visit: rite == nil ? nil : began,
             fest: fest,
-            beam: kneel.map { PixelBeam(plan: $0.plan, grid: grid) }
+            beam: kneel.map { PixelBeam(plan: $0.plan, grid: grid) },
+            epoch: epoch?.isStill == true ? nil : epoch
         )
         let rests = stopped || (trek != nil && !leaving)
         return TimelineView(.animation(minimumInterval: gap, paused: rests)) { timeline in
@@ -221,7 +232,8 @@ struct PixelField: View {
             beam: ready.beam,
             visit: ready.visit,
             build: build,
-            watch: watching
+            watch: watching,
+            epoch: ready.epoch
         )
         return Canvas { context, _ in
             painter.draw(&context)

@@ -82,7 +82,8 @@ extension PixelFolkPainter {
         if show.shows.has(.runner) {
             // 腳一拍換一次，比走路的快
             let quick = !show.still && show.tick % 2 == 1
-            let sprite = PixelArt.folk(0, pose: .walk, step: quick, looks: PixelArt.folkLooks(era))
+            let looks = PixelArt.folkLooks(shownEra)
+            let sprite = PixelArt.folk(0, pose: .walk, step: quick, looks: looks)
             let col = grid.col(PixelShow.runner(time: now), width: sprite.width)
             stage.stamp(sprite, &context, col: col, foot: grid.frontFoot)
         }
