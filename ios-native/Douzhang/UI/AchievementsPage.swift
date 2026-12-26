@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 所有成就（照豆鍵 AchievementsView）：拿到幾張、分組的兩欄格子（字放很大時改一欄）。
-/// 土色的底、亮的字，一格是細線的像素框（介面改版 DD6；原本是深綠底圓角卡）。點一格開那張的詳情。從設定頁成就卡最下面那列、或拿到好幾張時點上面那一條打開。
+/// 土色的底、亮的字，一格是細線的像素框（介面改版 DD6；原本是深綠底圓角卡）。點一格開那張的詳情。從日記最上面的「貼紙」、或拿到好幾張時點上面那一條打開。
 struct AchievementsPage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -51,7 +51,7 @@ struct AchievementsPage: View {
     private func score(_ look: AchievementLook) -> some View {
         let total = look.book.total
         return VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-            Text(Words.achievements)
+            Text(WordsDiary.stickers)
                 .font(Tokens.Fonts.largeTitle)
                 .foregroundStyle(Tokens.PixelSettings.onSoil)
                 .accessibilityAddTraits(.isHeader)

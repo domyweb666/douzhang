@@ -16,6 +16,7 @@ struct HomeTribeBack: View {
     @Environment(TribeDesk.self) private var desk: TribeDesk?
     @Environment(PagerMotion.self) private var pager: PagerMotion?
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.homeGoalTall) private var goalTall
 
     private var away: Bool {
         guard let pager else { return model.page != .home }
@@ -38,7 +39,7 @@ struct HomeTribeBack: View {
             ZStack {
                 scene(
                     horizonY: horizonY,
-                    clockFoot: HomeSkyline.clockFoot(sky: proxy[skyline])
+                    clockFoot: HomeSkyline.clockFoot(sky: proxy[skyline], goal: goalTall)
                 )
                 HomeTalk(talk: talk, size: proxy.size, horizonY: horizonY)
             }

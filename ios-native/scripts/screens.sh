@@ -25,7 +25,10 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl install "$UDID" "$APP"
 
-# 名字  狀態  哪一頁  番茄架看什麼  深色還是淺色
+# 名字  狀態  哪一頁  地窖看什麼  深色還是淺色
+# 「地窖看什麼」只有 rack 那一頁讀：stats 是倉庫（stats-end 捲到最下面），其他都是日記：
+# day 停在最上面、day-14 捲到 14 天前、month 是整個月（month-1 上個月）。
+# 編號拿來對文件，定了不挪：不拍的那個號碼換成別的內容，新的往後面加
 shots=(
   "01-home-empty      empty  home      day    light"
   "02-home-idle       idle   home      day    light"
@@ -34,9 +37,10 @@ shots=(
   "05-bell            bell   home      day    light"
   "06-rack-empty      empty  rack      day    light"
   "07-rack-day        idle   rack      day    light"
-  "08-rack-three      idle   rack      three  light"
-  "09-rack-week       idle   rack      week   light"
-  "10-rack-month      idle   rack      month  light"
+  # 日記的整個月（GG5）：這個月、有蓋好東西的、那條線多的。原本這三號是 3 天、週、月，GG4 起都跟 07 一樣
+  "08-month           idle      rack   month  light"
+  "09-month-built     tribe-v2  rack   month  light"
+  "10-month-tree      tree-mid  rack   month  light"
   "11-rack-stats      idle   rack      stats  light"
   "12-settings        idle   settings  day    light"
   "13-home-idle-dark  idle   home      day    dark"
@@ -52,8 +56,8 @@ shots=(
   # 付費頁：模擬器沒有測試商店，拍到的是正在讀價格或讀不到價格，截圖裡不會有金額
   "22-full            idle   full      day    light"
   "23-full-dark       idle   full      day    dark"
-  # 番茄架左上選單打開（12-13 照抄蒜日子）
-  "24-rack-menu       idle   rack      menu   light"
+  # 整個月，部落關掉：沒有小圖、換到幾份、換什麼（原本這號是左上選單，GG4 起沒有了）
+  "24-month-plain     idle   rack      month  light"
   # 主題頁（12-13 配色改用蒜日子七套）
   "25-theme           idle   theme     day    light"
   "26-settings-dark   idle   settings  day    dark"
@@ -177,15 +181,15 @@ shots=(
   "96-settings-huge     idle        settings     day  light"
   "97-achievements      idle        achievements day  light"
   # DD7 紀錄：月、分析各一張深色；分析最大字級
-  "98-rack-month-dark   idle        rack         month  dark"
+  "98-month-dark        tree-mid    rack         month  dark"
   "99-rack-stats-dark   idle        rack         stats  dark"
   "100-rack-stats-huge  idle        rack         stats  light"
   # 有學技術的那一份看天檢視：方塊右邊的「+N」與「這天換到」那一列。day-14 是 14 天前
   # （那天固定兩趟；「今天」那幾筆雲端在 UTC 清晨跑時是空的），再一張最大字級
   "101-rack-day-got     tree-mid    rack         day-14 light"
   "102-rack-day-huge    tree-mid    rack         day-14 light"
-  # 月曆點開最近有收下的那一天：那一週下面的當天面板（列裡的 +N）
-  "103-rack-panel       tree-mid    rack         panel  light"
+  # 整個月最大字級（原本這號是月曆的當天面板，GG4 起沒有了）
+  "103-month-huge       tree-mid    rack         month  light"
   # DD3 剩下的半頁：在做什麼（待機）、記一筆與作廢的原因（計時中）、點大時間開的整頁刻度尺
   "104-home-doing       idle        home-doing   day  light"
   "105-home-note        focus       home-note    day  light"
@@ -206,6 +210,20 @@ shots=(
   "115-bell-farm        bell-farm   home         day  light"
   "116-bell-city        bell-city   home         day  light"
   "117-bell-late        bell-late   home         day  light"
+  # GG7 走查（12-26）：地窖那一輪缺的。整個月：很滿的上個月、沒有紀錄的月
+  "118-month-full       tribe-city  rack         month-1  light"
+  "119-month-none       idle        rack         month-9  light"
+  # 部落關掉的日記、倉庫、行囊、選標籤
+  "120-diary-plain      idle        rack         day    light"
+  "121-store-plain      idle        rack         stats  light"
+  "122-pack-plain       idle        settings     day    light"
+  "123-tag-plain        idle        home-tag     day    light"
+  # 選標籤（這趟為誰專注）與貼紙的深色、最大字級；首頁有「下一樣」那一顆的深色
+  "124-tag-dark         tree-mid    home-tag     day    dark"
+  "125-tag-huge         tree-mid    home-tag     day    light"
+  "126-stickers-dark    idle        achievements day    dark"
+  "127-stickers-huge    idle        achievements day    light"
+  "128-home-goal-dark   tree-mid    home         day    dark"
 )
 
 for shot in "${shots[@]}"; do
