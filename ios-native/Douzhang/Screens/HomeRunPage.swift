@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// 計時中與鈴響共用的那一頁：同一個 HomePage、同一個場景（HomeTribeDawn），只換上面的字與土層的鈕。
-/// 兩態不能拆成兩個分支：場景一重建，響的那一刻天空、地、村民就會跳。
+/// 計時中與鈴響共用的那一頁：同一個 HomePage，只換上面的字與土層的鈕。
+/// 後面的部落不在這裡：四態共用一個，由 HomeScreen 掛（HomeTribeScene）。
+/// 兩態不能拆成兩個分支：打到一半的字、算好的物資都記在這一頁，換一頁就沒了。
 /// 鈴響時 HomeFocus 還在原位（看不到、點不到、讀屏略過）：天空那一塊的高度一直由它決定，地平線才不會動。
 /// 收下的兩條路（點主按鈕、把 +N 拖下去放開）、延長、存字的規則跟原本的鈴響頁一樣。
 struct HomeRunPage: View {
@@ -66,9 +67,6 @@ struct HomeRunPage: View {
                         HomeBellSky(run: run, gain: gain, draft: draft, onNote: openNote)
                     }
                 }
-        } back: { frame in
-            // 後面也是部落，只看不能點；部落關掉就只鋪紙
-            HomeTribeDawn(run: run, frame: frame, ringing: ringing)
         } front: { frame in
             if ringing {
                 HomeBellToday(run: run, draft: draft, frame: frame, onNote: openNote)

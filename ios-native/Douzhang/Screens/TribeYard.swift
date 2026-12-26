@@ -37,7 +37,7 @@ struct TribePlotHost: ViewModifier {
 /// 點到還在出沒的精怪也交給 TribeDesk（meet）；牠的說明半頁一樣由 HomeTribe 與 TribeScreen 掛。
 /// 選地模式（從樹回來要蓋一棟、要搬一棟）：空地的「＋」變金色，點空地直接動工或搬過去，不開半頁。
 /// 新手要蓋第一樣時「＋」也是金色，點了照平常開半頁。
-/// 計時中後面那一個（HomeTribeDawn）是 locked：只看不能點，天色照 dawn 走。
+/// 首頁四態共用一個（HomeTribeScene）。計時中與鈴響是 locked：只看不能點，天色照 dawn 走。
 struct TribeYard: View {
     var horizonY: CGFloat
     /// 這一頁現在看不到（滑到別頁、被整頁部落或樹頁蓋住）：停掉走動
@@ -53,9 +53,9 @@ struct TribeYard: View {
     var arc: PixelSunArc?
     /// 首頁待機與休息：太陽與雲放在大時間那一排的左右兩邊（HomeSkyline.clockFoot）
     var clockFoot: CGFloat?
-    /// 首頁那個村民正在講話（泡泡在 HomeTribeBack）：照這個姿勢站在營火左邊不走動
+    /// 首頁那個村民正在講話（泡泡在 HomeTribeScene）：照這個姿勢站在營火左邊不走動
     var talk: PixelPose?
-    /// 地塊的半頁由外面掛（首頁的在 HomeTribe）：休息到點換成待機時場景會換一個，半頁不能跟著關掉再開
+    /// 地塊的半頁由外面掛（首頁的在 HomeTribe）：休息到點換成待機時，開著的半頁不能跟著關掉再開
     var sheetOutside = false
     @Environment(TribeDesk.self) private var desk
     @Environment(AppModel.self) private var model
@@ -90,11 +90,13 @@ struct TribeYard: View {
             learned: shot.spirits.filter(\.learned).map(\.kind),
             horizonY: horizonY,
             picked: active ? desk.picked : nil,
-            worship: locked ? nil : desk.worship,
+            worship: desk.worship,
             paused: paused,
             label: { index in TribeYard.spoken(shot, index) },
             onTap: { index in touch(index) }
         )
+        // 鎖著時不演，訊號照樣給：場景不重建，等一下解開鎖才看到的話，會把那一次當成新的再拜一遍
+        scene.skipsRites = locked
         scene.dawn = dawn
         scene.arc = arc
         scene.clockFoot = clockFoot

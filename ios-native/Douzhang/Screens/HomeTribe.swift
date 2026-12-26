@@ -1,6 +1,23 @@
 import SwiftUI
 
-/// 天空那一塊的框往後送給背景的部落（HomePage）：三態都用它算地平線（HomeSkyline）。
+/// 首頁那一頁往上送的兩個框（HomePage）：後面的部落照它們擺（HomeTribeScene）。
+struct HomeFrames {
+    /// 天空那一塊：四態都用它算地平線（HomeSkyline）
+    var sky: Anchor<CGRect>?
+    /// 從這一頁的最上面到土層的上緣：場景鋪這麼大
+    var stage: Anchor<CGRect>?
+}
+
+struct HomeFramesKey: PreferenceKey {
+    static let defaultValue = HomeFrames()
+
+    static func reduce(value: inout HomeFrames, nextValue: () -> HomeFrames) {
+        let next = nextValue()
+        value = HomeFrames(sky: value.sky ?? next.sky, stage: value.stage ?? next.stage)
+    }
+}
+
+/// 底板的框往後送給背景的地圖（HomeDock、HomeLand）。地圖 12-24 退場，留給還沒刪的那幾個檔。
 struct TribeSkylineKey: PreferenceKey {
     static let defaultValue: Anchor<CGRect>? = nil
 
@@ -19,24 +36,12 @@ struct HomeGoalTallKey: PreferenceKey {
     }
 }
 
-private struct HomeGoalTallValue: EnvironmentKey {
-    static let defaultValue = CGFloat.zero
-}
-
-extension EnvironmentValues {
-    /// HomePage 收到 HomeGoalTallKey 之後往下傳給場景：前面那一塊的版面，後面那一層讀得到
-    var homeGoalTall: CGFloat {
-        get { self[HomeGoalTallValue.self] }
-        set { self[HomeGoalTallValue.self] = newValue }
-    }
-}
-
 /// 首頁上跟部落有關的那一層：最上面那一排牌子（HomeTopPlates：時代、背景音、科技樹）、
 /// 那句話與選地模式那一條、休息時開的整頁部落，還有什麼時候重算（紀錄、標籤、地塊、樹、開關變了）。
-/// 部落的場景本身在待機那頁的背景（HomeTribeBack）。
+/// 部落的場景本身在四態共用的背景（HomeTribeScene，HomeScreen 掛的）。
 /// 行囊裡把部落關掉，這一層只剩待機右上的背景音。開始計時、響了：半頁、樹頁、整頁、選地模式全部收掉。
 /// 整頁部落掛在這裡、地塊的半頁、樹頁與精怪的說明各掛在後面一塊看不見的底上，
-/// 各在不同的 View 上才不會互相擋。計時中後面的場景在 HomeTribeDawn（HomeScreen 掛的），
+/// 各在不同的 View 上才不會互相擋。計時中後面也是同一個場景，
 /// 所以紀錄變了照樣重算（refresh 不看現在是哪一態）；兩顆鈕與那句話計時中不顯示。
 struct HomeTribe: ViewModifier {
     var desk: TribeDesk

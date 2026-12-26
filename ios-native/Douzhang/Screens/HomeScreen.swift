@@ -10,13 +10,13 @@ enum HomeSheet: Identifiable, Hashable {
 }
 
 /// 主畫面。四態：待機、計時中、鈴響、休息。12-24 介面改版 DD2 起是同一個版面
-/// （HomePage）：上面天空、後面部落的場景、最下面土層操作列。
+/// （HomePage）：上面天空、最下面土層操作列。後面部落的場景四態共用一個（stage）。
 /// 待機：物資條、在做什麼、大時間（點了改長度）、這趟換什麼在天空上，下面是可以點的地；
 /// 土層是地窖、開始、標籤。左上時代牌子進地窖的日記，右上背景音與科技樹（HomeTribe 疊的）。
 /// 計時中：左上標籤、右上聚焦模式，大時間點一下記一筆，太陽沿弧線走（畫在場景裡）；
 /// 土層是背景音、記一筆、結束。後面的部落只看不能點，天色跟著進度變亮。
-/// 鈴響：跟計時中同一頁、同一個場景（HomeRunPage），只換字與土層的鈕。
-/// 休息：跟待機同一個場景，這趟換到什麼寫成一行；點那一行或點部落都開整頁部落。土層是地窖、「回來了」。
+/// 鈴響：跟計時中同一頁（HomeRunPage），只換字與土層的鈕。
+/// 休息：這趟換到什麼寫成一行；點那一行或點部落都開整頁部落。土層是地窖、「回來了」。
 struct HomeScreen: View {
     @Environment(AppModel.self) private var model
     @State private var sheet: HomeSheet?
@@ -27,9 +27,11 @@ struct HomeScreen: View {
     @Environment(TribeDesk.self) private var desk
     /// 開著整頁部落（休息畫面那張卡打開的；從休息開樹選了要蓋的，樹收好之後也開它）
     @State private var inTribe = false
+    /// 「下一樣」那一顆多高：場景的太陽與雲要讓開它
+    @State private var goalTall = CGFloat.zero
 
     var body: some View {
-        content
+        stage
             // 最上面那排牌子、那句話、整頁部落；行囊裡把部落關掉就只剩背景音（HomeTribe 自己判斷）
             .modifier(HomeTribe(desk: desk, cover: $inTribe, onSound: { sheet = .sound }))
             // 手感層：作廢的番茄變回種子、記下的紙條飛進口袋、拖著放開的那顆接著掉。只是畫，不擋操作
@@ -67,19 +69,34 @@ struct HomeScreen: View {
         }
     }
 
+    /// 四態前面的字與土層，加上後面共用的那一個部落。
+    /// 場景一定要掛在 if/else 外面：換態時它在畫面樹上的位置不變，村民、太陽、正在拜的那一次才不會重來。
+    /// 外面這層 ZStack 也不能省：修飾子直接掛在 if/else 上，會變成每一個分支各有一份場景，換態就換一份。
+    private var stage: some View {
+        ZStack { content }
+            .backgroundPreferenceValue(HomeFramesKey.self) { frames in
+                HomeTribeScene(
+                    frames: frames,
+                    goalTall: goalTall,
+                    // 整頁部落或樹頁蓋在上面時，底下這一個停著、不開半頁
+                    covered: inTribe || desk.tree.isOpen,
+                    onOpen: { inTribe = true }
+                )
+            }
+            .onPreferenceChange(HomeGoalTallKey.self) { [$goalTall] tall in
+                $goalTall.wrappedValue = tall
+            }
+    }
+
+    /// 哪一態畫哪一頁。先後跟場景用的 TribeSceneRule.phase 一樣，改一邊要改兩邊。
     @ViewBuilder private var content: some View {
         let state = model.state
         if let run = state.focusRun {
-            // 計時中與鈴響都走這一個分支：場景才不會在響的那一刻重建
+            // 計時中與鈴響都走這一個分支：打到一半的字才不會在響的那一刻不見
             HomeRunPage(run: run, onSheet: { sheet = $0 }, onEnd: { openEnd() })
         } else if let run = state.restRun, model.phase == .rest {
             HomePage {
                 HomeRest(run: run) { inTribe = true }
-            } back: { skyline in
-                // 休息後面的部落只看；點它跟點那一行一樣，開整頁部落。新手蓋第一樣時直接在這裡點地
-                HomeTribeBack(skyline: skyline, covered: inTribe || desk.tree.isOpen) {
-                    inTribe = true
-                }
             } deck: {
                 HomeCellarSquare()
                 HomeDeckMain(label: Words.backFromRestButton) { model.backFromRest() }
@@ -87,10 +104,6 @@ struct HomeScreen: View {
         } else {
             HomePage {
                 HomeIdle(type: idleType, onDoing: { sheet = .doing }, onTime: { dialing = true })
-            } back: { skyline in
-                // 空白處的點擊會穿過天空那一塊落到地塊上。
-                // 整頁部落或樹頁蓋在上面時，底下這一個停著、不開半頁
-                HomeTribeBack(skyline: skyline, covered: inTribe || desk.tree.isOpen)
             } deck: {
                 HomeIdleDeck(type: idleType, onTag: { sheet = .tag })
             }

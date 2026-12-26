@@ -31,7 +31,7 @@ PIXEL = {
     "TokensTribeArt", "TokensKneel", "TokensKneelMore", "PixelFolk", "PixelStroll", "PixelDash", "PixelDrop",
     "PixelKneel", "PixelKneelGait", "PixelTurn", "PixelLayers", "PixelVisit", "PixelArtRite", "PixelArtRiteFolk",
     "PixelArtRiteFolkMore", "PixelArtRiteGoods", "PixelFolkTests", "PixelKneelTests", "PixelDropTests",
-    "PixelStrollTests", "PixelLayersTests", "PixelArtRiteTests",
+    "PixelStrollTests", "PixelLayersTests", "PixelArtRiteTests", "PixelRiteCueTests",
 }
 PIXEL_LIFT = {
     "PixelRun": "Douzhang/UI/PixelSprite.swift",

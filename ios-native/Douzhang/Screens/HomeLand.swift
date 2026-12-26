@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 待機那頁後面的地圖：鋪滿整頁，停在上次走到的地方，下面被底板蓋住的不算。
 /// 不能拖，左右滑是換頁：這裡只准掛 SpatialTapGesture，不准掛任何拖曳，也不包捲動區。
-/// 部落關掉就不畫。左右滑到一半、整頁部落或整張地圖蓋著時停掉走動（HomeTribeDawn 的做法）。
+/// 部落關掉就不畫。左右滑到一半、整頁部落或整張地圖蓋著時停掉走動（HomeTribeScene 的做法）。
 struct HomeLand: View {
     /// 底板的框（TribeSkylineKey）：地圖看得到的地方到它的上緣為止
     var dock: Anchor<CGRect>?

@@ -54,6 +54,13 @@ enum PixelFolk {
         return near.prefix(max(0, Art.riteFew)).sorted()
     }
 
+    /// 收到拜的訊號要不要從頭播。old 是場景上一次看到的第幾次（剛出現時跟現在的一樣）：
+    /// 一出現就帶著的舊訊號不重播（整頁部落蓋上來時，上一次的還留著），截圖定格例外；
+    /// 這個場景現在不演（isSkipped）就不播，之後開放了也不補
+    static func begins(_ worship: PixelWorship, after old: Int?, isSkipped: Bool) -> Bool {
+        !isSkipped && (worship.seq != old || worship.hold)
+    }
+
     /// 這次崇拜全長幾秒：走過去＋拜＋走回來；減少動態只有原地舉手那一段
     static func length(still: Bool) -> Double {
         still ? Art.riteStill : Art.riteGather * 2 + Art.riteTime

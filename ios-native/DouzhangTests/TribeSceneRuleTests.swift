@@ -1,0 +1,117 @@
+@testable import Douzhang
+import XCTest
+
+/// 首頁四態共用同一個場景：哪一態點得到什麼、讀屏念不念、停不停、地平線取哪個。
+final class TribeSceneRuleTests: XCTestCase {
+    private let all: [Phase] = [.idle, .focus, .bell, .rest]
+
+    private func rule(
+        _ phase: Phase,
+        asks: Bool = false,
+        built: Bool = false
+    ) -> TribeSceneRule {
+        TribeSceneRule(phase: phase, asksForPlot: asks, hasBuilt: built)
+    }
+
+    func test畫哪一態跟首頁換哪一頁同一個先後() {
+        // 有在計時的就是計時中或鈴響，不管時鐘那一份慢了沒有
+        for clock in all {
+            for rests in [true, false] {
+                let shown = TribeSceneRule.phase(hasFocus: true, hasRest: rests, clock: clock)
+                XCTAssertEqual(shown, clock == .bell ? .bell : .focus)
+            }
+            XCTAssertEqual(
+                TribeSceneRule.phase(hasFocus: false, hasRest: true, clock: clock),
+                clock == .rest ? .rest : .idle
+            )
+            XCTAssertEqual(
+                TribeSceneRule.phase(hasFocus: false, hasRest: false, clock: clock),
+                .idle
+            )
+        }
+    }
+
+    func test待機點得到地塊() {
+        for asks in [true, false] {
+            for built in [true, false] {
+                let idle = rule(.idle, asks: asks, built: built)
+                XCTAssertTrue(idle.takesPlots)
+                XCTAssertFalse(idle.opensWhole)
+                XCTAssertFalse(idle.isSilent)
+                XCTAssertFalse(idle.isLocked)
+                XCTAssertFalse(idle.cheers)
+            }
+        }
+    }
+
+    func test休息整塊開整頁部落新手蓋第一樣時點地() {
+        let rest = rule(.rest)
+        XCTAssertTrue(rest.opensWhole)
+        XCTAssertFalse(rest.takesPlots)
+        XCTAssertTrue(rest.isSilent)
+        XCTAssertTrue(rest.isLocked)
+        let first = rule(.rest, asks: true)
+        XCTAssertFalse(first.opensWhole)
+        XCTAssertTrue(first.takesPlots)
+        XCTAssertFalse(first.isSilent)
+        XCTAssertFalse(first.isLocked)
+        // 剛蓋好：點了開整頁，可是要拜、要輕震
+        let built = rule(.rest, built: true)
+        XCTAssertTrue(built.opensWhole)
+        XCTAssertTrue(built.isSilent)
+        XCTAssertFalse(built.isLocked)
+    }
+
+    func test計時中與鈴響只看不能點() {
+        for phase in [Phase.focus, .bell] {
+            for asks in [true, false] {
+                for built in [true, false] {
+                    let run = rule(phase, asks: asks, built: built)
+                    XCTAssertTrue(run.isRunning)
+                    XCTAssertFalse(run.takesPlots)
+                    XCTAssertFalse(run.opensWhole)
+                    XCTAssertTrue(run.isSilent)
+                    XCTAssertTrue(run.isLocked)
+                    XCTAssertEqual(run.cheers, phase == .bell)
+                }
+            }
+        }
+    }
+
+    func test看不到的時候停著() {
+        for phase in all {
+            XCTAssertFalse(rule(phase).isPaused(away: false, covered: false))
+            XCTAssertTrue(rule(phase).isPaused(away: true, covered: false))
+            let covered = rule(phase).isPaused(away: false, covered: true)
+            XCTAssertEqual(covered, phase == .idle || phase == .rest)
+        }
+    }
+
+    func test只有計時中與鈴響照太陽的節奏重算() {
+        let beats = all.map { rule($0).beat(running: 20, resting: 86400) }
+        XCTAssertEqual(beats, [86400, 20, 20, 86400])
+    }
+
+    func test地平線演出期間不往上縮平常照新算的() {
+        XCTAssertEqual(TribeSceneRule.horizon(400, floor: nil), 400)
+        XCTAssertEqual(TribeSceneRule.horizon(400, floor: 430), 430)
+        XCTAssertEqual(TribeSceneRule.horizon(450, floor: 430), 450)
+        XCTAssertEqual(TribeSceneRule.horizon(400, floor: .nan), 400)
+        XCTAssertEqual(TribeSceneRule.horizon(400, floor: .infinity), 400)
+    }
+
+    func test同一態講完才走回去換態的不重複叫() {
+        for old in all {
+            for new in all {
+                let was = TribeTalkMark(phase: old, isTalking: true)
+                let now = TribeTalkMark(phase: new, isTalking: false)
+                let same = old == new && (new == .idle || new == .rest)
+                XCTAssertEqual(now.hushes(after: was), same, "\(old) \(new)")
+                // 本來就沒話、開始講話：都不叫
+                XCTAssertFalse(was.hushes(after: now))
+                XCTAssertFalse(now.hushes(after: now))
+                XCTAssertFalse(was.hushes(after: was))
+            }
+        }
+    }
+}

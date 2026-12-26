@@ -1,34 +1,31 @@
 import SwiftUI
 
 /// 首頁四態共用的版面（介面改版 DD2）：上面是天空那一塊（牌子、物資條、那句話、大時間、換什麼那一行），
-/// 後面是部落的場景，最下面是土層操作列。場景只鋪到土層的上緣：營火與村民那一排不會被土層蓋住。
-/// 天空那一塊的框往後送給場景算地平線（TribeSkylineKey），四態用同一個算法，換態時地不會跳。
-/// front 疊在場景前面、一樣拿得到那個框：鈴響時「今天」那條。其他三態沒有這一層。
+/// 最下面是土層操作列。後面部落的場景不在這裡：四態共用一個，由 HomeScreen 掛在這一頁後面
+/// （HomeTribeScene），搬回來的話換態就會重建。
+/// 這裡往上送兩個框（HomeFramesKey）：天空那一塊給場景算地平線，四態用同一個算法，換態時地不會跳；
+/// 到土層上緣的整塊給場景當大小，營火與村民那一排才不會被土層蓋住。
+/// front 疊在場景前面、一樣拿得到天空那個框：鈴響時「今天」那條。其他三態沒有這一層。
 /// 天空上空白處的點擊要落到後面的地塊，所以這裡的容器不加 contentShape、不加底色。
-struct HomePage<Sky: View, Back: View, Front: View, Deck: View>: View {
+struct HomePage<Sky: View, Front: View, Deck: View>: View {
     @ViewBuilder var sky: Sky
-    @ViewBuilder var back: (Anchor<CGRect>?) -> Back
     @ViewBuilder var front: (Anchor<CGRect>?) -> Front
     @ViewBuilder var deck: Deck
-    /// 「下一樣」那一顆多高：場景的太陽與雲要讓開它
-    @State private var goalTall = CGFloat.zero
 
     var body: some View {
         VStack(spacing: .zero) {
             sky
                 .padding(.top, Tokens.Space.m)
                 .padding(.horizontal, Tokens.PixelHome.sideShift)
-                .anchorPreference(key: TribeSkylineKey.self, value: .bounds) { $0 }
+                .anchorPreference(key: HomeFramesKey.self, value: .bounds) { HomeFrames(sky: $0) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .backgroundPreferenceValue(TribeSkylineKey.self) { back($0) }
-                .overlayPreferenceValue(TribeSkylineKey.self) { front($0) }
+                .transformAnchorPreference(key: HomeFramesKey.self, value: .bounds) { value, area in
+                    value.stage = area
+                }
+                .overlayPreferenceValue(HomeFramesKey.self) { front($0.sky) }
             SoilDeck { deck }
                 .padding(.horizontal, -Tokens.Layout.screenMargin)
         }
-        .onPreferenceChange(HomeGoalTallKey.self) { [$goalTall] tall in
-            $goalTall.wrappedValue = tall
-        }
-        .environment(\.homeGoalTall, goalTall)
         // 這一頁不捲動：字再放大，天空那一塊會把地面擠到沒有
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
@@ -36,12 +33,8 @@ struct HomePage<Sky: View, Back: View, Front: View, Deck: View>: View {
 
 extension HomePage where Front == EmptyView {
     /// 前面沒有東西的那幾態
-    init(
-        @ViewBuilder sky: () -> Sky,
-        @ViewBuilder back: @escaping (Anchor<CGRect>?) -> Back,
-        @ViewBuilder deck: () -> Deck
-    ) {
-        self.init(sky: sky, back: back, front: { _ in EmptyView() }, deck: deck)
+    init(@ViewBuilder sky: () -> Sky, @ViewBuilder deck: () -> Deck) {
+        self.init(sky: sky, front: { _ in EmptyView() }, deck: deck)
     }
 }
 

@@ -41,6 +41,8 @@ struct PixelField: View {
     /// 半頁開著的那一塊：畫一圈框；沒有是 nil
     var picked: Int?
     var worship: PixelWorship?
+    /// 這個場景現在不演崇拜（計時中、休息只看的時候）。拜到第幾次照樣知道，之後開放了不補演
+    var skipsRites = false
     /// 這一頁現在看不到（滑到別頁、被整頁蓋住）：停掉走動
     var paused = false
     /// 計時中的進度 0...1：太陽升到幾成、天色亮到幾成。nil＝平常（等於 1）
@@ -212,19 +214,16 @@ struct PixelField: View {
 
     /// 現在在播的那一次：外面的訊號還是同一個 seq 才算
     private func playing(_ grid: PixelFieldGrid) -> PixelRite? {
-        guard let began, let worship, worship.seq == began.seq else { return nil }
+        guard !skipsRites, let began, let worship, worship.seq == began.seq else { return nil }
         let width = PixelArtSpirits.villager.width
         let target = worship.plot.map { grid.share(under: $0, width: width) } ?? Art.skyShare
         return PixelRite(worship: worship, start: began.start, target: target)
     }
 
     private func begin(from old: Int?, to new: Int?) {
-        guard let new, let worship else {
+        guard let new, let worship, PixelFolk.begins(worship, after: old, isSkipped: skipsRites)
+        else {
             began = nil
-            return
-        }
-        // 一出現就帶著的舊訊號不重播（整頁部落蓋上來時，上一次的還留著）；截圖定格例外
-        if old == new, !worship.hold {
             return
         }
         began = PixelBegan(seq: new, start: Date.now.timeIntervalSinceReferenceDate)

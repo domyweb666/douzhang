@@ -246,6 +246,14 @@ final class TribeDesk {
         }
     }
 
+    /// 開始計時了：拜的訊號當場收掉。首頁的場景不重建，訊號還留著的話，
+    /// 幾秒內開始又停下來會把同一次再拜一遍。
+    func stopBowing() {
+        calming?.cancel()
+        calming = nil
+        worship = nil
+    }
+
     private func nudge(_ typeId: String) {
         bumps += 1
         bump = TribeBump(typeId: typeId, seq: bumps)

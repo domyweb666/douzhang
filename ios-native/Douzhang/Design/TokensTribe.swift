@@ -41,6 +41,9 @@ extension Tokens {
         /// 計時中的天色：幾秒算一次進度、整段分成幾階（階數沒變場景就不重畫）
         static let dawnBeat = 20.0
         static let dawnSteps = 60.0
+        /// 待機與休息時場景自己重算一次的間隔（秒）：一天。跟計時中包在同一個 TimelineView 裡，
+        /// 換態才不會重建；內容變了照樣馬上重畫，不等這個
+        static let restBeat = 86400.0
         /// 計時中地面佔那一頁的幾成：比待機矮，地平線才會在環下面那行時間的下面，時間不會壓在房子上
         static let dawnShare: CGFloat = 0.28
     }
