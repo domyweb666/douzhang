@@ -1,5 +1,3 @@
-import SwiftUI
-
 private typealias Art = Tokens.TribeArt
 
 /// 村民的姿勢：平常走路、拜的時候舉手與彎腰輪流。
