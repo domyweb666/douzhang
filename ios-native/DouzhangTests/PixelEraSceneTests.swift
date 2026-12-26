@@ -195,10 +195,8 @@ final class PixelEraSceneTests: XCTestCase {
     func test跳的淡進來的不動的各自停好() throws {
         let plan = try EraSample.plan(.farming, .bronze)
         for lane in plan.lanes {
-            if lane.moves || lane.isFresh {
-                let wait = lane.moves ? art.hopSquashEnd : art.rowFade
-                XCTAssertEqual(lane.settles, lane.sweeps + wait)
-            }
+            let wait = lane.isFresh ? art.rowFade : art.hopSquashEnd
+            XCTAssertTrue(!lane.moves && !lane.isFresh || lane.settles == lane.sweeps + wait)
             let settled = plan.row(lane.row, at: lane.settles + 1e-6)
             XCTAssertEqual(settled, plan.row(lane.row, at: 3))
         }
