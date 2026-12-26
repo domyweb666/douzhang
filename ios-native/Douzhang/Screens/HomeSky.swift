@@ -155,7 +155,7 @@ struct HomeStockSlot: View {
 
     var body: some View {
         if let book, book.isOn, let stocks = desk?.snapshot?.stocks {
-            TribeStockRow(stocks: stocks, bump: desk?.bump)
+            TribeStockRow(stocks: stocks, bump: desk?.bump, owing: desk?.owing)
                 .padding(.top, Tokens.PixelHome.rowGap)
                 .turns(.stock)
                 .opacity(isHidden ? 0 : 1)

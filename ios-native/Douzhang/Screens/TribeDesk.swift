@@ -31,8 +31,12 @@ final class TribeDesk {
     private(set) var worship: PixelWorship?
     /// 蓋好幾次了：數字變了輕震一下
     private(set) var finished = 0
-    /// 哪一種物資的數字要跳一下；每次換一個新的 TribeBump 才會再跳
-    private(set) var bump: TribeBump?
+    /// 哪一種物資的數字要跳一下；每次換一個新的 TribeBump 才會再跳（nudge，TribeDesk+More.swift）
+    var bump: TribeBump?
+    @ObservationIgnored var bumps = 0
+    @ObservationIgnored var bumping: Task<Void, Never>?
+    /// 收下的物資還有幾份沒落地：物資條先不算進去。落完是 nil，數字一定是真的
+    var owing: TribeOwing?
     /// 地塊的半頁收好之後要開樹頁、停在這一顆（seeTree、sheetClosed）
     @ObservationIgnored var treeNext: TreeKey?
     /// 第一樣蓋好之後開始過下一趟了（TribeDesk+Guide.swift）
@@ -59,7 +63,7 @@ final class TribeDesk {
     private let mapped: Bool
     @ObservationIgnored private var said = 0
     @ObservationIgnored private var rites = 0
-    @ObservationIgnored private var bumps = 0
+
     /// 已經講過「進倉庫了」的那趟
     @ObservationIgnored private var greeted = ""
     /// 上次算的時候的地塊、樹、出門紀錄：同一個動作不算兩次
@@ -261,10 +265,6 @@ final class TribeDesk {
         worship = nil
     }
 
-    private func nudge(_ typeId: String) {
-        bumps += 1
-        bump = TribeBump(typeId: typeId, seq: bumps)
-    }
 
     /// 拜完之後把訊號收掉。又拜一次就重新算時間。
     private func calm() {

@@ -53,6 +53,11 @@ extension TribeDesk {
             isStill: kept.isStill
         )
         turn = kept.isStill ? nil : HomeTurn(start: start, faces: kept.faces)
+        // 數字從收下前那一份開始，每一包落地加一次；減少動態直接是總數
+        let owes = !kept.isStill && cue.amount > 0
+        owing = shot.lastGain.flatMap {
+            owes ? TribeOwing(typeId: $0.typeId, left: cue.amount) : nil
+        }
         followKneel(greets: kept.isResting ? nil : kept.now)
         dropToken(kept, stage: stage)
     }
@@ -87,6 +92,7 @@ extension TribeDesk {
         }
         clearToken()
         clearTurn()
+        clearOwing()
         kneel = next
         followKneel(greets: nil)
     }
@@ -98,12 +104,27 @@ extension TribeDesk {
         }
     }
 
+    /// 物資落地：數字加一次、往上跳一格
+    private func land(left: Int) {
+        guard let typeId = owing?.typeId else { return }
+        owing = left > 0 ? TribeOwing(typeId: typeId, left: left) : nil
+        nudge(typeId)
+    }
+
+    /// 還沒落地的不等了：數字直接是總數
+    private func clearOwing() {
+        if owing != nil {
+            owing = nil
+        }
+    }
+
     /// 看不到了：當場清掉，回來不補演。地平線先留著：現在放開，蓋上來那幾格看得到地跳一下。
     func dropKneel() {
         kneeling?.cancel()
         kneeling = nil
         clearToken()
         clearTurn()
+        clearOwing()
         if kneel != nil {
             kneel = nil
         }
@@ -175,6 +196,8 @@ extension TribeDesk {
 
     private func follow(_ kind: PixelRiteBeat.Kind, greets: Millis?) {
         switch kind {
+        case let .land(_, left):
+            land(left: left)
         case .turned:
             clearTurn()
         case .greet:

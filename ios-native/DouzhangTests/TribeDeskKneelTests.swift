@@ -118,6 +118,20 @@ final class TribeDeskKneelTests: XCTestCase {
         XCTAssertNil(desk.turn)
     }
 
+    func test數字等落地才加中途收掉直接是總數() {
+        let desk = makeDesk()
+        desk.beginKneel(kept())
+        let gain = desk.snapshot?.lastGain
+        XCTAssertEqual(desk.owing, TribeOwing(typeId: "t1", left: gain?.amount ?? 0))
+        desk.leftHome(.focus)
+        XCTAssertNil(desk.owing)
+        desk.beginKneel(kept())
+        desk.dropKneel()
+        XCTAssertNil(desk.owing)
+        desk.beginKneel(kept(isStill: true))
+        XCTAssertNil(desk.owing)
+    }
+
     func test定格換頁那一張太陽在一半() {
         let desk = makeDesk()
         desk.pose(.turn)

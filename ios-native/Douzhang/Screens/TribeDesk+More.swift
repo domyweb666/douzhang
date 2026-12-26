@@ -12,6 +12,27 @@ struct TribeBump: Equatable {
     var seq: Int
 }
 
+/// 收下的物資還有幾份在半空中（left），是哪個標籤的。
+struct TribeOwing: Equatable {
+    var typeId: String
+    var left: Int
+}
+
+extension TribeDesk {
+    /// 那種物資的數字往上跳一格。跳完自己把訊號收掉：之後才出現的物資條不會為了舊的再跳一次
+    func nudge(_ typeId: String) {
+        bumps += 1
+        bump = TribeBump(typeId: typeId, seq: bumps)
+        bumping?.cancel()
+        bumping = Task {
+            try? await Task.sleep(for: .seconds(Tokens.TribePage.bumpKeep))
+            if !Task.isCancelled {
+                bump = nil
+            }
+        }
+    }
+}
+
 /// 部落第二批加在 TribeDesk 上的：這塊地是哪幾趟蓋的、點到精怪。
 extension TribeDesk {
     /// 第 plot 塊地是哪幾趟蓋的，新的在前。空地、對不到回空的（算法在規則層）。

@@ -8,6 +8,8 @@ import SwiftUI
 struct TribeStockRow: View {
     var stocks: [TribeStock]
     var bump: TribeBump?
+    /// 收下的物資還在半空中的那幾份：先不算進去
+    var owing: TribeOwing?
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -24,8 +26,13 @@ struct TribeStockRow: View {
                     let blanks = max(0, columns - rows[index].count)
                     HStack(spacing: .zero) {
                         ForEach(rows[index]) { stock in
-                            TribeStockCell(stock: stock, bump: bump, isBig: isBig)
-                                .frame(maxWidth: .infinity)
+                            TribeStockCell(
+                                stock: stock,
+                                bump: bump,
+                                left: owing?.typeId == stock.id ? owing?.left ?? 0 : 0,
+                                isBig: isBig
+                            )
+                            .frame(maxWidth: .infinity)
                         }
                         // 最後一排沒排滿：補看不見的空格，欄寬才跟上一排一樣
                         ForEach(0 ..< blanks, id: \.self) { _ in
@@ -63,10 +70,13 @@ struct TribeStockRow: View {
 }
 
 /// 物資條的一格。份數用點陣數字，放不下（五位數）就退一階畫小一點，不切掉。
-/// bump 對到自己，數字放大一下再縮回去（減少動態時不放大）。讀屏整格念一句。
+/// bump 對到自己，數字往上跳一格像素再回來（減少動態時不跳）。
+/// left 是收下了還沒落地的幾份：畫的數字先扣掉，全在半空中就寫 0，不寫「用完了」。
+/// 讀屏整格念一句，念的是真的數字，不跟著一直念。
 struct TribeStockCell: View {
     var stock: TribeStock
     var bump: TribeBump?
+    var left = 0
     var isBig: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var popped = false
@@ -85,8 +95,7 @@ struct TribeStockCell: View {
                     .minimumScaleFactor(Tokens.TribePage.chipShrink)
             }
             count
-                .scaleEffect(popped ? Tokens.TribePage.chipBump : 1)
-                .animation(Tokens.Motion.change, value: popped)
+                .offset(y: popped ? -cell : 0)
         }
         .task(id: bump) { await pulse() }
         .accessibilityElement(children: .ignore)
@@ -122,14 +131,17 @@ struct TribeStockCell: View {
     }
 
     private var amount: String {
-        String(stock.balance)
+        String(max(0, stock.balance - left))
     }
 
-    /// 訊號過兩秒就會被收掉（TribeDesk），所以晚出現的那一格不會為了舊的訊號再跳。
+    /// 訊號跳完就會被收掉（TribeDesk.nudge），所以晚出現的那一格不會為了舊的訊號再跳。
     private func pulse() async {
+        popped = false
         guard let bump, bump.typeId == stock.id, !reduceMotion else { return }
         popped = true
-        try? await Task.sleep(for: .seconds(Tokens.TribePage.chipBumpHold))
+        try? await Task.sleep(for: .seconds(Tokens.Kneel.hopTime))
+        // 下一包已經接著跳了：由那一次放下來，不然會少跳一下
+        guard !Task.isCancelled else { return }
         popped = false
     }
 }

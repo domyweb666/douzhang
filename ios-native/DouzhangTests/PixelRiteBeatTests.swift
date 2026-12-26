@@ -26,6 +26,26 @@ final class PixelRiteBeatTests: XCTestCase {
         }
     }
 
+    func test每包落地數字加一次最後一包剛好是真的數字() {
+        for amount in [0, 1, 5, 25, 50, 73, 200] {
+            let show = play(KneelSample.cue(folk: 3, amount: amount))
+            let lands = PixelRiteBeat.list(show).compactMap { beat -> (Double, Int, Int)? in
+                guard case let .land(index, left) = beat.kind else { return nil }
+                return (beat.time, index, left)
+            }
+            XCTAssertEqual(lands.count, show.plan.drop.parcels.count)
+            XCTAssertEqual(lands.map(\.1), Array(0 ..< lands.count))
+            XCTAssertEqual(lands.last?.2 ?? 0, 0)
+            XCTAssertEqual(lands.first?.0, show.plan.firstLand)
+            var before = amount
+            for (time, _, left) in lands {
+                XCTAssertLessThanOrEqual(left, before)
+                XCTAssertEqual(amount - left, show.plan.got(at: time))
+                before = left
+            }
+        }
+    }
+
     func test減少動態只有講話與演完() {
         let beats = PixelRiteBeat.list(play(KneelSample.cue(folk: 3), isStill: true))
         XCTAssertEqual(beats.map(\.kind), [.greet, .calm, .end])
