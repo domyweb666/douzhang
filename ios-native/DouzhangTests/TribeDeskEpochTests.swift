@@ -195,8 +195,10 @@ final class TribeDeskEpochTests: XCTestCase {
         drop(desk)
     }
 
-    // MARK: 那句話
+}
 
+/// 那句話與蓋東西
+extension TribeDeskEpochTests {
     func test還沒講就收掉一句講完() {
         let desk = makeDesk()
         keep(desk, isResting: false)
@@ -230,8 +232,6 @@ final class TribeDeskEpochTests: XCTestCase {
         XCTAssertNil(desk.epoch.play)
         drop(desk)
     }
-
-    // MARK: 蓋東西
 
     func test演的時候蓋東西直接蓋好不疊() throws {
         let desk = makeDesk()

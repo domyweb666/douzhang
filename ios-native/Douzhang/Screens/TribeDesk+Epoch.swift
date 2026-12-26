@@ -25,8 +25,8 @@ extension TribeDesk {
     /// 接在剛排好的祭拜後面。stage 是已經取低的那一份（PixelKneelStage.lowered）
     func beginEpoch(_ kept: TribeKept, into: TribeEra?, stage: PixelKneelStage) {
         guard let into, let from = kept.era, let kneel else { return }
-        guard var cue = epochCue(from: from, into: into, kneel: kneel.plan, stage: stage)
-        else { return }
+        let given = epochCue(from: from, into: into, kneel: kneel.plan, stage: stage)
+        guard var cue = given else { return }
         cue.isStill = kept.isStill
         guard let plan = PixelEraPlan(cue) else { return }
         epoch.play = PixelEraPlay(plan: plan)
@@ -111,8 +111,8 @@ extension TribeDesk {
             home: nil,
             thrown: nil
         ))
-        guard var cue = epochCue(from: from, into: shot.era, kneel: kneel, stage: stage)
-        else { return }
+        let given = epochCue(from: from, into: shot.era, kneel: kneel, stage: stage)
+        guard var cue = given else { return }
         cue.isStill = isStill
         guard let plan = PixelEraPlan(cue) else { return }
         floor = stage.floor
