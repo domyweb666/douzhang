@@ -202,6 +202,9 @@ extension TribeDesk {
         switch kind {
         case let .land(index, left):
             feel.struck = TribeStrike(start: kneel?.plan.cue.start ?? 0, index: index)
+            if index == 0 {
+                feel.landed += 1
+            }
             land(left: left)
         case .bowed:
             feel.bowed += 1

@@ -6,9 +6,12 @@ struct TribeStrike: Equatable {
     var index: Int
 }
 
-/// 收下祭拜叫畫面發的那幾下，變了才發：第幾包落地了、最後一拜幾次了、有沒有一包正跳進地窖。
+/// 收下祭拜叫畫面發的那幾下，變了才發：第幾包落地了、第一包落地幾次了、最後一拜幾次了、
+/// 有沒有一包正跳進地窖。
+/// 第一包自己數：主執行緒卡住時 struck 會從沒有直接變成第二包，看它的話第一包那一震就不見了。
 struct TribeRitePulse: Equatable {
     var struck: TribeStrike?
+    var landed = 0
     var bowed = 0
     var cellarDips = false
 }
@@ -24,9 +27,7 @@ struct TribeRiteFeel: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .haptic(.impact(weight: .light), trigger: desk.feel.struck) { strike in
-                presents && strike?.index == 0
-            }
+            .haptic(.impact(weight: .light), trigger: desk.feel.landed) { _ in presents }
             .haptic(.impact(flexibility: .soft), trigger: desk.feel.bowed) { _ in presents }
             .onChange(of: desk.feel.struck) { _, strike in
                 guard presents, let strike else { return }

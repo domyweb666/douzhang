@@ -139,6 +139,9 @@ final class TribeDeskKneelTests: XCTestCase {
         desk.beginKneel(kept())
         try await Task.sleep(for: .seconds(1.5))
         XCTAssertNotNil(desk.feel.struck)
+        // 後面幾包也落地了，第一包那一震還是剛好一次
+        XCTAssertGreaterThan(desk.feel.struck?.index ?? 0, 0)
+        XCTAssertEqual(desk.feel.landed, 1)
         XCTAssertNil(desk.turn)
         desk.dropKneel()
     }
