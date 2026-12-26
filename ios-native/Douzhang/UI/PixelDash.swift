@@ -72,9 +72,8 @@ struct PixelDash: Equatable {
         for spot in row.indices.dropFirst() where row[spot].isLeft && row[spot - 1].isLeft {
             row[spot].goes = max(row[spot].goes, row[spot - 1].goes + Art.tailGap)
         }
-        for spot in row.indices.dropLast().reversed()
-            where !row[spot].isLeft && !row[spot + 1].isLeft
-        {
+        let rights = row.indices.dropLast().filter { !row[$0].isLeft && !row[$0 + 1].isLeft }
+        for spot in rights.reversed() {
             row[spot].goes = max(row[spot].goes, row[spot + 1].goes + Art.tailGap)
         }
         return row
