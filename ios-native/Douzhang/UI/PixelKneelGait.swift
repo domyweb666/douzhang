@@ -10,6 +10,10 @@ extension PixelKneelPlan {
         guard past >= 0 else {
             return PixelStroll.cheer(index, time: cue.start + past, cols: cue.cols)
         }
+        if index == 0, let strayed, let cut, past < cut {
+            // 場景的時刻比收掉那一刻早一點點：先站在那裡，不回到跪的位子
+            return PixelGait(col: strayed, move: .stand)
+        }
         let seat = seats[index]
         if past < leaves(seat) {
             return staged(seat, at: past)

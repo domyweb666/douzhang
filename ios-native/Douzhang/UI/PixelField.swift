@@ -187,19 +187,6 @@ struct PixelField: View {
         .accessibilityHidden(true)
     }
 
-    /// 計時中（鈴響不算）：畫得少，省電也不分心
-    private var isSlow: Bool {
-        dawn != nil && !folkCheers
-    }
-
-    /// 天空有沒有字：計時中有弧線，待機與休息有大時間
-    private var words: PixelShowWords {
-        if arc != nil {
-            return .focus
-        }
-        return clockFoot == nil ? .none : .idle
-    }
-
     private func folkCanvas(
         _ grid: PixelFieldGrid,
         ready: PixelFrontReady,
@@ -293,5 +280,20 @@ struct PixelField: View {
         }
         guard !Task.isCancelled else { return }
         departed = leavingAt
+    }
+}
+
+private extension PixelField {
+    /// 計時中（鈴響不算）：畫得少，省電也不分心
+    var isSlow: Bool {
+        dawn != nil && !folkCheers
+    }
+
+    /// 天空有沒有字：計時中有弧線，待機與休息有大時間
+    var words: PixelShowWords {
+        if arc != nil {
+            return .focus
+        }
+        return clockFoot == nil ? .none : .idle
     }
 }

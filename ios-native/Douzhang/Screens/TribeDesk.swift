@@ -217,12 +217,6 @@ final class TribeDesk {
         }
     }
 
-    private func lockedLine(_ era: TribeEra) -> String {
-        let need = TribeRule.eraMinutes(era) / TribeRule.minutesPerHour
-        let hours = max(0, need - (snapshot?.totalHours ?? 0))
-        return WordsTribeUI.rowLocked(era, hours: hours)
-    }
-
     // MARK: 那句話、跳一下、拜的訊號
 
     /// 出一句話，讀屏也念；過 seconds 秒自己收掉，跳一下的訊號一起收。
@@ -277,5 +271,14 @@ final class TribeDesk {
                 worship = nil
             }
         }
+    }
+}
+
+private extension TribeDesk {
+    /// 還沒開的地：再幾小時才開
+    func lockedLine(_ era: TribeEra) -> String {
+        let need = TribeRule.eraMinutes(era) / TribeRule.minutesPerHour
+        let hours = max(0, need - (snapshot?.totalHours ?? 0))
+        return WordsTribeUI.rowLocked(era, hours: hours)
     }
 }
