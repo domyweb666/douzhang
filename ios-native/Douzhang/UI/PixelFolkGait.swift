@@ -79,7 +79,8 @@ extension PixelFolkPainter {
         return side ?? PixelArt.folk(index, pose: pose, looks: looks)
     }
 
-    /// 這個人這一格在哪、什麼樣子。先後：收下祭拜 → 在講話 → 小拜 → 祭典 → 鈴響 → 剛講完走回去 → 平常
+    /// 這個人這一格在哪、什麼樣子。先後：收下祭拜 → 在講話 → 小拜 → 看日出 → 祭典 → 鈴響 →
+    /// 剛講完走回去 → 平常
     private func stance(_ index: Int, count: Int) -> PixelGait {
         if let kneel, let past = kneel.past(time) {
             return kneeling(kneel, index: index, at: past)
@@ -101,6 +102,9 @@ extension PixelFolkPainter {
                 still: still
             )
             return PixelFolk.gait(here, index: index, time: time, still: still, cols: grid.cols)
+        }
+        if let watch, !still, let gait = watch.gait(index, time: time) {
+            return fitted(gait, from: watch.cols)
         }
         var usual = strolled(index)
         if let hop = PixelShow.hop(show) {

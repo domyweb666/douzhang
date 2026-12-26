@@ -158,7 +158,8 @@ struct HomeStockSlot: View {
             TribeStockRow(stocks: stocks, bump: desk?.bump, owing: desk?.owing)
                 .padding(.top, Tokens.PixelHome.rowGap)
                 .turns(.stock)
-                .opacity(isHidden ? 0 : 1)
+                // 計時中平常看不到；剛按開始時在原位往上收、淡掉
+                .sunup(.stock, isOn: isHidden, usual: PixelTurn.Look(opacity: isHidden ? 0 : 1))
                 .accessibilityHidden(isHidden)
         }
     }

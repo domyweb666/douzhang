@@ -94,6 +94,15 @@ final class TribeSceneRuleTests: XCTestCase {
         XCTAssertTrue(TribeSceneRule.hidesKneel(away: false, covered: false, inBackground: true))
     }
 
+    func test不在計時中或看不到就把按開始那一段清掉() {
+        XCTAssertFalse(TribeSceneRule.hidesSunup(.focus, away: false, inBackground: false))
+        XCTAssertTrue(TribeSceneRule.hidesSunup(.focus, away: true, inBackground: false))
+        XCTAssertTrue(TribeSceneRule.hidesSunup(.focus, away: false, inBackground: true))
+        for phase in [Phase.idle, .bell, .rest] {
+            XCTAssertTrue(TribeSceneRule.hidesSunup(phase, away: false, inBackground: false))
+        }
+    }
+
     func test只有計時中與鈴響照太陽的節奏重算() {
         let beats = all.map { rule($0).beat(running: 20, resting: 86400) }
         XCTAssertEqual(beats, [86400, 20, 20, 86400])

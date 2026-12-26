@@ -72,20 +72,28 @@ struct PixelFieldPainter {
         return PixelRising(build: build, built: built)
     }
 
-    /// 天空那一張。turn 有值＝收下之後正在換頁，past 是第幾秒（PixelFieldSky.swift）
+    /// 天空那一張。play 有值＝正在演收下換頁或按開始，past 是第幾秒
+    /// （PixelFieldSky.swift、PixelFieldSunup.swift）
     func drawAir(
         _ context: inout GraphicsContext,
         size: CGSize,
-        turn: PixelSkyTurn?,
+        play: PixelSkyPlay?,
         past: Double
     ) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
         let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
-        drawHeaven(&context, size: size, stage: stage)
+        var tones: (sky: Color, haze: Color)?
+        if case .sunup = play {
+            tones = sunupTones(past)
+        }
+        drawHeaven(&context, size: size, stage: stage, tones: tones)
         drawRainbow(&context, stage: stage)
-        if let turn, clockFoot != nil {
+        switch play {
+        case let .turn(turn) where clockFoot != nil:
             drawTurn(turn.arc, past: past, &context, size: size, stage: stage)
-        } else {
+        case let .sunup(sunup) where arc != nil:
+            drawSunup(sunup, past: past, &context, size: size, stage: stage)
+        default:
             drawSky(&context, size: size, stage: stage)
         }
     }

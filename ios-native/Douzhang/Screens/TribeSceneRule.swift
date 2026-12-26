@@ -64,6 +64,11 @@ struct TribeSceneRule: Equatable {
         away || covered || inBackground
     }
 
+    /// 按開始的日落日出要不要當場清掉：不在計時中了（結束、響了）、看不到了
+    static func hidesSunup(_ phase: Phase, away: Bool, inBackground: Bool) -> Bool {
+        phase != .focus || away || inBackground
+    }
+
     /// 場景用的地平線。fresh 是照天空那一塊新算的；floor 有值＝這段時間地不准往上縮（往下數是正的）：
     /// 收下時天空那一塊會變高變矮，一格的大小跟著變，正在演的村民就會跳。
     static func horizon(_ fresh: CGFloat, floor: CGFloat?) -> CGFloat {

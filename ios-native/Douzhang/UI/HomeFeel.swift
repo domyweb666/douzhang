@@ -42,6 +42,10 @@ struct HomeFeel: ViewModifier {
                     if let turn = desk?.turn, let faces = turn.faces {
                         HomeBellGhost(faces: faces, turn: turn, origin: stage.origin)
                     }
+                    // 按開始之後待機那一頁的字與鈕也是（HomeSunup）
+                    if let play = desk?.sunup.play, !play.isRisen, let faces = play.faces {
+                        HomeIdleGhost(faces: faces, play: play, origin: stage.origin)
+                    }
                     if let fall = desk?.token, let play = desk?.kneel {
                         PixelTokenLayer(fall: fall, play: play, origin: stage.origin)
                     }

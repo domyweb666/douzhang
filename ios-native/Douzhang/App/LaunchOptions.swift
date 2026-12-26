@@ -116,6 +116,14 @@ enum LaunchOptions {
         return PixelKneelMoment(rawValue: String(page.dropFirst(head.count)))
     }
 
+    /// "tribe-sunup-fall"、"-rise"：計時中那一頁定格在按開始的那一刻（太陽快沉完、從左邊升起來）
+    static var tribeSunup: PixelSunupMoment? {
+        let page = value("DOUZHANG_PAGE")
+        let head = "tribe-sunup-"
+        guard page.hasPrefix(head) else { return nil }
+        return PixelSunupMoment(rawValue: String(page.dropFirst(head.count)))
+    }
+
     /// "tribe-raise-stack"、"-flash"、"-hop"：蓋房子定格在那一刻（疊到一半、蓋好閃一下、村民跳起來）。
     /// 待機在首頁，休息在整頁部落
     static var tribeRaise: PixelBuildMoment? {

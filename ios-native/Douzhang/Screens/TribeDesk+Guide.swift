@@ -38,11 +38,18 @@ extension TribeDesk {
 
     /// 開始下一趟了：「再挑一樣蓋」收掉。不到五分鐘就停的不留紀錄，光看紀錄算不出來，所以記在這裡。
     /// 正在講話的村民走回去，不用跳的；還在拜的訊號收掉。只是把部落關掉的不算。
-    func leftHome(_ phase: Phase) {
+    /// press 有值＝看著按下去的：接著演太陽下山再升起來（TribeDesk+Sunup）。
+    func leftHome(_ phase: Phase, press: HomeIdleFaces? = nil) {
         guard phase == .focus else { return }
+        let now = Date.now.timeIntervalSinceReferenceDate
+        // cutKneel 會把換頁收掉，先記下轉到哪
+        let turned = turn?.past(at: now)
         dropRaising()
         stopBowing()
-        floor = nil
+        if press == nil {
+            // 天色一格就換，看不出地平線動。有演的先不放：天色慢慢變，地動一下看得到
+            floor = nil
+        }
         if kneel != nil {
             // 還在祭拜：每個人都從當下的位置走回去，不用另外叫講話的那個
             cutKneel()
@@ -53,6 +60,9 @@ extension TribeDesk {
             hasMovedOn = true
         } else {
             hasMovedOn = false
+        }
+        if let press {
+            beginSunup(press, turned: turned, at: now)
         }
     }
 

@@ -45,7 +45,7 @@ final class TribeDesk {
     var hushed: Double?
     @ObservationIgnored var hushing: Task<Void, Never>?
     /// 正在演的收下祭拜（TribeDesk+Kneel.swift）；地面最多多高（TribeSceneRule.swift）：
-    /// 演完也不放開，留到又開始計時（leftHome），那時整個天色都換，看不出地動了一下
+    /// 演完也不放開，留到又開始計時（leftHome）而且沒有在演日落日出，或進背景
     var kneel: PixelKneelPlay?
     var floor: TribeFloor?
     /// 場景現在多大、在螢幕哪裡（HomeTribeScene 量的）；收下那一刻照它排
@@ -58,6 +58,8 @@ final class TribeDesk {
     @ObservationIgnored var tokening: Task<Void, Never>?
     /// 收下之後正從鈴響換成休息的那一秒（HomeTurn.swift）；轉完清掉
     var turn: HomeTurn?
+    /// 按開始的日落日出（TribeDesk+Sunup.swift）；演完清掉
+    var sunup = TribeSunup()
     /// 收下祭拜的震動、聲音、地窖鈕往下壓（TribeRiteFeel.swift）
     var feel = TribeRitePulse()
     /// 正在一層一層疊上去的那一塊地（TribeDesk+Raising.swift）

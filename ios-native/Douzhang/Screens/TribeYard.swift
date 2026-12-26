@@ -59,8 +59,9 @@ struct TribeYard: View {
     var sheetOutside = false
     /// 正在演的收下祭拜；整頁部落不演，不給
     var kneel: PixelKneelPlay?
-    /// 收下之後天空從鈴響換成休息的那一秒（HomeTurn）；整頁部落沒有
-    var turn: PixelSkyTurn?
+    /// 天空正在演的那一段（HomeTurn、HomeSunup）、村民停下來看日出；整頁部落沒有
+    var sky: PixelSkyPlay?
+    var watch: PixelWatchPlan?
     @Environment(TribeDesk.self) private var desk
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
@@ -105,7 +106,8 @@ struct TribeYard: View {
         // 正在跪拜時也不演小拜：人在營火旁邊，抽走再放回去會跳
         scene.skipsRites = locked || kneel != nil
         scene.kneel = kneel
-        scene.turn = turn
+        scene.sky = sky
+        scene.watch = watch
         scene.build = desk.raising.play
         scene.dawn = dawn
         scene.arc = arc

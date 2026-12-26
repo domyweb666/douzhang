@@ -40,6 +40,8 @@ struct PixelFolkPainter {
     /// 正在播的那一次小拜怎麼跑（PixelBegan.swift）；正在蓋的那一塊地的灰與光點（PixelBuildPaint.swift）
     var visit: PixelBegan?
     var build: PixelBuildPlay?
+    /// 按開始之後停下來看日出（PixelWatch.swift）
+    var watch: PixelWatchPlan?
 
     func draw(_ context: inout GraphicsContext) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }

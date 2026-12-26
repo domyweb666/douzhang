@@ -15,7 +15,9 @@ struct HomeFocus: View {
     var body: some View {
         let type = Machine.typeOf(model.state, run.typeId)
         VStack(spacing: .zero) {
+            // 按開始之後這兩塊淡入（HomeSunup）；「在做什麼」與大時間跟待機同一個位置，不淡
             plates(type)
+                .sunup(.run)
             HomeStockSlot(isHidden: true)
             HomeDoingButton(doing: run.doing, action: onDoing)
                 .padding(.top, Tokens.PixelHome.labelGap)
@@ -29,6 +31,7 @@ struct HomeFocus: View {
             }
             .frame(minHeight: Tokens.Shape.tapMin)
             .padding(.top, Tokens.PixelHome.clockGap)
+            .sunup(.run)
             // 鈴響時這一塊還在原位撐高度（HomeRunPage 把整塊藏起來）：那一顆照樣佔著位子，
             // 響的那一刻地平線才不會跳。鈴響頁自己那一顆（還差幾份）之後就放在這個空位
             HomeGoalSlot(type: type, len: run.len, run: run)

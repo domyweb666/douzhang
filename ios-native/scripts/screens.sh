@@ -245,6 +245,11 @@ shots=(
   "140-raise-cover-stack  tree-rest  tribe-raise-stack  day  light"
   "141-raise-cover-hop    tree-rest  tribe-raise-hop    day  light"
   "142-raise-farm-dark    tribe-v2   tribe-raise-stack  day  dark"
+  # 按開始（II 第二批，12-26）定格：0.45 秒太陽快沉完、天色是暮色；0.95 秒弧線的點冒到一半多、太陽剛從左邊升起
+  "143-sunup-farm-fall   tribe-dawn        tribe-sunup-fall  day  light"
+  "144-sunup-farm-rise   tribe-dawn        tribe-sunup-rise  day  light"
+  "145-sunup-city-rise   tribe-city-focus  tribe-sunup-rise  day  light"
+  "146-sunup-farm-dark   tribe-dawn        tribe-sunup-fall  day  dark"
 )
 
 for shot in "${shots[@]}"; do

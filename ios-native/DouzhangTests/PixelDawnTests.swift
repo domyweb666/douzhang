@@ -52,6 +52,26 @@ final class PixelDawnTests: XCTestCase {
         }
     }
 
+    /// 按開始時天色先變暮色（PixelSunup）：深色也只能先變暗，不能亮一下
+    func test暮色混的顏色比每個時代的清晨色與平常都暗() {
+        let light = { (tint: RGB) -> Double in
+            tint.red * 0.299 + tint.green * 0.587 + tint.blue * 0.114
+        }
+        for era in TribeEra.allCases {
+            let look = art.look(era)
+            for dark in [false, true] {
+                let dusk = light(Tokens.Sunup.dusk.rgb(dark: dark))
+                let haze = light(Tokens.Sunup.duskHaze.rgb(dark: dark))
+                for tint in [look.sky, look.dawnSky] {
+                    XCTAssertLessThan(dusk, light(tint.rgb(dark: dark)), "\(era) \(dark)")
+                }
+                for tint in [look.haze, look.dawnHaze] {
+                    XCTAssertLessThan(haze, light(tint.rgb(dark: dark)), "\(era) \(dark)")
+                }
+            }
+        }
+    }
+
     func test平常的天色跟沒有清晨色的時候一模一樣() {
         for era in TribeEra.allCases {
             let look = art.look(era)

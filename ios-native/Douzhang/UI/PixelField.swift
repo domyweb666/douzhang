@@ -88,8 +88,10 @@ struct PixelField: View {
     var hushed: Double?
     /// 正在演的收下祭拜：村民照它的時間表走，物資與光疊在地塊前面
     var kneel: PixelKneelPlay?
-    /// 收下之後天空從鈴響換成休息的那一秒
-    var turn: PixelSkyTurn?
+    /// 天空正在演的那一段：收下之後換頁、按開始的日落日出；nil＝照平常畫
+    var sky: PixelSkyPlay?
+    /// 按開始之後村民停下來看日出（PixelWatch.swift）；nil＝照平常走
+    var watch: PixelWatchPlan?
     /// 正在蓋的那一塊地：一層一層疊上去；nil＝全部照 plots 畫
     var build: PixelBuildPlay?
 
@@ -101,6 +103,8 @@ struct PixelField: View {
 
     /// 正在播的那一次崇拜；播完清掉（PixelFieldRite.swift）
     @State var began: PixelBegan?
+    /// 按下開始的時候還在小拜的那一次（PixelWatchPlan.start）：大家直接走回去，不停下來看日出
+    @State var busyWatch: Double?
     /// 哪一次出門已經走完了：走完就停掉重畫
     @State private var departed: Date?
 
@@ -114,7 +118,7 @@ struct PixelField: View {
             )
             let back = backdrop(grid)
             ZStack {
-                PixelFieldBack(painter: back, turn: turn, isStopped: stopped)
+                PixelFieldBack(painter: back, sky: sky, isStopped: stopped)
                 front(grid)
                 spoken(grid)
             }
@@ -216,7 +220,8 @@ struct PixelField: View {
             kneel: kneel,
             beam: ready.beam,
             visit: ready.visit,
-            build: build
+            build: build,
+            watch: watching
         )
         return Canvas { context, _ in
             painter.draw(&context)
