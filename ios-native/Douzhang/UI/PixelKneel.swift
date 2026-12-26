@@ -71,7 +71,7 @@ struct PixelKneelPlan: Equatable {
             PixelDash(
                 from: spots[index],
                 into: seat(place, half: half, count: order.count, cols: cue.cols),
-                go: after,
+                goes: after,
                 pace: pace
             )
         }

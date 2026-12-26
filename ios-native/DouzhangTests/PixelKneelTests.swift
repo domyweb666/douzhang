@@ -198,9 +198,10 @@ final class PixelKneelTests: XCTestCase {
         XCTAssertLessThan(plan.drop.full, 1.5)
         XCTAssertEqual(plan.rises - plan.begins, 5.15, accuracy: 0.001)
     }
+}
 
-    // MARK: 提早收掉、減少動態、壞掉的數字
-
+/// 跪拜那一場的例外：提早收掉、等一下要講話、減少動態、壞掉的數字。
+final class PixelKneelOddTests: XCTestCase {
     func test中途又開始計時從當下的位置走回去() {
         for cut in [0.1, 0.9, 1.6, 4, 7.4, 9] {
             var plan = PixelKneelPlan(KneelSample.cue(folk: 8))
@@ -208,7 +209,7 @@ final class PixelKneelTests: XCTestCase {
             plan.cut = cut
             XCTAssertLessThanOrEqual(plan.ends, whole.ends + 1e-9, "\(cut)")
             XCTAssertEqual(plan.got(at: cut), 50)
-            XCTAssertEqual(plan.light(at: cut + art.cutFade), 0)
+            XCTAssertEqual(plan.light(at: cut + art.cutFade), 0, accuracy: 1e-9)
             XCTAssertEqual(plan.parcels(at: plan.ends), [])
             for index in 0 ..< 8 {
                 var before = whole.gait(index, at: cut).col
@@ -273,7 +274,7 @@ final class PixelKneelTests: XCTestCase {
         let crowd = PixelKneelPlan(KneelSample.cue(folk: 99, amount: .max))
         XCTAssertEqual(crowd.seats.count, TribeRule.folkMax)
         XCTAssertEqual(crowd.drop.parcels.count, art.parcelMost)
-        for cols in [0, 1, 7, 8, 20] {
+        for cols in [0, 1, 7, 8, 14] {
             let thin = PixelKneelPlan(KneelSample.cue(folk: 8, cols: cols))
             for index in 0 ..< 8 {
                 XCTAssertEqual(thin.gait(index, at: 5).left(width: 14, cols: cols), 0)

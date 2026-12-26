@@ -65,7 +65,7 @@ extension PixelKneelPlan {
 
     private func staged(_ seat: PixelKneelSeat, at past: Double) -> PixelGait {
         let dash = seat.dash
-        if past < dash.go {
+        if past < dash.goes {
             let lift = startled(past - drop.burst)
             return PixelGait(col: dash.from, move: .raise, lift: lift)
         }

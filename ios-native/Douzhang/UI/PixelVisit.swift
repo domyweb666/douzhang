@@ -25,7 +25,7 @@ struct PixelVisitPlan: Equatable {
         let goals = PixelVisitPlan.slots(order.count, rite: rite, cols: cols)
         let pace = PixelDash.pace(cols: cols)
         let raw = zip(order, goals).map { index, goal in
-            PixelDash(from: spots[index], into: goal, go: 0, pace: pace)
+            PixelDash(from: spots[index], into: goal, goes: 0, pace: pace)
         }
         let dashes = PixelDash.lined(raw, seeds: order, after: Tokens.Visit.wait)
         let come = (dashes.map(\.reached).max() ?? 0) + Tokens.Visit.settle
@@ -74,7 +74,7 @@ struct PixelVisitPlan: Equatable {
         let roam = PixelStroll.gait(index, time: time, cols: cols)
         guard past.isFinite, past >= 0, let place = order.firstIndex(of: index) else { return roam }
         let dash = dashes[place]
-        if past < dash.go {
+        if past < dash.goes {
             return PixelGait(col: dash.from, move: .front, lift: hop(place, at: past) ?? 0)
         }
         if past < dash.reached {

@@ -2,12 +2,12 @@ import Foundation
 
 private typealias Art = Tokens.Kneel
 
-/// 一個人從 from 跑到 into（都是第幾格）：go 秒起跑，加速到全速，到了就停。
+/// 一個人從 from 跑到 into（都是第幾格）：goes 秒起跑，加速到全速，到了就停。
 /// pace 是這個畫面比原型寬幾倍，速度跟著放大。
 struct PixelDash: Equatable {
     var from: Double
     var into: Double
-    var go: Double
+    var goes: Double
     var pace: Double
 
     /// 原型 150 格寬是 1；壞掉的寬度也不會是 0
@@ -27,15 +27,15 @@ struct PixelDash: Equatable {
     var reached: Double {
         let speed = Art.runSpeed * pace
         let near = speed * Art.runRamp / 2
-        guard length > near else { return go + (2 * length * Art.runRamp / speed).squareRoot() }
-        return go + Art.runRamp + (length - near) / speed
+        guard length > near else { return goes + (2 * length * Art.runRamp / speed).squareRoot() }
+        return goes + Art.runRamp + (length - near) / speed
     }
 
     func col(at past: Double) -> Double {
-        guard past > go else { return from }
+        guard past > goes else { return from }
         guard past < reached else { return into }
         let speed = Art.runSpeed * pace
-        let run = past - go
+        let run = past - goes
         let went = run < Art.runRamp
             ? speed * run * run / Art.runRamp / 2
             : speed * (run - Art.runRamp / 2)
@@ -45,8 +45,9 @@ struct PixelDash: Equatable {
     /// 還沒跑到時的樣子：兩格輪流，腳併起來那一格離地。只差幾步的走過去。
     func gait(at past: Double) -> PixelGait {
         let spot = col(at: past)
-        guard length >= Art.runLeast else { return PixelGait(col: spot, move: .stand, isLeft: isLeft) }
-        let isWide = Int(max(0, min(past, reached) - go) / Art.runStep) % 2 == 1
+        guard length >= Art.runLeast
+        else { return PixelGait(col: spot, move: .stand, isLeft: isLeft) }
+        let isWide = Int(max(0, min(past, reached) - goes) / Art.runStep) % 2 == 1
         return PixelGait(
             col: spot,
             move: isWide ? .runWide : .runNarrow,
@@ -65,15 +66,16 @@ struct PixelDash: Equatable {
         }
         for (order, spot) in near.enumerated() {
             let seed = seeds.indices.contains(spot) ? seeds[spot] : spot
-            row[spot].go = start + Double(order) * Art.turnGap
+            row[spot].goes = start + Double(order) * Art.turnGap
                 + PixelStroll.scatter(seed + 1) * Art.turnJitter
         }
         for spot in row.indices.dropFirst() where row[spot].isLeft && row[spot - 1].isLeft {
-            row[spot].go = max(row[spot].go, row[spot - 1].go + Art.tailGap)
+            row[spot].goes = max(row[spot].goes, row[spot - 1].goes + Art.tailGap)
         }
         for spot in row.indices.dropLast().reversed()
-            where !row[spot].isLeft && !row[spot + 1].isLeft {
-            row[spot].go = max(row[spot].go, row[spot + 1].go + Art.tailGap)
+            where !row[spot].isLeft && !row[spot + 1].isLeft
+        {
+            row[spot].goes = max(row[spot].goes, row[spot + 1].goes + Art.tailGap)
         }
         return row
     }
