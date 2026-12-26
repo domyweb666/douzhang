@@ -81,7 +81,7 @@ struct HomeTribeScene: View {
                 .id(mark.phase)
             }
             // 收下那一刻照這個大小排祭拜的位子（TribeDesk.beginKneel）
-            .onChange(of: stage(proxy, horizonY: horizonY), initial: true) { _, now in
+            .onChange(of: stage(proxy, sky: sky, horizonY: horizonY), initial: true) { _, now in
                 desk?.stage = now
             }
             // 按開始時太陽從待機的這個位置沉下去
@@ -120,7 +120,11 @@ struct HomeTribeScene: View {
         HomeSkyline.clockFoot(sky: sky, goal: goalTall)
     }
 
-    private func stage(_ proxy: GeometryProxy, horizonY: CGFloat) -> PixelKneelStage {
+    private func stage(
+        _ proxy: GeometryProxy,
+        sky: CGRect,
+        horizonY: CGFloat
+    ) -> PixelKneelStage {
         let grid = PixelFieldGrid(
             size: proxy.size,
             horizonY: horizonY,
@@ -135,7 +139,8 @@ struct HomeTribeScene: View {
             scale: grid.scale,
             left: frame.minX,
             top: frame.minY,
-            width: proxy.size.width
+            width: proxy.size.width,
+            lines: HomeSkyline.lines(sky: sky, size: proxy.size, displayScale: displayScale)
         )
     }
 
@@ -183,7 +188,8 @@ struct HomeTribeScene: View {
             sheetOutside: true,
             kneel: desk?.kneel,
             sky: skyPlay(isRunning: dawn != nil, sky: sky),
-            watch: desk?.sunup.play?.watch
+            watch: desk?.sunup.play?.watch,
+            epoch: desk?.epoch.play
         )
         .environment(\.folkCheers, mode.cheers)
     }
@@ -197,9 +203,9 @@ struct HomeTribeScene: View {
         return .turn(turn.sky(top: sky.minY + Tokens.PixelHome.arcDrop))
     }
 
-    /// 村民現在講的那一句；不用帶路、計時中與鈴響是 nil。收下祭拜演完才講。
+    /// 村民現在講的那一句；不用帶路、計時中與鈴響是 nil。收下祭拜與換時代演完才講。
     private var talk: TribeTalk? {
-        guard !rule.isRunning, desk?.kneel == nil else { return nil }
+        guard !rule.isRunning, desk?.kneel == nil, desk?.epoch.play == nil else { return nil }
         let god = TribeRule.god(model.state.settings.typeId)
         return desk?.talk(goods: TribeRule.goods(god), isResting: rule.phase == .rest)
     }

@@ -123,7 +123,7 @@ struct HomeIdleDeck: View {
             type: type,
             len: model.idleLen(type),
             line: model.idleLine,
-            era: desk?.snapshot?.era,
+            era: desk?.plateEra,
             ready: desk?.snapshot?.tree.ready ?? 0,
             frames: FeelCues.shared.idle
         )

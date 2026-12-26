@@ -59,7 +59,8 @@ struct HomeRest: View {
         }
     }
 
-    /// 最後那趟的標籤被刪掉時沒有換到什麼好講，只剩「去部落」。這趟順便到了新時代，下面多一行。
+    /// 最後那趟的標籤被刪掉時沒有換到什麼好講，只剩「去部落」。這趟順便到了新時代，下面多一行；
+    /// 正在演換時代的話，那一行等布條收掉才看得到。
     private func gained(_ gain: TribeGain?) -> some View {
         VStack(spacing: Tokens.Layout.tight) {
             if let built = desk?.shownBuilt {
@@ -70,7 +71,11 @@ struct HomeRest: View {
             } else if let gain {
                 HomeLine(color: Tokens.Tomato.fill(gain.color), text: WordsTribeUI.gain(gain))
                 if let era = gain.era {
+                    // 正在換時代時先佔著位子、看不到：到時候才多一行，地平線會跳
+                    let shows = desk?.epoch.play?.showsNote ?? true
                     HomeNote(text: WordsTribeUI.eraOpened(era))
+                        .opacity(shows ? 1 : Tokens.Turn.faintest)
+                        .accessibilityHidden(!shows)
                 }
             } else {
                 HomeLine(color: nil, text: WordsTribeUI.goTribe)

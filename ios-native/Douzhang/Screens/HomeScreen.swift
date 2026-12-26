@@ -83,6 +83,10 @@ struct HomeScreen: View {
                     onOpen: { inTribe = true }
                 )
             }
+            // 換時代的布條：要蓋在四態的字前面
+            .overlayPreferenceValue(HomeFramesKey.self) { frames in
+                HomeEraBanner(frames: frames, goalTall: goalTall)
+            }
             .onPreferenceChange(HomeGoalTallKey.self) { [$goalTall] tall in
                 $goalTall.wrappedValue = tall
             }

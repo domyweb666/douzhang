@@ -62,6 +62,8 @@ struct TribeYard: View {
     /// 天空正在演的那一段（HomeTurn、HomeSunup）、村民停下來看日出；整頁部落沒有
     var sky: PixelSkyPlay?
     var watch: PixelWatchPlan?
+    /// 收下之後正在換時代；整頁部落不演，不給
+    var epoch: PixelEraPlay?
     @Environment(TribeDesk.self) private var desk
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?

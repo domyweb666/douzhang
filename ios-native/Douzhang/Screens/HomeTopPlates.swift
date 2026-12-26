@@ -16,7 +16,9 @@ struct HomeTopPlates: View {
     var body: some View {
         let shot = showsTribe ? desk.snapshot : nil
         HomeTopPlateRow(
-            era: shot?.era,
+            era: shot == nil ? nil : desk.plateEra,
+            spoken: shot?.era,
+            epoch: desk.epoch.play,
             ready: shot?.tree.ready ?? 0,
             showsSound: model.phase == .idle,
             onSound: onSound,
@@ -30,6 +32,10 @@ struct HomeTopPlates: View {
 /// 那一排牌子本身。按開始之後照原位疊一份淡掉的也是它（HomeIdleGhost）。era 是 nil＝沒有時代與科技樹。
 struct HomeTopPlateRow: View {
     var era: TribeEra?
+    /// 讀屏念哪個時代；換時代還在演時牌子寫的是舊的。nil 就念牌子上的
+    var spoken: TribeEra?
+    /// 正在演的換時代：換字的那一刻牌子跳一下
+    var epoch: PixelEraPlay?
     var ready: Int
     var showsSound: Bool
     var onSound: () -> Void = {}
@@ -38,7 +44,8 @@ struct HomeTopPlateRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: .zero) {
             if let era {
-                HomeEraPlate(era: era)
+                HomeEraPlate(era: era, spoken: spoken ?? era)
+                    .modifier(EraPlateHop(play: epoch))
                     .turns(.words)
                     .layoutPriority(1)
             }
@@ -63,6 +70,7 @@ struct HomeTopPlateRow: View {
 /// 左上的時代牌子：點了進地窖的日記（GG1 以前是開日記半頁）。放不下時字先縮。
 struct HomeEraPlate: View {
     var era: TribeEra
+    var spoken: TribeEra
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -71,7 +79,7 @@ struct HomeEraPlate: View {
                 .minimumScaleFactor(Tokens.Cellar.homeEraShrink)
             PixelGlyphView(kind: .forward, size: Tokens.PixelHome.glyphSmall)
         })
-        .accessibilityLabel(WordsTribeUI.eraChipSpoken(era))
+        .accessibilityLabel(WordsTribeUI.eraChipSpoken(spoken))
     }
 }
 

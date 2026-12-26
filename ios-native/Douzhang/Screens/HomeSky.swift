@@ -88,6 +88,22 @@ enum HomeSkyline {
         )
     }
 
+    /// 每個時代的地平線各在第幾個螢幕像素，照時代的先後：換時代時要取低（PixelKneelStage.lowered）
+    static func lines(sky: CGRect, size: CGSize, displayScale: CGFloat) -> [Int] {
+        let dense = PixelFieldLayout.density(displayScale)
+        return TribeEra.allCases.map { era in
+            let line = horizon(sky: sky, size: size, displayScale: displayScale, era: era)
+            return PixelFieldLayout.pixels(line, scale: dense)
+        }
+    }
+
+    /// 待機與休息時大時間的中線（跟 sky 同一個座標）：換時代的布條對著它
+    static func clockMid(sky: CGRect, goal: CGFloat = .zero) -> CGFloat {
+        let line = Tokens.Shape.tapMin + Tokens.PixelHome.clockGap
+        let tall = PixelDigitMath.size("0", cell: Tokens.Pixel.digitBig).height
+        return sky.maxY - goal - line - tall / 2
+    }
+
     /// 待機與休息時太陽與雲的腳在哪（場景的座標）：放在大時間那一排的左右兩邊，那裡沒有字。
     /// goal 是「下一樣」那一顆連留白多高：它在換什麼那一行下面，不扣掉的話太陽與雲會落到那一行的高度。
     static func clockFoot(sky: CGRect, goal: CGFloat = .zero) -> CGFloat {
