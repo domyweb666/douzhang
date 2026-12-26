@@ -42,6 +42,8 @@ struct PixelFolkPainter {
     var build: PixelBuildPlay?
     /// 按開始之後停下來看日出（PixelWatch.swift）
     var watch: PixelWatchPlan?
+    /// 正在演的換時代（PixelEraFolkPaint.swift）；減少動態沒有
+    var epoch: PixelEraPlay?
 
     func draw(_ context: inout GraphicsContext) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }

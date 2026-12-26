@@ -82,6 +82,10 @@ extension PixelField {
         if build != nil {
             return min(usual, Tokens.Glow.busyBeat)
         }
+        if let epoch {
+            // 跪拜那一份可能已經慢下來了，換時代的歡呼與煙火還要每一格都畫
+            return min(usual, epoch.paces.isCalm ? Tokens.Glow.calmBeat : Tokens.Glow.busyBeat)
+        }
         if watching != nil {
             // 計時中畫得少，走回去會一頓一頓
             return min(usual, Tokens.Glow.calmBeat)

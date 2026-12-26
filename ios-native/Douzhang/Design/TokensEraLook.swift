@@ -61,6 +61,8 @@ extension Tokens.Era {
     static let rowDust = 5
     static let rowReach = 5.0
     static let rowDustLift = 3.0
+    /// 一陣灰最高揚到幾格：地平線那一層至少鋪這麼高
+    static let dustRoom = 8
     /// 每一陣灰的編號從幾號起，長得才不會一樣
     static let wallSeed = 5
     static let farSeed = 90
