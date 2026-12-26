@@ -194,7 +194,6 @@ final class TribeDeskEpochTests: XCTestCase {
         XCTAssertNil(desk.epoch.play)
         drop(desk)
     }
-
 }
 
 /// 那句話與蓋東西
