@@ -57,6 +57,11 @@ final class TribeDesk {
     @ObservationIgnored var tokening: Task<Void, Never>?
     /// 收下之後正從鈴響換成休息的那一秒（HomeTurn.swift）；轉完清掉
     var turn: HomeTurn?
+    /// 第幾包落地了、最後一拜幾次了：變了就響、就震（TribeRiteFeel）
+    var struck: TribeStrike?
+    var bowed = 0
+    /// 一包物資正跳進地窖：土層的地窖鈕往下壓一點
+    var cellarDips = false
 
     /// 還算不算出門那一份。首頁給 false：不算，以前多搬回來的物資單獨算（Trip.hauled）。
     /// 預設 true 留給還沒刪的地圖檔與它們的測試，下一批跟地圖一起拿掉

@@ -79,6 +79,7 @@ struct TribeYard: View {
         }
         .modifier(TribePlotHost(desk: desk, presents: active && !sheetOutside))
         .haptic(.impact(weight: .light), trigger: desk.finished) { _ in active }
+        .modifier(TribeRiteFeel(desk: desk, presents: presents))
         .allowsHitTesting(!locked)
     }
 

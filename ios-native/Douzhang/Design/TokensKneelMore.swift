@@ -1,3 +1,8 @@
+extension Tokens.Kneel {
+    /// 物資落地的聲音：後一包是前一包的幾成大聲
+    static let knockFade = 0.85
+}
+
 /// 蓋房子一層層疊上去、村民跑去拜、收下後換頁的銜接。收下時跪拜與平常走路的在 TokensKneel.swift。
 extension Tokens {
     enum Layers {

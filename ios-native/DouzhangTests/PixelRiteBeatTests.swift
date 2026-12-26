@@ -46,6 +46,32 @@ final class PixelRiteBeatTests: XCTestCase {
         }
     }
 
+    func test最後一拜震一次沒有物資就沒有落地那幾下() {
+        for amount in [0, 50] {
+            let show = play(KneelSample.cue(folk: 3, amount: amount))
+            let beats = PixelRiteBeat.list(show)
+            XCTAssertEqual(times(beats, .bowed), [show.plan.lastDown])
+            let hits = times(beats, .dip(true))
+            XCTAssertEqual(hits.count, show.plan.drop.parcels.count)
+            XCTAssertEqual(times(beats, .dip(false)).count, hits.count)
+            // 壓下去的時刻跟像素圖算的同一個，最後一定彈回來
+            for hit in hits {
+                XCTAssertTrue(show.plan.dips(at: hit + 0.001))
+            }
+            let last = beats.last { $0.kind == .dip(true) || $0.kind == .dip(false) }
+            XCTAssertEqual(last?.kind, hits.isEmpty ? nil : .dip(false))
+        }
+    }
+
+    func test落地的聲音一包比一包小聲() {
+        XCTAssertEqual(PixelRiteBeat.loud(0), 1)
+        XCTAssertEqual(PixelRiteBeat.loud(1), 0.85, accuracy: 0.001)
+        for index in 1 ..< 6 {
+            XCTAssertLessThan(PixelRiteBeat.loud(index), PixelRiteBeat.loud(index - 1))
+        }
+        XCTAssertEqual(PixelRiteBeat.loud(-2), 1)
+    }
+
     func test減少動態只有講話與演完() {
         let beats = PixelRiteBeat.list(play(KneelSample.cue(folk: 3), isStill: true))
         XCTAssertEqual(beats.map(\.kind), [.greet, .calm, .end])

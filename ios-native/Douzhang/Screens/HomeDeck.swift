@@ -77,8 +77,10 @@ struct HomeDeckMain: View {
 }
 
 /// 土層左邊的「地窖」：點了往下進倉庫（GG1）。待機與休息都有；計時中與鈴響沒有這顆，進不去。
+/// 收下的物資一包一包跳進來時往下壓一點（HH）。
 struct HomeCellarSquare: View {
     @Environment(AppModel.self) private var model
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
 
     var body: some View {
         HomeDeckSquare(
@@ -87,6 +89,7 @@ struct HomeCellarSquare: View {
             action: { model.page = .store },
             icon: { PixelGlyphView(kind: .downward) }
         )
+        .offset(y: desk?.cellarDips == true ? CGFloat(Tokens.Turn.cellarDip) : 0)
     }
 }
 

@@ -132,6 +132,21 @@ final class TribeDeskKneelTests: XCTestCase {
         XCTAssertNil(desk.owing)
     }
 
+    func test落地與最後一拜收掉之後不再發() async throws {
+        let desk = makeDesk()
+        desk.beginKneel(kept())
+        desk.dropKneel()
+        try await Task.sleep(for: .seconds(1.5))
+        XCTAssertNil(desk.struck)
+        XCTAssertEqual(desk.bowed, 0)
+        XCTAssertFalse(desk.cellarDips)
+        desk.beginKneel(kept())
+        try await Task.sleep(for: .seconds(1.5))
+        XCTAssertNotNil(desk.struck)
+        XCTAssertNil(desk.turn)
+        desk.dropKneel()
+    }
+
     func test定格換頁那一張太陽在一半() {
         let desk = makeDesk()
         desk.pose(.turn)

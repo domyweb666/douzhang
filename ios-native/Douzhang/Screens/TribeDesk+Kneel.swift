@@ -111,10 +111,13 @@ extension TribeDesk {
         nudge(typeId)
     }
 
-    /// 還沒落地的不等了：數字直接是總數
+    /// 還沒落地的不等了：數字直接是總數，地窖鈕也彈回來
     private func clearOwing() {
         if owing != nil {
             owing = nil
+        }
+        if cellarDips {
+            cellarDips = false
         }
     }
 
@@ -196,8 +199,13 @@ extension TribeDesk {
 
     private func follow(_ kind: PixelRiteBeat.Kind, greets: Millis?) {
         switch kind {
-        case let .land(_, left):
+        case let .land(index, left):
+            struck = TribeStrike(start: kneel?.plan.cue.start ?? 0, index: index)
             land(left: left)
+        case .bowed:
+            bowed += 1
+        case let .dip(isDown):
+            cellarDips = isDown
         case .turned:
             clearTurn()
         case .greet:
