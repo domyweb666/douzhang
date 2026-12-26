@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>收下時祭拜原型</title>
+<meta name="claude:search" content="專注部落 app 的可玩動畫原型。把 +50 往下拖或按收下，物資從天上落地，像素村民跑過來跪拜。可以切換現在與新的做法、放慢、逐格看，也能看蓋房子的動畫。棕色土地與羊皮紙的像素風。">
+<style>
+:root{color-scheme:dark;--soil:#4a3328;--deep:#2f211b;--parch:#f4e9cf;--ink:#2b2329;--gold:#f2c14e;--sub:#d9c6a5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--soil);color:var(--parch);font:16px/1.6 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;max-width:1080px;margin:auto;padding:28px 20px 40px;align-items:start}
+#phone{display:block;width:min(100%,calc((100vh - 56px)*.46));min-width:300px;margin-inline:auto 0;aspect-ratio:1206/2622;border-radius:44px;border:6px solid var(--deep);background:#a9d6ea;touch-action:none;cursor:pointer}
+h1{font-size:34px;line-height:1.15;margin:6px 0 8px;font-weight:800}
+h2{font-size:26px;line-height:1.2;margin:0 0 6px;font-weight:800}
+p{margin:0 0 14px;max-width:36em}
+fieldset{border:0;padding:0;margin:0 0 14px}
+legend{padding:0;font-size:14px;color:var(--sub);margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:700 16px/1.2 inherit;font-family:inherit;min-height:44px;padding:8px 14px;color:var(--ink);background:var(--parch);border:3px solid var(--ink);border-radius:0;box-shadow:0 4px 0 var(--ink);cursor:pointer}
+button:active{transform:translateY(4px);box-shadow:none}
+button[aria-pressed=true]{background:var(--gold)}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
+#say{min-height:3.2em;font-weight:700;color:var(--gold);margin:4px 0 0}
+.more{background:var(--parch);color:var(--ink)}
+.more>div{max-width:1080px;margin:auto;padding:40px 20px 56px}
+table{width:100%;border-collapse:collapse;margin-top:18px}
+th{text-align:start;font-size:14px;padding:8px 14px 8px 0;border-bottom:3px solid var(--ink)}
+td{vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid #c9b48c}
+td:first-child{font-weight:800;width:9em}
+tr.a td:first-child{color:#a8322b}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:14px}#phone{margin-inline:auto;width:min(86vw,360px)}
+table,tbody,tr,td{display:block}thead{display:none}tr{padding:12px 0;border-bottom:1px solid #c9b48c}td{border:0;padding:2px 0;width:auto!important}td[data-l]::before{content:attr(data-l) "：";font-weight:700}}
+</style>
+</head>
+<body>
+<main class="top">
+<canvas id="phone" width="1206" height="2622" role="img" aria-label="手機畫面：把 +50 往下拖或按收下"></canvas>
+<section>
+<h1>收下時，全村跪拜</h1>
+<p>把手機裡的 <b>+50</b> 往下拖再放開，或按「收下，休息一下」。拜到一半按「回來了」可以重來。</p>
+<fieldset><legend>做法</legend><div class="row" id="mode"></div></fieldset>
+<fieldset><legend>看哪一段</legend><div class="row" id="scene"></div></fieldset>
+<fieldset><legend>部落</legend><div class="row" id="era"></div></fieldset>
+<fieldset><legend>這趟換到</legend><div class="row" id="haul"></div></fieldset>
+<fieldset><legend>速度</legend><div class="row" id="speed"></div></fieldset>
+<fieldset><legend><label for="scrub">逐格看（拉到哪停在哪）</label></legend><input id="scrub" type="range" min="0" max="10" step="0.01" value="0"></fieldset>
+<div class="row"><button id="play">重播</button><button id="sound" aria-pressed="true">聲音</button></div>
+<p id="say" aria-live="polite"></p>
+</section>
+</main>
+<section class="more"><div>
+<h2>app 裡還有哪些動畫太粗</h2>
+<p>我讀過現在的程式列的。紅字是這一批，跟祭拜一起做；其他排後面。</p>
+<table><thead><tr><th>地方</th><th>現在</th><th>改成</th></tr></thead><tbody id="list"></tbody></table>
+</div></section>
+<script>
+{
+const D=/*DATA*/null;
+const cv=document.getElementById('phone'),g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+const $=i=>document.getElementById(i),U=8,W=1206,H=2622,COLS=150,HZ=1272,FOOT=2182,S=v=>v*W/482,PI=Math.PI;
+const FONT='"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+const INK='#2B2329',PARCH='#F4E9CF',HI='#FBF4E2',SUB='#5E5048',MAIN='#49334F',MAINHI='#6A4E72';
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t);return t*t*(3-2*t)},out=t=>1-(1-clamp(t))**3;
+const rnd=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+
+/* 部落 */
+const TAG={work:'#E99BC0',focus:'#F04438',read:'#F28B45',learn:'#FFC629',sport:'#84B95B'};
+const ERA={
+ stone:{name:'石器・1 人',folk:1,sky:'#F3D9B5',haze:'#F8E6C8',ground:'#C9A877',ridge:'#B08F60',speck:'#A88759',sw:1,far:[['rock',.06],['bareTree',.3],['rock',.62],['bareTree',.9]],cloud:[],
+  plots:['axe.work','','','','','', '','','','','',''],open:2,title:'石器時代'},
+ farm:{name:'農耕・3 人',folk:3,sky:'#A9D6EA',haze:'#CDE8F2',ground:'#9CC873',ridge:'#7FB05A',speck:'#86B862',sw:3,tile:'fence',far:[['tree',.1],['tree',.48],['tree',.92]],cloud:[.12,.55],corner:'wheat',
+  plots:['axe.work','kiln.work','totem.read','','','','wheat.focus','field.focus','','','',''],open:3,title:'農耕時代'},
+ city:{name:'城邦・8 人',folk:8,sky:'#9FD4F5',haze:'#D4ECFA',ground:'#D9CDB0',ridge:'#BDB092',speck:'#C4B694',sw:4,tile:'rampart',far:[['spire',.05],['cypress',.2],['cypress',.27],['gatehouse',.48],['cypress',.7],['spire',.97]],cloud:[.16,.6],corner:'fountain',alt:'fountainAlt',
+  plots:['axe.work','field.focus','mural.read','sunstone.learn','range.sport','','kiln.work','barn.focus','knots.read','','stable.sport','totem.read','workshop.work','well.focus','tablet.read','observatory.learn','arena.sport','pot.work','smithy.work','mill.focus','library.read','tent.sport','market.focus','tower.work'],open:4,title:'城邦時代'}
+};
+const HAUL=[['stone50','石頭 50 份',50,'stone','work','石頭'],['grain25','穀子 25 份',25,'grain','focus','穀子'],['none','今天領完了',0,'stone','work','石頭']];
+const LOOKS=['villager','farmer','smith','scholar'],looks=e=>e==='stone'?1:e==='farm'?2:4;
+
+/* 畫圖 */
+const cache={};
+function pic(name,tag,white){const key=name+(tag||'')+(white||'');if(cache[key])return cache[key];const rows=D.art[name],c=document.createElement('canvas');c.width=rows[0].length;c.height=rows.length;const x=c.getContext('2d');
+ rows.forEach((r,j)=>[...r].forEach((k,i)=>{if(k==='.')return;x.fillStyle=white||(tag&&k==='T'?tag:tag&&k==='t'?shade(tag):D.inks[k]);x.fillRect(i,j,1,1)}));return cache[key]=c}
+function shade(h){const n=parseInt(h.slice(1),16),f=(s,b)=>Math.round(((n>>s)&255)*.72+b*.28);return`rgb(${f(16,43)},${f(8,35)},${f(0,41)})`}
+function stamp(name,col,foot,o={}){if(!D.art[name])return;const c=pic(name,o.tag,o.white),h=o.rows===undefined?c.height:Math.min(c.height,o.rows);if(h<=0)return;const sq=o.squash||0;
+ const x=Math.round(col)*U,y=Math.round(foot)-(h-sq)*U;g.save();if(o.alpha!==undefined)g.globalAlpha*=o.alpha;
+ if(o.flip){g.translate(x+c.width*U,0);g.scale(-1,1);g.drawImage(c,0,c.height-h,c.width,h,0,y,c.width*U,(h-sq)*U)}else g.drawImage(c,0,c.height-h,c.width,h,x,y,c.width*U,(h-sq)*U);g.restore()}
+const box=(x,y,w,h,f,a)=>{if(w<=0||h<=0)return;g.fillStyle=f;if(a!==undefined){const p=g.globalAlpha;g.globalAlpha=p*a;g.fillRect(x,y,w,h);g.globalAlpha=p}else g.fillRect(x,y,w,h)};
+const cell=(c,y,w,h,f,a)=>box(c*U,Math.round(y/U)*U+ (HZ%U),w*U,h*U,f,a);
+function frame(x,y,w,h,fill,o={}){const b=h<S(40)&&w<S(40)?(h<50?5:7):9;y+=o.sunk||0;if(o.depth&&!o.sunk)box(x+b,y+h,w-2*b,o.depth,INK);box(x+b,y,w-2*b,h,INK);box(x,y+b,w,h-2*b,INK);box(x+b,y+b,w-2*b,h-2*b,fill);if(o.glint)box(x+b,y+b,w-2*b,9,o.glint)}
+function text(s,x,y,size,o={}){g.font=`${o.w||700} ${size}px ${FONT}`;g.fillStyle=o.c||INK;g.textAlign=o.a||'center';g.textBaseline='middle';g.fillText(s,x,y)}
+function digitCells(s){const out=[];let x=0;for(const ch of s){const r=D.digits[ch];if(!r)continue;r.forEach((l,j)=>[...l].forEach((c,i)=>{if(c==='#')out.push([x+i,j])}));x+=r[0].length+2}return{cells:out,w:x-2}}
+function digits(s,cx,cy,k,o={}){const d=digitCells(s),x0=Math.round(cx-d.w*k/2),y0=Math.round(cy-4.5*k);g.fillStyle=o.c||INK;for(const[a,b]of d.cells)g.fillRect(x0+a*k,y0+b*k,k,k)}
+
+/* 狀態 */
+const st={mode:'new',scene:'rite',era:'farm',haul:'stone50',speed:1,sound:true};
+let w=20,T=-1,wRel=0,playing=true,plan=null,pull={x:0,y:0},drag=null,pressed='',lastEv=-1;
+const HOME={x:603,y:S(315)};
+const haul=()=>HAUL.find(h=>h[0]===st.haul);
+
+/* 村民平常走到哪 */
+const wave=t=>{const p=t-Math.floor(t);return 1-Math.abs(p*2-1)};
+const walk=(i,t)=>clamp(wave(t/(140*(1+i*.17))+i*.37)*.7+wave(t/(140*.29)+i*.74)*.3);
+const warp=(i,t)=>t+1.95*Math.sin(t*2*PI/12.5+i*2.1);
+const spotOld=(i,t)=>walk(i,t)*(COLS-8),spotNew=(i,t)=>walk(i,warp(i,t))*(COLS-8);
+function strollNew(i,t,look){const x=spotNew(i,t),v=spotNew(i,t+.35)-spotNew(i,t-.35);if(Math.abs(v)<.45)return{s:look,x,flip:false};
+ return{s:look+(Math.floor(t/.24+i*.37)%2?'_step':'_stand'),x,flip:v<0}}
+const front=n=>n;
+
+/* 按下收下的那一刻，把整場排好：之後每一格只看 T 算 */
+function makePlan(from,vy,tapped){
+ const e=ERA[st.era],h=haul(),n=e.folk,p={from,vy,tapped,amount:h[2],good:h[3],n};
+ const wait=tapped?.12:0,G=6200,ySplit=Math.max(from.y+40,S(425));p.G=G;p.wait=wait;p.ySplit=ySplit;
+ p.tb=h[2]?wait+(-vy+Math.sqrt(vy*vy+2*G*(ySplit-from.y)))/G:.3;
+ const k=h[2]?clamp(Math.round(h[2]/10),1,6):0;
+ const seats={1:[[0,0]],2:[[-4,0],[4,0]],3:[[-4,0],[4,0],[0,1]],4:[[-8,0],[0,0],[8,0],[0,1]],5:[[-8,0],[0,0],[8,0],[-4,1],[4,1]],6:[[-8,0],[0,0],[8,0],[-4,1],[4,1],[0,2]]}[k]||[];
+ p.pile=FOOT-17*U;
+ p.bag=seats.map(([dx,lv],j)=>{const t0=p.tb+j*.075,y1=p.pile-lv*5*U,v0=300,fall=(-v0+Math.sqrt(v0*v0+2*G*(y1-ySplit)))/G;return{dx,lv,t0,v0,y1,land:t0+fall}});
+ p.full=p.bag.length?p.bag.at(-1).land:p.tb+.2;
+ /* 排位子：左邊來的跪左邊，右邊來的跪右邊，不互相穿過 */
+ const all=[...Array(n).keys()].map(i=>({i,x:spotNew(i,wRel)})).sort((a,b)=>a.x-b.x);
+ const left=n===1?(all[0].x<71?1:0):Math.ceil(n/2);p.men=[];
+ all.forEach((m,r)=>{const L=r<left,k=L?left-1-r:r-left;m.L=L;m.k=k;m.to=L?54-14*k:88+14*k;m.d=Math.abs(m.to-m.x);p.men[m.i]=m});
+ [...p.men].sort((a,b)=>a.d-b.d).forEach((m,r)=>{m.go=p.tb+.16+r*.05+rnd(m.i+3)*.1;m.at=m.go+.16+m.d/52;m.lag=.07*m.k+.05*rnd(m.i+9)});
+ const come=p.men.map(m=>m.at).sort((a,b)=>a-b);
+ p.start=Math.max(p.full+.3,come[Math.ceil(n*.85)-1]+.32);p.bows=h[2]?3:1;p.beat=1.3;p.hold=1.55;
+ p.downs=[...Array(p.bows).keys()].map(c=>p.start+c*p.beat+.55);
+ p.last=p.start+(p.bows-1)*p.beat+.55+p.hold;p.up=p.last+.45;
+ p.store=p.bag.map((b,j)=>p.up+.05+j*.1);p.end=p.up+2.6;
+ /* 蓋房子 */
+ p.site=st.era==='stone'?1:st.era==='farm'?3:9;p.what=st.era==='stone'?'hut':st.era==='farm'?'well':'tilehouse';p.tag=st.era==='farm'?TAG.focus:TAG.work;
+ p.rise=1.35;p.done=1.62;
+ p.ev=[];
+ if(st.mode==='new'&&st.scene==='rite'){p.bag.forEach((b,j)=>p.ev.push([b.land,'thud',j]));if(k)p.ev.push([p.tb,'gleam']);p.downs.forEach((t,j)=>p.ev.push([t,j===p.bows-1?'bowLast':'bow']));p.store.forEach((t,j)=>p.ev.push([t+.36,'tick',j]))}
+ if(st.mode==='new'&&st.scene==='build'){for(let j=0;j<6;j++)p.ev.push([.2+j*(p.rise-.2)/6+.06,'knock',j]);p.ev.push([p.done,'thud',0]);p.ev.push([p.done+.02,'gleam'])}
+ p.ev.sort((a,b)=>a[0]-b[0]);return p}
+
+/* 聲音：只是示意，app 會用自己的音檔 */
+let ac;function tone(f0,f1,d,v,type='sine',at=0){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d)}
+function play(k,j=0){if(!st.sound||!ac)return;if(k==='thud')tone(150-j*7,48,.16,.5);if(k==='gleam'){tone(880,884,.7,.06);tone(1320,1326,.9,.04,'sine',.05)}if(k==='bow')tone(82,58,.3,.28);if(k==='bowLast'){tone(82,55,.6,.34);tone(440,441,1.4,.04)}if(k==='tick')tone(520+j*45,540+j*45,.07,.12,'triangle');if(k==='knock')tone(260+j*16,150,.07,.2,'triangle')}
+const wake=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}};
+
+/* 收下 */
+function release(from,vy,tapped){wRel=w;T=0;lastEv=-1e-6;plan=makePlan(from,vy,tapped);playing=true;pull={x:0,y:0};drag=null}
+function reset(){T=-1;plan=null;pull={x:0,y:0};playing=true;if(st.scene==='build'){wRel=w;T=0;lastEv=-1e-6;plan=makePlan(HOME,0,true);}}
+
+/* ---- 場景 ---- */
+function ground(now){const e=ERA[st.era];box(0,0,W,HZ,e.sky);box(0,HZ-3*U,W,3*U,e.haze);skyThings(now);
+ box(0,HZ,W,FOOT-HZ,e.ground);box(0,HZ,W,U,e.ridge);
+ for(let r=3;r<(FOOT-HZ)/U;r+=3)for(let c=0;c<COLS-e.sw;c++)if((c*7+r*13)%29===0)box(c*U,HZ+r*U,e.sw*U,U,e.speck);
+ if(e.tile){const tw=D.art[e.tile][0].length;for(let c=0;c<=COLS;c+=tw)stamp(e.tile,c,HZ+2*U)}
+ e.far.forEach(([n,s])=>stamp(n,s*(COLS-D.art[n][0].length),HZ+2*U));
+ for(let i=0;i<24;i++){const c=18+i%6*19,f=FOOT-(19+(3-Math.floor(i/6))*20)*U,row=Math.floor(i/6);
+  if(row>=e.open){box((c+1)*U,f-15*U,17*U,15*U,INK,.08);continue}
+  if(plan&&st.scene==='build'&&i===plan.site){building(c,f);continue}
+  const v=e.plots[i];if(!v){box((c+8)*U,f-7*U,3*U,U,INK,.28);box((c+9)*U,f-8*U,U,U,INK,.28);box((c+9)*U,f-6*U,U,U,INK,.28);continue}
+  const[n,t]=v.split('.');stamp(n,c+Math.floor((19-D.art[n][0].length)/2),f,{tag:TAG[t]})}}
+const sunRest=[S(443),S(315)],sunEnd=[S(453),S(441)];
+function skyThings(now){const e=ERA[st.era],nw=st.mode==='new',resting=T>=0;
+ if(e.cloud.length&&(resting||st.scene==='build')){const drift=nw?(now*1.1)%(COLS+40):12;const a=nw&&st.scene==='rite'?clamp((T-.3)/.5):1;stamp('cloud',nw?drift-20:4,S(330),{alpha:a})}
+ if(st.scene==='build'){sun(sunRest);return}
+ const n=57,gone=resting?(nw?clamp(T/.45)*n:n):0;
+ for(let i=0;i<n;i++){if(i<gone)continue;const a=PI-PI*(i+.5)/n;box(Math.round((S(241)+S(212)*Math.cos(a))/U)*U-U,Math.round((S(433)-S(263)*Math.sin(a))/U)*U-U,2*U,2*U,'#E9A23B')}
+ if(!resting)sun(sunEnd);else if(!nw)sun(sunRest);else{const p=smooth((T-.05)/1.1);sun([mix(sunEnd[0],sunRest[0],p),mix(sunEnd[1],sunRest[1],p)])}}
+const sun=([x,y])=>stamp('sun',Math.round(x/U)-5,y+5*U);
+
+function building(c,f){const p=plan,rows=D.art[p.what].length,wd=D.art[p.what][0].length,x=c+Math.floor((19-wd)/2);
+ if(st.mode==='old'||T<0){if(T>=0)stamp(p.what,x,f,{tag:p.tag});return}
+ if(T<.2){const a=Math.floor(T/.05)%2;box((c+8)*U,f-7*U,3*U,U,a?'#FFF6E0':INK);box((c+9)*U,f-8*U,U,3*U,a?'#FFF6E0':INK);return}
+ const q=(T-.2)/(p.rise-.2),steps=6,s=Math.floor(clamp(q,0,.9999)*steps),u=q*steps-s,shown=T>=p.rise?rows:Math.max(1,Math.round((s+1)/steps*rows));
+ const done=T>=p.done,fresh=T<p.rise&&u<.28;
+ if(!done){const tall=Math.min(rows+3,shown+4),drop=T>p.rise?Math.round(((T-p.rise)/(p.done-p.rise))**2*tall):0;for(const z of[x-1,x+wd]){box(z*U,f-(tall-drop)*U,U,(tall-drop)*U,D.inks.B);}if(!drop){box((x-1)*U,f-(tall-2)*U,(wd+2)*U,U,D.inks.b)}}
+ const wob=fresh?(s%2?1:-1)*(u<.14?1:0):0;
+ g.save();if(fresh&&u<.14){stamp(p.what,x,f,{tag:p.tag,rows:Math.max(1,Math.round(s/steps*rows))});g.beginPath();g.rect((x-1)*U,f-(shown+2)*U,(wd+2)*U,(shown-Math.round(s/steps*rows)+2)*U);g.clip();stamp(p.what,x,f-U,{tag:p.tag,rows:shown})}else stamp(p.what,x,f,{tag:p.tag,rows:shown,squash:done&&T<p.done+.07?1:0});g.restore();
+ if(done&&T<p.done+.06)stamp(p.what,x,f,{white:'#FFF6E0',squash:1});
+ for(let j=0;j<=s&&j<steps;j++){const t=T-(.2+j*(p.rise-.2)/steps);puff(x+wd/2,f-Math.round(j/steps*rows)*U,wd/2,t,3,j)}
+ puff(x+wd/2,f,wd/2+1,T-p.done,9,40);
+ const sp=T-p.done;if(sp>0&&sp<.9)for(let j=0;j<6;j++){const r=out(sp/.9);stamp('spark',x+wd/2-1+Math.cos(j*1.05+.3)*r*(wd*.75),f-rows*U*.55-Math.sin(j*1.05+.3)*r*rows*U*.7,{alpha:sp>.6&&Math.floor(sp/.05)%2?0:1})}}
+/* 灰塵：地面的亮色，往兩邊散、落回去 */
+function puff(cx,f,reach,t,n,seed){if(t<0||t>.42)return;const q=t/.42;for(let j=0;j<n;j++){const dir=j%2?1:-1,r=rnd(seed*13+j),x=cx+dir*(reach*(.5+r*.4)+out(q)*(3+r*5)),y=f-Math.sin(q*PI)*(1.5+r*3)*U;const s=q<.35&&r>.35?2:1;box(Math.round(x)*U,Math.round(y/U)*U-s*U+(f%U),s*U,s*U,'#FBF4E2',q>.7?.45:.85)}}
+
+/* 光：從太陽那片天落到物資上 */
+function light(){const p=plan;if(!p||T<p.tb||st.mode==='old')return 0;const a=clamp((T-p.tb)/.35)*(1-clamp((T-p.up)/.7));if(a<=0)return 0;const low=p.downs.some(t=>T>=t&&T<t+.5),k=a*(low?1:.78)*(p.amount?1:.55);
+ for(let y=0;y<p.pile;y+=U){const q=y/p.pile,h=5+Math.floor(q*11),o=(y/U)%2;box((75-h-o)*U,y,(h*2+o*2)*U,U,'#FFF2B0',.17*k);box((75-h+4)*U,y,(h*2-8)*U,U,'#FFF7CF',.2*k)}
+ for(let r=-3;r<=3;r++){const h=Math.round(22*Math.sqrt(1-(r/3.6)**2));box((75-h)*U,p.pile+(r-1)*U,h*2*U,U,'#FFF2B0',.32*k)}
+ return a}
+function motes(a){const p=plan;for(let j=0;j<14;j++){const life=2.2+rnd(j)*1.6,q=((T+rnd(j+20)*4)/life)%1,x=75+Math.sin(q*5+j*2)*5+(rnd(j+40)-.5)*16,y=p.pile-8*U-q*62*U;const al=a*Math.sin(q*PI);if(j%4===0)stamp('spark',x-1,Math.round(y/U)*U,{alpha:al});else box(Math.round(x)*U,Math.round(y/U)*U,U,U,'#FFE38A',al)}
+ p.downs.forEach((t,c)=>{const s=T-t;if(s<0||s>.8)return;const q=out(s/.8);for(let j=0;j<10;j++){const an=PI*(j+.5)/10,r=8+q*(c===p.bows-1?26:18);box(Math.round(75+Math.cos(an)*r*1.35)*U,p.pile-Math.round(Math.sin(an)*r*.7+4)*U,U,U,'#FFE38A',1-s/.8)}})}
+
+/* 物資 */
+function goods(){const p=plan;if(!p||!p.amount||st.mode==='old'||st.scene==='build')return;
+ p.bag.forEach((b,j)=>{const k='good_'+p.good;if(T<b.t0)return;const x=75-3.5+b.dx;
+  if(T<b.land){const t=T-b.t0,y=p.ySplit+b.v0*t+.5*p.G*t*t,q=clamp(t/(b.land-b.t0));stamp(k,mix(71.5,x,q),y);for(let z=1;z<4;z++)box(Math.round(mix(71.5,x,q)+3)*U,Math.round(y-(5+z*2)*U),U,U*2,'#FFE38A',.5-z*.12);return}
+  const s=p.store[j];if(T>=s){const q=(T-s)/.36;if(q>=1)return;const x1=S(58)/U-3.5,y1=S(905);stamp(k,mix(x,x1,q),mix(b.y1,y1,q)-Math.sin(q*PI)*17*U*(1-q*.4));return}
+  const up=T>s-.09&&T<s?1:0;stamp(k,x,b.y1+(up?-0:0),{squash:T<b.land+.07||up?1:0})});
+ p.bag.forEach((b,j)=>puff(75+b.dx,b.y1,5,T-b.land,b.lv?3:7,j+3))}
+/* +50：拿起、丟下、碎成光 */
+function token(){const p=plan,h=haul(),label=h[2]?'+'+h[2]:'50:00',col=TAG[h[4]];
+ const draw=(x,y,a=1)=>{g.save();g.globalAlpha*=a;const d=digitCells(label),wd=72+30+d.w*18,x0=Math.round(x-wd/2);frame(x0,Math.round(y-36),72,72,col);digits(label,x0+102+d.w*9,Math.round(y),18);g.restore()};
+ if(st.scene==='build')return;
+ if(T<0){draw(HOME.x+pull.x,HOME.y+pull.y);return}
+ if(st.mode==='old'){if(!p.tapped&&T<.42){const q=(T/.42)**2;draw(p.from.x,mix(p.from.y,H+80,q))}return}
+ if(!p.amount){draw(p.from.x,p.from.y,1-clamp(T/.2));return}
+ if(T<p.wait){draw(p.from.x,p.from.y-Math.sin(T/p.wait*PI/2)*20);return}
+ if(T<p.tb){const t=T-p.wait;draw(p.from.x,p.from.y-(p.tapped?20*(1-clamp(t/.1)):0)+p.vy*t+.5*p.G*t*t);return}
+ const t=T-p.tb;if(t<.09){const r=Math.round(6+t/.09*8);for(const[a,b]of[[1,0],[0,1]])box((75-(a?r:1))*U,p.ySplit-(b?r:1)*U,(a?r*2:2)*U,(b?r*2:2)*U,'#FFFFFF')}
+ if(t<.55){const d=digitCells(label);d.cells.forEach(([a,b],j)=>{const r=rnd(j),r2=rnd(j+77),life=.28+r*.27;if(t>life)return;const x=p.from.x-d.w*9+60+a*18+(r-.5)*900*t+(a-d.w/2)*26*t*8,y=p.ySplit+(b-4.5)*18+(r2*-700+200)*t+1500*t*t;const s=t>life*.6?U:16;box(Math.round(x/U)*U,Math.round(y/U)*U,s,s,t<.05?INK:r2>.4?'#FFD95A':'#F29E38')})}}
+
+/* 村民 */
+function man(i){const nw=st.mode==='new',look=LOOKS[i%looks(st.era)],now=wNow(),p=plan;
+ const F=(s,x,o={})=>({s,x,...o});
+ if(st.scene==='build'){return buildMan(i,look,now)}
+ if(T<0){if(!nw)return F(look+'Raise',spotOld(i,now));const u=(now*1.25+i*.37)%1;return F(u<.62?look+'Raise':look,spotNew(i,now),{lift:u>.1&&u<.3?1:0})}
+ if(!nw)return F(Math.floor(now/.42)%2?look+'Step':look,spotOld(i,now));
+ const m=p.men[i],flip=!m.L,K=(s,off=-1)=>{const wd=D.art[look+'_'+s][0].length;return F(look+'_'+s,flip?m.to+8-off-wd:m.to+off,{flip})};
+ if(T<p.tb){const u=(now*1.25+i*.37)%1;return F(look+'Raise',m.x,{lift:0})}
+ if(T<m.go){const u=T-p.tb;return F(look+'Raise',m.x,{lift:u<.05?0:u<.14?2:u<.18?1:0})}
+ if(T<m.at){const q=(T-m.go)/(m.at-m.go),e=q<.15?q*q/.15*.93:.14+(q-.15)*(.86/.85),r=Math.floor((T-m.go)/.085)%2,to=m.to>m.x;return F(look+(m.d<2?'_stand':r?'_runA':'_runB'),mix(m.x,m.to,clamp(e)),{flip:!to,lift:r?0:1,run:1})}
+ if(T<m.at+.09)return F(look+'_stand',m.to,{flip});
+ if(T<p.up+m.lag*1.6){
+  if(T<m.at+.2)return K('lean');
+  for(let c=0;c<p.bows;c++){const s=p.start+c*p.beat+m.lag,last=c===p.bows-1,hold=last?p.hold:.5;if(m.at+.25>s)continue;const u=T-s;if(u<0||u>.55+hold+.13)continue;
+   if(u<.06)return K('kneel');if(u<.43)return K('praise');if(u<.55)return K('lean');if(u<.55+hold)return K('down');return K('lean')}
+  return K('kneel')}
+ const t0=p.up+m.lag*1.6,t=T-t0;if(t<.22)return F(look+'_stand',m.to,{flip});if(t<.5)return F(look+(m.k%2?'Raise':''),m.to,{lift:m.k%2&&t>.3&&t<.4?1:0});
+ const target=spotNew(i,now),v=11*(t-.5),d=target-m.to;if(Math.abs(d)<=v)return strollNew(i,now,look);
+ return F(look+(Math.floor(T/.13+i*.3)%2?'_step':'_stand'),m.to+Math.sign(d)*v,{flip:d<0})}
+function buildMan(i,look,now){const p=plan,nw=st.mode==='new',c=18+p.site%6*19+5.5;
+ if(!nw){const n=p.n,half=(n-1)/2*.085,share=c/(COLS-8),mid=clamp(share,half,1-half),order=[...Array(n).keys()].sort((a,b)=>walk(a,wRel)-walk(b,wRel)).indexOf(i),x=clamp(mid-half+order*.085)*(COLS-8),f=spotOld(i,wRel);
+  if(T<.3)return{s:look,x:mix(f,x,T/.3)};if(T<1.9)return{s:look+(Math.floor((T-.3)/1.6*6)%2?'Bow':'Raise'),x};if(T<2.2)return{s:look,x:mix(x,spotOld(i,now),(T-1.9)/.3)};return{s:look+(Math.floor(now/.42)%2?'Step':''),x:spotOld(i,now)}}
+ const t=T-p.done-i*.06;if(t>0&&t<1.1){const u=(t/.36)%1;return{s:look+'Raise',x:spotNew(i,wRel+p.done),lift:u<.5?Math.round(Math.sin(u*2*PI)*2.4):0}}
+ if(t>=1.1){const x=spotNew(i,now),f=spotNew(i,wRel+p.done),d=x-f,v=6*(t-1.1);return Math.abs(d)<=v?strollNew(i,now,look):{s:look+(Math.floor(T/.2+i*.3)%2?'_step':'_stand'),x:f+Math.sign(d)*v,flip:d<0}}
+ return strollNew(i,now<wRel+p.done?now:wRel+p.done,look)}
+const wNow=()=>T>=0?wRel+T:w;
+function people(now){const e=ERA[st.era],nw=st.mode==='new',f=FOOT-4*U;
+ const beat=nw?Math.floor(now/.19):Math.floor(now/.42);stamp(beat%2?'campfireAlt':'campfire',69,f,{flip:nw&&beat%4>1});
+ if(nw)for(let j=0;j<3;j++){const q=(now*.55+j*.36)%1;box(Math.round(75+Math.sin(q*6+j*2)*2.2)*U,f-Math.round(10+q*11)*U,U,U,q>.5?'#F29E38':'#FFD95A',1-q)}
+ if(e.corner){const n=e.alt&&Math.floor(now/.42)%2?e.alt:e.corner;stamp(n,COLS-2-D.art[n][0].length,f)}
+ for(let i=e.folk-1;i>=0;i--){const m=man(i);const x=clamp(Math.round(m.x),-4,COLS-6);stamp(m.s,x,f-(m.lift||0)*U,{flip:m.flip});
+  if(m.run&&Math.floor(T/.085)%2)box((x+(m.flip?9:-2))*U,f-U,U,U,'#FBF4E2',.8)}
+ if(plan&&nw&&st.scene==='rite')plan.men.forEach(m=>plan.downs.forEach(t=>{if(m.at+.8<t+m.lag)puff(m.L?m.to+11:m.to-3,f,1,T-t-m.lag,2,m.i+60)}))}
+
+/* ---- 介面 ---- */
+const BTN={main:[S(110),S(897),S(262),S(74)],l:[S(20),S(897),S(77),S(74)],r:[S(385),S(897),S(77),S(74)]};
+function plate(x,y,wd,label,o={}){frame(x,y,wd,S(48),PARCH);let tx=x+wd/2;if(o.sw){frame(x+S(16),y+S(16),S(17),S(17),o.sw);tx+=S(13)}text(label,tx,y+S(25),S(16.5))}
+function ui(){const nw=st.mode==='new',h=haul(),b=st.scene==='build',bell=b?0:T<0?1:nw?1-clamp(T/.16):0,rest=b?1:T<0?0:nw?clamp((T-.32)/.18):1,p=plan;
+ const al=(a,f)=>{if(a<=0)return;g.save();g.globalAlpha=a;f();g.restore()};
+ al(bell,()=>{plate(S(20),S(91),S(160),`${h[4]==='work'?'工作':'專注'}・${h[2]||50} 分`,{sw:TAG[h[4]]});plate(S(328),S(91),S(135),'專注筆記');
+  if(!(drag&&pull.y>30)){text('這趟走完了',603,S(252),S(22),{w:800})}else{const ok=pull.y>210;frame(603-S(75),S(230),S(150),S(42),HI);text(ok?'放開就收下':'再往下一點',603,S(252),S(16.5))}
+  text(h[2]?`${h[5]}。收下之後倉庫有 ${895+h[2]} 份`:'今天的物資領完了',603,S(379),S(17));
+  frame(S(20),S(727)+(nw&&T>0?T/.16*30:0),S(443),S(82),HI);const y=S(755)+(nw&&T>0?T/.16*30:0);text('今天',S(59),y,S(16.5));[TAG.focus,TAG.work,TAG.read,TAG.work].forEach((c,j)=>{const z=j%2?33:25;frame(S(92+[0,30,67,99][j]),y-S(z/2),S(z),S(z),c)});text('22:08–22:58',S(440),y,S(16.5),{w:400,a:'right',c:SUB});text('第一節改完了。',S(42),y+S(33),S(16),{w:400,a:'left'})});
+ al(rest,()=>{plate(S(20),S(91),S(135),ERA[st.era].title);plate(S(345),S(91),S(118),'科技樹');
+  text(b?'在做什麼':'休息',603,S(252),S(18.5),{c:SUB,w:600});const left=Math.max(0,300-Math.floor(Math.max(0,T)));digits(b?'25:00':`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`,603,S(315),18);
+  if(b){const d=nw?T>=p.done:T>=0;if(d)text('蓋好了',603,S(379),S(17))}else{frame(S(148),S(371),S(17),S(17),TAG[h[4]]);text(h[2]?`${h[5]} +${h[2]}，進倉庫了`:'今天的物資領完了',S(172),S(380),S(17),{a:'left'})}});
+ /* 物資條：數字跟著每一包落地加 */
+ if(b||T>=0){const q=b?1:nw?clamp((T-.12)/.2):1;al(q,()=>{const y=S(155)-Math.round((1-out(q))*12)*3;frame(S(20),y,S(443),S(60),PARCH);const hit=h[4]==='work'?1:0;
+  [['穀子','focus',325],['石頭','work',895],['顏料','read',370],['木頭','learn',45],['獸皮','sport',10]].forEach(([n,t,v],j)=>{const x=S(20+44+j*88.6);frame(x-S(26),y+S(11),S(14),S(14),TAG[t]);text(n,x+S(7),y+S(18),S(14),{c:SUB,w:600});let val=v,dy=0,sc=1;
+   if(!b&&j===hit&&h[2]){if(nw){const got=p.bag.filter(z=>T>=z.land).length;val=v+Math.round(h[2]*got/p.bag.length);if(p.bag.some(z=>T>=z.land&&T<z.land+.05))dy=-6}else{val=v+h[2];sc=T<.18?1.25:1}}
+   digits(String(val),x,y+S(41)+dy,6*sc)})})}
+ /* 土層 */
+ const r=b?1:T<0?0:nw?out(T/.22):1,hop=nw&&p&&!b&&p.store.some(s=>T>=s+.36&&T<s+.43)?9:0;box(0,FOOT,W,H-FOOT,'#5B4032');box(0,FOOT,W,9,INK);box(0,FOOT+9,W,6,'#7C5A44');
+ const[mx,my,mw,mh]=BTN.main,wide=Math.round(mix(mw,S(353),r)/3)*3;if(r<1)al(1-r,()=>{const[x,y,a,c]=BTN.r;frame(x,y,a,c,PARCH,{depth:18,sunk:pressed==='r'?18:0});text('再做',x+a/2,y+S(26),S(17));text('30 分',x+a/2,y+S(50),S(17))});
+ frame(mx,my,wide,mh,MAIN,{depth:18,sunk:pressed==='main'?18:0,glint:MAINHI});const ty=my+mh/2+(pressed==='main'?18:0);al(1-r,()=>text('收下，休息一下',mx+wide/2,ty,S(22),{c:'#fff',w:800}));al(r,()=>text(b?'開始':'回來了',mx+wide/2,ty,S(22),{c:'#fff',w:800}));
+ const[x,y,a,c]=BTN.l;frame(x,y,a,c,PARCH,{depth:18,sunk:hop});al(1-r,()=>{text('再做',x+a/2,y+S(26),S(17));text('15 分',x+a/2,y+S(50),S(17))});al(r,()=>{const q=y+S(24)+hop;box(x+a/2-27,q,54,12,INK);box(x+a/2-15,q+12,30,9,INK);text('地窖',x+a/2,y+S(54)+hop,S(15))});
+ text('10:59',S(89),S(39),S(20));frame;g.fillStyle='#000';g.beginPath();g.roundRect(S(166),S(17),S(150),S(44),S(22));g.fill();box(S(405),S(33),S(28),S(13),'#111')}
+
+function draw(){const now=wNow();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,W,H);
+ let shake=0;if(plan&&st.mode==='new'){const hit=st.scene==='rite'?plan.bag[0]&&plan.bag[0].land:plan.done;if(hit&&T>=hit&&T<hit+.1)shake=T<hit+.05?6:-3}
+ g.save();g.translate(0,shake);ground(now);const a=st.scene==='rite'?light():0;goods();people(now);if(a)motes(a);g.restore();ui();token()}
+
+/* 說明現在演到哪 */
+function caption(){const p=plan;if(T<0||!p)return st.mode==='old'?'現在的做法：村民舉手亂走，等你收下。':'村民舉手等著，跳的時間各自錯開。';
+ if(st.scene==='build')return st.mode==='old'?'現在：一格之內整棟冒出來，村民 0.3 秒滑到定位。':T<p.done?'一層一層疊上去，每層敲一下、揚一點灰。':'蓋好：閃一下、壓一格、灰往兩邊散，村民輪流跳。';
+ if(st.mode==='old')return p.tapped?'現在：按「收下」，畫面一格換掉，沒有東西落下。':'現在：+50 穿過地面，掉出畫面。';
+ if(!p.amount)return T<p.start?'沒有物資落下，村民還是過來。':T<p.up?'跪拜一次。':'起身走回去。';
+ if(T<p.tb)return p.tapped?'先往上提一下，再丟下來。':'從你放手的地方、照你丟的速度往下掉。';
+ if(T<p.full+.1)return '碎成光，變成一包一包物資落地。上面的數字跟著每一包加。';
+ if(T<p.start)return '嚇一跳，轉身，各自跑過來。近的先到，遠的晚到。';
+ if(T<p.downs.at(-1))return `第 ${p.downs.filter(t=>T>=t-.55).length} 拜：舉手、俯身、額頭貼地。從中間往外一個接一個。`;
+ if(T<p.up)return '最後一拜，停久一點，光最亮。';if(T<p.store.at(-1)+.4)return '起身，物資一包一包跳進地窖。';return '走回自己剛剛要去的地方。'}
+
+let prev=0;function loop(t){const dt=Math.min(.05,(t-prev)/1000||0);prev=t;const v=dt*st.speed;
+ if(playing){if(T>=0){T+=v;if(plan){for(const e of plan.ev)if(e[0]>lastEv&&e[0]<=T)play(e[1],e[2]);lastEv=T}
+   const cap=st.scene==='build'?6:14;if(T>cap&&st.scene==='build'){T=cap;playing=false}}else w+=v}
+ if(T<0&&!drag&&(pull.x||pull.y)){pull.x*=Math.exp(-dt*16);pull.y*=Math.exp(-dt*16);if(Math.hypot(pull.x,pull.y)<1)pull={x:0,y:0}}
+ try{draw()}catch(e){console.error(e.stack)}const c=caption();if($('say').textContent!==c)$('say').textContent=c;if(document.activeElement!==$('scrub')||playing)$('scrub').value=Math.max(0,T);requestAnimationFrame(loop)}
+
+/* ---- 操作 ---- */
+const at=e=>{const r=cv.getBoundingClientRect(),b=6;return[(e.clientX-r.left-b)*W/(r.width-2*b),(e.clientY-r.top-b)*H/(r.height-2*b)]},inside=([x,y],[a,b,c,d])=>x>=a&&x<=a+c&&y>=b&&y<=b+d+20;
+cv.addEventListener('pointerdown',e=>{wake();const q=at(e);if(T<0&&Math.abs(q[0]-HOME.x)<290&&Math.abs(q[1]-HOME.y)<110){drag={x:q[0],y:q[1],t:performance.now(),py:q[1],v:0};cv.setPointerCapture(e.pointerId);return}
+ if(inside(q,T<0?BTN.main:[BTN.main[0],BTN.main[1],S(353),BTN.main[3]]))pressed='main'});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const q=at(e),n=performance.now(),dy=q[1]-drag.y;drag.v=mix(drag.v,(q[1]-drag.py)/Math.max(4,n-drag.t)*1000,.4);drag.py=q[1];drag.t=n;pull={x:120*Math.tanh((q[0]-drag.x)/260),y:dy>0?dy*.85:90*Math.tanh(dy/200)}});
+const up=()=>{if(drag){const v=drag.v;if(pull.y>210||pull.y+v*.12>420&&pull.y>40)release({x:HOME.x+pull.x,y:HOME.y+pull.y},clamp(v,300,2600),false);drag=null}else if(pressed==='main'){pressed='';if(T<0)release({...HOME},0,true);else{st.scene='rite';sync();reset()}}pressed=''};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{drag=null;pressed=''});
+const SETS={mode:[['new','新的'],['old','現在的']],scene:[['rite','收下祭拜'],['build','蓋房子']],era:Object.entries(ERA).map(([k,v])=>[k,v.name]),haul:HAUL.map(h=>[h[0],h[1]]),speed:[[1,'正常'],[.35,'放慢'],[.1,'很慢']]};
+function sync(){for(const k in SETS)$(k).innerHTML=SETS[k].map(([v,n])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(st[k])===String(v)}">${n}</button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;wake();const k=b.dataset.k;st[k]=k==='speed'?+b.dataset.v:b.dataset.v;sync();if(k!=='speed'){reset();if(k!=='scene'&&st.scene==='rite')go()}});
+function go(){if(st.scene==='build')reset();else{T=-1;pull={x:0,y:0};release({...HOME},0,true)}}
+$('play').onclick=()=>{wake();go()};$('sound').onclick=()=>{st.sound=!st.sound;$('sound').setAttribute('aria-pressed',st.sound)};
+$('scrub').oninput=e=>{if(!plan)go();playing=false;T=+e.target.value;lastEv=T};
+const LIST=[
+['收下','拖下去的 +50 會穿過地面掉出畫面；按鈕收下時什麼都沒掉。','落地變成物資，村民跪拜。就是上面這段。',1],
+['收下之後換頁','一格之內整頁換掉，太陽從右下角跳到時間旁邊。','太陽自己升上去，弧線一點一點收掉，物資條滑下來。',1],
+['蓋好房子','整棟一格就冒出來。','一層一層疊上去，蓋好閃一下、壓一格、揚灰。按上面「蓋房子」看。',1],
+['村民走去拜','0.3 秒從畫面任何地方滑到定位。','跑過去，近的先到、遠的晚到。',1],
+['村民平常走路','永遠面向你，全村踩同一拍。','側身走，會停下來站一下，步子錯開。',1],
+['物資的數字','直接換成新數字，再放大 1.25 倍彈一下，像素格會對不齊。','每一包落地加一次，往上跳一格，像素保持整齊。',1],
+['按開始','天色一格就從白天變清晨，太陽跳到左邊。','太陽沉下去，再從左邊地平線冒出來，天色跟著變。',0],
+['換時代','整個佈景一格換掉，只有一行字告訴你。','舊的柵欄倒下、新的城牆立起來，全村歡呼。這是最大的一刻，值得單獨做一段。',0],
+['下地窖','地窖推上來時，地面留在原地不動。','地面跟著往上移，看起來是真的往下走。',0],
+['天空與樹','雲和樹完全不動，營火只有兩張圖輪流。','雲慢慢飄，樹梢偶爾晃一下，營火多兩張圖、飄火星。',0]];
+$('list').innerHTML=LIST.map(([a,b,c,d])=>`<tr class="${d?'a':''}"><td>${a}</td><td data-l="現在">${b}</td><td data-l="改成">${c}</td></tr>`).join('');
+sync();
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)st.speed=1;
+/* 截圖用：#shot-模式-段落-時代-物資-毫秒 */
+const m=location.hash.match(/^#shot-(\w+)-(\w+)-(\w+)-(\w+)-(-?\d+)$/);
+if(m){[st.mode,st.scene,st.era,st.haul]=m.slice(1,5);sync();go();playing=false;T=+m[5]/1000;if(T<0){T=-1}}
+window.__hh=()=>({T,start:plan&&plan.start,up:plan&&plan.up,end:plan&&plan.store.at(-1),tapped:plan&&plan.tapped,mode:st.mode});
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
