@@ -88,10 +88,11 @@ struct DiaryStickerButton: View {
 }
 
 /// 「12 月，這一週」：七格，每格星期、日期、往上疊的色塊（一趟一塊，標籤的顏色；作廢不畫）。
-/// 今天那格一圈主色。點一格捲到那一天。
+/// 今天那格一圈主色。點一格捲到那一天；標題右邊「整個月」換到一個月的格子（CellarMonth）。
 struct CellarDiaryWeek: View {
     var state: AppState
     var todayKey: String
+    var onMonth: () -> Void
     var onPick: (String) -> Void
 
     var body: some View {
@@ -99,10 +100,18 @@ struct CellarDiaryWeek: View {
         let tall = max(Tokens.Diary.blockLeast, DiaryWeek.tallest(cells))
         PixelPanel {
             VStack(alignment: .leading, spacing: Tokens.Diary.weekTop) {
-                Text(WordsDiary.weekTitle(todayKey))
-                    .font(Tokens.Diary.titleFont)
-                    .foregroundStyle(Tokens.Pixel.ink)
-                    .accessibilityAddTraits(.isHeader)
+                // 一行放不下（字放大）：「整個月」換到下一行
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Tokens.Diary.rowGap) {
+                        title
+                        Spacer(minLength: .zero)
+                        month
+                    }
+                    VStack(alignment: .leading, spacing: .zero) {
+                        title
+                        month
+                    }
+                }
                 HStack(alignment: .top, spacing: Tokens.Diary.cellGap) {
                     ForEach(cells) { cell in
                         Button {
@@ -119,6 +128,41 @@ struct CellarDiaryWeek: View {
             }
             .padding(.vertical, Tokens.Diary.weekPad)
         }
+    }
+
+    private var title: some View {
+        Text(WordsDiary.weekTitle(todayKey))
+            .font(Tokens.Diary.titleFont)
+            .foregroundStyle(Tokens.Pixel.ink)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var month: some View {
+        DiaryHop(action: onMonth) {
+            Text(WordsDiary.wholeMonth)
+            PixelGlyphView(kind: .forward, size: Tokens.PixelHome.glyphSmall)
+        }
+    }
+}
+
+/// 日記裡換一種看法的小牌子（「整個月」「回這一週」）：細線的框，畫得比手指矮，按得到的範圍補到夠高。
+struct DiaryHop<Label: View>: View {
+    var action: () -> Void
+    @ViewBuilder var label: Label
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Tokens.Diary.monthGap) { label }
+                .font(Tokens.Diary.hopFont)
+                .foregroundStyle(Tokens.Pixel.ink)
+                .lineLimit(1)
+                .padding(.horizontal, Tokens.Diary.hopPad)
+                .frame(minHeight: Tokens.Diary.hopTall)
+                .pixelFrame(fill: Tokens.Pixel.parch, unit: Tokens.Pixel.unitSmall)
+                .frame(minHeight: Tokens.Shape.tapMin)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(FadeStyle())
     }
 }
 
@@ -137,7 +181,7 @@ struct DiaryWeekFace: View {
             PixelDigits(text: String(DayKeys.dateOf(cell.key).map(dayNumber) ?? 1))
             VStack(spacing: Tokens.Diary.blockLap) {
                 ForEach(Array(cell.blocks.enumerated()).reversed(), id: \.offset) { item in
-                    DiaryBlock(tint: state.tint(of: Machine.typeOf(state, item.element)))
+                    DiaryBlock(fill: Tokens.Tomato.fill(state.tint(typeId: item.element)))
                 }
             }
             .frame(height: room, alignment: .bottom)
@@ -176,11 +220,13 @@ struct DiaryWeekFace: View {
 
 /// 一塊：標籤的顏色加一圈細線（跟 PixelSwatch 同一種，只是扁的）。裝飾，讀屏略過。
 struct DiaryBlock: View {
-    var tint: TagTint
+    var fill: Color
+    var wide = Tokens.Diary.blockWide
+    var tall = Tokens.Diary.blockTall
 
     var body: some View {
-        Tokens.Tomato.fill(tint)
-            .frame(width: Tokens.Diary.blockWide, height: Tokens.Diary.blockTall)
+        fill
+            .frame(width: wide, height: tall)
             .padding(Tokens.Pixel.unitSmall)
             .background(Tokens.Pixel.line)
             .accessibilityHidden(true)

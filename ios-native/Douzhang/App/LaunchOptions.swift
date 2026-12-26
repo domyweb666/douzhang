@@ -225,10 +225,19 @@ enum LaunchOptions {
         return rack.hasPrefix(head) ? Int(rack.dropFirst(head.count)) : nil
     }
 
-    /// 番茄架一打開排在哪一天；空的＝今天（沒指定、正式 build 一律）
+    /// 日記一打開就捲到哪一天（跟從整個月點那一天回來同一條路）；空的＝停在最上面（沒指定、正式 build 一律）。
+    /// 不再掛著的番茄架也讀它
     static var rackPicked: String {
         guard let back = rackDayBack else { return "" }
         return DayKeys.shift(Store.dayKey(TimeText.nowMillis()), days: -back)
+    }
+
+    /// 日記一打開就是「整個月」："month" 是這個月，"month-1" 是上個月。沒指定是 nil
+    static var diaryMonth: String? {
+        let rack = value("DOUZHANG_RACK")
+        guard rack == "month" || rack.hasPrefix("month-") else { return nil }
+        let back = Int(rack.dropFirst("month-".count)) ?? 0
+        return DayKeys.shiftMonth(Store.dayKey(TimeText.nowMillis()), months: -back)
     }
 
     /// 月曆一打開就點開最近有收下的那一天，看當天面板（截圖走查用）
