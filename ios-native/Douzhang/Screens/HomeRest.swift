@@ -98,10 +98,11 @@ struct HomeRest: View {
             } else if let gain {
                 HomeLine(color: Tokens.Tomato.fill(gain.color), text: WordsTribeUI.gain(gain))
                 if showsNote, let era = gain.era {
-                    // 正在換時代時先佔著位子、看不到：到時候才多一行，上面那行字會跳
+                    // 正在換時代時先佔著位子、看不到：到時候才多一行，上面那行字會跳。
+                    // 全透明，不留最淡那一點：這行字佔著十幾秒，看得出影子就先破梗了
                     let shows = desk?.epoch.play?.showsNote ?? true
                     HomeNote(text: WordsTribeUI.eraOpened(era))
-                        .opacity(shows ? 1 : Tokens.Turn.faintest)
+                        .opacity(shows ? 1 : 0)
                         .accessibilityHidden(!shows)
                 }
             } else {
