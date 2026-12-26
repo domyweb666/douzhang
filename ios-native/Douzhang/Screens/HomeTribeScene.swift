@@ -89,7 +89,7 @@ struct HomeTribeScene: View {
         .ignoresSafeArea(edges: .top)
         .onChange(of: hidesKneel) { _, hides in
             if hides {
-                desk?.dropKneel()
+                desk?.dropKneel(speaks: !rule.isRunning)
             }
         }
         // 停在同一態就講完了（又蓋一樣、搬走第一樣）：走回去，不用跳的。按開始的在 leftHome

@@ -13,6 +13,13 @@ struct TribeKept {
     var faces: BellFaces?
 }
 
+/// 正在照表走的那一場。
+struct TribeKneeling {
+    var task: Task<Void, Never>?
+    /// 還欠著「進倉庫了」那句：收下的時刻。講過了、休息那頁自己會寫、又開始計時是 nil
+    var greets: Millis?
+}
+
 /// 收下祭拜（HH）：這裡排好、拿著、收掉，場景只負責畫。
 /// 收掉的地方：演完（followKneel）、又開始計時走回去（leftHome → cutKneel）、
 /// 進背景與地窖與整頁蓋上來（HomeTribeScene → dropKneel）、部落關掉（HomeTribe.refresh → dropKneel）。
@@ -115,15 +122,20 @@ extension TribeDesk {
         }
     }
 
-    /// 看不到了：當場清掉，回來不補演。地平線先留著：現在放開，蓋上來那幾格看得到地跳一下。
-    func dropKneel() {
-        kneeling?.cancel()
-        kneeling = nil
+    /// 收掉：當場清掉，回來不補演。地平線先留著：現在放開，蓋上來那幾格看得到地跳一下。
+    /// speaks 是只有看不到了、物資真的進倉庫了：那句話還沒講就補講一次
+    func dropKneel(speaks: Bool = false) {
+        let greets = kneeling.greets
+        kneeling.task?.cancel()
+        kneeling = TribeKneeling()
         clearToken()
         clearTurn()
         clearOwing()
         if kneel != nil {
             kneel = nil
+        }
+        if speaks, let greets {
+            greet(now: greets)
         }
     }
 
@@ -170,22 +182,23 @@ extension TribeDesk {
     /// 跟著這一場走：照排好的那張表（PixelRiteBeat）一個一個做。greets 是收下的時刻；休息那頁自己會寫，給 nil。
     /// 每一個都等到「從收下起算第幾秒」，不是接著上一個再等：前面晚一點不會越積越晚
     private func followKneel(greets: Millis?) {
-        kneeling?.cancel()
+        kneeling.task?.cancel()
         guard let play = kneel else { return }
+        kneeling.greets = greets
         let beats = PixelRiteBeat.list(play)
         let zero = ContinuousClock.now - .seconds(play.plan.cut ?? 0)
-        kneeling = Task {
+        kneeling.task = Task {
             for beat in beats {
                 let time = zero + .seconds(beat.time)
                 try? await Task.sleep(until: time, clock: .continuous)
                 guard !Task.isCancelled else { return }
-                follow(beat.kind, greets: greets)
+                follow(beat.kind)
             }
-            kneeling = nil
+            kneeling.task = nil
         }
     }
 
-    private func follow(_ kind: PixelRiteBeat.Kind, greets: Millis?) {
+    private func follow(_ kind: PixelRiteBeat.Kind) {
         switch kind {
         case let .land(index, left):
             feel.struck = TribeStrike(start: kneel?.plan.cue.start ?? 0, index: index)
@@ -197,7 +210,8 @@ extension TribeDesk {
         case .turned:
             clearTurn()
         case .greet:
-            if let greets {
+            if let greets = kneeling.greets {
+                kneeling.greets = nil
                 greet(now: greets)
             }
         case .calm:

@@ -44,7 +44,7 @@ final class TribeDesk {
     /// 村民講完話的那一刻（秒）：從營火旁邊走回去，走完清掉；nil＝沒有在走回去（TribeDesk+Guide.swift）
     var hushed: Double?
     @ObservationIgnored var hushing: Task<Void, Never>?
-    /// 正在演的收下祭拜（TribeDesk+Kneel.swift）；地面至少留多高（TribeSceneRule.swift）：
+    /// 正在演的收下祭拜（TribeDesk+Kneel.swift）；地面最多多高（TribeSceneRule.swift）：
     /// 演完也不放開，留到又開始計時（leftHome），那時整個天色都換，看不出地動了一下
     var kneel: PixelKneelPlay?
     var floor: TribeFloor?
@@ -52,7 +52,7 @@ final class TribeDesk {
     @ObservationIgnored var stage: PixelKneelStage?
     /// 收下的當下已經照這一份紀錄算過了
     @ObservationIgnored var keptDays: [String: DayRecord]?
-    @ObservationIgnored var kneeling: Task<Void, Never>?
+    @ObservationIgnored var kneeling = TribeKneeling()
     /// 收下的 +N 正在往下掉、碎成光點（HomeFeel 畫）；碎完清掉
     var token: PixelTokenFall?
     @ObservationIgnored var tokening: Task<Void, Never>?

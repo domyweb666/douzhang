@@ -143,6 +143,55 @@ final class TribeDeskKneelTests: XCTestCase {
         desk.dropKneel()
     }
 
+    /// 很久才收、直接回待機：那句話等物資落地才講
+    private func home() -> TribeKept {
+        var given = kept()
+        given.isResting = false
+        given.now = November.bean(1, 8, 0, len: 25).keptAt + 1000
+        return given
+    }
+
+    func test那句話還沒講就看不到了補講一次() {
+        let desk = makeDesk()
+        desk.beginKneel(home())
+        XCTAssertNil(desk.toast)
+        desk.dropKneel(speaks: true)
+        XCTAssertNil(desk.kneel)
+        let line = desk.toast
+        XCTAssertNotNil(line)
+        desk.dropKneel(speaks: true)
+        XCTAssertEqual(desk.toast, line)
+    }
+
+    func test又開始計時部落關掉換到休息都不補講() {
+        let off = makeDesk()
+        off.beginKneel(home())
+        off.dropKneel()
+        off.dropKneel(speaks: true)
+        XCTAssertNil(off.toast)
+        // 走回去的路上才看不到
+        let busy = makeDesk()
+        busy.beginKneel(home())
+        busy.leftHome(.focus)
+        XCTAssertNotNil(busy.kneel)
+        busy.dropKneel(speaks: true)
+        XCTAssertNil(busy.toast)
+        // 休息那一頁自己會寫
+        let rest = makeDesk()
+        rest.beginKneel(kept())
+        rest.dropKneel(speaks: true)
+        XCTAssertNil(rest.toast)
+    }
+
+    func test物資落地講過了看不到時不再講一次() async throws {
+        let desk = makeDesk()
+        desk.beginKneel(home())
+        try await Task.sleep(for: .seconds(1.5))
+        let line = try XCTUnwrap(desk.toast)
+        desk.dropKneel(speaks: true)
+        XCTAssertEqual(desk.toast, line)
+    }
+
     func test定格換頁那一張太陽在一半() {
         let desk = makeDesk()
         desk.pose(.turn)
