@@ -38,7 +38,7 @@ final class PixelEraBoardTests: XCTestCase {
         }
     }
 
-    func test演完地平線那一排都站好沒有灰「＋」是平常的顏色() throws {
+    func test演完地平線那一排都站好沒有灰加號是平常的顏色() throws {
         for (from, into) in EraSample.steps {
             let plan = try EraSample.plan(from, into)
             XCTAssertFalse(plan.showsOlds(at: .infinity))
@@ -53,7 +53,10 @@ final class PixelEraBoardTests: XCTestCase {
             XCTAssertTrue(plan.dust(at: .infinity, isSkyline: true).isEmpty)
             for plot in 0 ..< TribeRule.plotCount where plan.patch(plot, at: 0) != .usual {
                 XCTAssertEqual(plan.patch(plot, at: 0), .shut)
-                XCTAssertEqual(plan.patch(plot, at: .infinity), .open(isFlash: false, isGold: false))
+                XCTAssertEqual(
+                    plan.patch(plot, at: .infinity),
+                    .open(isFlash: false, isGold: false)
+                )
             }
         }
     }
@@ -179,7 +182,7 @@ final class PixelEraRestTests: XCTestCase {
         XCTAssertEqual(plan.plate(at: .infinity), .bronze)
         XCTAssertTrue(plan.sparks(at: .infinity).isEmpty)
         XCTAssertEqual(plan.flare(at: .infinity), 0)
-        let cut = PixelEraPlay(plan: try XCTUnwrap(plan.cut(at: plan.start + 1)))
+        let cut = try PixelEraPlay(plan: XCTUnwrap(plan.cut(at: plan.start + 1)))
         XCTAssertEqual(cut.scenePast(plan.start + 0.5), .infinity)
     }
 
@@ -213,7 +216,7 @@ final class PixelEraRestTests: XCTestCase {
             XCTAssertLessThanOrEqual(drop, PixelEraPlan.shakeRoom.above)
             XCTAssertGreaterThanOrEqual(drop, -PixelEraPlan.shakeRoom.below)
         }
-        XCTAssertEqual(plan.shake(after: try XCTUnwrap(shakes.last), now: 0), 0)
+        XCTAssertEqual(try plan.shake(after: XCTUnwrap(shakes.last), now: 0), 0)
         XCTAssertEqual(plan.shake(after: 0.05, now: 9), 0)
     }
 }
