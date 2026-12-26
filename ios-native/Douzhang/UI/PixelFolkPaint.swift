@@ -34,6 +34,8 @@ struct PixelFolkPainter {
     var cheers = false
     /// 計時中畫得少：營火慢慢換、沒有火星
     var isSlow = false
+    /// 按開始之後天空還在演：第幾秒。營火先照平常的速度燒、火星跟雲一起淡掉；nil＝沒有在演
+    var sunup: Double?
     /// 正在演的收下祭拜，與先算好的那道光（PixelKneelPaint.swift）
     var kneel: PixelKneelPlay?
     var beam: PixelBeam?

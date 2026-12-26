@@ -228,6 +228,7 @@ struct PixelField: View {
             hushed: hushed,
             cheers: folkCheers,
             isSlow: isSlow,
+            sunup: sunupPast(date),
             kneel: kneel,
             beam: ready.beam,
             visit: ready.visit,
@@ -275,6 +276,12 @@ extension PixelField {
     /// 計時中（鈴響不算）：畫得少，省電也不分心
     var isSlow: Bool {
         dawn != nil && !folkCheers
+    }
+
+    /// 按開始之後天空演到第幾秒；沒有在演是 nil
+    private func sunupPast(_ date: Date) -> Double? {
+        guard case .sunup? = sky else { return nil }
+        return sky?.past(date)
     }
 
     /// 天空有沒有字：計時中有弧線，待機與休息有大時間

@@ -14,12 +14,15 @@ enum PixelFlame {
 
 /// 最前面那一排的村民：平常側身走路、鈴響舉手跳、收下祭拜、小拜、講話，每一種都換成同一種 PixelGait 再畫。
 extension PixelFolkPainter {
-    /// 計時中畫得少：營火照原本兩張慢慢換、沒有火星，免得一頓一頓分心。減少動態固定第一張
+    /// 計時中畫得少：營火照原本兩張慢慢換、沒有火星，免得一頓一頓分心。減少動態固定第一張。
+    /// 剛按開始、天空還在演的時候照平常燒，火星慢慢淡掉：一格就全不見會看到它閃一下
     func drawFire(beat: Int, _ context: inout GraphicsContext, stage: PixelStage) {
-        let step = still || isSlow ? beat : PixelDust.fireStep(time)
+        let isLively = !still && (!isSlow || sunup != nil)
+        let step = isLively ? PixelDust.fireStep(time) : beat
         let fire = PixelFlame.frames[step]
         stage.stamp(fire, &context, col: grid.fireCol(width: fire.width), foot: grid.frontFoot)
-        guard !still, !isSlow else { return }
+        let left = sunup.map { PixelSunup.cloud($0) } ?? 1
+        guard isLively, left > 0 else { return }
         for ember in PixelDust.embers(time) + eraEmbers {
             let tone = ember.fade < 0.5 ? Glow.emberCool : Glow.emberHot
             let rect = grid.rect(
@@ -30,7 +33,7 @@ extension PixelFolkPainter {
             )
             context.fill(
                 Path(rect),
-                with: .color(tone.rgb(dark: dark).color.opacity(ember.fade))
+                with: .color(tone.rgb(dark: dark).color.opacity(ember.fade * left))
             )
         }
     }
