@@ -93,9 +93,7 @@ enum WordsDiary {
 
     /// 還在蓋的工地：「水井動工了」
     static func started(_ raise: TribeRaise) -> String {
-        let name = raise.craft.map { WordsSpend.name($0) }
-            ?? WordsTribe.thingName(raise.god, tier: raise.tier)
-        return "\(name)動工了"
+        "\(raiseName(raise))動工了"
     }
 
     /// 「學會「揉土」」；學的是房子的蓋法就寫「學會「水井的蓋法」」

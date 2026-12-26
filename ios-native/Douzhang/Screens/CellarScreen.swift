@@ -14,6 +14,8 @@ struct CellarScreen: View {
     @Environment(AppModel.self) private var model
     /// 最後停在地窖的哪一頁：收起來往下滑的那一下 page 已經是 home，內容要停在離開前那一頁
     @State private var kept = Page.store
+    /// 日記正在看哪個月（「整個月」）；nil 是平常那條繩。放在這裡是因為上面那一排要跟著收掉分頁
+    @State private var month = LaunchOptions.diaryMonth
 
     private var shown: Page {
         model.page == .home ? kept : model.page
@@ -22,7 +24,7 @@ struct CellarScreen: View {
     var body: some View {
         VStack(spacing: .zero) {
             CellarTurf()
-            CellarBar(page: shown) { model.page = $0 }
+            CellarBar(page: shown, inMonth: month != nil) { model.page = $0 }
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -31,6 +33,9 @@ struct CellarScreen: View {
         .onChange(of: model.page, initial: true) { _, page in
             if page != .home {
                 kept = page
+            }
+            if page == .store || page == .pack {
+                month = nil
             }
         }
         .onAppear {
@@ -44,7 +49,7 @@ struct CellarScreen: View {
         case .home, .store:
             CellarStore(seen: seen)
         case .diary:
-            CellarDiary(seen: seen)
+            CellarDiary(seen: seen, month: $month)
         case .pack:
             CellarOldPage { SettingsScreen() }
         }
@@ -84,11 +89,14 @@ struct CellarTurf: View {
 }
 
 /// 地窖上面那一排：左「地面」牌子、中間兩顆分頁、右行囊的圖示牌子。
-/// 分頁選著的是主色底配上面的字色、字最粗；沒選的是中階的紙。行囊那一頁中間沒有分頁。
+/// 分頁選著的是主色底配上面的字色、字最粗；沒選的是中階的紙。行囊、日記的整個月中間沒有分頁
+/// （照稿子 A-month：整個月用「回這一週」回去）。
 /// 已經在那一頁再點一次不會有事（page 沒變）。
 struct CellarBar: View {
     /// 現在在地窖的哪一頁
     var page: Page
+    /// 正在看日記的整個月
+    var inMonth = false
     var onPick: (Page) -> Void
 
     var body: some View {
@@ -99,7 +107,7 @@ struct CellarBar: View {
             })
             .accessibilityLabel(WordsCellar.groundA11y)
             Spacer(minLength: Tokens.Cellar.barGap)
-            if page != .pack {
+            if page != .pack, !inMonth {
                 HStack(spacing: Tokens.Cellar.tabGap) {
                     tab(WordsCellar.store, .store)
                     tab(WordsTribeUI.diary, .diary)

@@ -9,6 +9,28 @@ struct TribeSkylineKey: PreferenceKey {
     }
 }
 
+/// 「下一樣」那一顆連上下留白一共多高（HomeGoalSlot 往上報；沒有那一顆是 0）。
+/// 場景的太陽與雲要跟大時間同一排，得知道大時間下面多了多少（HomeSkyline.clockFoot）。
+struct HomeGoalTallKey: PreferenceKey {
+    static let defaultValue = CGFloat.zero
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+private struct HomeGoalTallValue: EnvironmentKey {
+    static let defaultValue = CGFloat.zero
+}
+
+extension EnvironmentValues {
+    /// HomePage 收到 HomeGoalTallKey 之後往下傳給場景：前面那一塊的版面，後面那一層讀得到
+    var homeGoalTall: CGFloat {
+        get { self[HomeGoalTallValue.self] }
+        set { self[HomeGoalTallValue.self] = newValue }
+    }
+}
+
 /// 首頁上跟部落有關的那一層：最上面那一排牌子（HomeTopPlates：時代、背景音、科技樹）、
 /// 那句話與選地模式那一條、休息時開的整頁部落，還有什麼時候重算（紀錄、標籤、地塊、樹、開關變了）。
 /// 部落的場景本身在待機那頁的背景（HomeTribeBack）。

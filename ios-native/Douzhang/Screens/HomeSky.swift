@@ -10,6 +10,8 @@ struct HomePage<Sky: View, Back: View, Front: View, Deck: View>: View {
     @ViewBuilder var back: (Anchor<CGRect>?) -> Back
     @ViewBuilder var front: (Anchor<CGRect>?) -> Front
     @ViewBuilder var deck: Deck
+    /// 「下一樣」那一顆多高：場景的太陽與雲要讓開它
+    @State private var goalTall = CGFloat.zero
 
     var body: some View {
         VStack(spacing: .zero) {
@@ -23,6 +25,10 @@ struct HomePage<Sky: View, Back: View, Front: View, Deck: View>: View {
             SoilDeck { deck }
                 .padding(.horizontal, -Tokens.Layout.screenMargin)
         }
+        .onPreferenceChange(HomeGoalTallKey.self) { [$goalTall] tall in
+            $goalTall.wrappedValue = tall
+        }
+        .environment(\.homeGoalTall, goalTall)
         // 這一頁不捲動：字再放大，天空那一塊會把地面擠到沒有
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
@@ -86,9 +92,10 @@ enum HomeSkyline {
     }
 
     /// 待機與休息時太陽與雲的腳在哪（場景的座標）：放在大時間那一排的左右兩邊，那裡沒有字。
-    static func clockFoot(sky: CGRect) -> CGFloat {
+    /// goal 是「下一樣」那一顆連留白多高：它在換什麼那一行下面，不扣掉的話太陽與雲會落到那一行的高度。
+    static func clockFoot(sky: CGRect, goal: CGFloat = .zero) -> CGFloat {
         let line = Tokens.Shape.tapMin + Tokens.PixelHome.clockGap
-        return sky.maxY - line - Tokens.PixelHome.sunDrop
+        return sky.maxY - goal - line - Tokens.PixelHome.sunDrop
     }
 }
 

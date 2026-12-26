@@ -21,6 +21,12 @@ struct HomeGoalSlot: View {
                 HomeGoalChip(goal: goal, color: type.color)
                     .padding(.top, Tokens.Cellar.goalTop)
                     .padding(.bottom, Tokens.Cellar.goalBottom)
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear
+                                .preference(key: HomeGoalTallKey.self, value: proxy.size.height)
+                        }
+                    }
             }
         }
     }

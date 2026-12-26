@@ -38,6 +38,9 @@ final class PixelSkylineTests: XCTestCase {
         let foot = HomeSkyline.clockFoot(sky: sky)
         let clock = sky.maxY - Tokens.Shape.tapMin - Tokens.PixelHome.clockGap
         XCTAssertEqual(foot, clock - Tokens.PixelHome.sunDrop)
+        // 多了「下一樣」那一顆：天空那一塊跟著長高，太陽與雲留在大時間那一排
+        let taller = CGRect(x: 0, y: 74, width: 402, height: 263 + 52)
+        XCTAssertEqual(HomeSkyline.clockFoot(sky: taller, goal: 52), foot)
     }
 
     func test祭典的鳥與風箏讓開大時間() {
