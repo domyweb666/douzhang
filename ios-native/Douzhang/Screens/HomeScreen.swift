@@ -80,6 +80,7 @@ struct HomeScreen: View {
                     goalTall: goalTall,
                     // 整頁部落或樹頁蓋在上面時，底下這一個停著、不開半頁
                     covered: inTribe || desk.tree.isOpen,
+                    dialing: dialing,
                     onOpen: { inTribe = true }
                 )
             }

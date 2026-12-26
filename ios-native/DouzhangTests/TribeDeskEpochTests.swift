@@ -1,15 +1,15 @@
 @testable import Douzhang
 import XCTest
 
-/// 換時代什麼時候建、每一種怎麼收、收掉之後是什麼樣子（走到哪在 PixelEraPlayTests）。
+/// 換時代什麼時候建、每一種怎麼收、收掉之後是什麼樣子（走到哪在 PixelEraPlayTests，那句話在 TribeDeskEpochWordsTests）。
 /// 一天一顆 300 分：第 4 顆滿 20 小時到農耕，第 16 顆滿 80 小時到青銅。
 @MainActor
 final class TribeDeskEpochTests: XCTestCase {
-    private let now = GuideSample.now
-    private lazy var book = TribeBook(folder: nil, defaults: nil)
-    private let farming = WordsTribeUI.eraOpened(.farming)
+    let now = GuideSample.now
+    lazy var book = TribeBook(folder: nil, defaults: nil)
+    let farming = WordsTribeUI.eraOpened(.farming)
 
-    private func makeDesk(days: Int = 3) -> TribeDesk {
+    func makeDesk(days: Int = 3) -> TribeDesk {
         let desk = TribeDesk(mapped: false)
         refresh(desk, days: days)
         desk.stage = PixelKneelStage(
@@ -24,12 +24,12 @@ final class TribeDeskEpochTests: XCTestCase {
         return desk
     }
 
-    private func refresh(_ desk: TribeDesk, days: Int) {
+    func refresh(_ desk: TribeDesk, days: Int) {
         desk.refresh(TribeSample.daily(days, len: 300), book: book, now: now)
     }
 
     /// 收下第 days 顆，跟 HomeRunPage.kneel 同一個順序
-    private func keep(
+    func keep(
         _ desk: TribeDesk,
         days: Int = 4,
         isResting: Bool = true,
@@ -52,7 +52,7 @@ final class TribeDeskEpochTests: XCTestCase {
         )
     }
 
-    private func drop(_ desk: TribeDesk) {
+    func drop(_ desk: TribeDesk) {
         desk.dropSunup()
         desk.dropKneel()
     }
@@ -192,57 +192,6 @@ final class TribeDeskEpochTests: XCTestCase {
         XCTAssertNotNil(desk.epoch.play)
         refresh(desk, days: 16)
         XCTAssertNil(desk.epoch.play)
-        drop(desk)
-    }
-}
-
-/// 那句話與蓋東西
-extension TribeDeskEpochTests {
-    func test還沒講就收掉一句講完() {
-        let desk = makeDesk()
-        keep(desk, isResting: false)
-        desk.dropKneel(speaks: true)
-        XCTAssertEqual(desk.toast?.text.hasSuffix(farming), true)
-    }
-
-    func test先只講換到什麼收掉時補講新時代() throws {
-        let desk = makeDesk()
-        keep(desk, isResting: false)
-        let gain = try XCTUnwrap(desk.snapshot?.lastGain)
-        desk.greet(now: gain.time + 1000)
-        XCTAssertEqual(desk.toast?.text, WordsTribeUI.gain(gain))
-        XCTAssertTrue(desk.epoch.owes)
-        desk.dropEpoch(speaks: true)
-        XCTAssertEqual(desk.toast?.text, farming)
-        drop(desk)
-    }
-
-    func test減少動態沒有震動與聲音那句話一次講完() async throws {
-        let desk = makeDesk()
-        keep(desk, isResting: false, isStill: true)
-        XCTAssertEqual(desk.plateEra, .farming)
-        try await Task.sleep(for: .seconds(0.5))
-        let play = try XCTUnwrap(desk.epoch.play)
-        XCTAssertTrue(play.showsBanner)
-        XCTAssertEqual(desk.toast?.text.hasSuffix(farming), true)
-        XCTAssertFalse(desk.epoch.owes)
-        XCTAssertEqual(desk.feel, TribeRitePulse())
-        try await Task.sleep(for: .seconds(Tokens.Era.stillTime))
-        XCTAssertNil(desk.epoch.play)
-        drop(desk)
-    }
-
-    func test演的時候蓋東西直接蓋好不疊() throws {
-        let desk = makeDesk()
-        desk.watch(UUID(), isOn: true)
-        keep(desk)
-        let offers = desk.snapshot?.offers ?? []
-        let offer = try XCTUnwrap(offers.first { $0.typeId == "t1" && $0.tier == 0 })
-        desk.tap(0)
-        desk.start(offer, state: TribeSample.daily(4, len: 300), book: book, now: now)
-        XCTAssertNil(desk.raising.play)
-        XCTAssertEqual(desk.finished, 1)
-        XCTAssertNotNil(desk.epoch.play)
         drop(desk)
     }
 }

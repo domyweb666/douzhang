@@ -117,6 +117,23 @@ final class TribeDeskSunupTests: XCTestCase {
         desk.dropKneel()
     }
 
+    /// 剛開 app 第一趟：還沒收過，地平線照待機那時量到的
+    func test地平線照待機最後那一刻的() {
+        let desk = makeDesk()
+        XCTAssertNil(desk.floor)
+        let idle = TribeFloor(groundPx: 880, width: 402)
+        var given = press
+        given.frames.floor = idle
+        desk.leftHome(.focus, press: given)
+        XCTAssertEqual(desk.floor, idle)
+        // 換頁前量的才算數：desk.stage 這時候可能已經是計時中那一頁的
+        XCTAssertNotEqual(desk.stage?.floor, idle)
+        // 沒有看著按的照舊放開
+        desk.leftHome(.focus)
+        XCTAssertNil(desk.floor)
+        desk.dropSunup()
+    }
+
     func test收掉就沒有了又按一次從頭來() async throws {
         let desk = makeDesk()
         desk.leftHome(.focus, press: press)

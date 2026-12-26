@@ -46,9 +46,11 @@ extension TribeDesk {
         let turned = turn?.past(at: now)
         dropRaising()
         stopBowing()
-        if press == nil {
-            // 天色一格就換，看不出地平線動。有演的先不放：天色慢慢變，地動一下看得到
-            floor = nil
+        // 沒有演的放開：天色一格就換，看不出地平線動。有演的天色慢慢變，地動一下看得到，
+        // 所以留著，照待機最後那一刻的（那時候量的已經含原本的底，不會比原本的高）
+        let line = press.flatMap { $0.frames.floor ?? floor }
+        if line != floor {
+            floor = line
         }
         if cutEpoch(at: now) {
             // 換時代演到一半：景直接是新的，每個人從當下的位置走回去
@@ -58,10 +60,12 @@ extension TribeDesk {
         } else if isTalking {
             hush()
         }
+        var isNext = false
         if case .next? = snapshot?.step {
-            hasMovedOn = true
-        } else {
-            hasMovedOn = false
+            isNext = true
+        }
+        if hasMovedOn != isNext {
+            hasMovedOn = isNext
         }
         if let press {
             beginSunup(press, turned: turned, at: now)

@@ -28,6 +28,8 @@ struct IdleFrames: Equatable {
     var deck = CGRect.zero
     /// 太陽與雲的腳在哪（場景自己的座標）；還沒量到是 nil
     var sunFoot: CGFloat?
+    /// 場景的地面多高：按開始之後換了頁，地平線照這個不動；還沒量到是 nil
+    var floor: TribeFloor?
 }
 
 /// 按開始前待機那一頁寫的東西。開始之後改過的長度、作廢那句就清掉了，所以在按下的那一刻拿。

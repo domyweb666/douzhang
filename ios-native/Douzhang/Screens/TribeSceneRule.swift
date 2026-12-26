@@ -59,9 +59,14 @@ struct TribeSceneRule: Equatable {
         isRunning ? running : resting
     }
 
-    /// 收下祭拜要不要當場清掉：看不到了就不演，回來不補
-    static func hidesKneel(away: Bool, covered: Bool, inBackground: Bool) -> Bool {
-        away || covered || inBackground
+    /// 收下祭拜要不要當場清掉：看不到了就不演，回來不補。dialing 是改長度的整頁刻度尺蓋在上面
+    static func hidesKneel(
+        away: Bool,
+        covered: Bool,
+        dialing: Bool = false,
+        inBackground: Bool
+    ) -> Bool {
+        away || covered || dialing || inBackground
     }
 
     /// 按開始的日落日出要不要當場清掉：不在計時中了（結束、響了）、看不到了

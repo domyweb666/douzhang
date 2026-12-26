@@ -6,8 +6,10 @@ struct TribeEpoch {
     /// 場景、牌子、布條、休息那一行照它畫；nil＝全部是真的狀態
     var play: PixelEraPlay?
     var task: Task<Void, Never>?
-    /// 那句話只講了換到什麼，「進了◯◯時代」還沒講：布條展開時讀屏念，看不到了就補一句
-    var owes = false
+    /// 減少動態又直接回待機：「進倉庫了」那句同一刻講，已經連新時代一起念了，布條那一次不念
+    var isTold = false
+    /// 布條還沒展開就看不到了：欠一句「進了◯◯時代」，回到首頁看得到時才講（tellEra）
+    var debt: TribeEra?
 }
 
 /// 換時代（II 第二批丙）：收下那一刻跟祭拜一起排好、拿著、收掉，畫面只問它。
@@ -30,6 +32,8 @@ extension TribeDesk {
         cue.isStill = kept.isStill
         guard let plan = PixelEraPlan(cue) else { return }
         epoch.play = PixelEraPlay(plan: plan)
+        // 誰念在這裡就決定好：兩張表都排在第 0 秒，哪一個先跑到不一定
+        epoch.isTold = kept.isStill && !kept.isResting && hasNews(now: kept.now)
         followEpoch()
     }
 
@@ -65,15 +69,20 @@ extension TribeDesk {
     }
 
     /// 收掉：當場就是新的樣子，回來不補演。
-    /// speaks 是只有看不到了：「進了◯◯時代」還沒講就補講一次
+    /// speaks 是只有看不到了：布條還沒展開的話先欠著。現在講沒有人看得到，回來時早就收掉了
     func dropEpoch(speaks: Bool = false) {
         guard let play = epoch.play else { return }
-        let owes = epoch.owes
         epoch.task?.cancel()
-        epoch = TribeEpoch()
-        if speaks, owes {
-            say(WordsTribeUI.eraOpened(play.plan.cue.into))
-        }
+        let isOwed = speaks && play.plan.cut == nil && !play.paces.isFlagged
+        epoch = TribeEpoch(debt: isOwed ? play.plan.cue.into : nil)
+    }
+
+    /// 首頁又看得到了（HomeTribeScene）：欠著的那句現在講。休息那頁自己有一行、又開始計時了就不講
+    func tellEra(_ phase: Phase) {
+        guard let era = epoch.debt else { return }
+        epoch.debt = nil
+        guard phase == .idle, snapshot?.era == era else { return }
+        say(WordsTribeUI.eraOpened(era))
     }
 
     /// 重算過了：不是要換到的那個時代（退回那一趟、別台又往前），就不演了
@@ -83,12 +92,10 @@ extension TribeDesk {
         }
     }
 
-    /// 剛收下那句。布條還沒展開時只講換到什麼，新時代留給布條
+    /// 剛收下那句。布條還沒展開、或那句新時代還欠著時，只講換到什麼
     func gainLine(_ gain: TribeGain) -> String {
-        guard let play = epoch.play, play.scenery != nil, !play.paces.isFlagged else {
-            return WordsTribeUI.gainFull(gain)
-        }
-        epoch.owes = gain.era != nil
+        let waits = epoch.play.map { $0.scenery != nil && !$0.paces.isFlagged } ?? false
+        guard waits || epoch.debt != nil else { return WordsTribeUI.gainFull(gain) }
         return WordsTribeUI.gain(gain)
     }
 
@@ -166,10 +173,9 @@ private extension TribeDesk {
         }
     }
 
-    /// 布條展開：讀屏念一次。減少動態時「進倉庫了」那句還沒講的話，它自己會接著講
+    /// 布條展開：讀屏念一次。「進倉庫了」那句會連著講的（beginEpoch 決定的）不念
     func announce(_ era: TribeEra) {
-        epoch.owes = false
-        guard kneeling.greets == nil else { return }
+        guard !epoch.isTold else { return }
         AccessibilityNotification.Announcement(WordsTribeUI.eraOpened(era)).post()
     }
 }
