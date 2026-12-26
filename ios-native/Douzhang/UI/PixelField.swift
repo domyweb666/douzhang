@@ -123,7 +123,12 @@ struct PixelField: View {
             let back = backdrop(grid)
             let scene = epoch?.fitted(grid)
             ZStack {
-                PixelFieldBack(painter: back, sky: sky, isStopped: stopped)
+                PixelFieldBack(
+                    painter: back,
+                    epoch: scene?.scenery,
+                    sky: sky,
+                    isStopped: stopped
+                )
                 front(grid, epoch: scene)
                 spoken(grid)
             }
