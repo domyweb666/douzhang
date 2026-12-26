@@ -8,7 +8,7 @@ enum KneelSample {
     static let frame = 1.0 / 60
     /// 收下的時刻：開機起算的小數字與真的時鐘那麼大的數字都要
     static let starts: [Double] = early + late
-    // 分開寫、標好型別：合成一行編譯器算不出來（macOS 第一輪紅在這裡）
+    /// 分開寫、標好型別：合成一行編譯器算不出來（macOS 第一輪紅在這裡）
     private static let early: [Double] = (0 ..< 40).map { (turn: Int) -> Double in
         1000 + Double(turn) * 7.3
     }

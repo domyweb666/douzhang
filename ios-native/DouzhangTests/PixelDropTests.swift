@@ -106,6 +106,55 @@ final class PixelDropTests: XCTestCase {
         }
     }
 
+    /// 拖著放手的那一顆：放在第幾格、幾份、多快
+    private func thrown(_ from: Double, amount: Int, speed: Double) -> PixelDrop {
+        var cue = KneelSample.cue(folk: 1, amount: amount, tapped: false)
+        cue.from = from
+        cue.speed = speed
+        return PixelDrop(cue.safe)
+    }
+
+    /// 物資堆的腳在第 255 格：比最上面那一包還低、比整堆還低、比場景的底邊還低都要
+    func test放手的地方再低也在手邊碎開小包不往上飛不瞬移() throws {
+        for from in stride(from: 90.0, through: 300, by: 7) {
+            for amount in [5, 25, 500] {
+                for speed in [0.0, 400] {
+                    let drop = thrown(from, amount: amount, speed: speed)
+                    XCTAssertGreaterThanOrEqual(drop.split, from)
+                    let last = try XCTUnwrap(drop.token(at: drop.burst - 1e-9))
+                    XCTAssertEqual(last.row, drop.split, accuracy: 0.01, "\(from) \(amount)")
+                    for parcel in drop.parcels {
+                        checkFall(parcel, of: drop)
+                    }
+                }
+            }
+        }
+    }
+
+    /// 一包從碎開的地方出來，一路往下，一格 1/60 秒走不到 8 格
+    private func checkFall(_ parcel: PixelParcel, of drop: PixelDrop) {
+        var before = drop.split
+        for past in KneelSample.ticks(to: parcel.lands, from: parcel.leaves) {
+            let foot = drop.falling(parcel, at: past).foot
+            XCTAssertGreaterThanOrEqual(foot, before - 1e-9, "\(drop.cue.from) \(past)")
+            XCTAssertLessThan(foot - before, 8, "\(drop.cue.from) \(past)")
+            before = foot
+        }
+        XCTAssertLessThan(parcel.foot - before, 8)
+    }
+
+    func test放手太低整堆一起往下挪疊法不變() {
+        for from in stride(from: 90.0, through: 300, by: 7) {
+            let drop = thrown(from, amount: 500, speed: 0)
+            let base = drop.parcels.map(\.foot).max() ?? 0
+            XCTAssertGreaterThanOrEqual(base, 255)
+            for parcel in drop.parcels {
+                let high = Double(parcel.seat.level * art.parcelTall)
+                XCTAssertEqual(parcel.foot, base - high, accuracy: 1e-9, "\(from)")
+            }
+        }
+    }
+
     func test放手的地方太低或場景太矮也落得了地() {
         for from in [0.0, 200, 272, 9999] {
             for rows in [40, 120, 272, 440] {

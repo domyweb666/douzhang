@@ -56,7 +56,7 @@ struct PixelParcel: Equatable {
 /// +N 往下掉、碎成一包一包物資落地的時間表。只看收下那一刻的東西算，秒數從收下起算。
 struct PixelDrop: Equatable {
     let cue: PixelKneelCue
-    /// 碎開的時刻、在第幾格碎開
+    /// 碎開的時刻、在第幾格碎開（不會比放手的地方高）
     let burst: Double
     let split: Double
     let parcels: [PixelParcel]
@@ -69,9 +69,14 @@ struct PixelDrop: Equatable {
         let gravity = Art.gravity * pace
         let seats = PixelDrop.seats(cue.amount)
         let pile = Double(cue.rows - Art.pileFoot)
-        let tall = ((seats.map(\.level).max() ?? 0) + 1) * Art.parcelTall + Art.pileGap
+        // 最上面那一層的腳比最下面那層高幾格
+        let rise = (seats.map(\.level).max() ?? 0) * Art.parcelTall
+        let tall = rise + Art.parcelTall + Art.pileGap
         let usual = max(cue.from + Art.splitDrop, Double(cue.horizon) - Art.splitLift)
-        let split = max(0, min(usual, pile - Double(tall)))
+        // 放手的地方已經比整堆還低：就在手邊碎開，不往上飛
+        let split = max(cue.from, min(usual, pile - Double(tall)))
+        // 比最上面那一包還低：整堆一起往下挪，疊法不變，每一包都還是往下掉
+        let base = max(pile, split + Double(rise))
         let wait = cue.tapped ? Art.tapWait : 0
         let burst = seats.isEmpty ? Art.emptyWait : wait + PixelDrop.time(
             falling: split - cue.from,
@@ -83,7 +88,7 @@ struct PixelDrop: Equatable {
         self.split = split
         self.burst = burst
         parcels = seats.enumerated().map { index, seat in
-            let foot = max(split, pile - Double(seat.level * Art.parcelTall))
+            let foot = max(split, base - Double(seat.level * Art.parcelTall))
             let leaves = burst + Double(index) * Art.parcelGap
             let fall = PixelDrop.time(
                 falling: foot - split,

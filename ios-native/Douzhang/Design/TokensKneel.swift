@@ -17,7 +17,7 @@ extension Tokens {
         static let tapSettle = 0.1
         /// 掉多快（格/秒²）
         static let gravity = 775.0
-        /// 在地平線上面幾格碎開；放手的地方已經比那裡低，至少再往下掉幾格
+        /// 在地平線上面幾格碎開；放手的地方已經比那裡低，至少再往下掉幾格（快碰到物資堆就沒有那麼多）
         static let splitLift = 26.0
         static let splitDrop = 5.0
         /// 放手的地方、速度最多算到這麼大（格、格/秒）：壞掉的數字不會讓時間表變無限大
