@@ -153,17 +153,20 @@ struct HomeTribeScene: View {
         horizonY: CGFloat
     ) -> some View {
         let dawn = run.map { HomeTribeDawn(run: $0, isRinging: mode.cheers) }
+        let peak = sky.minY + Tokens.PixelHome.arcDrop
         return TribeYard(
             horizonY: horizonY,
             paused: mode.isPaused(away: away, covered: covered),
             presents: !covered,
             dawn: dawn?.share,
             locked: mode.isLocked,
-            arc: dawn?.arc(top: sky.minY + Tokens.PixelHome.arcDrop),
+            arc: dawn?.arc(top: peak),
             clockFoot: dawn == nil ? HomeSkyline.clockFoot(sky: sky, goal: goalTall) : nil,
             talk: talk?.pose,
             sheetOutside: true,
-            kneel: desk?.kneel
+            kneel: desk?.kneel,
+            // 收下之後換頁：太陽從弧線終點升到時間旁邊。又開始計時就沒有了，直接是計時中的樣子
+            turn: dawn == nil ? desk?.turn?.sky(top: peak) : nil
         )
         .environment(\.folkCheers, mode.cheers)
     }

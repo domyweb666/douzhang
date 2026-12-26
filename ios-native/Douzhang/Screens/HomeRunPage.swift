@@ -168,15 +168,18 @@ struct HomeRunPage: View {
         draftWait = nil
         // 拖著放開的那顆這裡就拿走：沒有要演（部落關掉）也不留給下一次
         let toss = FeelCues.shared.take()
-        let before = model.state.days
+        let before = model.state
+        // 收下後再拿，「今天」那條會多一趟
+        let now = TimeText.nowMillis()
+        let faces = BellFaces(before, run: run, gain: gain, draft: draft, now: now)
         model.keep(text: draft)
-        if model.state.days != before {
-            kneel(toss)
+        if model.state.days != before.days {
+            kneel(toss, faces: faces)
         }
     }
 
     /// 全村跪拜：在同一下裡重算部落、排好這一場，換頁的第一格就是演的樣子。部落關掉不演。
-    private func kneel(_ toss: Toss?) {
+    private func kneel(_ toss: Toss?, faces: BellFaces) {
         guard let desk, let book, book.isOn else { return }
         let now = TimeText.nowMillis()
         desk.refresh(model.state, book: book, trips: trips, now: now)
@@ -187,7 +190,8 @@ struct HomeRunPage: View {
             isResting: model.phase == .rest,
             isStill: reduceMotion,
             now: now,
-            token: toss?.token ?? FeelCues.shared.face
+            token: toss?.token ?? FeelCues.shared.face,
+            faces: faces
         ))
     }
 

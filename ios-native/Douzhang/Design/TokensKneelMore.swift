@@ -53,6 +53,12 @@ extension Tokens {
         static let stockTime = 0.2
         static let stockRise = 12.0
         static let stockStep = 1.0
+        /// 土層上鈴響那幾顆鈕幾秒淡掉（底下一開始就是新的鈕）
+        static let deckTime = 0.22
+        /// 淡入的字與鈕最少這麼淡：0 的時候點不到，讀屏也念不到
+        static let faintest = 0.02
+        /// 整段幾秒：太陽最後到
+        static let over = sunWait + sunTime
         /// 小包跳進去時地窖鈕往下壓幾點、多久
         static let cellarDip = 3.0
         static let cellarTime = 0.07

@@ -33,9 +33,9 @@ struct HomeBellToday: View {
         let note = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         return ViewThatFits(in: .vertical) {
             if !note.isEmpty {
-                BellTodayCard(today: today, note: note)
+                marked(BellTodayCard(today: today, note: note), showsNote: true)
             }
-            BellTodayCard(today: today, note: "")
+            marked(BellTodayCard(today: today, note: ""), showsNote: false)
         }
         // 寫過的那句點了開筆記本。讀屏走右上「專注筆記」那顆
         .gesture(TapGesture().onEnded { onNote() }, including: note.isEmpty ? .subviews : .all)
@@ -43,6 +43,13 @@ struct HomeBellToday: View {
         .padding(.horizontal, Tokens.Pixel.deckSide)
         .frame(height: spot.foot, alignment: .bottom)
         .frame(maxWidth: .infinity)
+    }
+
+    /// 記下這時候畫的是哪一種、在螢幕哪裡：收下之後照這個樣子往下淡掉（HomeBellGhost）
+    private func marked(_ card: BellTodayCard, showsNote: Bool) -> some View {
+        card
+            .modifier(BellMark(path: \.today))
+            .onAppear { FeelCues.shared.bell.showsNote = showsNote }
     }
 }
 

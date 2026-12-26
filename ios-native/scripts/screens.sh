@@ -234,6 +234,9 @@ shots=(
   "134-kneel-farm-dark   tribe-v2    tribe-kneel-down   day  dark"
   # +N 剛碎成光點那一刻
   "135-kneel-farm-chips  tribe-v2    tribe-kneel-chips  day  light"
+  # 收下後換頁換到一半：太陽在弧線終點與大時間中間、雲半淡，物資條滑到一半（物資條用它自己滑到一半那一刻，
+  # 真的跑的時候它比太陽早停好）
+  "136-kneel-farm-turn   tribe-v2    tribe-kneel-turn   day  light"
 )
 
 for shot in "${shots[@]}"; do

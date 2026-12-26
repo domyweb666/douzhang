@@ -15,37 +15,20 @@ struct HomeBellSky: View {
         let type = Machine.typeOf(model.state, run.typeId)
         let tint = model.state.tint(of: type)
         VStack(spacing: .zero) {
-            plates(type, tint: tint)
+            HomeBellPlates(run: run, draft: draft, onNote: onNote)
+                .modifier(BellMark(path: \.plates))
             HomeStockSlot(isHidden: true)
             HomeBellTitle(doing: run.doing)
+                .frame(maxWidth: .infinity)
+                .modifier(BellMark(path: \.title))
                 .padding(.top, Tokens.PixelHome.labelGap)
             number(tint)
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.top, Tokens.PixelHome.clockGap)
-            BellMinutes(run: run) { late in lines(late: late) }
-                .frame(minHeight: Tokens.Shape.tapMin)
+            BellMinutes(run: run) { late in HomeBellLines(gain: gain, late: late) }
+                .frame(maxWidth: .infinity, minHeight: Tokens.Shape.tapMin)
+                .modifier(BellMark(path: \.lines))
                 .padding(.top, Tokens.PixelHome.clockGap)
-        }
-    }
-
-    /// 左邊是這一趟的標籤與長度（延長過多寫「＋15」），右邊是計時中「聚焦」的位置。
-    private func plates(_ type: TagType, tint: TagTint) -> some View {
-        let label = WordsPixelBell.tripLabel(tag: type.name, len: run.len, flow: run.flowMin)
-        let isBlank = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return HStack(spacing: Tokens.Layout.group) {
-            PixelPlate {
-                PixelSwatch(color: Tokens.Tomato.fill(tint))
-                Text(label)
-            }
-            Spacer(minLength: .zero)
-            PixelPlate(action: onNote, label: {
-                PixelGlyphView(kind: .pencil, size: Tokens.PixelHome.glyphSmall)
-                Text(Words.noteTitle)
-            })
-            .accessibilityLabel(Words.noteTitle)
-            .accessibilityValue(isBlank ? "" : draft)
-            // 先給它位子：標籤名再長也只截斷自己
-            .layoutPriority(1)
         }
     }
 
@@ -61,26 +44,6 @@ struct HomeBellSky: View {
             .modifier(BellTokenSlot(token: token))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
-    }
-
-    /// 物資是哪一種、收下之後倉庫有幾份；響了很久才回來，下面多一行。物資的名字上面那顆念過了。
-    private func lines(late: Int) -> some View {
-        VStack(spacing: Tokens.Layout.tight) {
-            if let gain {
-                Text(WordsPixelBell.gainLine(gain.goods, stock: gain.stock))
-                    .font(Tokens.Pixel.fontMid)
-                    .foregroundStyle(Tokens.Pixel.ink)
-                    .accessibilityLabel(gain.stock.map { WordsPixelBell.stockAfter($0) } ?? "")
-                    .accessibilityHidden(gain.stock == nil)
-            }
-            if late > 0 {
-                Text(Words.rangAgo(late))
-                    .font(Tokens.Fonts.sub)
-                    .foregroundStyle(Tokens.Pixel.inkSub)
-            }
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(Tokens.Bell.shrink)
     }
 }
 

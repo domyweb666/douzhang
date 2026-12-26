@@ -106,8 +106,9 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "tribe-worship"
     }
 
-    /// "tribe-kneel-chips"、"-land"、"-down"、"-store"：收下祭拜定格在那一刻（+N 剛碎開、物資剛落地、第一拜額頭貼地、
-    /// 起身物資跳進地窖）。待機與休息都直接在首頁演，不開整頁部落
+    /// "tribe-kneel-chips"、"-turn"、"-land"、"-down"、"-store"：收下祭拜定格在那一刻（+N 剛碎開、
+    /// 換頁換到一半：太陽升到一半、物資條滑到一半、物資剛落地、第一拜額頭貼地、起身物資跳進地窖）。
+    /// 待機與休息都直接在首頁演，不開整頁部落
     static var tribeKneel: PixelKneelMoment? {
         let page = value("DOUZHANG_PAGE")
         let head = "tribe-kneel-"

@@ -36,8 +36,8 @@ struct PixelStage {
     }
 }
 
-/// 場景不會動的那一層：天、太陽、地 → 地平線上的東西 → 遠遠的人影
-/// → 畫面上排到的地 → 選著的那一塊的框。
+/// 場景不會動的那一層，分兩張畫（PixelFieldBack）：天空那張是天、彩虹、太陽與雲；
+/// 地面那張疊在上面，是地 → 地平線上的東西 → 遠遠的人影 → 畫面上排到的地 → 選著的那一塊的框。
 /// 會動的（精怪、營火、村民、光點）在 PixelFolkPainter，疊在這一層上面，
 /// 這樣村民每走一步只重畫他們那一層。
 struct PixelFieldPainter {
@@ -61,13 +61,28 @@ struct PixelFieldPainter {
     /// 選地模式：空地的「＋」變金色
     var planting = false
 
-    func draw(_ context: inout GraphicsContext, size: CGSize) {
+    /// 天空那一張。turn 有值＝收下之後正在換頁，past 是第幾秒（PixelFieldSky.swift）
+    func drawAir(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        turn: PixelSkyTurn?,
+        past: Double
+    ) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
         let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
-        // 天空 → 太陽與雲 → 地面（PixelFieldSky.swift）：還在地平線下面的太陽被地面蓋住
         drawHeaven(&context, size: size, stage: stage)
         drawRainbow(&context, stage: stage)
-        drawSky(&context, size: size, stage: stage)
+        if let turn, clockFoot != nil {
+            drawTurn(turn.arc, past: past, &context, size: size, stage: stage)
+        } else {
+            drawSky(&context, size: size, stage: stage)
+        }
+    }
+
+    /// 地面那一張，疊在天空上面：還在地平線下面的太陽被地面蓋住
+    func drawLand(_ context: inout GraphicsContext, size: CGSize) {
+        guard grid.cols > 0, grid.heightPx > 0 else { return }
+        let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
         drawEarth(&context, size: size, stage: stage)
         drawFlowers(&context, stage: stage)
         drawHorizon(&context, stage: stage)

@@ -9,7 +9,18 @@ struct Toss {
     var heldAt: TimeInterval
 }
 
-/// 手感層（12-20）跨畫面傳的兩樣東西，只活在記憶體裡。是盒子不是狀態：改了不該讓任何畫面重算。
+/// 鈴響那一頁每一塊在螢幕上的框：收下之後照原位疊一份淡掉（HomeBellGhost）。沒量到的是 zero。
+struct BellFrames: Equatable {
+    var plates = CGRect.zero
+    var title = CGRect.zero
+    var lines = CGRect.zero
+    var today = CGRect.zero
+    /// 「今天」那條這時候有沒有第二行（寫給自己的那句）；太高時只留一行
+    var showsNote = false
+    var deck = CGRect.zero
+}
+
+/// 手感層（12-20）跨畫面傳的幾樣東西，只活在記憶體裡。是盒子不是狀態：改了不該讓任何畫面重算。
 /// 鈴響時收下那一刻整頁就換掉了，那一顆從哪裡掉、多快要交給收下祭拜（TribeDesk.beginKneel）；
 /// 作廢那一刻計時中的大時間也已經不在，收起來的色塊要知道從哪出發。
 @MainActor
@@ -22,6 +33,8 @@ final class FeelCues {
     var token = CGRect.zero
     /// 那一顆長什麼樣子：按鈕收下的照它畫著往下掉
     var face: BellToken?
+    /// 鈴響那一頁其他幾塊的框（BellMark 量的）
+    var bell = BellFrames()
     private var toss: Toss?
 
     private init() {}

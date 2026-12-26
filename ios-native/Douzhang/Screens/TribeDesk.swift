@@ -51,6 +51,8 @@ final class TribeDesk {
     /// 收下的 +N 正在往下掉、碎成光點（HomeFeel 畫）；碎完清掉
     var token: PixelTokenFall?
     @ObservationIgnored var tokening: Task<Void, Never>?
+    /// 收下之後正從鈴響換成休息的那一秒（HomeTurn.swift）；轉完清掉
+    var turn: HomeTurn?
 
     /// 還算不算出門那一份。首頁給 false：不算，以前多搬回來的物資單獨算（Trip.hauled）。
     /// 預設 true 留給還沒刪的地圖檔與它們的測試，下一批跟地圖一起拿掉

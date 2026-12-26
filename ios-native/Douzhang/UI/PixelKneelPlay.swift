@@ -69,12 +69,13 @@ struct PixelKneelStage: Equatable {
 
 /// 截圖走查定格在祭拜的哪一刻。
 enum PixelKneelMoment: String, CaseIterable {
-    /// +N 剛碎成光點、物資剛落地、第一拜額頭貼地、起身物資跳進地窖
-    case chips, land, down, store
+    /// +N 剛碎成光點、換頁換到一半、物資剛落地、第一拜額頭貼地、起身物資跳進地窖
+    case chips, turn, land, down, store
 
     func past(in plan: PixelKneelPlan) -> Double {
         switch self {
         case .chips: plan.drop.burst + Tokens.Glow.crossTime * 0.9
+        case .turn: PixelTurn.sunHalf
         case .land: plan.drop.full + Tokens.Glow.puffTime / 4
         case .down: (plan.downs.first ?? plan.begins) + Tokens.Glow.ringTime / 4
         case .store: plan.stores(1) + Tokens.Kneel.storeTime / 2

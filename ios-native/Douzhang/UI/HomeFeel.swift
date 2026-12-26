@@ -38,6 +38,10 @@ struct HomeFeel: ViewModifier {
                             flights.removeAll { $0.id == flight.id }
                         }
                     }
+                    // 鈴響那一頁的字與鈕留在原位淡掉（HomeTurn）；+N 疊在它們上面
+                    if let turn = desk?.turn, let faces = turn.faces {
+                        HomeBellGhost(faces: faces, turn: turn, origin: stage.origin)
+                    }
                     if let fall = desk?.token, let play = desk?.kneel {
                         PixelTokenLayer(fall: fall, play: play, origin: stage.origin)
                     }

@@ -91,6 +91,8 @@ struct PixelField: View {
     var hushed: Double?
     /// 正在演的收下祭拜：村民照它的時間表走，物資與光疊在地塊前面
     var kneel: PixelKneelPlay?
+    /// 收下之後天空從鈴響換成休息的那一秒
+    var turn: PixelSkyTurn?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
@@ -132,7 +134,7 @@ struct PixelField: View {
         .task(id: leavingAt) { await depart() }
     }
 
-    /// 不會動的那一層：天地、地平線、地塊、選著的框
+    /// 不會動的那一層：天地、地平線、地塊、選著的框（PixelFieldBack.swift）
     private func ground(_ grid: PixelFieldGrid) -> some View {
         let painter = PixelFieldPainter(
             era: era,
@@ -148,10 +150,7 @@ struct PixelField: View {
             shows: PixelShows(list: shows),
             planting: planting
         )
-        return Canvas { context, size in
-            painter.draw(&context, size: size)
-        }
-        .accessibilityHidden(true)
+        return PixelFieldBack(painter: painter, turn: turn, isStopped: stopped)
     }
 
     /// 會動的那一層。平常 0.12 秒、計時中 0.42 秒，崇拜中快一點，收下祭拜與走出門那一段最快；

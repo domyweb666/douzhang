@@ -15,6 +15,8 @@ struct TribeKept {
     var now: Millis
     /// +N 長什麼樣子；nil 就不畫它往下掉
     var token: BellToken?
+    /// 收下前那一頁寫的字；nil 就只有新的那一頁淡入
+    var faces: BellFaces?
 }
 
 /// 收下祭拜（HH）：這裡排好、拿著、收掉，場景只負責畫。
@@ -50,6 +52,7 @@ extension TribeDesk {
             goods: shot.lastGain?.goods ?? .stone,
             isStill: kept.isStill
         )
+        turn = kept.isStill ? nil : HomeTurn(start: start, faces: kept.faces)
         followKneel(greets: kept.isResting ? nil : kept.now)
         dropToken(kept, stage: stage)
     }
@@ -83,8 +86,16 @@ extension TribeDesk {
             return
         }
         clearToken()
+        clearTurn()
         kneel = next
         followKneel(greets: nil)
+    }
+
+    /// 換頁換到一半收掉：直接是換好的樣子（又開始計時就是計時中的樣子）
+    private func clearTurn() {
+        if turn != nil {
+            turn = nil
+        }
     }
 
     /// 看不到了：當場清掉，回來不補演。地平線先留著：現在放開，蓋上來那幾格看得到地跳一下。
@@ -92,6 +103,7 @@ extension TribeDesk {
         kneeling?.cancel()
         kneeling = nil
         clearToken()
+        clearTurn()
         if kneel != nil {
             kneel = nil
         }
@@ -128,7 +140,11 @@ extension TribeDesk {
             goods: gain?.goods ?? .stone,
             hold: moment.past(in: plan)
         )
-        if moment == .chips {
+        if moment == .turn {
+            let cells = PixelSunArc.cells(minutes: Double(Tokens.Glow.poseAmount))
+            turn = HomeTurn(start: cue.start, cells: cells, isPosed: true)
+        }
+        if moment == .chips || moment == .turn {
             let text = WordsPixelBell.plus(plan.cue.amount)
             let tint = TagTint(color: gain?.color ?? .red)
             token = PixelTokenFall(
@@ -139,24 +155,36 @@ extension TribeDesk {
         }
     }
 
-    /// 跟著這一場走：落地講那句話、拜完畫得少一點、演完清掉。greets 是收下的時刻；休息那頁自己會寫，給 nil
+    /// 跟著這一場走：照排好的那張表（PixelRiteBeat）一個一個做。greets 是收下的時刻；休息那頁自己會寫，給 nil。
+    /// 每一個都等到「從收下起算第幾秒」，不是接著上一個再等：前面晚一點不會越積越晚
     private func followKneel(greets: Millis?) {
         kneeling?.cancel()
         guard let play = kneel else { return }
-        // 三個時刻一個接一個等：落地、不用每一格都畫、演完
-        let start = play.plan.cut ?? 0
-        let landed = max(start, greets == nil ? start : play.landed)
-        let calms = max(landed, play.calms)
+        let beats = PixelRiteBeat.list(play)
+        let zero = ContinuousClock.now - .seconds(play.plan.cut ?? 0)
         kneeling = Task {
-            guard await rested(landed - start) else { return }
+            for beat in beats {
+                let time = zero + .seconds(beat.time)
+                try? await Task.sleep(until: time, clock: .continuous)
+                guard !Task.isCancelled else { return }
+                follow(beat.kind, greets: greets)
+            }
+            kneeling = nil
+        }
+    }
+
+    private func follow(_ kind: PixelRiteBeat.Kind, greets: Millis?) {
+        switch kind {
+        case .turned:
+            clearTurn()
+        case .greet:
             if let greets {
                 greet(now: greets)
             }
-            guard await rested(calms - landed) else { return }
+        case .calm:
             kneel?.isCalm = true
-            guard await rested(play.ends - calms) else { return }
+        case .end:
             kneel = nil
-            kneeling = nil
         }
     }
 

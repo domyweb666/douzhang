@@ -26,12 +26,16 @@ struct HomeRest: View {
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.top, Tokens.PixelHome.labelGap)
                 .accessibilityHidden(true)
+                .turns(.words)
             HomeRestClock(run: run)
                 .padding(.top, Tokens.PixelHome.clockGap)
+                .turns(.words)
             line
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.top, Tokens.PixelHome.clockGap)
+                .turns(.words)
             HomeGoalSlot(type: next, len: model.idleLen(next))
+                .turns(.words)
         }
     }
 

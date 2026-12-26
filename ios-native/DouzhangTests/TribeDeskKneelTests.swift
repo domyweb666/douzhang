@@ -98,6 +98,36 @@ final class TribeDeskKneelTests: XCTestCase {
         XCTAssertNil(desk.token)
     }
 
+    func test換頁跟這一場同一下開始中途收掉直接是換好的樣子() {
+        let begun = now - 50 * Params.msPerMinute
+        let run = FocusRun(typeId: "t1", len: 50, startedAt: begun, endAt: now)
+        let desk = makeDesk()
+        var given = kept()
+        given.faces = BellFaces(state, run: run, gain: nil, draft: "", now: now)
+        desk.beginKneel(given, at: 1000)
+        XCTAssertEqual(desk.turn?.start, desk.kneel?.plan.cue.start)
+        XCTAssertEqual(desk.turn?.cells, 50)
+        XCTAssertNil(desk.turn?.hold(.stock))
+        desk.leftHome(.focus)
+        XCTAssertNil(desk.turn)
+        desk.beginKneel(kept())
+        desk.dropKneel()
+        XCTAssertNil(desk.turn)
+        // 減少動態：直接換頁
+        desk.beginKneel(kept(isStill: true))
+        XCTAssertNil(desk.turn)
+    }
+
+    func test定格換頁那一張太陽在一半() {
+        let desk = makeDesk()
+        desk.pose(.turn)
+        XCTAssertEqual(desk.turn?.hold(.words), PixelTurn.sunHalf)
+        XCTAssertEqual(desk.turn?.sky(top: 9).hold, PixelTurn.sunHalf)
+        XCTAssertNotNil(desk.token)
+        desk.pose(.land)
+        XCTAssertNil(desk.turn)
+    }
+
     func test收下的當下算過的那一份紀錄只跳過一次() {
         let desk = makeDesk()
         XCTAssertFalse(desk.tookKept(state.days))
