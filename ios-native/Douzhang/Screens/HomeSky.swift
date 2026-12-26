@@ -28,7 +28,7 @@ struct HomePage<Sky: View, Front: View, Deck: View>: View {
                 HStack(alignment: .top, spacing: Tokens.Pixel.deckGap) { deck }
                     .modifier(StrataDeckFade())
             }
-                .padding(.horizontal, -Tokens.Layout.screenMargin)
+            .padding(.horizontal, -Tokens.Layout.screenMargin)
         }
         // 這一頁不捲動：字再放大，天空那一塊會把地面擠到沒有
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)

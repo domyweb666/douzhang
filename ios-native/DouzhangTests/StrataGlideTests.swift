@@ -54,8 +54,8 @@ final class StrataGlideTests: XCTestCase {
     }
 
     func test兩層一起移中間沒有縫() {
-        let up = StrataGlide(isBelow: true).turned(below: false, now: 0, isStill: false)
-        for glide in [down(), up] {
+        let back = StrataGlide(isBelow: true).turned(below: false, now: 0, isStill: false)
+        for glide in [down(), back] {
             // 全長不是整數像素也一樣
             for long in [deep, 611.4, 0] {
                 let whole = (long * scale).rounded() / scale
@@ -80,7 +80,8 @@ final class StrataGlideTests: XCTestCase {
             let next = glide.turned(below: step % 2 == 0, now: now, isStill: false)
             for row in 0 ... Art.lateMost {
                 let was = glide.share(at: before, row: row)
-                XCTAssertEqual(next.share(at: next.past(at: now), row: row), was, accuracy: 0.000_001)
+                let starts = next.share(at: next.past(at: now), row: row)
+                XCTAssertEqual(starts, was, accuracy: 0.000_001)
             }
             glide = next
         }
@@ -96,10 +97,10 @@ final class StrataGlideTests: XCTestCase {
 
     func test走完停好狀態跟一開始就停在那裡一樣() {
         XCTAssertEqual(down().settled, StrataGlide(isBelow: true))
-        let up = down().turned(below: false, now: 0.2, isStill: false)
-        XCTAssertTrue(up.showsCellar)
-        XCTAssertEqual(up.settled, StrataGlide(isBelow: false))
-        XCTAssertFalse(up.settled.showsCellar)
+        let back = down().turned(below: false, now: 0.2, isStill: false)
+        XCTAssertTrue(back.showsCellar)
+        XCTAssertEqual(back.settled, StrataGlide(isBelow: false))
+        XCTAssertFalse(back.settled.showsCellar)
     }
 
     func test手機時鐘被往回調當剛出發() {
@@ -119,9 +120,9 @@ final class StrataGlideTests: XCTestCase {
         // 比最多的那一張還後面的，跟它一起停
         XCTAssertEqual(glide.share(at: 0.3, row: 40), glide.share(at: 0.3, row: Art.lateMost))
         XCTAssertEqual(glide.lag(at: glide.ends, row: Art.lateMost, deep: deep), 0)
-        let up = StrataGlide(isBelow: true).turned(below: false, now: 0, isStill: false)
-        for past in ticks(to: up.ends) {
-            XCTAssertEqual(up.lag(at: past, row: 4, deep: deep), 0)
+        let back = StrataGlide(isBelow: true).turned(below: false, now: 0, isStill: false)
+        for past in ticks(to: back.ends) {
+            XCTAssertEqual(back.lag(at: past, row: 4, deep: deep), 0)
         }
     }
 
@@ -202,7 +203,7 @@ final class StrataGlideTests: XCTestCase {
             }
         }
         XCTAssertEqual(most, Art.crumbCount)
-        let up = glide.turned(below: false, now: 0.6, isStill: false)
-        XCTAssertTrue(StrataCrumb.all(up, at: 0.5).isEmpty)
+        let back = glide.turned(below: false, now: 0.6, isStill: false)
+        XCTAssertTrue(StrataCrumb.all(back, at: 0.5).isEmpty)
     }
 }

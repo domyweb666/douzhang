@@ -50,7 +50,8 @@ enum LaunchOptions {
     static var cellarMoment: StrataMoment? {
         let page = value("DOUZHANG_PAGE")
         let head = "cellar-"
-        return page.hasPrefix(head) ? StrataMoment(rawValue: String(page.dropFirst(head.count))) : nil
+        guard page.hasPrefix(head) else { return nil }
+        return StrataMoment(rawValue: String(page.dropFirst(head.count)))
     }
 
     /// 打開就從日記開「所有成就」那張半頁（日記最上面的貼紙）。只開畫面
