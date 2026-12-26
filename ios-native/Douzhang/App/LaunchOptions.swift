@@ -106,6 +106,25 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "tribe-worship"
     }
 
+    /// "tribe-kneel-chips"、"-turn"、"-land"、"-down"、"-store"：收下祭拜定格在那一刻（+N 剛碎開、
+    /// 換頁換到一半：太陽升到一半、物資條滑到一半、物資剛落地、第一拜額頭貼地、起身物資跳進地窖）。
+    /// 待機與休息都直接在首頁演，不開整頁部落
+    static var tribeKneel: PixelKneelMoment? {
+        let page = value("DOUZHANG_PAGE")
+        let head = "tribe-kneel-"
+        guard page.hasPrefix(head) else { return nil }
+        return PixelKneelMoment(rawValue: String(page.dropFirst(head.count)))
+    }
+
+    /// "tribe-raise-stack"、"-flash"、"-hop"：蓋房子定格在那一刻（疊到一半、蓋好閃一下、村民跳起來）。
+    /// 待機在首頁，休息在整頁部落
+    static var tribeRaise: PixelBuildMoment? {
+        let page = value("DOUZHANG_PAGE")
+        let head = "tribe-raise-"
+        guard page.hasPrefix(head) else { return nil }
+        return PixelBuildMoment(rawValue: String(page.dropFirst(head.count)))
+    }
+
     /// "tribe-cover"：待機也開整頁部落（平常只有休息那張卡打得開）
     static var tribeCover: Bool {
         value("DOUZHANG_PAGE") == "tribe-cover"

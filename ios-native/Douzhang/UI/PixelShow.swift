@@ -217,7 +217,9 @@ extension PixelField {
             shows: list,
             tick: Show.restTick,
             still: showStill,
-            houses: PixelShow.houses(plots, shows: list, shown: grid.shown),
+            // 正在疊的那一棟還沒蓋好，先不冒煙、不發亮
+            houses: PixelShow.houses(plots, shows: list, shown: grid.shown)
+                .filter { $0.plot != build?.plot || build?.isRaised == true },
             booms: booms(rite)
         )
     }

@@ -86,6 +86,11 @@ struct PixelInks {
         return PixelInks(base: light, extra: [:], flat: tone)
     }
 
+    /// 剛蓋好閃的那一下：整張同一個亮色
+    static func flash(_ tone: TintPair, dark isDark: Bool) -> PixelInks {
+        PixelInks(base: light, extra: [:], flat: tone.rgb(dark: isDark).color)
+    }
+
     /// 色盤裡沒有的字回 nil，不畫
     func color(_ key: Character) -> Color? {
         if let flat {

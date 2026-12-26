@@ -16,6 +16,8 @@ extension Tokens {
         /// 「咚」：最低的那個碰撞音放慢到幾成速、音量是音量軸的幾成（碰撞音的檔本來就很大聲）
         static let thudRate: Float = 0.7
         static let thudVolume = 0.3
+        /// 收下的物資一包一包落地用幾個播放器輪流：一包隔 0.075 秒，同一個會切掉前一聲
+        static let knockPlayers = 4
 
         // MARK: 最後一段脈動
 

@@ -10,14 +10,18 @@ struct PixelWorship: Equatable {
     var full: Bool
     /// 每次加 1
     var seq: Int
-    /// 截圖走查用：定格在舉手那一格，不結束
+    /// 截圖走查用：定格在舉手那一格（cheers 的定格在跳起來那一格），不結束
     var hold = false
+    /// 房子剛在眼前疊好：先在原地輪流跳，再跑過去拜
+    var cheers = false
 }
 
-/// 哪一次崇拜從什麼時候開始播（秒）
-struct PixelBegan: Equatable {
-    var seq: Int
-    var start: Double
+/// 會動的那一層裡每一格都一樣、先算好一次的：正在拜的那一次、祭典、收下祭拜的光。
+struct PixelFrontReady {
+    var rite: PixelRite?
+    var visit: PixelBegan?
+    var fest: PixelShowFrame
+    var beam: PixelBeam?
 }
 
 /// 首頁整頁的部落場景：上面是天空（照時代與深淺色），horizonY 以下是地面與六欄的格子
@@ -41,6 +45,8 @@ struct PixelField: View {
     /// 半頁開著的那一塊：畫一圈框；沒有是 nil
     var picked: Int?
     var worship: PixelWorship?
+    /// 這個場景現在不演崇拜（計時中、休息只看的時候）。拜到第幾次照樣知道，之後開放了不補演
+    var skipsRites = false
     /// 這一頁現在看不到（滑到別頁、被整頁蓋住）：停掉走動
     var paused = false
     /// 計時中的進度 0...1：太陽升到幾成、天色亮到幾成。nil＝平常（等於 1）
@@ -80,15 +86,21 @@ struct PixelField: View {
     var talk: PixelPose?
     /// 有值＝第一個村民在這一刻（秒）講完話，正從營火左邊走回去
     var hushed: Double?
+    /// 正在演的收下祭拜：村民照它的時間表走，物資與光疊在地塊前面
+    var kneel: PixelKneelPlay?
+    /// 收下之後天空從鈴響換成休息的那一秒
+    var turn: PixelSkyTurn?
+    /// 正在蓋的那一塊地：一層一層疊上去；nil＝全部照 plots 畫
+    var build: PixelBuildPlay?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.folkCheers) private var folkCheers
 
-    /// 正在播的那一次崇拜；播完清掉
-    @State private var began: PixelBegan?
+    /// 正在播的那一次崇拜；播完清掉（PixelFieldRite.swift）
+    @State var began: PixelBegan?
     /// 哪一次出門已經走完了：走完就停掉重畫
     @State private var departed: Date?
 
@@ -100,10 +112,15 @@ struct PixelField: View {
                 displayScale: displayScale,
                 rows: rows
             )
+            let back = backdrop(grid)
             ZStack {
-                ground(grid)
+                PixelFieldBack(painter: back, turn: turn, isStopped: stopped)
                 front(grid)
                 spoken(grid)
+            }
+            .modifier(PixelShake(play: kneel, sky: back.skyTone, ground: back.groundTone))
+            .onChange(of: worship?.seq, initial: true) { old, new in
+                begin(from: old, to: new, grid: grid)
             }
             .contentShape(Rectangle())
             .gesture(
@@ -112,17 +129,14 @@ struct PixelField: View {
                 }
             )
         }
-        .onChange(of: worship?.seq, initial: true) { old, new in
-            begin(from: old, to: new)
-        }
         // 收尾不靠 TimelineView：減少動態或這一頁看不到時它是停著的，村民會卡在舉手
-        .task(id: began?.seq) { await finish() }
+        .task(id: began?.mark) { await finish() }
         .task(id: leavingAt) { await depart() }
     }
 
-    /// 不會動的那一層：天地、地平線、地塊、選著的框
-    private func ground(_ grid: PixelFieldGrid) -> some View {
-        let painter = PixelFieldPainter(
+    /// 不會動的那一層：天地、地平線、地塊、選著的框（PixelFieldBack.swift）
+    private func backdrop(_ grid: PixelFieldGrid) -> PixelFieldPainter {
+        PixelFieldPainter(
             era: era,
             plots: plots,
             picked: picked,
@@ -134,15 +148,12 @@ struct PixelField: View {
             trek: trek,
             goodies: goodies,
             shows: PixelShows(list: shows),
-            planting: planting
+            planting: planting,
+            build: build
         )
-        return Canvas { context, size in
-            painter.draw(&context, size: size)
-        }
-        .accessibilityHidden(true)
     }
 
-    /// 會動的那一層。平常一拍走一步，崇拜中快一點，走出門那一段再快一點；
+    /// 會動的那一層。平常 0.12 秒、計時中 0.42 秒，崇拜中快一點，收下祭拜與走出門那一段最快；
     /// 點過會動的祭典就照祭典的拍子（PixelShow.swift）。
     /// 出門之後整層停著：計時中不一直重畫
     private func front(_ grid: PixelFieldGrid) -> some View {
@@ -150,40 +161,37 @@ struct PixelField: View {
         let leaving = isLeaving
         // 哪幾種祭典、哪幾棟冒煙在這裡先算好：裡面每一拍只填第幾拍，不重找一次
         let fest = showFrame(grid, rite: rite)
-        let usual = rite == nil ? Art.walkBeat : Art.riteBeat
-        let gap = leaving || hushed != nil ? Art.leaveBeat : fest.gap(usual)
+        let gap = fest.gap(frontGap(isLeaving: leaving, isRiting: rite != nil))
+        // 光的形狀整場都一樣：在這裡排一次，裡面每一格只換濃淡
+        let ready = PixelFrontReady(
+            rite: rite,
+            visit: rite == nil ? nil : began,
+            fest: fest,
+            beam: kneel.map { PixelBeam(plan: $0.plan, grid: grid) }
+        )
         let rests = stopped || (trek != nil && !leaving)
         return TimelineView(.animation(minimumInterval: gap, paused: rests)) { timeline in
             folkCanvas(
                 grid,
-                rite: rite,
+                ready: ready,
                 date: timeline.date,
-                outing: outing(leaving: leaving, date: timeline.date),
-                fest: fest
+                outing: outing(leaving: leaving, date: timeline.date)
             )
         }
         .accessibilityHidden(true)
     }
 
-    /// 天空有沒有字：計時中有弧線，待機與休息有大時間
-    private var words: PixelShowWords {
-        if arc != nil {
-            return .focus
-        }
-        return clockFoot == nil ? .none : .idle
-    }
-
     private func folkCanvas(
         _ grid: PixelFieldGrid,
-        rite: PixelRite?,
+        ready: PixelFrontReady,
         date: Date,
-        outing: PixelOuting?,
-        fest: PixelShowFrame
+        outing: PixelOuting?
     ) -> some View {
+        let rite = ready.rite
         // TimelineView 停著的時候它的時刻會留在過去：至少從這次崇拜開始那一刻算，舉手那格才出得來
         let time = max(date.timeIntervalSinceReferenceDate, rite?.start ?? 0)
-        var show = fest
-        show.tick = PixelShow.tick(time, still: fest.still)
+        var show = ready.fest
+        show.tick = PixelShow.tick(time, still: show.still)
         show.words = words
         let painter = PixelFolkPainter(
             era: era,
@@ -203,39 +211,16 @@ struct PixelField: View {
             show: show,
             talk: talk,
             hushed: hushed,
-            cheers: folkCheers
+            cheers: folkCheers,
+            isSlow: isSlow,
+            kneel: kneel,
+            beam: ready.beam,
+            visit: ready.visit,
+            build: build
         )
         return Canvas { context, _ in
             painter.draw(&context)
         }
-    }
-
-    /// 現在在播的那一次：外面的訊號還是同一個 seq 才算
-    private func playing(_ grid: PixelFieldGrid) -> PixelRite? {
-        guard let began, let worship, worship.seq == began.seq else { return nil }
-        let width = PixelArtSpirits.villager.width
-        let target = worship.plot.map { grid.share(under: $0, width: width) } ?? Art.skyShare
-        return PixelRite(worship: worship, start: began.start, target: target)
-    }
-
-    private func begin(from old: Int?, to new: Int?) {
-        guard let new, let worship else {
-            began = nil
-            return
-        }
-        // 一出現就帶著的舊訊號不重播（整頁部落蓋上來時，上一次的還留著）；截圖定格例外
-        if old == new, !worship.hold {
-            return
-        }
-        began = PixelBegan(seq: new, start: Date.now.timeIntervalSinceReferenceDate)
-    }
-
-    /// 播完把狀態清掉。seq 又變了這個 task 會被取消，新的那次自己再等
-    private func finish() async {
-        guard let current = began, worship?.hold != true else { return }
-        try? await Task.sleep(for: .seconds(PixelFolk.length(still: reduceMotion)))
-        guard !Task.isCancelled, began?.seq == current.seq else { return }
-        began = nil
     }
 
     /// 走動現在是不是停著：這一頁看不到、減少動態、進背景
@@ -266,5 +251,20 @@ struct PixelField: View {
         }
         guard !Task.isCancelled else { return }
         departed = leavingAt
+    }
+}
+
+extension PixelField {
+    /// 計時中（鈴響不算）：畫得少，省電也不分心
+    var isSlow: Bool {
+        dawn != nil && !folkCheers
+    }
+
+    /// 天空有沒有字：計時中有弧線，待機與休息有大時間
+    private var words: PixelShowWords {
+        if arc != nil {
+            return .focus
+        }
+        return clockFoot == nil ? .none : .idle
     }
 }

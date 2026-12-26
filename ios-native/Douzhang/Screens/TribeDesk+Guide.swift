@@ -37,10 +37,16 @@ extension TribeDesk {
     }
 
     /// 開始下一趟了：「再挑一樣蓋」收掉。不到五分鐘就停的不留紀錄，光看紀錄算不出來，所以記在這裡。
-    /// 正在講話的村民走回去，不用跳的。只是把部落關掉的不算。
+    /// 正在講話的村民走回去，不用跳的；還在拜的訊號收掉。只是把部落關掉的不算。
     func leftHome(_ phase: Phase) {
         guard phase == .focus else { return }
-        if isTalking {
+        dropRaising()
+        stopBowing()
+        floor = nil
+        if kneel != nil {
+            // 還在祭拜：每個人都從當下的位置走回去，不用另外叫講話的那個
+            cutKneel()
+        } else if isTalking {
             hush()
         }
         if case .next? = snapshot?.step {

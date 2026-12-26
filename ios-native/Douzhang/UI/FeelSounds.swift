@@ -7,10 +7,22 @@ private final class SoundBank: @unchecked Sendable {
     private var pop: AVAudioPlayer?
     /// 「咚」（手感層 12-20）：最低的那個碰撞音放慢了播，不加新音檔
     private var thud: AVAudioPlayer?
+    /// 物資一包一包落地：同一個「咚」準備好幾個，輪流播才不會切掉前一聲
+    private var knocks: [AVAudioPlayer] = []
+    private var turn = 0
 
     func load() {
         pop = SoundBank.player("pop")
         thud = SoundBank.slowPlayer("hit260", rate: Tokens.Heft.thudRate)
+        knocks = (0 ..< Tokens.Heft.knockPlayers).compactMap { _ in
+            SoundBank.slowPlayer("hit260", rate: Tokens.Heft.thudRate)
+        }
+    }
+
+    func playKnock(volume: Float) {
+        guard !knocks.isEmpty else { return }
+        turn = (turn + 1) % knocks.count
+        play(knocks[turn], volume: volume)
     }
 
     /// 變速要在準備好之前先開。
@@ -89,6 +101,13 @@ final class FeelSounds {
         if VeggieHaptics.isEnabled {
             landTap.impactOccurred()
         }
+    }
+
+    /// 收下的物資一包落地：跟按開始同一個「咚」。不震，震動由畫面發（TribeRiteFeel）。疊房子也用它（TribeRaiseFeel）。
+    func knock(volume: Double) {
+        guard volume > 0, loaded else { return }
+        let level = Float(volume * Tokens.Heft.thudVolume)
+        AudioMode.queue.async { [bank] in bank.playKnock(volume: level) }
     }
 
     /// 設定裡拉聲音音量軸放手時：啵一聲給人聽聽看多大聲。不震，只是試聽。

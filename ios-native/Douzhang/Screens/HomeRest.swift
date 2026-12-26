@@ -26,12 +26,16 @@ struct HomeRest: View {
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.top, Tokens.PixelHome.labelGap)
                 .accessibilityHidden(true)
+                .turns(.words)
             HomeRestClock(run: run)
                 .padding(.top, Tokens.PixelHome.clockGap)
+                .turns(.words)
             line
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.top, Tokens.PixelHome.clockGap)
+                .turns(.words)
             HomeGoalSlot(type: next, len: model.idleLen(next))
+                .turns(.words)
         }
     }
 
@@ -58,7 +62,7 @@ struct HomeRest: View {
     /// 最後那趟的標籤被刪掉時沒有換到什麼好講，只剩「去部落」。這趟順便到了新時代，下面多一行。
     private func gained(_ gain: TribeGain?) -> some View {
         VStack(spacing: Tokens.Layout.tight) {
-            if let built = desk?.firstBuilt {
+            if let built = desk?.shownBuilt {
                 HomeLine(
                     color: Tokens.Tomato.fill(built.color),
                     text: WordsTribeGuide.built(built)

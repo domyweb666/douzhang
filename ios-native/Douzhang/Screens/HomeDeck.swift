@@ -77,8 +77,10 @@ struct HomeDeckMain: View {
 }
 
 /// 土層左邊的「地窖」：點了往下進倉庫（GG1）。待機與休息都有；計時中與鈴響沒有這顆，進不去。
+/// 收下的物資一包一包跳進來時往下壓一點（HH）。
 struct HomeCellarSquare: View {
     @Environment(AppModel.self) private var model
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
 
     var body: some View {
         HomeDeckSquare(
@@ -87,6 +89,7 @@ struct HomeCellarSquare: View {
             action: { model.page = .store },
             icon: { PixelGlyphView(kind: .downward) }
         )
+        .offset(y: desk?.feel.cellarDips == true ? CGFloat(Tokens.Turn.cellarDip) : 0)
     }
 }
 
@@ -168,19 +171,33 @@ struct HomeBellDeck: View {
     var onFlow: (Int) -> Void
 
     var body: some View {
+        BellMinutes(run: run) { late in
+            HomeBellDeckRow(run: run, late: late, onKeep: onKeep, onFlow: onFlow)
+        }
+        .modifier(BellMark(path: \.deck))
+        .allowsHitTesting(!isShut)
+    }
+}
+
+/// 鈴響時土層的那幾顆。收下之後照原位疊一份淡掉的也是它（HomeBellGhost）。late 是響了幾分鐘才回來。
+struct HomeBellDeckRow: View {
+    var run: FocusRun
+    var late: Int
+    var onKeep: () -> Void
+    var onFlow: (Int) -> Void
+
+    var body: some View {
         let more = run.flowed ? [] : Params.flowMinutes
-        Group {
+        // 跟土層那一排同樣的間距、同樣靠上（SoilDeck）
+        HStack(alignment: .top, spacing: Tokens.Pixel.deckGap) {
             ForEach(more.prefix(1), id: \.self) { minutes in
                 HomeDeckAgain(minutes: minutes) { onFlow(minutes) }
             }
-            BellMinutes(run: run) { late in
-                HomeDeckMain(label: late > 0 ? Words.keepThis : Words.keepAndRest, action: onKeep)
-            }
+            HomeDeckMain(label: late > 0 ? Words.keepThis : Words.keepAndRest, action: onKeep)
             ForEach(more.dropFirst(), id: \.self) { minutes in
                 HomeDeckAgain(minutes: minutes) { onFlow(minutes) }
             }
         }
-        .allowsHitTesting(!isShut)
     }
 }
 

@@ -25,22 +25,22 @@ extension Tokens {
         /// 輔助使用的大字級一排幾個；還是放不下時字最多縮到幾倍
         static let chipPerRowBig = 2
         static let chipShrink: CGFloat = 0.5
-        /// 數字跳一下：放大到幾倍、停多久（秒）再縮回去
-        static let chipBump: CGFloat = 1.25
-        static let chipBumpHold = 0.18
+        /// 數字跳一下的訊號留多久（秒）就收掉：比跳一下（Kneel.hopTime）久
+        static let bumpKeep = 0.3
         /// 最上面那句話留多久（秒）
         static let toastSeconds = 2.0
         /// 花完物資那句比較長，多留一會
         static let toastLong = 4.0
         /// 首頁最上面那句話與選地那一條往下放多少：讓開左右上角那一排膠囊
         static let toastDrop = Tokens.Space.m + Tokens.Shape.tapMin + Tokens.Space.s
-        /// 拜的訊號留多久（秒）就收掉，比拜完久：之後才出現的場景不會把舊的那一次再演一遍
-        static let worshipKeep = 5.0
         /// 整頁部落：畫面太矮時，地平線最高到整頁高的幾成（上面要放關閉鈕與物資列）
         static let coverSky: CGFloat = 0.3
         /// 計時中的天色：幾秒算一次進度、整段分成幾階（階數沒變場景就不重畫）
         static let dawnBeat = 20.0
         static let dawnSteps = 60.0
+        /// 待機與休息時場景自己重算一次的間隔（秒）：一天。跟計時中包在同一個 TimelineView 裡，
+        /// 換態才不會重建；內容變了照樣馬上重畫，不等這個
+        static let restBeat = 86400.0
         /// 計時中地面佔那一頁的幾成：比待機矮，地平線才會在環下面那行時間的下面，時間不會壓在房子上
         static let dawnShare: CGFloat = 0.28
     }

@@ -32,11 +32,19 @@ struct PixelFolkPainter {
     var hushed: Double?
     /// 鈴響時大家舉著手，照常走動。在拜的那幾秒照拜的走
     var cheers = false
+    /// 計時中畫得少：營火慢慢換、沒有火星
+    var isSlow = false
+    /// 正在演的收下祭拜，與先算好的那道光（PixelKneelPaint.swift）
+    var kneel: PixelKneelPlay?
+    var beam: PixelBeam?
+    /// 正在播的那一次小拜怎麼跑（PixelBegan.swift）；正在蓋的那一塊地的灰與光點（PixelBuildPaint.swift）
+    var visit: PixelBegan?
+    var build: PixelBuildPlay?
 
     func draw(_ context: inout GraphicsContext) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
         let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
-        // 第幾拍（0 或 1）：單數拍營火換一張、精怪浮起一格、村民換另一隻腳；
+        // 第幾拍（0 或 1）：單數拍精怪浮起一格、計時中的營火換一張（村民的腳看 PixelStroll）；
         // 減少動態時固定第 0 拍。時刻再大也先取餘數才轉整數，不會超出範圍
         let beats = time / Art.walkBeat
         let moving = !still && beats.isFinite
@@ -44,9 +52,11 @@ struct PixelFolkPainter {
         drawShowsBack(&context, stage: stage)
         drawSpirit(.chatter, left: true, beat: beat, &context, stage: stage)
         drawSpirit(.knocker, left: false, beat: beat, &context, stage: stage)
+        drawBuildDust(&context, stage: stage)
+        // 物資疊在營火後面：地塊之後、村民之前
+        drawKneelBack(&context, stage: stage)
         if hasFire {
-            let fire = beat == 1 ? PixelArtScenery.campfireAlt : PixelArtScenery.campfire
-            stage.stamp(fire, &context, col: grid.fireCol(width: fire.width), foot: grid.frontFoot)
+            drawFire(beat: beat, &context, stage: stage)
             drawFlame(&context, stage: stage)
         }
         drawCorner(beat: beat, &context, stage: stage)
@@ -55,8 +65,9 @@ struct PixelFolkPainter {
             drawOuting(outing, &context, stage: stage)
         } else {
             drawExtras(step: beat == 1, &context, stage: stage)
-            drawFolk(step: beat == 1, &context, stage: stage)
+            drawFolk(&context, stage: stage)
         }
+        drawKneelFront(&context, stage: stage)
         drawSparks(&context, stage: stage)
         drawShowsFront(&context, stage: stage)
     }
@@ -71,51 +82,6 @@ struct PixelFolkPainter {
               let col = grid.cornerCol(width: width, fireWidth: fire.width) else { return }
         let sprite = beat == 1 ? decor.cornerAlt ?? decor.corner : decor.corner
         stage.stamp(sprite, &context, col: col, foot: grid.frontFoot)
-    }
-
-    /// 在講話的那一個站什麼姿勢；拜的那幾秒跟著拜，就是 nil
-    private var standing: PixelPose? {
-        rite == nil ? talk : nil
-    }
-
-    /// 第一個村民剛講完話就從那裡走回去；其他人、減少動態照平常的位置
-    private func share(_ index: Int, _ usual: Double) -> Double {
-        guard index == 0, !still, let hushed else { return usual }
-        return PixelTalkMath.strolled(to: usual, past: time - hushed)
-    }
-
-    /// 最前面那一排的村民：走路時一拍換一隻腳，舉手、彎腰不看 step
-    private func drawFolk(step: Bool, _ context: inout GraphicsContext, stage: PixelStage) {
-        let stays = asking || talk != nil
-        let count = min(max(stays ? 1 : 0, folk), TribeRule.folkMax)
-        let looks = PixelArt.folkLooks(era)
-        // 祭典的舉手與跳：沒有在拜的時候才有，拜的那幾秒照拜的走
-        let hop = rite == nil ? PixelShow.hop(show) : nil
-        // 有話要講的是第 0 個，最後畫：別人走過去時蓋不到他與泡泡
-        let order = stays ? Array((0 ..< count).reversed()) : Array(0 ..< count)
-        for index in order {
-            let stance = PixelFolk.stance(
-                index: index,
-                count: count,
-                time: time,
-                rite: rite,
-                still: still
-            )
-            let asks = stays && index == 0
-            let lift = asks ? nil : hop
-            let posed = asks ? standing : nil
-            let usual = cheers && rite == nil ? PixelPose.raise : stance.pose
-            let pose = posed ?? (lift == nil ? usual : .raise)
-            let sprite = PixelArt.folk(index, pose: pose, step: step && posed == nil, looks: looks)
-            let col = asks
-                ? grid.askCol(width: sprite.width)
-                : grid.col(share(index, stance.share), width: sprite.width)
-            let foot = grid.frontFoot - (lift ?? 0) * grid.unit
-            stage.stamp(sprite, &context, col: col, foot: foot)
-            if asks, asking {
-                drawBubble(over: sprite, col: col, &context, stage: stage)
-            }
-        }
     }
 
     /// 學會了畫儀式，站在地平線兩邊不動；還在出沒的在兩排地中間來回走
@@ -146,7 +112,8 @@ struct PixelFolkPainter {
     /// 光點在那塊地上面左右排開，單數顆起點高一點
     private func drawSparks(_ context: inout GraphicsContext, stage: PixelStage) {
         guard let rite else { return }
-        let rises = PixelFolk.sparks(time: time, rite: rite, still: still)
+        let rises = visit.flatMap { play in play.plan?.sparks(at: play.past(time)) }
+            ?? PixelFolk.sparks(time: time, rite: rite, still: still)
         let spark = PixelArtSmalls.spark
         guard !rises.isEmpty else { return }
         guard let plot = rite.worship.plot else {

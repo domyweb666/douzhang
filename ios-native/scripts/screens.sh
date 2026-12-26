@@ -224,6 +224,27 @@ shots=(
   "126-stickers-dark    idle        achievements day    dark"
   "127-stickers-huge    idle        achievements day    light"
   "128-home-goal-dark   tree-mid    home         day    dark"
+  # 收下祭拜（HH，12-26）定格：物資剛落地、第一拜額頭貼地（光圈往外散）、起身物資跳進地窖。
+  # 石器 1 人、農耕、城邦 8 人各至少一張，加一張深色
+  "129-kneel-stone-land  rest-first  tribe-kneel-land   day  light"
+  "130-kneel-farm-land   tribe-v2    tribe-kneel-land   day  light"
+  "131-kneel-farm-down   tribe-v2    tribe-kneel-down   day  light"
+  "132-kneel-city-down   tribe-city  tribe-kneel-down   day  light"
+  "133-kneel-city-store  tribe-city  tribe-kneel-store  day  light"
+  "134-kneel-farm-dark   tribe-v2    tribe-kneel-down   day  dark"
+  # +N 剛碎成光點那一刻
+  "135-kneel-farm-chips  tribe-v2    tribe-kneel-chips  day  light"
+  # 收下後換頁換到一半：太陽在弧線終點與大時間中間、雲半淡，物資條滑到一半（物資條用它自己滑到一半那一刻，
+  # 真的跑的時候它比太陽早停好）
+  "136-kneel-farm-turn   tribe-v2    tribe-kneel-turn   day  light"
+  # 蓋房子（HH）定格：最高的那一棟疊到一半（架子、離地的那一層、灰）、蓋好閃一下、村民輪流跳起來
+  "137-raise-farm-stack  tribe-v2    tribe-raise-stack  day  light"
+  "138-raise-farm-flash  tribe-v2    tribe-raise-flash  day  light"
+  "139-raise-farm-hop    tribe-v2    tribe-raise-hop    day  light"
+  # 整頁部落（休息打開的那一頁）與深色
+  "140-raise-cover-stack  tree-rest  tribe-raise-stack  day  light"
+  "141-raise-cover-hop    tree-rest  tribe-raise-hop    day  light"
+  "142-raise-farm-dark    tribe-v2   tribe-raise-stack  day  dark"
 )
 
 for shot in "${shots[@]}"; do

@@ -138,6 +138,10 @@ enum Tokens {
         static let heft = Animation.interactiveSpring(response: 0.32, dampingFraction: 0.7)
         static let flyTime = 0.42
         static let fly = Animation.easeIn(duration: flyTime)
+        /// 等速走這麼久（秒）：快慢由 PixelTurn 自己算的那幾段用
+        static func steady(_ seconds: Double) -> Animation {
+            .linear(duration: max(0, seconds))
+        }
     }
 
     /// 標籤的角色色：只准畫旗子、紀錄的方塊與進度環；不當文字色、不當按鈕色。綠環、墨色淺深色同一組。

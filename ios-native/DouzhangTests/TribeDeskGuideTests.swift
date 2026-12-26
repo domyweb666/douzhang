@@ -83,6 +83,21 @@ final class TribeDeskGuideTests: XCTestCase {
         XCTAssertNil(desk.hushed)
     }
 
+    func test開始計時就把拜的訊號收掉停下來不會再拜一次() {
+        let book = makeBook()
+        let desk = makeDesk(state, book: book)
+        plant(desk, state, book: book)
+        for phase in [Phase.idle, .bell, .rest] {
+            desk.leftHome(phase)
+            XCTAssertNotNil(desk.worship)
+        }
+        desk.leftHome(.focus)
+        XCTAssertNil(desk.worship)
+        // 下一次拜照樣是新的一次
+        desk.bow(at: 1, full: true, shakes: false)
+        XCTAssertEqual(desk.worship?.seq, 2)
+    }
+
     func test還在第一步就開始不會記成過了() {
         let book = makeBook()
         let desk = makeDesk(Store.blank(), book: book)
@@ -164,6 +179,19 @@ final class PixelTalkTests: XCTestCase {
                 XCTAssertLessThan(tip.y, CGFloat(grid.frontFoot) / grid.scale)
             }
         }
+    }
+
+    func test走回去走到第幾格走完了就沒有() throws {
+        let whole = Tokens.TribeArt.leaveTime
+        let first = try XCTUnwrap(PixelTalkMath.walker(since: 1000, time: 1000, cols: 150))
+        XCTAssertEqual(first, Tokens.TribeArt.askShare * 142, accuracy: 1e-9)
+        let last = try XCTUnwrap(
+            PixelTalkMath.walker(since: 1000, time: 1000 + whole - 1e-6, cols: 150)
+        )
+        let usual = PixelStroll.col(0, time: 1000 + whole, cols: 150)
+        XCTAssertEqual(last, usual, accuracy: 0.01)
+        XCTAssertNil(PixelTalkMath.walker(since: 1000, time: 1000 + whole, cols: 150))
+        XCTAssertNil(PixelTalkMath.walker(since: .nan, time: 1000, cols: 150))
     }
 
     func test講完從講話的地方走回去不用跳的() {

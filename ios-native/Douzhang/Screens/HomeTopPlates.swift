@@ -18,6 +18,7 @@ struct HomeTopPlates: View {
         HStack(alignment: .top, spacing: .zero) {
             if let era = shot?.era {
                 HomeEraPlate(era: era)
+                    .turns(.words)
                     .layoutPriority(1)
             }
             Spacer(minLength: Tokens.Cellar.homePlateGap)
@@ -25,9 +26,11 @@ struct HomeTopPlates: View {
             HStack(spacing: Tokens.Cellar.homePlateGap) {
                 if model.phase == .idle {
                     HomeSoundPlate(action: onSound)
+                        .turns(.words)
                 }
                 if let shot {
                     HomeTreePlate(ready: shot.tree.ready) { desk.tree.open(at: nil) }
+                        .turns(.words)
                 }
             }
             .fixedSize()

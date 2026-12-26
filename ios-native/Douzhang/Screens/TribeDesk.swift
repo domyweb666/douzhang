@@ -8,7 +8,7 @@ import Observation
 /// snapshot 要掃整份紀錄：只在紀錄、標籤、地塊、樹變了時算（refresh），不在每次重畫時算。
 /// 那句話、跳一下、拜的訊號都自己收掉：畫面換來換去，不會有哪一個晚出現的把舊的再演一遍。
 /// 那句話與跳一下的型別、選地模式、截圖用的定格在 TribeDesk+More.swift；
-/// 動工、送、拆在 TribeDeskSpend.swift。
+/// 動工、送、拆在 TribeDeskSpend.swift；之後的疊房子、拜、那句話在 TribeDesk+Raising.swift。
 @MainActor
 @Observable
 final class TribeDesk {
@@ -31,8 +31,12 @@ final class TribeDesk {
     private(set) var worship: PixelWorship?
     /// 蓋好幾次了：數字變了輕震一下
     private(set) var finished = 0
-    /// 哪一種物資的數字要跳一下；每次換一個新的 TribeBump 才會再跳
-    private(set) var bump: TribeBump?
+    /// 哪一種物資的數字要跳一下；每次換一個新的 TribeBump 才會再跳（nudge，TribeDesk+More.swift）
+    var bump: TribeBump?
+    @ObservationIgnored var bumps = 0
+    @ObservationIgnored var bumping: Task<Void, Never>?
+    /// 收下的物資還有幾份沒落地：物資條先不算進去。落完是 nil，數字一定是真的
+    var owing: TribeOwing?
     /// 地塊的半頁收好之後要開樹頁、停在這一顆（seeTree、sheetClosed）
     @ObservationIgnored var treeNext: TreeKey?
     /// 第一樣蓋好之後開始過下一趟了（TribeDesk+Guide.swift）
@@ -40,13 +44,31 @@ final class TribeDesk {
     /// 村民講完話的那一刻（秒）：從營火旁邊走回去，走完清掉；nil＝沒有在走回去（TribeDesk+Guide.swift）
     var hushed: Double?
     @ObservationIgnored var hushing: Task<Void, Never>?
+    /// 正在演的收下祭拜（TribeDesk+Kneel.swift）；地面最多多高（TribeSceneRule.swift）：
+    /// 演完也不放開，留到又開始計時（leftHome），那時整個天色都換，看不出地動了一下
+    var kneel: PixelKneelPlay?
+    var floor: TribeFloor?
+    /// 場景現在多大、在螢幕哪裡（HomeTribeScene 量的）；收下那一刻照它排
+    @ObservationIgnored var stage: PixelKneelStage?
+    /// 收下的當下已經照這一份紀錄算過了
+    @ObservationIgnored var keptDays: [String: DayRecord]?
+    @ObservationIgnored var kneeling = TribeKneeling()
+    /// 收下的 +N 正在往下掉、碎成光點（HomeFeel 畫）；碎完清掉
+    var token: PixelTokenFall?
+    @ObservationIgnored var tokening: Task<Void, Never>?
+    /// 收下之後正從鈴響換成休息的那一秒（HomeTurn.swift）；轉完清掉
+    var turn: HomeTurn?
+    /// 收下祭拜的震動、聲音、地窖鈕往下壓（TribeRiteFeel.swift）
+    var feel = TribeRitePulse()
+    /// 正在一層一層疊上去的那一塊地（TribeDesk+Raising.swift）
+    var raising = TribeRaising()
 
     /// 還算不算出門那一份。首頁給 false：不算，以前多搬回來的物資單獨算（Trip.hauled）。
     /// 預設 true 留給還沒刪的地圖檔與它們的測試，下一批跟地圖一起拿掉
     private let mapped: Bool
     @ObservationIgnored private var said = 0
     @ObservationIgnored private var rites = 0
-    @ObservationIgnored private var bumps = 0
+
     /// 已經講過「進倉庫了」的那趟
     @ObservationIgnored private var greeted = ""
     /// 上次算的時候的地塊、樹、出門紀錄：同一個動作不算兩次
@@ -90,6 +112,7 @@ final class TribeDesk {
         )
         if next != snapshot {
             snapshot = next
+            checkRaising()
         }
         tree.refresh(snapshot?.tree)
     }
@@ -162,32 +185,12 @@ final class TribeDesk {
         refresh(state, book: book, trips: trips, now: now)
         switch result {
         case let .success(done):
+            let hadSheet = picked != nil
             picked = nil
-            cheer(done)
+            cheer(done, hadSheet: hadSheet)
         case let .failure(fail):
             explain(fail)
         }
-    }
-
-    /// 動工、送物資：村民拜一次，蓋好了是全體拜加輕震。拆掉只有那種物資跳一下。搬家只講一句。
-    private func cheer(_ done: TribeDone) {
-        switch done.deed {
-        case .started, .gave:
-            bow(at: done.plot, full: done.finished, shakes: done.finished)
-            say(line(done))
-        case .cleared:
-            nudge(done.built.typeId)
-            say(WordsTribeUI.refunded(done))
-        case .moved:
-            say(WordsTribeUI.moved(done))
-        }
-    }
-
-    private func line(_ done: TribeDone) -> String {
-        if done.finished {
-            return WordsTribeUI.built(done)
-        }
-        return done.deed == .started ? WordsTribeUI.begun(done) : WordsTribeUI.raised(done)
     }
 
     /// 四種失敗各一句；其他的畫面本來就不會讓人按到，不出字。
@@ -209,12 +212,6 @@ final class TribeDesk {
         }
     }
 
-    private func lockedLine(_ era: TribeEra) -> String {
-        let need = TribeRule.eraMinutes(era) / TribeRule.minutesPerHour
-        let hours = max(0, need - (snapshot?.totalHours ?? 0))
-        return WordsTribeUI.rowLocked(era, hours: hours)
-    }
-
     // MARK: 那句話、跳一下、拜的訊號
 
     /// 出一句話，讀屏也念；過 seconds 秒自己收掉，跳一下的訊號一起收。
@@ -234,10 +231,17 @@ final class TribeDesk {
     }
 
     /// 村民拜一次。plot 是 nil＝不是蓋在地上的事（樹上點亮一顆），在營火旁邊朝天空拜；
-    /// full 是全部的人，不然是最近的一兩個；shakes 才輕震；hold 是截圖用的定格，不收掉。
-    func bow(at plot: Int?, full: Bool, shakes: Bool, hold: Bool = false) {
+    /// full 是全部的人，不然是最近的一兩個；shakes 才輕震；hold 是截圖用的定格，不收掉；
+    /// cheers 是剛看著房子疊完：先在原地輪流跳。
+    func bow(
+        at plot: Int?,
+        full: Bool,
+        shakes: Bool,
+        hold: Bool = false,
+        cheers: Bool = false
+    ) {
         rites += 1
-        worship = PixelWorship(plot: plot, full: full, seq: rites, hold: hold)
+        worship = PixelWorship(plot: plot, full: full, seq: rites, hold: hold, cheers: cheers)
         if shakes {
             finished += 1
         }
@@ -246,9 +250,12 @@ final class TribeDesk {
         }
     }
 
-    private func nudge(_ typeId: String) {
-        bumps += 1
-        bump = TribeBump(typeId: typeId, seq: bumps)
+    /// 開始計時了：拜的訊號當場收掉，正在拜的走回去（PixelField.begin）。首頁的場景不重建，訊號還留著的話，
+    /// 幾秒內開始又停下來會把同一次再拜一遍。
+    func stopBowing() {
+        calming?.cancel()
+        calming = nil
+        worship = nil
     }
 
     /// 拜完之後把訊號收掉。又拜一次就重新算時間。
@@ -256,10 +263,19 @@ final class TribeDesk {
         let mine = rites
         calming?.cancel()
         calming = Task {
-            try? await Task.sleep(for: .seconds(Tokens.TribePage.worshipKeep))
+            try? await Task.sleep(for: .seconds(Tokens.Visit.keep))
             if !Task.isCancelled, worship?.seq == mine {
                 worship = nil
             }
         }
+    }
+}
+
+private extension TribeDesk {
+    /// 還沒開的地：再幾小時才開
+    func lockedLine(_ era: TribeEra) -> String {
+        let need = TribeRule.eraMinutes(era) / TribeRule.minutesPerHour
+        let hours = max(0, need - (snapshot?.totalHours ?? 0))
+        return WordsTribeUI.rowLocked(era, hours: hours)
     }
 }

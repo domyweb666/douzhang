@@ -69,6 +69,9 @@ struct TribeScreen: View {
         if LaunchOptions.tribeWorship {
             desk.pose()
         }
+        if let moment = LaunchOptions.tribeRaise {
+            desk.pose(raising: moment)
+        }
         if LaunchOptions.tribeSwap {
             swapping = true
         }

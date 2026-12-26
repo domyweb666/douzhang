@@ -30,14 +30,19 @@ struct HomeIdle: View {
         VStack(spacing: .zero) {
             HomePlateRoom()
             HomeStockSlot()
+            // 很久才回來收：收下直接到這一頁，字一樣淡入（HomeTurn）
             HomeDoingButton(doing: model.state.doing, action: onDoing)
                 .padding(.top, Tokens.PixelHome.labelGap)
+                .turns(.words)
             timeButton
                 .padding(.top, Tokens.PixelHome.clockGap)
+                .turns(.words)
             lines
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.top, Tokens.PixelHome.clockGap)
+                .turns(.words)
             HomeGoalSlot(type: type, len: model.idleLen(type))
+                .turns(.words)
         }
         .background { IdleLineReset() }
     }

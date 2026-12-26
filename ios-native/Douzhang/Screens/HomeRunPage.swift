@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// 計時中與鈴響共用的那一頁：同一個 HomePage、同一個場景（HomeTribeDawn），只換上面的字與土層的鈕。
-/// 兩態不能拆成兩個分支：場景一重建，響的那一刻天空、地、村民就會跳。
+/// 計時中與鈴響共用的那一頁：同一個 HomePage，只換上面的字與土層的鈕。
+/// 後面的部落不在這裡：四態共用一個，由 HomeScreen 掛（HomeTribeScene）。
+/// 兩態不能拆成兩個分支：打到一半的字、算好的物資都記在這一頁，換一頁就沒了。
 /// 鈴響時 HomeFocus 還在原位（看不到、點不到、讀屏略過）：天空那一塊的高度一直由它決定，地平線才不會動。
 /// 收下的兩條路（點主按鈕、把 +N 拖下去放開）、延長、存字的規則跟原本的鈴響頁一樣。
 struct HomeRunPage: View {
@@ -11,6 +12,8 @@ struct HomeRunPage: View {
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(TribeDesk.self) private var desk: TribeDesk?
+    @Environment(TripBook.self) private var trips: TripBook?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var draft: String
     /// 開著筆記本那張半頁
@@ -66,9 +69,6 @@ struct HomeRunPage: View {
                         HomeBellSky(run: run, gain: gain, draft: draft, onNote: openNote)
                     }
                 }
-        } back: { frame in
-            // 後面也是部落，只看不能點；部落關掉就只鋪紙
-            HomeTribeDawn(run: run, frame: frame, ringing: ringing)
         } front: { frame in
             if ringing {
                 HomeBellToday(run: run, draft: draft, frame: frame, onNote: openNote)
@@ -166,7 +166,33 @@ struct HomeRunPage: View {
     private func keep() {
         draftWait?.cancel()
         draftWait = nil
+        // 拖著放開的那顆這裡就拿走：沒有要演（部落關掉）也不留給下一次
+        let toss = FeelCues.shared.take()
+        let before = model.state
+        // 收下後再拿，「今天」那條會多一趟
+        let now = TimeText.nowMillis()
+        let faces = BellFaces(before, run: run, gain: gain, draft: draft, now: now)
         model.keep(text: draft)
+        if model.state.days != before.days {
+            kneel(toss, faces: faces)
+        }
+    }
+
+    /// 全村跪拜：在同一下裡重算部落、排好這一場，換頁的第一格就是演的樣子。部落關掉不演。
+    private func kneel(_ toss: Toss?, faces: BellFaces) {
+        guard let desk, let book, book.isOn else { return }
+        let now = TimeText.nowMillis()
+        desk.refresh(model.state, book: book, trips: trips, now: now)
+        desk.keptDays = model.state.days
+        desk.beginKneel(TribeKept(
+            home: FeelCues.shared.token,
+            toss: toss,
+            isResting: model.phase == .rest,
+            isStill: reduceMotion,
+            now: now,
+            token: toss?.token ?? FeelCues.shared.face,
+            faces: faces
+        ))
     }
 
     /// 再做一下不帶字，用的是存著的那句：先把等著的存進去。
