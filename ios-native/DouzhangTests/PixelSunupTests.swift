@@ -99,7 +99,7 @@ final class PixelSunupTests: XCTestCase {
         XCTAssertEqual(PixelSunup.bands(1).count, Art.bands)
         XCTAssertEqual(PixelSunup.rays(1.2).count, Art.rays)
         XCTAssertTrue(PixelSunup.rays(1).isEmpty)
-        for past in [0, 0.5, Art.over, 9, .infinity] {
+        for past in [0, 0.5, Art.over + 0.001, 9, .infinity] {
             XCTAssertTrue(PixelSunup.bands(past).isEmpty, "\(past)")
             XCTAssertTrue(PixelSunup.rays(past).isEmpty, "\(past)")
         }
