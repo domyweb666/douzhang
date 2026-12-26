@@ -70,7 +70,6 @@ extension Tokens {
 
         // MARK: 繩
 
-
         /// 繩那張線裡面上下留白；繩多粗；結線裡面多大
         static let ropePad: CGFloat = 6
         static let ropeWide = Pixel.unit
