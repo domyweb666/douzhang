@@ -10,7 +10,7 @@ struct Toss {
 }
 
 /// 手感層（12-20）跨畫面傳的兩樣東西，只活在記憶體裡。是盒子不是狀態：改了不該讓任何畫面重算。
-/// 鈴響時收下那一刻整頁就換掉了，放手的那顆要交給下一個畫面接著掉；
+/// 鈴響時收下那一刻整頁就換掉了，那一顆從哪裡掉、多快要交給收下祭拜（TribeDesk.beginKneel）；
 /// 作廢那一刻計時中的大時間也已經不在，收起來的色塊要知道從哪出發。
 @MainActor
 final class FeelCues {
@@ -20,6 +20,8 @@ final class FeelCues {
     var ring = CGRect.zero
     /// 鈴響時 +N 原位在螢幕上的框：按鈕收下的從這裡掉（BellTokenSlot 量的）；還沒量到是 zero
     var token = CGRect.zero
+    /// 那一顆長什麼樣子：按鈕收下的照它畫著往下掉
+    var face: BellToken?
     private var toss: Toss?
 
     private init() {}
@@ -28,15 +30,10 @@ final class FeelCues {
         self.toss = toss
     }
 
-    /// 看一眼放手的那顆，不拿走：收下祭拜要知道從哪裡掉、多快（HomeRunPage.keep）
-    func peek(now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Toss? {
-        guard let toss, now - toss.heldAt <= Tokens.Heft.tossFresh else { return nil }
-        return toss
-    }
-
-    /// 拿走放手的那顆：只給一次；放太久的（中間隔了休息、切走）不給。
+    /// 拿走放手的那顆（HomeRunPage.keep 收下的同一下）：只給一次；放太久的不給。
     func take(now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Toss? {
         defer { toss = nil }
-        return peek(now: now)
+        guard let toss, now - toss.heldAt <= Tokens.Heft.tossFresh else { return nil }
+        return toss
     }
 }

@@ -63,6 +63,30 @@ extension Tokens {
         static let tailFade = 0.5
         static let tailStep = 0.12
 
+        // MARK: +N 碎成光點
+
+        /// 一塊活多久、最多再多多久；編號加多少再打散一次（高低與顏色用）
+        static let chipLife = 0.28
+        static let chipLifeMore = 0.27
+        static let chipSeed = 77
+        /// 往兩邊散多快（格/秒）：各自亂散的、離中間一欄多快一點；一開始往下、往上、之後往下加快
+        static let chipSpread = 112.5
+        static let chipOut = 26.0
+        static let chipDown = 25.0
+        static let chipUp = 87.5
+        static let chipFall = 187.5
+        /// 多久之前還是字的顏色；幾成之後變成一格見方；高低超過多少是亮的那個黃
+        static let chipInk = 0.05
+        static let chipSmallFrom = 0.6
+        static let chipHotFrom = 0.4
+        /// 光點那一塊畫多大（格）：比螢幕寬一點，散得更遠的本來就在螢幕外面
+        static let chipField = 200
+        /// 碎開那一下的十字白光：多久、一開始幾格、再長幾格
+        static let crossTime = 0.09
+        static let crossFrom = 6.0
+        static let crossGrow = 8.0
+        static let cross = TintPair(0xFFFFFF, 0xFFFFFF)
+
         // MARK: 營火、演出
 
         /// 營火多久換一張；火星幾顆、一秒飄幾輪、從火腳上面幾格飄多高、左右晃幾格

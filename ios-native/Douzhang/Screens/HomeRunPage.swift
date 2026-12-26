@@ -166,8 +166,8 @@ struct HomeRunPage: View {
     private func keep() {
         draftWait?.cancel()
         draftWait = nil
-        // 拖著放開的那顆先看一眼：狀態一換，手感層就把它拿走了
-        let toss = FeelCues.shared.peek()
+        // 拖著放開的那顆這裡就拿走：沒有要演（部落關掉）也不留給下一次
+        let toss = FeelCues.shared.take()
         let before = model.state.days
         model.keep(text: draft)
         if model.state.days != before {
@@ -186,7 +186,8 @@ struct HomeRunPage: View {
             toss: toss,
             isResting: model.phase == .rest,
             isStill: reduceMotion,
-            now: now
+            now: now,
+            token: toss?.token ?? FeelCues.shared.face
         ))
     }
 

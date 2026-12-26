@@ -13,6 +13,8 @@ struct TribeKept {
     var isResting: Bool
     var isStill: Bool
     var now: Millis
+    /// +N 長什麼樣子；nil 就不畫它往下掉
+    var token: BellToken?
 }
 
 /// 收下祭拜（HH）：這裡排好、拿著、收掉，場景只負責畫。
@@ -49,6 +51,29 @@ extension TribeDesk {
             isStill: kept.isStill
         )
         followKneel(greets: kept.isResting ? nil : kept.now)
+        dropToken(kept, stage: stage)
+    }
+
+    /// +N 從原位（拖曳是放手的地方）往下掉。減少動態當場不見。跟 kneel 同一下給：第一格就接在原位上。
+    private func dropToken(_ kept: TribeKept, stage: PixelKneelStage) {
+        clearToken()
+        guard !kept.isStill, let face = kept.token, let play = kneel else { return }
+        let usual = kept.home.width > 0 ? Double(kept.home.midX) : stage.left + stage.width / 2
+        let midX = kept.toss.map { Double($0.frame.midX) } ?? usual
+        token = PixelTokenFall(token: face, stage: stage, midX: midX)
+        tokening = Task {
+            if await rested(play.plan.drop.tokenEnds) {
+                clearToken()
+            }
+        }
+    }
+
+    private func clearToken() {
+        tokening?.cancel()
+        tokening = nil
+        if token != nil {
+            token = nil
+        }
     }
 
     /// 又開始計時：從當下的位置走回去；不用走的直接清掉。
@@ -57,6 +82,7 @@ extension TribeDesk {
             dropKneel()
             return
         }
+        clearToken()
         kneel = next
         followKneel(greets: nil)
     }
@@ -65,6 +91,7 @@ extension TribeDesk {
     func dropKneel() {
         kneeling?.cancel()
         kneeling = nil
+        clearToken()
         if kneel != nil {
             kneel = nil
         }
@@ -101,6 +128,15 @@ extension TribeDesk {
             goods: gain?.goods ?? .stone,
             hold: moment.past(in: plan)
         )
+        if moment == .chips {
+            let text = WordsPixelBell.plus(plan.cue.amount)
+            let tint = TagTint(color: gain?.color ?? .red)
+            token = PixelTokenFall(
+                token: BellToken(text: text, tint: tint),
+                stage: stage,
+                midX: stage.left + stage.width / 2
+            )
+        }
     }
 
     /// 跟著這一場走：落地講那句話、拜完畫得少一點、演完清掉。greets 是收下的時刻；休息那頁自己會寫，給 nil

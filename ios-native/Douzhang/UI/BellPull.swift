@@ -6,7 +6,7 @@ struct BellToken: Equatable {
     var tint: TagTint
 }
 
-/// 那一顆的長相。原位、拖著、放手之後往下掉，三個地方畫同一個。
+/// 那一顆的長相。原位、拖著、收下之後往下掉，三個地方畫同一個。
 struct BellTokenView: View {
     var token: BellToken
 
@@ -62,6 +62,9 @@ struct BellTokenSlot: ViewModifier {
                 proxy.frame(in: .global)
             } action: { frame in
                 FeelCues.shared.token = frame
+            }
+            .onChange(of: token, initial: true) { _, now in
+                FeelCues.shared.face = now
             }
             .anchorPreference(key: BellGripKey.self, value: .bounds) { anchor in
                 BellGrip(anchor: anchor, token: token)
@@ -156,7 +159,7 @@ struct BellPull: ViewModifier {
             }
     }
 
-    /// 過了門檻：當場收下（狀態立刻改，這一頁跟著換掉），放手的那一顆交給手感層接著往下掉。
+    /// 過了門檻：當場收下（狀態立刻改，這一頁跟著換掉），放手的那一顆從這裡接著往下掉（PixelTokenLayer）。
     private func release(_ token: BellToken, from frame: CGRect, speed: Double) {
         let toss = Toss(
             frame: frame,

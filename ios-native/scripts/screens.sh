@@ -232,6 +232,8 @@ shots=(
   "132-kneel-city-down   tribe-city  tribe-kneel-down   day  light"
   "133-kneel-city-store  tribe-city  tribe-kneel-store  day  light"
   "134-kneel-farm-dark   tribe-v2    tribe-kneel-down   day  dark"
+  # +N 剛碎成光點那一刻
+  "135-kneel-farm-chips  tribe-v2    tribe-kneel-chips  day  light"
 )
 
 for shot in "${shots[@]}"; do

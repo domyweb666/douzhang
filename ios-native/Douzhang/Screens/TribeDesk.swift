@@ -48,6 +48,9 @@ final class TribeDesk {
     /// 收下的當下已經照這一份紀錄算過了
     @ObservationIgnored var keptDays: [String: DayRecord]?
     @ObservationIgnored var kneeling: Task<Void, Never>?
+    /// 收下的 +N 正在往下掉、碎成光點（HomeFeel 畫）；碎完清掉
+    var token: PixelTokenFall?
+    @ObservationIgnored var tokening: Task<Void, Never>?
 
     /// 還算不算出門那一份。首頁給 false：不算，以前多搬回來的物資單獨算（Trip.hauled）。
     /// 預設 true 留給還沒刪的地圖檔與它們的測試，下一批跟地圖一起拿掉
