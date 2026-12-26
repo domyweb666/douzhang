@@ -146,8 +146,11 @@ extension PixelFolkPainter {
 }
 
 /// 第一包落地那一下，整個場景往下兩點再往回一點。只挪位置，裡面不重畫；減少動態、定格、沒有物資都不挪。
+/// 挪的那幾格，天空往上、地面往下各多鋪一條，上下緣才不會露出底下的紙色。
 struct PixelShake: ViewModifier {
     var play: PixelKneelPlay?
+    var sky: Color
+    var ground: Color
     @State private var drop = CGFloat.zero
 
     /// 收下的時刻加落地的秒數；提早收掉的不挪
@@ -159,8 +162,23 @@ struct PixelShake: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .background { edges }
             .offset(y: drop)
             .task(id: hit) { await shake() }
+    }
+
+    /// 場景上緣外面、下緣外面的那兩條，跟著場景一起挪；沒在挪的時候看不到
+    private var edges: some View {
+        let above = CGFloat(Tokens.Kneel.shakeDown)
+        let below = CGFloat(-Tokens.Kneel.shakeBack)
+        return VStack(spacing: .zero) {
+            sky.frame(height: above)
+            Spacer(minLength: .zero)
+            ground.frame(height: below)
+        }
+        .padding(.top, -above)
+        .padding(.bottom, -below)
+        .opacity(drop == .zero ? 0 : 1)
     }
 
     private func shake() async {

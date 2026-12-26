@@ -15,6 +15,16 @@ extension PixelFieldPainter {
         PixelDawn.tone(early.rgb(dark: dark), usual.rgb(dark: dark), share: dawn).color
     }
 
+    /// 場景最上緣與最下緣的顏色：整個場景挪動時外面補的那兩條用（PixelShake）
+    var skyTone: Color {
+        let look = Art.look(era)
+        return tint(look.dawnSky, look.sky)
+    }
+
+    var groundTone: Color {
+        Art.look(era).ground.rgb(dark: dark).color
+    }
+
     /// 天空、地平線上方那條淡色
     func drawHeaven(_ context: inout GraphicsContext, size: CGSize, stage: PixelStage) {
         let look = Art.look(era)
@@ -22,7 +32,7 @@ extension PixelFieldPainter {
         let haze = min(horizon, CGFloat(Art.hazeRows) * stage.cell)
         let above = CGRect(x: 0, y: 0, width: wide, height: horizon)
         let band = CGRect(x: 0, y: horizon - haze, width: wide, height: haze)
-        context.fill(Path(above), with: .color(tint(look.dawnSky, look.sky)))
+        context.fill(Path(above), with: .color(skyTone))
         context.fill(Path(band), with: .color(tint(look.dawnHaze, look.haze)))
     }
 
@@ -179,7 +189,7 @@ extension PixelFieldPainter {
         let wide = size.width
         let below = CGRect(x: 0, y: horizon, width: wide, height: max(0, size.height - horizon))
         let edge = CGRect(x: 0, y: horizon, width: wide, height: stage.cell)
-        context.fill(Path(below), with: .color(look.ground.rgb(dark: dark).color))
+        context.fill(Path(below), with: .color(groundTone))
         context.fill(Path(edge), with: .color(look.ridge.rgb(dark: dark).color))
         let dots = specks(stage: stage, width: look.speckWidth)
         context.fill(dots, with: .color(look.speck.rgb(dark: dark).color))

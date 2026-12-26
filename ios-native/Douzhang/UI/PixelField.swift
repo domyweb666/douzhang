@@ -112,12 +112,13 @@ struct PixelField: View {
                 displayScale: displayScale,
                 rows: rows
             )
+            let back = backdrop(grid)
             ZStack {
-                ground(grid)
+                PixelFieldBack(painter: back, turn: turn, isStopped: stopped)
                 front(grid)
                 spoken(grid)
             }
-            .modifier(PixelShake(play: kneel))
+            .modifier(PixelShake(play: kneel, sky: back.skyTone, ground: back.groundTone))
             .onChange(of: worship?.seq, initial: true) { old, new in
                 begin(from: old, to: new, grid: grid)
             }
@@ -134,8 +135,8 @@ struct PixelField: View {
     }
 
     /// 不會動的那一層：天地、地平線、地塊、選著的框（PixelFieldBack.swift）
-    private func ground(_ grid: PixelFieldGrid) -> some View {
-        let painter = PixelFieldPainter(
+    private func backdrop(_ grid: PixelFieldGrid) -> PixelFieldPainter {
+        PixelFieldPainter(
             era: era,
             plots: plots,
             picked: picked,
@@ -150,7 +151,6 @@ struct PixelField: View {
             planting: planting,
             build: build
         )
-        return PixelFieldBack(painter: painter, turn: turn, isStopped: stopped)
     }
 
     /// 會動的那一層。平常 0.12 秒、計時中 0.42 秒，崇拜中快一點，收下祭拜與走出門那一段最快；
