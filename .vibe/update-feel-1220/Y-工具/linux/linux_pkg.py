@@ -34,6 +34,8 @@ PIXEL = {
     "PixelToken", "PixelTokenTests", "PixelRiteBeat", "PixelRiteBeatTests", "PixelTurnTests", "PixelStrollTests", "PixelLayersTests", "PixelArtRiteTests", "PixelRiteCueTests",
     "TokensSunup", "PixelSunup", "PixelWatch", "PixelSunupTests", "PixelWatchTests",
 }
+# II 下地窖
+PIXEL |= {"TokensStrata", "StrataGlide", "StrataGlideTests"}
 PIXEL_LIFT = {
     "PixelRun": "Douzhang/UI/PixelSprite.swift",
     "PixelSprite": "Douzhang/UI/PixelSprite.swift",

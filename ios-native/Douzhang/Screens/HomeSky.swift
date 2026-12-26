@@ -23,8 +23,12 @@ struct HomePage<Sky: View, Front: View, Deck: View>: View {
                     value.stage = area
                 }
                 .overlayPreferenceValue(HomeFramesKey.self) { front($0.sky) }
-            SoilDeck { deck }
-                .padding(.horizontal, -Tokens.Layout.screenMargin)
+            SoilDeck {
+                // 自己包一排（間距同 SoilDeck）：下地窖時整排一起淡，土層留著
+                HStack(alignment: .top, spacing: Tokens.Pixel.deckGap) { deck }
+                    .modifier(StrataDeckFade())
+            }
+            .padding(.horizontal, -Tokens.Layout.screenMargin)
         }
         // 這一頁不捲動：字再放大，天空那一塊會把地面擠到沒有
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)

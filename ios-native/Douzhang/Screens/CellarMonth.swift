@@ -29,11 +29,13 @@ struct CellarMonth: View {
                     onShift: shift,
                     onBack: onBack
                 )
+                .modifier(StrataLate(row: 1))
                 DiaryMonthGrid(
                     weeks: DiaryMonth.weeks(days, month: month, todayKey: shown.todayKey),
                     state: shown.state,
                     onPick: onPick
                 )
+                .modifier(StrataLate(row: 2))
                 DiaryMonthFacts(
                     title: WordsDiary.monthSumTitle(month, isNow: atToday),
                     sum: DiaryMonth.sum(shown.state, days: days, month: month),
@@ -41,6 +43,7 @@ struct CellarMonth: View {
                     state: shown.state,
                     isTribeOn: isTribeOn
                 )
+                .modifier(StrataLate(row: 3))
             }
             .padding(.horizontal, Tokens.Cellar.side)
             .background(PromptTouches())

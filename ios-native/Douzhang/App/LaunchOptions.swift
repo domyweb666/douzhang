@@ -46,6 +46,14 @@ enum LaunchOptions {
         return page.hasPrefix(head) ? HomeShot(rawValue: String(page.dropFirst(head.count))) : nil
     }
 
+    /// "cellar-40"、"-85"、"-crumbs"：下地窖定格在走到四成、八成五、停下來正在掉土（倉庫那一頁）
+    static var cellarMoment: StrataMoment? {
+        let page = value("DOUZHANG_PAGE")
+        let head = "cellar-"
+        guard page.hasPrefix(head) else { return nil }
+        return StrataMoment(rawValue: String(page.dropFirst(head.count)))
+    }
+
     /// 打開就從日記開「所有成就」那張半頁（日記最上面的貼紙）。只開畫面
     static var opensAchievements: Bool {
         value("DOUZHANG_PAGE") == "achievements"

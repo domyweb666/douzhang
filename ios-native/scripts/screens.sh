@@ -250,6 +250,17 @@ shots=(
   "144-sunup-farm-rise   tribe-dawn        tribe-sunup-rise  day  light"
   "145-sunup-city-rise   tribe-city-focus  tribe-sunup-rise  day  light"
   "146-sunup-farm-dark   tribe-dawn        tribe-sunup-fall  day  dark"
+  # 下地窖（II 乙）定格：走到四成（土層的鈕正要換成地窖的牌子）、八成五（兩層接起來沒有縫、沒有第二條草地）、
+  # 停下來正在掉土（頂上的草地是現在那個時代的顏色）。農耕、城邦、深色、部落關掉、最大字級
+  "160-cellar-farm-40     tribe-v2   cellar-40      day  light"
+  "161-cellar-farm-85     tribe-v2   cellar-85      day  light"
+  "162-cellar-farm-dust   tribe-v2   cellar-crumbs  day  light"
+  "163-cellar-city-40     tribe-city cellar-40      day  light"
+  "164-cellar-city-85     tribe-city cellar-85      day  light"
+  "165-cellar-city-dust   tribe-city cellar-crumbs  day  light"
+  "166-cellar-dark        tribe-v2   cellar-85      day  dark"
+  "167-cellar-plain       idle       cellar-40      day  light"
+  "168-cellar-huge        tribe-v2   cellar-85      day  light"
 )
 
 for shot in "${shots[@]}"; do
@@ -285,7 +296,7 @@ for shot in "${shots[@]}"; do
   # early 沒開、正式的有開＝只是慢；兩張都沒開＝真的開不了，要回頭查 app
   case "$page" in
     # rack、settings 也是先在地面排好再換到地窖（GG1），慢的機器 6 秒還停在首頁
-    rack | settings | \
+    rack | settings | cellar-* | \
       tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support | pixel-sample | \
       widget-sample | \
       home-* | achievements)

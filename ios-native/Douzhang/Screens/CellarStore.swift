@@ -25,6 +25,7 @@ struct CellarStore: View {
         ScrollView {
             VStack(spacing: Tokens.Store.panelGap) {
                 StoreHead(reach: reach, onRange: { range = $0 }, onShift: { shift($0, selected) })
+                    .modifier(StrataLate(row: 1))
                 StoreIncome(
                     state: shown.state,
                     got: shown.got,
@@ -32,17 +33,21 @@ struct CellarStore: View {
                     keys: keys,
                     result: result
                 )
+                .modifier(StrataLate(row: 2))
                 if let shot {
                     StoreStocks(
                         rows: rows(shot, got: shown.got, keys: keys, result: result),
                         state: shown.state,
                         span: reach.span
                     )
+                    .modifier(StrataLate(row: 3))
                     if let oracle = shot.oracle {
                         StoreOracle(oracle: oracle)
+                            .modifier(StrataLate(row: 4))
                     }
                 }
                 StoreJots(state: shown.state, spirits: shot?.spirits ?? [])
+                    .modifier(StrataLate(row: 5))
             }
             .padding(.horizontal, Tokens.Cellar.side)
         }
