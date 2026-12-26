@@ -40,6 +40,10 @@ extension PixelEraPlan {
             return PixelKneelPlan.still(index, at: past, cue: kneel.cue)
         }
         let back = homeward(index)
+        if cut != nil, past < back.leaves {
+            // 場景的時刻比收掉那一刻早一點點：先站在那裡，不回到跪的位子
+            return PixelGait(col: back.from, move: .stand)
+        }
         if past < back.leaves {
             return staged(index, at: past)
         }

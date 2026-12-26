@@ -145,7 +145,8 @@ extension PixelEraPlan {
         func ring(_ dots: Int, reach: Double, tone: PixelEraSpark.Tone) -> [PixelEraSpark] {
             let far = PixelTurn.slowing(share) * reach
             return (0 ..< dots).map { dot in
-                let angle: Double = Double(dot) / Double(dots) * 2 * Double.pi + Double(index)
+                let turn = Double(dot) / Double(dots)
+                let angle: Double = turn * 2 * Double.pi + Double(index)
                 var mote = seed
                 mote.col = Int((col + cos(angle) * far).rounded())
                 mote.row = Int((middle + sin(angle) * far).rounded())

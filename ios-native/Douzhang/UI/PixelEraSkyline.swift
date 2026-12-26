@@ -42,10 +42,10 @@ extension PixelEraBlock {
         let tall = sprite.height
         let share = PixelTurn.part(past, from: goes, over: over)
         guard !isOld else {
-            let left: Double = Double(tall) * (1 - PixelTurn.smooth(share))
+            let left = Double(tall) * (1 - PixelTurn.smooth(share))
             return PixelEraStand(rows: Int(left.rounded()))
         }
-        let shown: Double = Double(tall) * PixelTurn.slowing(share)
+        let shown = Double(tall) * PixelTurn.slowing(share)
         let settled = past - goes - over
         guard settled > 0, kind != .wall else { return PixelEraStand(rows: Int(shown.rounded())) }
         let isBig = kind == .big

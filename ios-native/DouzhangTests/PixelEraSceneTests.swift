@@ -73,10 +73,10 @@ final class PixelEraSceneTests: XCTestCase {
                 XCTAssertEqual(plan.stand(block, at: 1.2).rows, 0)
             }
             let walls = plan.news.filter { $0.kind == .wall }
-            for (inner, outer) in zip(walls.reversed(), walls.reversed().dropFirst())
-                where outer.mid >= 75 {
-                XCTAssertGreaterThan(inner.goes, outer.goes)
-            }
+            let rights = walls.filter { $0.mid >= 75 }.map(\.goes)
+            XCTAssertEqual(rights, rights.sorted())
+            let lefts = walls.filter { $0.mid <= 75 }.map(\.goes)
+            XCTAssertEqual(lefts, lefts.sorted(by: >))
             for block in plan.news {
                 XCTAssertEqual(plan.stand(block, at: art.wallAt).rows, 0)
             }
