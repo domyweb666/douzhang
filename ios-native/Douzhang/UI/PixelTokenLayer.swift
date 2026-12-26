@@ -70,10 +70,10 @@ struct PixelTokenLayer: View {
         let half = Art.chipField / 2
         let mid = Int(stage.cells(fall.digitX - stage.left).rounded())
         let row = play.plan.drop.split.rounded()
-        let dabs = dabs(at: past, mid: mid)
+        let shown = dabs(at: past, mid: mid)
         let cell = CGFloat(stage.cell)
         return Canvas { context, _ in
-            for dab in dabs {
+            for dab in shown {
                 let rect = CGRect(
                     x: CGFloat(dab.col + half) * cell,
                     y: CGFloat(dab.row + half) * cell,

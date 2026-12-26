@@ -7,6 +7,8 @@ final class TribeDeskKneelTests: XCTestCase {
     private let now = GuideSample.now
     private let state = TribeSample.have(["t1": 25])
 
+    private let face = BellToken(text: "+50", tint: TagTint(color: .red))
+
     private func makeDesk(measured: Bool = true) -> TribeDesk {
         let desk = TribeDesk(mapped: false)
         desk.refresh(state, book: TribeBook(folder: nil, defaults: nil), now: now)
@@ -25,7 +27,14 @@ final class TribeDeskKneelTests: XCTestCase {
     }
 
     private func kept(isStill: Bool = false) -> TribeKept {
-        TribeKept(home: .zero, toss: nil, isResting: true, isStill: isStill, now: now)
+        TribeKept(
+            home: CGRect(x: 120, y: 240, width: 160, height: 54),
+            toss: nil,
+            isResting: true,
+            isStill: isStill,
+            now: now,
+            token: face
+        )
     }
 
     func test收下就排好場景沒量好就不演() throws {
@@ -55,6 +64,38 @@ final class TribeDeskKneelTests: XCTestCase {
         desk.beginKneel(kept(isStill: true))
         desk.leftHome(.focus)
         XCTAssertNil(desk.kneel)
+    }
+
+    func test大數字跟這一場同一下接手從原位或放手的地方掉() throws {
+        let desk = makeDesk()
+        desk.beginKneel(kept())
+        XCTAssertEqual(desk.token?.token, face)
+        XCTAssertEqual(desk.token?.midX, 200)
+        var thrown = kept()
+        thrown.toss = Toss(
+            frame: CGRect(x: 140, y: 400, width: 160, height: 54),
+            speed: 800,
+            token: face,
+            heldAt: 0
+        )
+        desk.beginKneel(thrown)
+        XCTAssertEqual(desk.token?.midX, 220)
+        let drop = try XCTUnwrap(desk.kneel?.plan.drop)
+        let row = try XCTUnwrap(drop.token(at: 0)?.row)
+        XCTAssertEqual(desk.token?.stage.y(row: row) ?? 0, 427, accuracy: 0.001)
+    }
+
+    func test大數字在又開始計時看不到了減少動態時不留著() {
+        let desk = makeDesk()
+        desk.beginKneel(kept())
+        desk.leftHome(.focus)
+        XCTAssertNil(desk.token)
+        desk.beginKneel(kept())
+        desk.dropKneel()
+        XCTAssertNil(desk.token)
+        desk.beginKneel(kept(isStill: true))
+        XCTAssertNotNil(desk.kneel)
+        XCTAssertNil(desk.token)
     }
 
     func test收下的當下算過的那一份紀錄只跳過一次() {

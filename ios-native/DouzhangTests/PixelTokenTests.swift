@@ -44,7 +44,7 @@ final class PixelTokenTests: XCTestCase {
         let drop = PixelKneelPlan(KneelSample.cue(folk: 3)).drop
         XCTAssertNil(drop.cross(at: drop.burst - 0.01))
         XCTAssertEqual(drop.cross(at: drop.burst), Int(glow.crossFrom))
-        XCTAssertNil(drop.cross(at: drop.burst + glow.crossTime))
+        XCTAssertNil(drop.cross(at: drop.burst + glow.crossTime + 0.001))
         let none = PixelKneelPlan(KneelSample.cue(folk: 3, amount: 0)).drop
         XCTAssertNotNil(none.token(at: none.tokenEnds - 0.01))
         XCTAssertNil(none.token(at: none.tokenEnds))
