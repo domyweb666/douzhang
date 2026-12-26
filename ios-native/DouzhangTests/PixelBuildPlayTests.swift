@@ -59,17 +59,15 @@ final class PixelBuildPlayTests: XCTestCase {
         XCTAssertTrue((0 ..< 16).allSatisfy { still.falling($0, tall: 16) == nil })
     }
 
-    func test一秒畫三十次每一層都畫得到離地那一格左右輪流() {
+    func test一秒畫三十次每一層都畫得到離地那一格不左右晃() {
         let layers = PixelLayers(tall: 16)
         for shift in stride(from: 0.0, to: art.beat, by: 0.003) {
             let times = stride(from: shift, to: layers.done, by: art.beat)
             let frames = times.map { layers.frame(at: $0) }
-            let sways = frames.filter { $0.fresh > 0 }.map(\.sway)
-            XCTAssertEqual(sways.filter { $0 == -1 }.isEmpty, false)
-            XCTAssertGreaterThanOrEqual(sways.count, art.steps)
+            let airs = frames.filter { $0.fresh > 0 }
+            XCTAssertGreaterThanOrEqual(airs.count, art.steps)
+            XCTAssertTrue(frames.allSatisfy { $0.sway == 0 })
         }
-        XCTAssertTrue(layers.frame(at: layers.knock(1) + 0.001).sway > 0)
-        XCTAssertEqual(layers.frame(at: layers.knock(1) + 0.1).sway, 0)
     }
 
     func test灰在那一層的高度揚起來蓋好才有光點() {

@@ -3,8 +3,8 @@
 extension Tokens.Layers {
     /// 地面那一張蓋的時候多久重畫一次（秒），蓋完就停
     static let beat = 1.0 / 30
-    /// 新的一層離地時往旁邊偏幾格：一層左、一層右
-    static let sway = 1
+    /// 新的一層離地時往旁邊偏幾格：一層左、一層右。0＝不晃，多米看過的原型就是不晃
+    static let sway = 0
     /// 空地的「＋」閃的時候暗的那一下、亮的那一下；蓋好閃的也是亮的那個
     static let dim = TintPair(0x2B2329, 0x2B2329)
     static let bright = TintPair(0xFFF6E0, 0xFFF6E0)
