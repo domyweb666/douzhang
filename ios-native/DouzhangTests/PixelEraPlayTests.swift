@@ -76,8 +76,9 @@ final class PixelEraPlayTests: XCTestCase {
             let held = play.paces[layer].held
             XCTAssertGreaterThanOrEqual(held, beat.time)
             let next = plan.runs(layer).map(\.lowerBound).filter { $0 > beat.time }.min()
-            XCTAssertLessThan(held, next ?? .infinity + 1)
-            if next == nil {
+            if let next {
+                XCTAssertLessThan(held, next)
+            } else {
                 XCTAssertEqual(held, .infinity)
             }
         }
