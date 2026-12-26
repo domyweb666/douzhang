@@ -27,8 +27,10 @@ extension PixelField {
     func begin(from old: Int?, to new: Int?, grid: PixelFieldGrid) {
         let now = Date.now.timeIntervalSinceReferenceDate
         guard let new, let worship else {
-            // 訊號被收掉（又開始計時）：從當下的位置走回去。剛講完話的那個另外走（PixelFolkGait）
-            began = began?.cut(at: now, without: hushed == nil ? nil : 0)
+            // 訊號被收掉（又開始計時）：從當下的位置走回去。剛講完話的那個另外走（PixelFolkGait）；
+            // 開始拜之前就講完的已經歸小拜管，跟大家一起走回去
+            let isApart = hushed.map { $0 >= began?.start ?? 0 } ?? false
+            began = began?.cut(at: now, without: isApart ? 0 : nil)
             return
         }
         guard new == worship.seq, PixelFolk.begins(worship, after: old, isSkipped: skipsRites)
@@ -41,7 +43,8 @@ extension PixelField {
             count: max(talk == nil ? 0 : 1, folk),
             cols: grid.cols,
             isStill: reduceMotion,
-            after: began
+            after: began,
+            walker: hushed.flatMap { PixelTalkMath.walker(since: $0, time: now, cols: grid.cols) }
         )
     }
 

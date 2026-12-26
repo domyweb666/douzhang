@@ -44,6 +44,14 @@ enum PixelTalkMath {
         return Art.askShare + (roam - Art.askShare) * share
     }
 
+    /// 講完話的第一個村民走回去，這一刻在第幾格；走完了是 nil。畫的與小拜起跑的位置都問這裡
+    static func walker(since hushed: Double, time: Double, cols: Int) -> Double? {
+        let past = time - hushed
+        guard past < Art.leaveTime else { return nil }
+        let room = Double(max(0, cols - Tokens.Kneel.body))
+        return strolled(to: PixelStroll.share(0, time: time), past: past) * room
+    }
+
     /// 泡泡最少多寬：尾巴的右邊也要在泡泡裡面。
     static func least(tipX: CGFloat, unit: CGFloat) -> CGFloat {
         tailLeft(tipX: tipX, unit: unit) + tailSize(unit: unit).width

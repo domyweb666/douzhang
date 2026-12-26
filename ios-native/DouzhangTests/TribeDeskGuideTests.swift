@@ -181,6 +181,19 @@ final class PixelTalkTests: XCTestCase {
         }
     }
 
+    func test走回去走到第幾格走完了就沒有() throws {
+        let whole = Tokens.TribeArt.leaveTime
+        let first = try XCTUnwrap(PixelTalkMath.walker(since: 1000, time: 1000, cols: 150))
+        XCTAssertEqual(first, Tokens.TribeArt.askShare * 142, accuracy: 1e-9)
+        let last = try XCTUnwrap(
+            PixelTalkMath.walker(since: 1000, time: 1000 + whole - 1e-6, cols: 150)
+        )
+        let usual = PixelStroll.col(0, time: 1000 + whole, cols: 150)
+        XCTAssertEqual(last, usual, accuracy: 0.01)
+        XCTAssertNil(PixelTalkMath.walker(since: 1000, time: 1000 + whole, cols: 150))
+        XCTAssertNil(PixelTalkMath.walker(since: .nan, time: 1000, cols: 150))
+    }
+
     func test講完從講話的地方走回去不用跳的() {
         let start = Tokens.TribeArt.askShare
         let whole = Tokens.TribeArt.leaveTime

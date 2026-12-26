@@ -18,13 +18,26 @@ struct PixelVisitPlan: Equatable {
     /// 上一次還沒走回去就又拜一次：這次沒去的人那一刻在第幾格，從那裡走回去
     private(set) var strays: [Int: Double] = [:]
 
-    /// before 是上一次還沒演完的：每個人從當下的位置接著跑，不瞬移
-    init(_ rite: PixelRite, count: Int, cols: Int, after before: PixelVisitPlan? = nil) {
+    /// before 是上一次還沒演完的：每個人從當下的位置接著跑，不瞬移。
+    /// walker 有值＝第一個村民剛講完話、正走回去，此刻在第幾格：從那裡起跑
+    init(
+        _ rite: PixelRite,
+        count: Int,
+        cols: Int,
+        after before: PixelVisitPlan? = nil,
+        walker: Double? = nil
+    ) {
         let cols = max(0, cols)
         let last = before.flatMap { $0.cols == cols ? $0 : nil }
-        let spots = (0 ..< min(TribeRule.folkMax, max(0, count))).map { index in
-            last?.gait(index, at: rite.start - (last?.rite.start ?? 0)).col
-                ?? PixelStroll.col(index, time: rite.start, cols: cols)
+        let spots = (0 ..< min(TribeRule.folkMax, max(0, count))).map { (index: Int) -> Double in
+            // 上一次還管著的照上一次走，剛講完話的那個照他走回去的走，跟畫的先後一樣
+            if let last, last.leads(index) {
+                return last.gait(index, at: rite.start - last.rite.start).col
+            }
+            if index == 0, let walker {
+                return walker
+            }
+            return PixelStroll.col(index, time: rite.start, cols: cols)
         }
         let order = PixelVisitPlan.joins(spots, rite: rite, cols: cols)
         let goals = PixelVisitPlan.slots(order.count, rite: rite, cols: cols)

@@ -148,11 +148,11 @@ extension PixelFolkPainter {
         if still {
             return PixelGait(col: gait.col, move: .front)
         }
-        guard index == 0, let hushed, time - hushed < Tokens.TribeArt.leaveTime else { return gait }
-        let room = Double(max(0, grid.cols - Tokens.Kneel.body))
-        let goal = PixelStroll.share(index, time: time)
-        gait.col = PixelTalkMath.strolled(to: goal, past: time - hushed) * room
-        gait.isLeft = goal < Tokens.TribeArt.askShare
+        guard index == 0, let hushed,
+              let spot = PixelTalkMath.walker(since: hushed, time: time, cols: grid.cols)
+        else { return gait }
+        gait.col = spot
+        gait.isLeft = PixelStroll.share(index, time: time) < Tokens.TribeArt.askShare
         let feet = max(0, time - hushed) / Tokens.Kneel.backStep
         gait.move = Int(feet) % 2 == 1 ? .step : .stand
         return gait

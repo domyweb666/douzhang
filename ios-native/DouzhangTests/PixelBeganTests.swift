@@ -86,6 +86,56 @@ final class PixelBeganTests: XCTestCase {
         }
     }
 
+    /// 講完話的第一個村民走到第 col 格時又蓋好一樣
+    private func began(walker col: Double, full: Bool, after before: PixelBegan?) -> PixelBegan {
+        let worship = PixelWorship(plot: 8, full: full, seq: 2)
+        let rite = PixelRite(worship: worship, start: 1000, target: 0.4)
+        return PixelBegan(
+            rite,
+            count: 8,
+            cols: 150,
+            isStill: false,
+            after: before,
+            walker: col
+        )
+    }
+
+    func test剛講完話正走回去的從走到一半的位置起跑() throws {
+        for col in [0.0, 42.6, 71, 142] {
+            let play = began(walker: col, full: true, after: nil)
+            let plan = try XCTUnwrap(play.plan)
+            XCTAssertEqual(plan.gait(0, at: 0).col, col)
+            // 只有他：別人照平常該在的位置起跑
+            for index in 1 ..< 8 {
+                let usual = PixelStroll.col(index, time: 1000, cols: 150)
+                XCTAssertEqual(plan.gait(index, at: 0).col, usual)
+            }
+            var before = col
+            for past in KneelSample.ticks(to: play.ends + 0.3, from: 0) {
+                let now = plan.gait(0, at: past).col
+                XCTAssertLessThanOrEqual(abs(now - before), KneelSample.most(cols: 150))
+                before = now
+            }
+        }
+    }
+
+    func test上一次還管著他就照上一次的位置不管的照走回去的() throws {
+        // 上一次全體都去：他還在上一次的隊伍裡
+        let whole = PixelBegan(
+            PixelRite(worship: PixelWorship(plot: 8, full: true, seq: 1), start: 998, target: 0.4),
+            count: 8,
+            cols: 150,
+            isStill: false
+        )
+        let held = try XCTUnwrap(whole.plan).gait(0, at: 2).col
+        let next = try XCTUnwrap(began(walker: 3, full: true, after: whole).plan)
+        XCTAssertEqual(next.gait(0, at: 0).col, held)
+        // 上一次把他拿掉了（另外走回去）
+        let apart = try XCTUnwrap(whole.cut(at: 999, without: 0))
+        let free = try XCTUnwrap(began(walker: 3, full: true, after: apart).plan)
+        XCTAssertEqual(free.gait(0, at: 0).col, 3)
+    }
+
     func test在講話的那個不歸小拜管演完的不用收() throws {
         let play = began()
         let cut = try XCTUnwrap(play.cut(at: 1002, without: 0)?.plan)

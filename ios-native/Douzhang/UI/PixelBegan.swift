@@ -10,19 +10,26 @@ struct PixelBegan: Equatable {
     /// 過了 calms：在走回去，畫得少一點（PixelField 到時候改）
     var isCalm = false
 
-    /// before 是上一次還沒演完的（連蓋兩樣）：村民從當下的位置接著跑
+    /// before 是上一次還沒演完的（連蓋兩樣）：村民從當下的位置接著跑。
+    /// walker 是第一個村民講完話走回去走到第幾格，沒在走是 nil
     init(
         _ rite: PixelRite,
         count: Int,
         cols: Int,
         isStill: Bool,
-        after before: PixelBegan? = nil
+        after before: PixelBegan? = nil,
+        walker: Double? = nil
     ) {
         worship = rite.worship
         start = rite.start
         let isPosed = rite.worship.hold && !rite.worship.cheers
-        plan = isStill || isPosed
-            ? nil : PixelVisitPlan(rite, count: count, cols: cols, after: before?.plan)
+        plan = isStill || isPosed ? nil : PixelVisitPlan(
+            rite,
+            count: count,
+            cols: cols,
+            after: before?.plan,
+            walker: walker
+        )
     }
 
     /// 又開始計時，正在走回去
