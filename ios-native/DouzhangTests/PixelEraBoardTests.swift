@@ -146,6 +146,8 @@ final class PixelEraRestTests: XCTestCase {
                 play.follow(beat)
                 // 每一刻之後、下一刻之前，停著的那一層照時鐘算的樣子要跟停著的一樣
                 let next = index + 1 < beats.count ? beats[index + 1].time : beat.time + 1
+                // 同一刻的幾件事一次做完，中間沒有畫面
+                guard next > beat.time else { continue }
                 for layer in PixelEraLayer.allCases where !play.paces[layer].isAwake {
                     let held = look(plan, layer, at: play.paces[layer].held)
                     for share in [0.1, 0.5, 0.9] {
