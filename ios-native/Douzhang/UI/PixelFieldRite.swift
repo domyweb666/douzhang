@@ -40,7 +40,8 @@ extension PixelField {
             rite(worship, start: now, grid: grid),
             count: max(talk == nil ? 0 : 1, folk),
             cols: grid.cols,
-            isStill: reduceMotion
+            isStill: reduceMotion,
+            after: began
         )
     }
 

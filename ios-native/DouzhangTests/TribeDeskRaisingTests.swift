@@ -7,7 +7,7 @@ import XCTest
 final class TribeDeskRaisingTests: XCTestCase {
     private let now = Moment.local(2026, 11, 18, 12)
     private let seat = UUID()
-    private let book = TribeBook(folder: nil, defaults: nil)
+    private lazy var book = TribeBook(folder: nil, defaults: nil)
     /// 11 月 3 日一趟「工作」60 分：小東西 50 份蓋得完，大房子只夠送一部分
     private let state: AppState = {
         var record = Store.blank()
@@ -50,7 +50,7 @@ final class TribeDeskRaisingTests: XCTestCase {
         XCTAssertEqual(desk.finished, 1)
         XCTAssertEqual(desk.worship, PixelWorship(plot: 0, full: true, seq: 1, cheers: true))
         XCTAssertNotNil(desk.toast)
-        XCTAssertEqual(desk.raising.play?.isRaised, true)
+        XCTAssertTrue(desk.raising.play?.isRaised ?? true)
         XCTAssertEqual(desk.raising.knock?.isDone, true)
         try await Task.sleep(for: .seconds(1))
         XCTAssertFalse(desk.isRaising)

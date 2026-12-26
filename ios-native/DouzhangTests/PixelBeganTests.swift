@@ -65,6 +65,27 @@ final class PixelBeganTests: XCTestCase {
         }
     }
 
+    func test還沒走回去又拜一次從當下的位置接著跑() throws {
+        for moment in stride(from: 0.2, to: 9, by: 0.63) {
+            let first = began()
+            let before = try XCTUnwrap(first.plan)
+            for full in [true, false] {
+                let worship = PixelWorship(plot: 2, full: full, seq: 2, cheers: full)
+                let rite = PixelRite(worship: worship, start: 1000 + moment, target: 0.9)
+                let next = PixelBegan(rite, count: 8, cols: 150, isStill: false, after: first)
+                let plan = try XCTUnwrap(next.plan)
+                for index in 0 ..< 8 {
+                    var last = before.gait(index, at: moment).col
+                    for past in KneelSample.ticks(to: next.ends + 0.3, from: 0) {
+                        let now = plan.gait(index, at: past).col
+                        XCTAssertLessThanOrEqual(abs(now - last), KneelSample.most(cols: 150))
+                        last = now
+                    }
+                }
+            }
+        }
+    }
+
     func test在講話的那個不歸小拜管演完的不用收() throws {
         let play = began()
         let cut = try XCTUnwrap(play.cut(at: 1002, without: 0)?.plan)

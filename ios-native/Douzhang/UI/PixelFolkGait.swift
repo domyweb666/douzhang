@@ -89,7 +89,7 @@ extension PixelFolkPainter {
         }
         if let visit, let plan = visit.plan {
             // 沒去拜的照平常走，祭典的舉手也照舊
-            if plan.order.contains(index) {
+            if plan.leads(index) {
                 return fitted(plan.gait(index, at: visit.past(time)), from: plan.cols)
             }
         } else if let rite {

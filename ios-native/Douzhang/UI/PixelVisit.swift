@@ -15,11 +15,16 @@ struct PixelVisitPlan: Equatable {
     let rises: Double
     /// 有值＝又開始計時了：從那一刻的位置走回去
     private(set) var cut: PixelVisitCut?
+    /// 上一次還沒走回去就又拜一次：這次沒去的人那一刻在第幾格，從那裡走回去
+    private(set) var strays: [Int: Double] = [:]
 
-    init(_ rite: PixelRite, count: Int, cols: Int) {
+    /// before 是上一次還沒演完的：每個人從當下的位置接著跑，不瞬移
+    init(_ rite: PixelRite, count: Int, cols: Int, after before: PixelVisitPlan? = nil) {
         let cols = max(0, cols)
-        let spots = (0 ..< min(TribeRule.folkMax, max(0, count))).map {
-            PixelStroll.col($0, time: rite.start, cols: cols)
+        let last = before.flatMap { $0.cols == cols ? $0 : nil }
+        let spots = (0 ..< min(TribeRule.folkMax, max(0, count))).map { index in
+            last?.gait(index, at: rite.start - (last?.rite.start ?? 0)).col
+                ?? PixelStroll.col(index, time: rite.start, cols: cols)
         }
         let order = PixelVisitPlan.joins(spots, rite: rite, cols: cols)
         let goals = PixelVisitPlan.slots(order.count, rite: rite, cols: cols)
@@ -36,6 +41,16 @@ struct PixelVisitPlan: Equatable {
         self.dashes = dashes
         begins = (dashes.map(\.reached).max() ?? wait) + Tokens.Visit.settle
         rises = begins + Art.riteTime
+        if last != nil {
+            for index in spots.indices where !order.contains(index) {
+                strays[index] = spots[index]
+            }
+        }
+    }
+
+    /// 這個人歸不歸這一次管；不歸的照平常走
+    func leads(_ index: Int) -> Bool {
+        strays[index] != nil || order.contains(index)
     }
 
     /// 橫的能走幾格、那塊地在第幾格
@@ -71,7 +86,12 @@ struct PixelVisitPlan: Equatable {
     func gait(_ index: Int, at past: Double) -> PixelGait {
         let time = rite.start + past
         let roam = PixelStroll.gait(index, time: time, cols: cols)
-        guard past.isFinite, past >= 0, let place = order.firstIndex(of: index) else { return roam }
+        guard past.isFinite, past >= 0 else { return roam }
+        if let stray = strays[index] {
+            let home = PixelHomeward(from: stray, leaves: 0, pace: PixelDash.pace(cols: cols))
+            return home.gait(index, at: past, goal: roam.col) ?? roam
+        }
+        guard let place = order.firstIndex(of: index) else { return roam }
         if let cut, past >= cut.past {
             let home = PixelHomeward(
                 from: cut.cols[place],
@@ -101,17 +121,18 @@ struct PixelVisitPlan: Equatable {
 
     /// 全部走回平常該在的地方的時刻
     var ends: Double {
-        if let cut {
-            return order.indices.map { place in
-                PixelHomeward(from: cut.cols[place], leaves: cut.past, pace: dashes[place].pace)
-                    .ends { PixelStroll.col(order[place], time: rite.start + $0, cols: cols) }
-            }.max() ?? cut.past
-        }
-        return order.indices.map { place in
-            homeward(dashes[place]).ends { past in
-                PixelStroll.col(order[place], time: rite.start + past, cols: cols)
+        let pace = PixelDash.pace(cols: cols)
+        var walks = order.indices.map { place -> (Int, PixelHomeward) in
+            let home = cut.map {
+                PixelHomeward(from: $0.cols[place], leaves: $0.past, pace: pace)
             }
-        }.max() ?? rises
+            return (order[place], home ?? homeward(dashes[place]))
+        }
+        walks += strays.map { ($0.key, PixelHomeward(from: $0.value, leaves: 0, pace: pace)) }
+        let last = walks.map { index, home in
+            home.ends { PixelStroll.col(index, time: rite.start + $0, cols: cols) }
+        }.max()
+        return max(last ?? 0, cut?.past ?? rises)
     }
 
     private func homeward(_ dash: PixelDash) -> PixelHomeward {
@@ -138,6 +159,9 @@ struct PixelVisitPlan: Equatable {
         let moment = max(0, past)
         var next = self
         next.order.removeAll { $0 == skipped }
+        if let skipped {
+            next.strays[skipped] = nil
+        }
         next.dashes = zip(order, dashes).filter { $0.0 != skipped }.map(\.1)
         next.cut = PixelVisitCut(
             past: moment,
