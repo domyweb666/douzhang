@@ -21,7 +21,8 @@ struct PixelKneelStage: Equatable {
 
     /// 螢幕上的 y 在第幾格（從場景最上面往下算；底邊剛好對齊格子，零頭在最上面）
     func row(y: Double) -> Double {
-        Double(rows) - (Double(heightPx) - (y - top) * scale) / Double(max(1, unit))
+        let below = Double(heightPx) - (y - top) * scale
+        return Double(rows) - below / Double(max(1, unit))
     }
 
     /// 一格幾點；第幾格的上緣在螢幕上的 y（row 反過來）
@@ -30,7 +31,8 @@ struct PixelKneelStage: Equatable {
     }
 
     func y(row: Double) -> Double {
-        top + Double(heightPx) / scale - (Double(rows) - row) * cell
+        let below: Double = (Double(rows) - row) * cell
+        return top + Double(heightPx) / scale - below
     }
 
     /// 幾點是幾格（離左邊多遠、一秒多快都用它）

@@ -162,7 +162,10 @@ final class PixelKneelPlayTests: XCTestCase {
     }
 
     func test營火四張輪流火星往上飄越高越淡() {
-        let steps = Set((0 ..< 40).map { PixelDust.fireStep(800_000_000 + Double($0) * 0.1) })
+        let times: [Double] = (0 ..< 40).map { (turn: Int) -> Double in
+            800_000_000 + Double(turn) * 0.1
+        }
+        let steps = Set(times.map { PixelDust.fireStep($0) })
         XCTAssertEqual(steps, [0, 1, 2, 3])
         XCTAssertEqual(PixelDust.fireStep(.nan), 0)
         for tick in 0 ..< 200 {

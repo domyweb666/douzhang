@@ -103,8 +103,9 @@ struct PixelKneelPlan: Equatable {
         let room = min(left - Art.seatEdge, most - Art.seatEdge - right)
         let inside = max(1, max(half, count - half) - 1)
         let gap = min(Art.seatGap, max(0, room) / inside)
-        let spot = place < half
-            ? left - (half - 1 - place) * gap : right + (place - half) * gap
+        let toLeft: Int = left - (half - 1 - place) * gap
+        let toRight: Int = right + (place - half) * gap
+        let spot = place < half ? toLeft : toRight
         return Double(min(max(0, most), max(0, spot)))
     }
 
@@ -123,7 +124,9 @@ struct PixelKneelPlan: Equatable {
 
     /// 每一拜額頭貼地的時刻（最中間那個人的）；最後一個就是震那一下的時候
     var downs: [Double] {
-        (0 ..< bows).map { begins + Double($0) * Art.bowBeat + Art.leanEnd }
+        (0 ..< bows).map { (turn: Int) -> Double in
+            begins + Double(turn) * Art.bowBeat + Art.leanEnd
+        }
     }
 
     /// 要震、要響的兩個時刻：第一包落地（沒有物資是 nil）、最後一拜額頭貼地
@@ -194,7 +197,8 @@ struct PixelKneelPlan: Equatable {
         let goalCol = cue.cellar - Double(Art.parcelWide) / 2
         let goalFoot = Double(cue.rows) + Art.storeSink
         // 拋物線：一半的地方最高，越靠近終點壓得越低
-        let arch = 4 * share * (1 - share) * Art.storeRise * (1 - share * Art.storeFlat)
+        let hump: Double = 4 * share * (1 - share)
+        let arch: Double = hump * Art.storeRise * (1 - share * Art.storeFlat)
         return PixelParcelSpot(
             index: index,
             col: rest + (goalCol - rest) * share,

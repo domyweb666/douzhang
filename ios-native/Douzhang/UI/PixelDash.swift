@@ -36,10 +36,10 @@ struct PixelDash: Equatable {
         guard past < reached else { return into }
         let speed = Art.runSpeed * pace
         let run = past - goes
-        let went = run < Art.runRamp
-            ? speed * run * run / Art.runRamp / 2
-            : speed * (run - Art.runRamp / 2)
-        return from + (isLeft ? -1 : 1) * min(length, went)
+        let slow: Double = speed * run * run / Art.runRamp / 2
+        let fast: Double = speed * (run - Art.runRamp / 2)
+        let went = min(length, run < Art.runRamp ? slow : fast)
+        return isLeft ? from - went : from + went
     }
 
     /// 還沒跑到時的樣子：兩格輪流，腳併起來那一格離地。只差幾步的走過去。

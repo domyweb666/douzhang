@@ -39,7 +39,8 @@ enum PixelDust {
         return (0 ..< max(0, puff.count)).map { index in
             let luck = noise(puff.seed * 13 + index)
             let side = share < Art.puffBig && luck > Art.puffBig ? 2 : 1
-            let went = puff.reach * (0.5 + luck * 0.4) + eased(share) * (3 + luck * 5)
+            let first: Double = puff.reach * (0.5 + luck * 0.4)
+            let went: Double = first + eased(share) * (3 + luck * 5)
             let high = sin(share * Double.pi) * (1.5 + luck * 3)
             return PixelMote(
                 col: Int((puff.mid + (index % 2 == 1 ? went : -went)).rounded()),

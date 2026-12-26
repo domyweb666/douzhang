@@ -112,8 +112,10 @@ struct PixelBuildPlay: Equatable {
         let (across, tall) = (Double(wide), Double(layers.tall))
         return (0 ..< Art.sparks).map { index in
             let angle = Double(index) * Art.sparkTurn + Art.sparkFrom
-            let col = across / 2 - 1 + cos(angle) * reach * across * Art.sparkWide
-            let high = tall * Art.sparkLift + sin(angle) * reach * tall * Art.sparkTall
+            let aside: Double = cos(angle) * reach * across * Art.sparkWide
+            let rise: Double = sin(angle) * reach * tall * Art.sparkTall
+            let col: Double = across / 2 - 1 + aside
+            let high: Double = tall * Art.sparkLift + rise
             return PixelMote(col: Int(col.rounded()), row: -Int(high.rounded()))
         }
     }

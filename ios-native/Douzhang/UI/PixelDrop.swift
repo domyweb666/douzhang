@@ -115,7 +115,8 @@ struct PixelDrop: Equatable {
     /// 往下掉 falling 格要幾秒，一開始有 speed 這麼快
     private static func time(falling: Double, speed: Double, gravity: Double) -> Double {
         let drop = max(0, falling)
-        return ((speed * speed + 2 * gravity * drop).squareRoot() - speed) / gravity
+        let last: Double = speed * speed + 2 * gravity * drop
+        return (last.squareRoot() - speed) / gravity
     }
 
     /// +N 這一格在哪；碎開了、淡掉了是 nil
@@ -129,13 +130,13 @@ struct PixelDrop: Equatable {
         let lift = cue.tapped ? Art.tapLift : 0
         let wait = cue.tapped ? Art.tapWait : 0
         if past < wait {
-            return PixelTokenSpot(row: cue.from - lift * sin(past / wait * Double.pi / 2))
+            let turn: Double = past / wait * Double.pi / 2
+            return PixelTokenSpot(row: cue.from - lift * sin(turn))
         }
         let fall = past - wait
         let raised = lift * max(0, 1 - fall / Art.tapSettle)
-        return PixelTokenSpot(
-            row: cue.from - raised + cue.speed * fall + gravity * fall * fall / 2
-        )
+        let went: Double = cue.speed * fall + gravity * fall * fall / 2
+        return PixelTokenSpot(row: cue.from - raised + went)
     }
 
     /// 還在往下掉的那一包：腳在第幾格、掉了幾成
