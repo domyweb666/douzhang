@@ -250,6 +250,18 @@ shots=(
   "144-sunup-farm-rise   tribe-dawn        tribe-sunup-rise  day  light"
   "145-sunup-city-rise   tribe-city-focus  tribe-sunup-rise  day  light"
   "146-sunup-farm-dark   tribe-dawn        tribe-sunup-fall  day  dark"
+  # 換時代（II 丙）定格，字是第幾秒的一百倍：0.75 舊的沉到一半、1.4 新的顏色擴到一半、2.3 新的牆立到一半、
+  # 3.45 最大的一座落定而且布條剛展開、4.0 全村歡呼加煙火。農耕換青銅、鐵器換城邦、深色、最大字級、減少動態的布條
+  "150-epoch-bronze-075  era-bronze  tribe-epoch-75     day  light"
+  "151-epoch-bronze-140  era-bronze  tribe-epoch-140    day  light"
+  "152-epoch-bronze-230  era-bronze  tribe-epoch-230    day  light"
+  "153-epoch-bronze-345  era-bronze  tribe-epoch-345    day  light"
+  "154-epoch-bronze-400  era-bronze  tribe-epoch-400    day  light"
+  "155-epoch-city-140    era-city    tribe-epoch-140    day  light"
+  "156-epoch-city-345    era-city    tribe-epoch-345    day  light"
+  "157-epoch-dark        era-bronze  tribe-epoch-400    day  dark"
+  "158-epoch-huge        era-bronze  tribe-epoch-400    day  light"
+  "159-epoch-still       era-bronze  tribe-epoch-still  day  light"
   # 下地窖（II 乙）定格：走到四成（土層的鈕正要換成地窖的牌子）、八成五（兩層接起來沒有縫、沒有第二條草地）、
   # 停下來正在掉土（頂上的草地是現在那個時代的顏色）。農耕、城邦、深色、部落關掉、最大字級
   "160-cellar-farm-40     tribe-v2   cellar-40      day  light"

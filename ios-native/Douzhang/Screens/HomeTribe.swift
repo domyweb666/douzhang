@@ -222,15 +222,7 @@ extension HomeTribe {
         if let moment = LaunchOptions.tribeSunup {
             desk.pose(sunup: moment)
         }
-        guard canShow else { return }
-        if let moment = LaunchOptions.tribeKneel {
-            desk.pose(moment)
-            return
-        }
-        if let moment = LaunchOptions.tribeRaise, !desk.opensWhole(model.phase) {
-            desk.pose(raising: moment)
-            return
-        }
+        guard canShow, !desk.poseForShot(model.phase) else { return }
         let asksWhole = LaunchOptions.tribeCover || LaunchOptions.tribeSwap
         if LaunchOptions.tribeDiary {
             // 日記搬進地窖了：跟點時代牌子同一條路

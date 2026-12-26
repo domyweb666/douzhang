@@ -3,7 +3,7 @@ import Foundation
 /// 開發版的啟動選項：給雲端模擬器截圖走查用（scripts/screens.sh）。
 /// 用環境變數指定讀哪個資料夾的存檔、一開始停在哪一頁、番茄架看哪一種。正式 build 一律讀不到。
 enum LaunchOptions {
-    private static func value(_ name: String) -> String {
+    static func value(_ name: String) -> String {
         #if DEBUG
             return ProcessInfo.processInfo.environment[name] ?? ""
         #else

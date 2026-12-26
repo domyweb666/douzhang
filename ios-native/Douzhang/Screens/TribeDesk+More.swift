@@ -77,6 +77,23 @@ extension TribeDesk {
         guard let plot else { return }
         bow(at: plot, full: true, shakes: false, hold: true)
     }
+
+    /// 截圖走查：直接在首頁定格的那幾種（收下祭拜、換時代、待機時蓋房子）。有指定、擺好了回 true
+    func poseForShot(_ phase: Phase) -> Bool {
+        if let moment = LaunchOptions.tribeKneel {
+            pose(moment)
+            return true
+        }
+        if let shot = LaunchOptions.tribeEpoch {
+            pose(epoch: shot.moment, isStill: shot.isStill)
+            return true
+        }
+        if let moment = LaunchOptions.tribeRaise, !opensWhole(phase) {
+            pose(raising: moment)
+            return true
+        }
+        return false
+    }
 }
 
 /// 科技樹接上部落的那幾件事：從地塊的半頁去樹上看、從樹回來選一塊地蓋、把蓋好的房子搬到別塊地。
