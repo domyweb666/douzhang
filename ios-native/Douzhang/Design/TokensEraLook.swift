@@ -45,6 +45,8 @@ extension Tokens.Era {
     /// 房子換排時往上跳幾格；閃白的顏色
     static let hopHigh = 3.0
     static let flash = TintPair(0xFFF6E0, 0xFFF6E0)
+    /// 地翻開那一下整塊閃多濃
+    static let patchFade = 0.85
 
     // MARK: 灰
 

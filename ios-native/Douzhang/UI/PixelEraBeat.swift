@@ -22,6 +22,8 @@ struct PixelEraBeat: Equatable {
         case big
         /// 布條展開、左上牌子換字：震 .success、響一聲
         case flag
+        /// 布條開始收：休息那頁的字換出來
+        case fold
         /// 這一層開始每格重畫、可以停了
         case wakes(PixelEraLayer), rests(PixelEraLayer)
         /// 不用每一格都重畫了、全部演完（整個清掉）
@@ -45,6 +47,21 @@ struct PixelEraBeat: Equatable {
         return found.stableSorted { $0.time }
     }
 
+    /// 這一下多大聲（按開始那一聲的幾倍）；不出聲的是 nil。
+    /// 地翻開的第一下跟布條同一刻，讓給布條
+    static func loud(_ kind: Kind) -> Double? {
+        switch kind {
+        case .rumble: Art.rumbleLoud
+        case .wall: Art.wallLoud
+        case .far: Art.farLoud
+        case .big: Art.bigLoud
+        case .flag: Art.flagLoud
+        case let .open(index): index == 0 ? nil : Art.rowLoud
+        case .pop: Art.popLoud
+        case .fold, .wakes, .rests, .calm, .end: nil
+        }
+    }
+
     private static func sounds(_ plan: PixelEraPlan) -> [PixelEraBeat] {
         let rumbles = [Art.rumbleAt, Art.sinkAt].map { PixelEraBeat(time: $0, kind: .rumble) }
         let hasWall = plan.news.contains { $0.kind == .wall }
@@ -65,7 +82,8 @@ struct PixelEraBeat: Equatable {
         }
         let big = PixelEraBeat(time: Art.bigAt + Art.bigKnockLag, kind: .big)
         let flag = PixelEraBeat(time: Art.flagAt, kind: .flag)
-        return rumbles + walls + far + [big, flag] + opens + pops
+        let fold = PixelEraBeat(time: Art.flagEnd, kind: .fold)
+        return rumbles + walls + far + [big, flag] + opens + pops + [fold]
     }
 
     private static func layers(_ plan: PixelEraPlan) -> [PixelEraBeat] {

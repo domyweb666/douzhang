@@ -99,6 +99,8 @@ extension Tokens {
         static let flagOut = 0.25
         /// 左上牌子換字時往上跳多久
         static let plateTime = 0.07
+        /// 一層停下來時，畫的是下一次開始動的前多久
+        static let restSlack = 0.02
 
         // MARK: 聲音
 
@@ -110,6 +112,14 @@ extension Tokens {
         static let bigKnockLag = 0.24
         /// 地翻開一欄響一下，隔多久
         static let rowTick = 0.08
+        /// 各多大聲（按開始那一聲的幾倍）：地面震、牆、遠處的、最大的一座、布條、地翻開、煙火
+        static let rumbleLoud = 0.5
+        static let wallLoud = 0.3
+        static let farLoud = 0.35
+        static let bigLoud = 1.0
+        static let flagLoud = 0.5
+        static let rowLoud = 0.15
+        static let popLoud = 0.2
 
         // MARK: 減少動態
 
