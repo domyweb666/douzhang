@@ -131,6 +131,40 @@ final class TribeDeskRaisingTests: XCTestCase {
         XCTAssertNil(desk.raising.owed)
     }
 
+    func test地面只有正在疊的時候切開那一小張跟那塊地對齊() throws {
+        let desk = makeDesk()
+        try start(desk)
+        let play = try XCTUnwrap(desk.raising.play)
+        let grid = PixelFieldGrid(
+            size: CGSize(width: 402, height: 727),
+            horizonY: 424,
+            displayScale: 3
+        )
+        var painter = PixelFieldPainter(
+            era: .stone,
+            plots: desk.snapshot?.plots ?? [],
+            picked: nil,
+            dark: false,
+            grid: grid
+        )
+        XCTAssertNil(painter.rising)
+        painter.build = play
+        XCTAssertEqual(painter.rising?.build, play)
+        let area = painter.area(of: play)
+        let frame = grid.frame(of: play.plot)
+        XCTAssertEqual(area.maxY, frame.maxY, accuracy: 0.001)
+        XCTAssertLessThanOrEqual(area.minX, frame.minX)
+        XCTAssertGreaterThanOrEqual(area.maxX, frame.maxX)
+        // 疊完了、地上沒有東西：照真的狀態畫成一張
+        var last = play
+        last.isRaised = true
+        painter.build = last
+        XCTAssertNil(painter.rising)
+        painter.build = play
+        painter.plots = []
+        XCTAssertNil(painter.rising)
+    }
+
     func test定格三張跳起來那張村民也定格() throws {
         let desk = makeDesk(isWatched: false)
         try start(desk)

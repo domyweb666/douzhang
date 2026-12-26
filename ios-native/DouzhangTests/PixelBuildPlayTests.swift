@@ -70,6 +70,43 @@ final class PixelBuildPlayTests: XCTestCase {
         }
     }
 
+    func test房子架子加號整段都在那一小張裡面不會被切掉() {
+        let field = Tokens.TribeArt.self
+        for wide in [5, 14, 19, 22] {
+            for tall in [1, 6, 16, 20] {
+                let play = PixelBuildPlay(
+                    plot: 3,
+                    wide: wide,
+                    layers: PixelLayers(tall: tall),
+                    start: 0,
+                    wasEmpty: true
+                )
+                let room = play.room
+                let inset = (field.plotWide - wide) / 2
+                // 圖的左右各一格架子
+                XCTAssertLessThanOrEqual(room.left, inset - 1)
+                XCTAssertGreaterThanOrEqual(room.left + room.cols, inset + wide + 1)
+                // 整塊地都在：「＋」在正中間
+                XCTAssertLessThanOrEqual(room.left, 0)
+                XCTAssertGreaterThanOrEqual(room.left + room.cols, field.plotWide)
+                XCTAssertGreaterThan(room.tall, field.markLift + field.markArm / 2)
+                for past in KneelSample.ticks(to: play.ends) {
+                    XCTAssertLessThanOrEqual(highest(play, at: past), room.tall, "\(past)")
+                }
+            }
+        }
+    }
+
+    /// 這一格畫到離腳幾格高：架子、放穩的、離地的那一層取最高的
+    private func highest(_ play: PixelBuildPlay, at past: Double) -> Int {
+        let tall = play.layers.tall
+        let frame = play.layers.frame(at: past)
+        let still = (0 ..< tall).compactMap { frame.settled($0, tall: tall) }
+        let air = (0 ..< tall).compactMap { frame.falling($0, tall: tall) }
+        let top = min(still.min() ?? tall, air.min() ?? tall)
+        return max(frame.posts, tall - top)
+    }
+
     func test灰在那一層的高度揚起來蓋好才有光點() {
         let whole = play()
         XCTAssertTrue(whole.dust(at: -1).isEmpty)

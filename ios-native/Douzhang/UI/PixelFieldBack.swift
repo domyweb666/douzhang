@@ -16,8 +16,9 @@ struct PixelSkyTurn: Equatable {
 }
 
 /// 場景不會動的那一層，分成天空與地面兩張（HH）：收下之後那一秒只有天空每格重畫，
-/// 地塊與地平線上的東西不跟著重畫；蓋房子的那一秒多只有地面 1/30 秒畫一次，疊完就停。
-/// 其他時候兩張都是內容變了才畫。
+/// 地塊與地平線上的東西不跟著重畫。兩張都是內容變了才畫。
+/// 蓋房子的那一秒多，地面再拆成三張疊著：編號在它之前的、正在蓋的那一塊（只有這一小張 1/30 秒畫一次）、
+/// 編號在它之後的，先後跟畫成一張時一樣，前排照樣蓋得住後排的下緣。疊完就回到一張。
 struct PixelFieldBack: View {
     var painter: PixelFieldPainter
     var turn: PixelSkyTurn?
@@ -26,23 +27,44 @@ struct PixelFieldBack: View {
 
     var body: some View {
         let rests = turn == nil || turn?.hold != nil || isStopped
-        let builds = painter.stacking != nil && painter.build?.hold == nil && !isStopped
-        ZStack {
+        ZStack(alignment: .topLeading) {
             TimelineView(.animation(paused: rests)) { timeline in
                 let past = turn?.past(timeline.date)
                 Canvas { context, size in
                     painter.drawAir(&context, size: size, turn: turn, past: past ?? .infinity)
                 }
             }
-            TimelineView(
-                .animation(minimumInterval: Tokens.Layers.beat, paused: !builds)
-            ) { timeline in
-                let time = timeline.date.timeIntervalSinceReferenceDate
-                Canvas { context, size in
-                    painter.drawLand(&context, size: size, time: time)
+            // 這一張一直是同一個：蓋的時候少畫幾塊，疊完同一下補回來
+            Canvas { context, size in
+                painter.drawLand(&context, size: size)
+            }
+            // 多出來的兩張跟上面那一張同一下換，不淡入淡出：半透明的東西疊兩份會閃一下
+            if let rising = painter.rising {
+                raised(rising)
+                    .transition(.identity)
+                Canvas { context, _ in
+                    painter.drawFront(&context, after: rising.build.plot)
                 }
+                .transition(.identity)
             }
         }
         .accessibilityHidden(true)
+    }
+
+    /// 正在蓋的那一塊：只鋪它自己會畫到的那一小塊
+    private func raised(_ rising: PixelRising) -> some View {
+        let area = painter.area(of: rising.build)
+        let rests = rising.build.hold != nil || isStopped
+        return TimelineView(
+            .animation(minimumInterval: Tokens.Layers.beat, paused: rests)
+        ) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate
+            Canvas { context, _ in
+                context.translateBy(x: -area.minX, y: -area.minY)
+                painter.drawBuild(rising, time: time, &context)
+            }
+        }
+        .frame(width: area.width, height: area.height)
+        .offset(x: area.minX, y: area.minY)
     }
 }

@@ -2,8 +2,15 @@ import Foundation
 
 private typealias Art = Tokens.Layers
 
+/// 蓋的時候會畫到的那一塊（格）：從那塊地的左邊算第幾格起、幾格寬，從那一排的腳往上幾格高。
+struct PixelBuildRoom: Equatable {
+    var left: Int
+    var cols: Int
+    var tall: Int
+}
+
 /// 正在蓋的那一塊地。時間表（PixelLayers）送物資那一刻排好就不再算，每一格只問它第幾秒、什麼樣子。
-/// TribeDesk 拿著，兩層都照它畫：地面那一張畫房子（PixelBuildPaint），會動的那一層畫灰與光點。
+/// TribeDesk 拿著，兩層都照它畫：地面夾著的那一小張畫房子（PixelBuildPaint），會動的那一層畫灰與光點。
 /// 收掉（換成 nil）就是真的狀態，沒有半棟。
 struct PixelBuildPlay: Equatable {
     let plot: Int
@@ -36,6 +43,19 @@ struct PixelBuildPlay: Equatable {
 
     var ends: Double {
         layers.done + (layers.isWhole ? Art.sparkTime : 0)
+    }
+
+    /// 房子、架子、「＋」、離地與晃出去的那一層都在裡面；灰與光點不算，它們在會動的那一層。
+    /// 架子在圖的左右各一格，圖比地寬的時候跟著往外
+    var room: PixelBuildRoom {
+        let field = Tokens.TribeArt.self
+        let inset = (field.plotWide - wide) / 2
+        let side = 1 + abs(Art.sway)
+        let left = min(0, inset - side)
+        let right = max(field.plotWide, inset + wide + side)
+        let house = layers.tall + max(1, Art.postOver)
+        let mark = field.markLift + field.markArm
+        return PixelBuildRoom(left: left, cols: right - left, tall: max(house, mark))
     }
 
     /// 空地的「＋」還在

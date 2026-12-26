@@ -38,6 +38,7 @@ struct PixelStage {
 
 /// 場景不會動的那一層，分兩張畫（PixelFieldBack）：天空那張是天、彩虹、太陽與雲；
 /// 地面那張疊在上面，是地 → 地平線上的東西 → 遠遠的人影 → 畫面上排到的地 → 選著的那一塊的框。
+/// 正在蓋房子時地面從那一塊切開（rising）：drawLand 畫到它前一塊，drawFront 從它後一塊接著畫。
 /// 會動的（精怪、營火、村民、光點）在 PixelFolkPainter，疊在這一層上面，
 /// 這樣村民每走一步只重畫他們那一層。
 struct PixelFieldPainter {
@@ -63,8 +64,12 @@ struct PixelFieldPainter {
     /// 正在蓋的那一塊地（PixelBuildPaint.swift）；疊完了、沒有在蓋的照 plots 畫
     var build: PixelBuildPlay?
 
-    var stacking: PixelBuildPlay? {
-        build.flatMap { $0.isRaised ? nil : $0 }
+    /// 正在一層一層疊的那一塊；疊完了、畫面上沒排到、地上沒有東西是 nil，全部照 plots 畫
+    var rising: PixelRising? {
+        guard let build, !build.isRaised, grid.shows(build.plot),
+              plots.indices.contains(build.plot),
+              let built = plots[build.plot].built else { return nil }
+        return PixelRising(build: build, built: built)
     }
 
     /// 天空那一張。turn 有值＝收下之後正在換頁，past 是第幾秒（PixelFieldSky.swift）
@@ -85,8 +90,9 @@ struct PixelFieldPainter {
         }
     }
 
-    /// 地面那一張，疊在天空上面：還在地平線下面的太陽被地面蓋住
-    func drawLand(_ context: inout GraphicsContext, size: CGSize, time: Double) {
+    /// 地面那一張，疊在天空上面：還在地平線下面的太陽被地面蓋住。
+    /// 正在蓋房子時只畫到那一塊的前一塊，後面的在 drawFront
+    func drawLand(_ context: inout GraphicsContext, size: CGSize) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
         let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
         drawEarth(&context, size: size, stage: stage)
@@ -94,14 +100,22 @@ struct PixelFieldPainter {
         drawHorizon(&context, stage: stage)
         drawTrek(&context, stage: stage)
         drawGoodies(isBack: true, &context, stage: stage)
-        // 照編號由小到大：後面的排先畫，前面的房子會蓋到後面那一排的下緣
-        for index in 0 ..< min(plots.count, grid.shown) {
-            if let build = stacking, build.plot == index, let built = plots[index].built {
-                let past = build.past(time)
-                drawBuild(build, built: built, past: past, &context, stage: stage)
-            } else {
-                drawPlot(index, plots[index], &context, stage: stage)
-            }
+        guard let rising else {
+            drawFront(&context, after: -1)
+            return
+        }
+        for index in 0 ..< rising.build.plot {
+            drawPlot(index, plots[index], &context, stage: stage)
+        }
+    }
+
+    /// 編號在 plot 之後的地、前面那排客人留下的東西、選著的框。
+    /// 照編號由小到大：後面的排先畫，前面的房子會蓋到後面那一排的下緣
+    func drawFront(_ context: inout GraphicsContext, after plot: Int) {
+        guard grid.cols > 0, grid.heightPx > 0 else { return }
+        let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
+        for index in plots.indices where index > plot && index < grid.shown {
+            drawPlot(index, plots[index], &context, stage: stage)
         }
         drawGoodies(isBack: false, &context, stage: stage)
         drawPicked(&context)

@@ -34,17 +34,32 @@ extension TribePlotState {
     }
 }
 
-/// 正在蓋的那一塊地，畫在地面那一張裡：前面那幾排的房子照樣蓋得住它。
+/// 正在一層一層疊的那一塊：怎麼疊、蓋的是什麼。
+struct PixelRising {
+    let build: PixelBuildPlay
+    let built: TribeBuilt
+}
+
+/// 正在蓋的那一塊地，自己一小張，夾在編號前後的地中間：前面那幾排的房子照樣蓋得住它（PixelFieldBack）。
 extension PixelFieldPainter {
+    /// 那一小張在場景的哪裡（點）。對齊螢幕像素，跟畫在整張裡同一個位置
+    func area(of build: PixelBuildPlay) -> CGRect {
+        let room = build.room
+        return grid.rect(
+            x: (grid.left(of: build.plot) + room.left) * grid.unit,
+            y: grid.foot(of: build.plot) - room.tall * grid.unit,
+            cols: room.cols,
+            rows: room.tall
+        )
+    }
+
     /// 空地的「＋」閃兩下 → 架子、一層一層疊上去 → 架子倒掉、壓一格閃一下。
     /// 還沒開始疊（半頁正在收）畫送之前的樣子
-    func drawBuild(
-        _ build: PixelBuildPlay,
-        built: TribeBuilt,
-        past: Double,
-        _ context: inout GraphicsContext,
-        stage: PixelStage
-    ) {
+    func drawBuild(_ rising: PixelRising, time: Double, _ context: inout GraphicsContext) {
+        guard grid.cols > 0, grid.heightPx > 0 else { return }
+        let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
+        let (build, built) = (rising.build, rising.built)
+        let past = build.past(time)
         let frame = build.layers.frame(at: past)
         if build.showsMark(at: past) {
             let blink = (frame.isBlink ? Art.bright : Art.dim).rgb(dark: dark).color

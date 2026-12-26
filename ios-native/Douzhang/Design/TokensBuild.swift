@@ -1,7 +1,7 @@
 /// 蓋房子的灰、光點、「＋」與閃的顏色、敲的聲音（HH 第三段後半之三）。
 /// 距離是場景的格，算式照 src.html 的 building()；疊幾層、多久在 TokensKneelMore.swift。
 extension Tokens.Layers {
-    /// 地面那一張蓋的時候多久重畫一次（秒），蓋完就停
+    /// 正在蓋的那一小張多久重畫一次（秒），蓋完就拿掉
     static let beat = 1.0 / 30
     /// 新的一層離地時往旁邊偏幾格：一層左、一層右。0＝不晃，多米看過的原型就是不晃
     static let sway = 0
