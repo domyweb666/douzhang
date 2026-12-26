@@ -132,7 +132,7 @@ struct PixelField: View {
                 front(grid, epoch: scene)
                 spoken(grid)
             }
-            .modifier(PixelShake(play: kneel, sky: back.skyTone, ground: back.groundTone))
+            .modifier(PixelShake(play: kneel, epoch: scene?.scenery, scene: back))
             .onChange(of: worship?.seq, initial: true) { old, new in
                 begin(from: old, to: new, grid: grid)
             }
