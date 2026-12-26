@@ -62,15 +62,18 @@ final class PixelEraShowTests: XCTestCase {
         let plan = try EraSample.plan(.iron, .city)
         XCTAssertTrue(plan.sparks(at: 3.54).isEmpty)
         let rising = plan.sparks(at: 3.6)
-        XCTAssertEqual(rising.count, 8)
-        XCTAssertTrue(rising.allSatisfy { $0.tone == .trail && $0.mote.col == 16 })
+        XCTAssertEqual(rising.map(\.tone), [.trail])
+        XCTAssertEqual(rising.first?.motes.map(\.col), Array(repeating: 16, count: 8))
         let burst = plan.sparks(at: 3.55 + 0.28 + 0.05)
-        XCTAssertEqual(burst.filter { $0.tone == .burst(0) }.count, 18)
-        XCTAssertEqual(burst.filter { $0.tone == .core }.count, 10)
-        XCTAssertTrue(burst.allSatisfy { $0.mote.side == 2 })
+        // 一圈一組
+        XCTAssertEqual(burst.map(\.tone), [.burst(0), .core])
+        XCTAssertEqual(burst.map(\.motes.count), [18, 10])
+        XCTAssertTrue(burst.flatMap(\.motes).allSatisfy { $0.side == 2 })
         XCTAssertTrue(plan.sparks(at: 4.6 + 0.28 + 0.96).isEmpty)
         for past in KneelSample.ticks(to: 6, from: 3.5) {
-            XCTAssertLessThanOrEqual(plan.sparks(at: past).count, 28 * 3)
+            let sparks = plan.sparks(at: past)
+            XCTAssertLessThanOrEqual(sparks.count, 2 * 3)
+            XCTAssertLessThanOrEqual(sparks.flatMap(\.motes).count, 28 * 3)
         }
     }
 

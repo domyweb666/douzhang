@@ -120,7 +120,8 @@ extension PixelFieldPainter {
         case .usual:
             drawPlot(state, on: spot, &context, stage: stage)
         case .shut:
-            drawPlot(.locked, on: spot, &context, stage: stage)
+            let era = TribeRule.eraOpening(row: spot.index / max(1, TribeRule.gridColumns))
+            drawPlot(.locked(era), on: spot, &context, stage: stage)
         case let .open(isFlash, isGold):
             if isFlash {
                 let flash = Art.flash.rgb(dark: dark).color.opacity(Art.patchFade)

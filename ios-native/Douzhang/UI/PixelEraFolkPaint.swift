@@ -116,7 +116,7 @@ extension PixelFolkPainter {
             case .core: Art.core
             }
             let tone = tint.rgb(dark: dark).color
-            stage.scatter([spark.mote], &context, base: grid.horizonPx, tone: tone)
+            stage.scatter(spark.motes, &context, base: grid.horizonPx, tone: tone)
         }
     }
 }

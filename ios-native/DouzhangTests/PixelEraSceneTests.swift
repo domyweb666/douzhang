@@ -51,6 +51,13 @@ final class PixelEraSceneTests: XCTestCase {
     func test天地先舊的再疊新的最後只剩新的() throws {
         let plan = try EraSample.plan(.farming, .bronze)
         XCTAssertEqual(plan.tide(at: 0.85), .old)
+        // 跪拜那幾秒新的天地已經建好了：兩個半徑都是 0，一段都不露
+        for past in [-3, 0, 0.85] {
+            XCTAssertEqual(plan.radii(at: past), PixelEraRadii())
+        }
+        for index in plan.wave.bands.indices {
+            XCTAssertNil(plan.wave.box(index, radius: 0, grid: plan.cue.now))
+        }
         XCTAssertEqual(plan.tide(at: 2.2), .new)
         guard case let .spreading(radius, rim) = plan.tide(at: 1.4) else {
             return XCTFail("正在擴散")
@@ -174,10 +181,27 @@ final class PixelEraSceneTests: XCTestCase {
         XCTAssertEqual(plan.row(4, at: lane.sweeps + 0.3)?.fade, 1)
     }
 
-    func test六排換六排不跳() throws {
+    func test六排換六排不跳閃完就停() throws {
         let plan = try EraSample.plan(.iron, .city)
         XCTAssertEqual(plan.lanes.count, 6)
         XCTAssertFalse(plan.lanes.contains { $0.moves || $0.isFresh })
+        for lane in plan.lanes {
+            XCTAssertEqual(lane.settles, lane.sweeps + art.houseFlash)
+        }
+        let last = plan.lanes.map(\.sweeps).max() ?? 0
+        XCTAssertEqual(plan.runs(.plots).first?.upperBound, last + art.houseFlash)
+    }
+
+    func test跳的淡進來的不動的各自停好() throws {
+        let plan = try EraSample.plan(.farming, .bronze)
+        for lane in plan.lanes {
+            if lane.moves || lane.isFresh {
+                let wait = lane.moves ? art.hopSquashEnd : art.rowFade
+                XCTAssertEqual(lane.settles, lane.sweeps + wait)
+            }
+            let settled = plan.row(lane.row, at: lane.settles + 1e-6)
+            XCTAssertEqual(settled, plan.row(lane.row, at: 3))
+        }
     }
 
     func test多開的那排從中間往外翻開變金色() throws {

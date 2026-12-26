@@ -85,20 +85,19 @@ struct PixelEraRing: Shape {
     }
 }
 
-/// 新的天地。還沒開始擴散時沒有這一層；蓋滿之後留著不動，底下舊的就不用重畫成新的。
+/// 新的天地。收下那一刻就建好，跪拜那幾秒先畫起來等：遮罩半徑是 0，什麼都不露、時鐘停著。
+/// 等到開始擴散才建的話，第一次畫整張天地會剛好落在最忙的那一格。
+/// 蓋滿之後留著不動，底下舊的就不用重畫成新的。
 private struct PixelEraTideLayer: View {
     let epoch: PixelEraPlay
     let heaven: PixelEraHeaven
     let isStopped: Bool
 
     var body: some View {
-        if epoch.ground != .old {
-            let pace = epoch.paces.tide
-            TimelineView(.animation(paused: !pace.isAwake || isStopped)) { timeline in
-                let time = timeline.date.timeIntervalSinceReferenceDate
-                spread(epoch.plan.radii(at: pace.past(epoch.past(time))))
-            }
-            .transition(.identity)
+        let pace = epoch.paces.tide
+        TimelineView(.animation(paused: !pace.isAwake || isStopped)) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate
+            spread(epoch.plan.radii(at: pace.past(epoch.past(time))))
         }
     }
 

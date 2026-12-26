@@ -18,9 +18,13 @@ struct PixelEraLane: Equatable {
         from != into
     }
 
-    /// 這一排不再變的時刻
+    /// 這一排不再變的時刻：會動的等落地壓完，淡進來的等淡完，其他的只有房子閃白那一下。
+    /// 一排的高變了也算會動
     var settles: Double {
-        sweeps + Art.hopSquashEnd
+        if moves || pitches.first != pitches.last {
+            return sweeps + Art.hopSquashEnd
+        }
+        return sweeps + (isFresh ? Art.rowFade : Art.houseFlash)
     }
 
     static func list(_ cue: PixelEraCue, wave: PixelEraWave) -> [PixelEraLane] {
