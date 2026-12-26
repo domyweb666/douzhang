@@ -83,6 +83,7 @@ struct CellarDiary: View {
                 LazyVStack(alignment: .leading, spacing: Tokens.Diary.panelGap) {
                     CellarDiaryTop(shot: shot)
                         .modifier(StrataLate(row: 1))
+                        .modifier(StrataRoomFade())
                     if Receipt.hasAnyRecord(shown.state) {
                         CellarDiaryWeek(
                             state: shown.state,

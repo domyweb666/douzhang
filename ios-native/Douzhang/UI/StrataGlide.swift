@@ -168,9 +168,15 @@ struct StrataGlide: Equatable {
         isStill ? 1 : max(Art.faintest, 1 - swap(at: past))
     }
 
-    /// 地窖最上面那排牌子與下面的面板
+    /// 地窖最上面那排牌子，與每一頁最上面那一列
     func roomFade(at past: Double) -> Double {
         isStill ? 1 : max(Art.faintest, swap(at: past))
+    }
+
+    /// 行囊那一整張紙：牌子開始淡入之前就已經是實的
+    func paperFade(at past: Double) -> Double {
+        guard !isStill else { return 1 }
+        return max(Art.faintest, PixelTurn.part(share(at: past), from: 0, over: Art.swapFrom))
     }
 
     /// 地窖頂上那條草地

@@ -26,6 +26,7 @@ struct CellarStore: View {
             VStack(spacing: Tokens.Store.panelGap) {
                 StoreHead(reach: reach, onRange: { range = $0 }, onShift: { shift($0, selected) })
                     .modifier(StrataLate(row: 1))
+                    .modifier(StrataRoomFade())
                 StoreIncome(
                     state: shown.state,
                     got: shown.got,

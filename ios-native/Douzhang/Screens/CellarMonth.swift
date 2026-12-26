@@ -30,6 +30,7 @@ struct CellarMonth: View {
                     onBack: onBack
                 )
                 .modifier(StrataLate(row: 1))
+                .modifier(StrataRoomFade())
                 DiaryMonthGrid(
                     weeks: DiaryMonth.weeks(days, month: month, todayKey: shown.todayKey),
                     state: shown.state,

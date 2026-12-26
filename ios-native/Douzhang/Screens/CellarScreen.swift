@@ -28,10 +28,11 @@ struct CellarScreen: View {
             CellarTurf()
             VStack(spacing: .zero) {
                 CellarBar(page: shown, inMonth: month != nil) { model.page = $0 }
+                    .modifier(StrataRoomFade())
+                // 面板一路實實的，只跟著移。跟主畫面土層的鈕疊在同一個位置的那一列自己淡
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .modifier(StrataRoomFade())
         }
         .overlay(alignment: .top) {
             StrataCrumbs()
@@ -70,6 +71,7 @@ struct CellarScreen: View {
         case .pack:
             CellarOldPage { SettingsScreen() }
                 .modifier(StrataLate(row: 1))
+                .modifier(StrataPaperFade())
         }
     }
 }

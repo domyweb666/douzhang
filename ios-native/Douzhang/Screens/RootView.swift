@@ -150,8 +150,12 @@ struct StrataView: View {
         .environment(desk)
         .environment(route)
         // 只有支援對話打開時這一層不理鍵盤，由 KeyboardRoom 自己抬（少了這行它量到的底邊會跟鍵盤一樣高）；
-        // 計時中與鈴響時也不理：打字都在半頁裡，後面的部落不能跟著鍵盤動。其他時候照系統原本的讓法
-        .ignoresSafeArea(.keyboard, edges: route.supportOpen || running ? .bottom : [])
+        // 計時中與鈴響時也不理：打字都在半頁裡，後面的部落不能跟著鍵盤動。其他時候照系統原本的讓法。
+        // 進出地窖的路上也不理：開著鍵盤按「地面」，支援對話當場退回去、鍵盤慢慢收，要走的距離會跟著變
+        .ignoresSafeArea(
+            .keyboard,
+            edges: route.supportOpen || running || glide.isMoving ? .bottom : []
+        )
         // 進出地窖、換分頁輕震一下（原本是左右滑換頁那一下）
         .haptic(.selection, trigger: model.page)
         .onChange(of: model.page, initial: true) { old, page in

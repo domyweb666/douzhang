@@ -93,13 +93,25 @@ struct StrataDeckFade: ViewModifier {
     }
 }
 
-/// 地窖那排牌子與下面的內容：同一段淡入。
+/// 地窖那排牌子，與每一頁最上面那一列：跟主畫面土層的鈕疊在同一個位置，同一段淡入。
+/// 再下面的面板不淡，不然走到一半是半透明的。
 struct StrataRoomFade: ViewModifier {
     @Environment(\.strata) private var place
 
     func body(content: Content) -> some View {
         StrataClock(glide: place.glide) { past in
             content.opacity(place.glide.roomFade(at: past))
+        }
+    }
+}
+
+/// 行囊那一整張紙：上緣會蓋到主畫面土層的鈕，離地面最近的那一小段才淡，其他時候是實的。
+struct StrataPaperFade: ViewModifier {
+    @Environment(\.strata) private var place
+
+    func body(content: Content) -> some View {
+        StrataClock(glide: place.glide) { past in
+            content.opacity(place.glide.paperFade(at: past))
         }
     }
 }

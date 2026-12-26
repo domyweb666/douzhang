@@ -49,6 +49,7 @@ final class StrataGlideTests: XCTestCase {
         XCTAssertEqual(below.rise(at: .infinity, deep: deep, scale: scale), deep)
         XCTAssertEqual(below.drop(at: .infinity, deep: deep, scale: scale), 0)
         XCTAssertEqual(below.roomFade(at: .infinity), 1)
+        XCTAssertEqual(below.paperFade(at: .infinity), 1)
         XCTAssertEqual(below.turfFade(at: .infinity), 1)
         XCTAssertEqual(below.lag(at: .infinity, row: 3, deep: deep), 0)
     }
@@ -137,6 +138,9 @@ final class StrataGlideTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(min(deck, room), Art.faintest)
             if share <= Art.swapFrom {
                 XCTAssertEqual(deck, 1)
+            } else {
+                // 走到四成時行囊那張紙不能是半透明的
+                XCTAssertEqual(glide.paperFade(at: past), 1)
             }
             if share >= Art.swapFrom + Art.swapOver {
                 XCTAssertEqual(room, 1, accuracy: 0.000_001)
@@ -165,6 +169,7 @@ final class StrataGlideTests: XCTestCase {
             XCTAssertEqual(glide.lag(at: past, row: 2, deep: deep), 0)
             XCTAssertEqual(glide.deckFade(at: past), 1)
             XCTAssertEqual(glide.roomFade(at: past), 1)
+            XCTAssertEqual(glide.paperFade(at: past), 1)
             XCTAssertEqual(glide.turfFade(at: past), 1)
             XCTAssertTrue(StrataCrumb.all(glide, at: past).isEmpty)
         }
