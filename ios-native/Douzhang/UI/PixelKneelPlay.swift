@@ -14,6 +14,8 @@ struct PixelKneelStage: Equatable {
     var left = 0.0
     var top = 0.0
     var width: Double
+    /// 換到每個時代時地平線在第幾個螢幕像素，照時代的先後（PixelEraStage.swift）；沒量是空的
+    var lines: [Int] = []
 
     var rows: Int {
         heightPx / max(1, unit)

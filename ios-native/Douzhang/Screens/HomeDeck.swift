@@ -99,30 +99,70 @@ struct HomeIdleDeck: View {
     var type: TagType
     var onTag: () -> Void
     @Environment(AppModel.self) private var model
+    @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let settings = model.state.settings
-        HomeCellarSquare()
-        if settings.demo {
-            HomeDeckMain(label: Words.startTest(Machine.devType.len)) {
-                model.start(typeId: Machine.devTypeId)
+        HomeIdleDeckRow(type: type, onStart: start, onTag: onTag)
+            .modifier(IdleMark(path: \.deck))
+    }
+
+    /// 看著按下去的才演太陽下山再升起來：這一頁現在寫的東西在這裡拿，開始之後就清掉了。
+    private func start(_ typeId: String?) {
+        FeelCues.shared.hold(plays ? faces : nil)
+        model.start(typeId: typeId)
+    }
+
+    private var plays: Bool {
+        !reduceMotion && book?.isOn == true
+    }
+
+    private var faces: HomeIdleFaces {
+        HomeIdleFaces(
+            type: type,
+            len: model.idleLen(type),
+            line: model.idleLine,
+            era: desk?.plateEra,
+            ready: desk?.snapshot?.tree.ready ?? 0,
+            frames: FeelCues.shared.idle
+        )
+    }
+}
+
+/// 待機土層的那三顆。按開始之後照原位疊一份淡掉的也是它（HomeIdleGhost）。
+/// onStart 給測試模式的標籤，平常是 nil。
+struct HomeIdleDeckRow: View {
+    var type: TagType
+    var onStart: (String?) -> Void
+    var onTag: () -> Void
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        // 跟土層那一排同樣的間距、同樣靠上（SoilDeck）
+        HStack(alignment: .top, spacing: Tokens.Pixel.deckGap) {
+            HomeCellarSquare()
+            if model.state.settings.demo {
+                HomeDeckMain(label: Words.startTest(Machine.devType.len)) {
+                    onStart(Machine.devTypeId)
+                }
+            } else {
+                HomeDeckMain(label: Words.start, tracking: Tokens.PixelHome.startTracking) {
+                    onStart(nil)
+                }
             }
-        } else {
-            HomeDeckMain(label: Words.start, tracking: Tokens.PixelHome.startTracking) {
-                model.start()
+            HomeDeckSquare(
+                label: type.name,
+                a11yLabel: Words.taskType,
+                a11yValue: type.name,
+                action: onTag
+            ) {
+                PixelSwatch(
+                    color: Tokens.Tomato.fill(model.state.tint(of: type)),
+                    size: Tokens.Pixel.swatchBig,
+                    edge: Tokens.Pixel.unit
+                )
             }
-        }
-        HomeDeckSquare(
-            label: type.name,
-            a11yLabel: Words.taskType,
-            a11yValue: type.name,
-            action: onTag
-        ) {
-            PixelSwatch(
-                color: Tokens.Tomato.fill(model.state.tint(of: type)),
-                size: Tokens.Pixel.swatchBig,
-                edge: Tokens.Pixel.unit
-            )
         }
     }
 }

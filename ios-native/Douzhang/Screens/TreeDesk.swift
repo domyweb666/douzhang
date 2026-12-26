@@ -78,9 +78,15 @@ final class TreeDesk {
         if isOpen {
             isOpen = false
         }
-        picked = nil
-        planting = nil
-        moving = nil
+        if picked != nil {
+            picked = nil
+        }
+        if planting != nil {
+            planting = nil
+        }
+        if moving != nil {
+            moving = nil
+        }
     }
 
     // MARK: 會花物資的兩個動作（成功失敗都整份重算一次：失敗多半是畫面拿著舊的）

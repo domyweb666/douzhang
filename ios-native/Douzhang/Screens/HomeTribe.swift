@@ -205,7 +205,7 @@ struct HomeTribe: ViewModifier {
     }
 
     private func closeAll() {
-        desk.leftHome(model.phase)
+        desk.leftHome(model.phase, press: FeelCues.shared.takePress())
         cover = false
         desk.closeAll()
     }
@@ -219,15 +219,10 @@ extension HomeTribe {
     private func openForShot() async {
         guard LaunchOptions.tribeShot || LaunchOptions.treePage != nil else { return }
         try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
-        guard canShow else { return }
-        if let moment = LaunchOptions.tribeKneel {
-            desk.pose(moment)
-            return
+        if let moment = LaunchOptions.tribeSunup {
+            desk.pose(sunup: moment)
         }
-        if let moment = LaunchOptions.tribeRaise, !desk.opensWhole(model.phase) {
-            desk.pose(raising: moment)
-            return
-        }
+        guard canShow, !desk.poseForShot(model.phase) else { return }
         let asksWhole = LaunchOptions.tribeCover || LaunchOptions.tribeSwap
         if LaunchOptions.tribeDiary {
             // 日記搬進地窖了：跟點時代牌子同一條路

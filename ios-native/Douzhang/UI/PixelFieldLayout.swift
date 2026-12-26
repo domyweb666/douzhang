@@ -16,8 +16,8 @@ struct PixelFieldGrid: Equatable {
     let horizonPx: Int
     /// 螢幕一點幾個像素
     let scale: CGFloat
-    /// 畫面上排幾排（夾在 shownRowsMin...gridRows）
-    let rows: Int
+    /// 畫面上排幾排（夾在 shownRowsMin...gridRows）。只有 rowed 換它（PixelEraStage.swift）
+    var rows: Int
 
     init(
         size: CGSize,

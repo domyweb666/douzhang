@@ -31,6 +31,9 @@ extension PixelField {
             // 開始拜之前就講完的已經歸小拜管，跟大家一起走回去
             let isApart = hushed.map { $0 >= began?.start ?? 0 } ?? false
             began = began?.cut(at: now, without: isApart ? 0 : nil)
+            if began != nil {
+                busyWatch = watch?.start
+            }
             return
         }
         guard new == worship.seq, PixelFolk.begins(worship, after: old, isSkipped: skipsRites)
@@ -46,6 +49,11 @@ extension PixelField {
             after: began,
             walker: hushed.flatMap { PixelTalkMath.walker(since: $0, time: now, cols: grid.cols) }
         )
+    }
+
+    /// 現在在演的看日出；按下的時候還在小拜的那一次不演
+    var watching: PixelWatchPlan? {
+        busyWatch == watch?.start ? nil : watch
     }
 
     /// 走回去的時候畫得少一點，全部走回去了把狀態清掉。
@@ -73,6 +81,14 @@ extension PixelField {
         )
         if build != nil {
             return min(usual, Tokens.Glow.busyBeat)
+        }
+        if let epoch {
+            // 跪拜那一份可能已經慢下來了，換時代的歡呼與煙火還要每一格都畫
+            return min(usual, epoch.paces.isCalm ? Tokens.Glow.calmBeat : Tokens.Glow.busyBeat)
+        }
+        if watching != nil {
+            // 計時中畫得少，走回去會一頓一頓
+            return min(usual, Tokens.Glow.calmBeat)
         }
         guard isRiting, let began, began.plan != nil else { return usual }
         return min(usual, began.isCalm ? Tokens.Glow.calmBeat : Tokens.Glow.busyBeat)

@@ -22,6 +22,8 @@ struct PixelFrontReady {
     var visit: PixelBegan?
     var fest: PixelShowFrame
     var beam: PixelBeam?
+    /// 換時代，照現在的格子排好的那一份；減少動態的不給（景直接是新的、村民照跪拜的俯身）
+    var epoch: PixelEraPlay?
 }
 
 /// 首頁整頁的部落場景：上面是天空（照時代與深淺色），horizonY 以下是地面與六欄的格子
@@ -88,10 +90,14 @@ struct PixelField: View {
     var hushed: Double?
     /// 正在演的收下祭拜：村民照它的時間表走，物資與光疊在地塊前面
     var kneel: PixelKneelPlay?
-    /// 收下之後天空從鈴響換成休息的那一秒
-    var turn: PixelSkyTurn?
+    /// 天空正在演的那一段：收下之後換頁、按開始的日落日出；nil＝照平常畫
+    var sky: PixelSkyPlay?
+    /// 按開始之後村民停下來看日出（PixelWatch.swift）；nil＝照平常走
+    var watch: PixelWatchPlan?
     /// 正在蓋的那一塊地：一層一層疊上去；nil＝全部照 plots 畫
     var build: PixelBuildPlay?
+    /// 正在演的換時代：畫照它的時間表從舊的演到新的，點擊、讀屏與選著的框一開始就用新的格子
+    var epoch: PixelEraPlay?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
@@ -101,6 +107,8 @@ struct PixelField: View {
 
     /// 正在播的那一次崇拜；播完清掉（PixelFieldRite.swift）
     @State var began: PixelBegan?
+    /// 按下開始的時候還在小拜的那一次（PixelWatchPlan.start）：大家直接走回去，不停下來看日出
+    @State var busyWatch: Double?
     /// 哪一次出門已經走完了：走完就停掉重畫
     @State private var departed: Date?
 
@@ -113,12 +121,18 @@ struct PixelField: View {
                 rows: rows
             )
             let back = backdrop(grid)
+            let scene = epoch?.fitted(grid)
             ZStack {
-                PixelFieldBack(painter: back, turn: turn, isStopped: stopped)
-                front(grid)
+                PixelFieldBack(
+                    painter: back,
+                    epoch: scene?.scenery,
+                    sky: sky,
+                    isStopped: stopped
+                )
+                front(grid, epoch: scene)
                 spoken(grid)
             }
-            .modifier(PixelShake(play: kneel, sky: back.skyTone, ground: back.groundTone))
+            .modifier(PixelShake(play: kneel, epoch: scene?.scenery, scene: back))
             .onChange(of: worship?.seq, initial: true) { old, new in
                 begin(from: old, to: new, grid: grid)
             }
@@ -156,7 +170,7 @@ struct PixelField: View {
     /// 會動的那一層。平常 0.12 秒、計時中 0.42 秒，崇拜中快一點，收下祭拜與走出門那一段最快；
     /// 點過會動的祭典就照祭典的拍子（PixelShow.swift）。
     /// 出門之後整層停著：計時中不一直重畫
-    private func front(_ grid: PixelFieldGrid) -> some View {
+    private func front(_ grid: PixelFieldGrid, epoch: PixelEraPlay?) -> some View {
         let rite = playing(grid)
         let leaving = isLeaving
         // 哪幾種祭典、哪幾棟冒煙在這裡先算好：裡面每一拍只填第幾拍，不重找一次
@@ -167,7 +181,8 @@ struct PixelField: View {
             rite: rite,
             visit: rite == nil ? nil : began,
             fest: fest,
-            beam: kneel.map { PixelBeam(plan: $0.plan, grid: grid) }
+            beam: kneel.map { PixelBeam(plan: $0.plan, grid: grid) },
+            epoch: epoch?.isStill == true ? nil : epoch
         )
         let rests = stopped || (trek != nil && !leaving)
         return TimelineView(.animation(minimumInterval: gap, paused: rests)) { timeline in
@@ -213,10 +228,13 @@ struct PixelField: View {
             hushed: hushed,
             cheers: folkCheers,
             isSlow: isSlow,
+            sunup: sunupPast(date),
             kneel: kneel,
             beam: ready.beam,
             visit: ready.visit,
-            build: build
+            build: build,
+            watch: watching,
+            epoch: ready.epoch
         )
         return Canvas { context, _ in
             painter.draw(&context)
@@ -258,6 +276,12 @@ extension PixelField {
     /// 計時中（鈴響不算）：畫得少，省電也不分心
     var isSlow: Bool {
         dawn != nil && !folkCheers
+    }
+
+    /// 按開始之後天空演到第幾秒；沒有在演是 nil
+    private func sunupPast(_ date: Date) -> Double? {
+        guard case .sunup? = sky else { return nil }
+        return sky?.past(date)
     }
 
     /// 天空有沒有字：計時中有弧線，待機與休息有大時間

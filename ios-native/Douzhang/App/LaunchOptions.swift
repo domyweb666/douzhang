@@ -3,7 +3,7 @@ import Foundation
 /// 開發版的啟動選項：給雲端模擬器截圖走查用（scripts/screens.sh）。
 /// 用環境變數指定讀哪個資料夾的存檔、一開始停在哪一頁、番茄架看哪一種。正式 build 一律讀不到。
 enum LaunchOptions {
-    private static func value(_ name: String) -> String {
+    static func value(_ name: String) -> String {
         #if DEBUG
             return ProcessInfo.processInfo.environment[name] ?? ""
         #else
@@ -44,6 +44,14 @@ enum LaunchOptions {
         let page = value("DOUZHANG_PAGE")
         let head = "home-"
         return page.hasPrefix(head) ? HomeShot(rawValue: String(page.dropFirst(head.count))) : nil
+    }
+
+    /// "cellar-40"、"-85"、"-crumbs"：下地窖定格在走到四成、八成五、停下來正在掉土（倉庫那一頁）
+    static var cellarMoment: StrataMoment? {
+        let page = value("DOUZHANG_PAGE")
+        let head = "cellar-"
+        guard page.hasPrefix(head) else { return nil }
+        return StrataMoment(rawValue: String(page.dropFirst(head.count)))
     }
 
     /// 打開就從日記開「所有成就」那張半頁（日記最上面的貼紙）。只開畫面
@@ -114,6 +122,14 @@ enum LaunchOptions {
         let head = "tribe-kneel-"
         guard page.hasPrefix(head) else { return nil }
         return PixelKneelMoment(rawValue: String(page.dropFirst(head.count)))
+    }
+
+    /// "tribe-sunup-fall"、"-rise"：計時中那一頁定格在按開始的那一刻（太陽快沉完、從左邊升起來）
+    static var tribeSunup: PixelSunupMoment? {
+        let page = value("DOUZHANG_PAGE")
+        let head = "tribe-sunup-"
+        guard page.hasPrefix(head) else { return nil }
+        return PixelSunupMoment(rawValue: String(page.dropFirst(head.count)))
     }
 
     /// "tribe-raise-stack"、"-flash"、"-hop"：蓋房子定格在那一刻（疊到一半、蓋好閃一下、村民跳起來）。

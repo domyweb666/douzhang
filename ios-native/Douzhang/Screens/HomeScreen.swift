@@ -80,8 +80,13 @@ struct HomeScreen: View {
                     goalTall: goalTall,
                     // 整頁部落或樹頁蓋在上面時，底下這一個停著、不開半頁
                     covered: inTribe || desk.tree.isOpen,
+                    dialing: dialing,
                     onOpen: { inTribe = true }
                 )
+            }
+            // 換時代的布條：要蓋在四態的字前面
+            .overlayPreferenceValue(HomeFramesKey.self) { frames in
+                HomeEraBanner(frames: frames, goalTall: goalTall)
             }
             .onPreferenceChange(HomeGoalTallKey.self) { [$goalTall] tall in
                 $goalTall.wrappedValue = tall

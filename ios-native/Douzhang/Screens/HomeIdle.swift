@@ -37,7 +37,8 @@ struct HomeIdle: View {
             timeButton
                 .padding(.top, Tokens.PixelHome.clockGap)
                 .turns(.words)
-            lines
+            HomeIdleLines(type: type, len: model.idleLen(type), line: model.idleLine)
+                .modifier(IdleMark(path: \.lines))
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.top, Tokens.PixelHome.clockGap)
                 .turns(.words)
@@ -57,11 +58,8 @@ struct HomeIdle: View {
                     text: TimeText.mmss(len * Params.msPerMinute),
                     cell: Tokens.Pixel.digitBig
                 )
-                VStack(spacing: Tokens.PixelHome.arrowGap) {
-                    PixelGlyphView(kind: .upward, size: side)
-                    PixelGlyphView(kind: .downward, size: side)
-                }
-                .foregroundStyle(Tokens.Pixel.inkSub)
+                HomeTimeArrows()
+                    .modifier(IdleMark(path: \.arrows))
             }
             .padding(.leading, side + Tokens.Layout.group)
             .frame(minHeight: Tokens.Shape.tapMin)
@@ -74,13 +72,29 @@ struct HomeIdle: View {
         .accessibilityHint(Words.dialHint)
         .accessibilityAddTraits(.isButton)
     }
+}
 
-    /// 大時間下面：這一趟換什麼；大時間改過的話多一行講明只這一趟、標籤平常多長。
-    /// 作廢後那一行出現時先蓋掉換什麼那一行，位子不變，大時間不會跳。
-    private var lines: some View {
-        let len = model.idleLen(type)
-        return VStack(spacing: Tokens.Layout.tight) {
-            if let line = model.idleLine {
+/// 大時間右邊那兩個箭頭：點了改長度。
+struct HomeTimeArrows: View {
+    var body: some View {
+        VStack(spacing: Tokens.PixelHome.arrowGap) {
+            PixelGlyphView(kind: .upward, size: Tokens.PixelHome.glyphSmall)
+            PixelGlyphView(kind: .downward, size: Tokens.PixelHome.glyphSmall)
+        }
+        .foregroundStyle(Tokens.Pixel.inkSub)
+    }
+}
+
+/// 大時間下面：這一趟換什麼；大時間改過的話多一行講明只這一趟、標籤平常多長。
+/// 作廢後那一行（line）出現時先蓋掉換什麼那一行，位子不變，大時間不會跳。
+struct HomeIdleLines: View {
+    var type: TagType
+    var len: Double
+    var line: String?
+
+    var body: some View {
+        VStack(spacing: Tokens.Layout.tight) {
+            if let line {
                 HomeNote(text: line)
             } else {
                 HomeYieldLine(type: type, len: len)

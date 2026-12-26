@@ -63,29 +63,39 @@ struct PixelFieldPainter {
     var planting = false
     /// 正在蓋的那一塊地（PixelBuildPaint.swift）；疊完了、沒有在蓋的照 plots 畫
     var build: PixelBuildPlay?
+    /// 換時代時底下那一對只畫天與地：小花、地平線上的、地塊疊在兩個時代的天地上面（PixelEraBack.swift）
+    var isBare = false
 
     /// 正在一層一層疊的那一塊；疊完了、畫面上沒排到、地上沒有東西是 nil，全部照 plots 畫
     var rising: PixelRising? {
-        guard let build, !build.isRaised, grid.shows(build.plot),
+        guard !isBare, let build, !build.isRaised, grid.shows(build.plot),
               plots.indices.contains(build.plot),
               let built = plots[build.plot].built else { return nil }
         return PixelRising(build: build, built: built)
     }
 
-    /// 天空那一張。turn 有值＝收下之後正在換頁，past 是第幾秒（PixelFieldSky.swift）
+    /// 天空那一張。play 有值＝正在演收下換頁或按開始，past 是第幾秒
+    /// （PixelFieldSky.swift、PixelFieldSunup.swift）
     func drawAir(
         _ context: inout GraphicsContext,
         size: CGSize,
-        turn: PixelSkyTurn?,
+        play: PixelSkyPlay?,
         past: Double
     ) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
         let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
-        drawHeaven(&context, size: size, stage: stage)
+        var tones: (sky: Color, haze: Color)?
+        if case .sunup = play {
+            tones = sunupTones(past)
+        }
+        drawHeaven(&context, size: size, stage: stage, tones: tones)
         drawRainbow(&context, stage: stage)
-        if let turn, clockFoot != nil {
+        switch play {
+        case let .turn(turn) where clockFoot != nil:
             drawTurn(turn.arc, past: past, &context, size: size, stage: stage)
-        } else {
+        case let .sunup(sunup) where arc != nil:
+            drawSunup(sunup, past: past, &context, size: size, stage: stage)
+        default:
             drawSky(&context, size: size, stage: stage)
         }
     }
@@ -96,6 +106,7 @@ struct PixelFieldPainter {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
         let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
         drawEarth(&context, size: size, stage: stage)
+        guard !isBare else { return }
         drawFlowers(&context, stage: stage)
         drawHorizon(&context, stage: stage)
         drawTrek(&context, stage: stage)
@@ -105,7 +116,7 @@ struct PixelFieldPainter {
             return
         }
         for index in 0 ..< rising.build.plot {
-            drawPlot(index, plots[index], &context, stage: stage)
+            drawPlot(plots[index], on: grid.usual(index), &context, stage: stage)
         }
     }
 
@@ -115,7 +126,7 @@ struct PixelFieldPainter {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
         let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
         for index in plots.indices where index > plot && index < grid.shown {
-            drawPlot(index, plots[index], &context, stage: stage)
+            drawPlot(plots[index], on: grid.usual(index), &context, stage: stage)
         }
         drawGoodies(isBack: false, &context, stage: stage)
         drawPicked(&context)
@@ -138,40 +149,44 @@ struct PixelFieldPainter {
     }
 
     /// 一塊地：還沒開墾的一塊淡色、空地一個小「＋」、在蓋的由下往上長、蓋好的整張
-    private func drawPlot(
-        _ index: Int,
+    func drawPlot(
         _ state: TribePlotState,
+        on spot: PixelPlotSpot,
         _ context: inout GraphicsContext,
         stage: PixelStage
     ) {
         switch state {
         case .locked:
             let tone = Art.mark.rgb(dark: dark).color.opacity(Art.lockedOpacity)
-            // 一排變矮時跟著矮，上面留一格跟後面那一排隔開
-            let tall = max(1, min(Art.lockedRows, grid.pitch - 1))
-            let rect = grid.rect(
-                x: (grid.left(of: index) + 1) * grid.unit,
-                y: grid.foot(of: index) - tall * grid.unit,
-                cols: Art.plotWide - 2,
-                rows: tall
-            )
-            context.fill(Path(rect), with: .color(tone))
+            context.fill(Path(ground(of: spot)), with: .color(tone))
         case .empty:
-            drawMark(index, tone: nil, &context)
+            drawMark(spot, tone: nil, &context)
         case let .site(built):
-            drawThing(built, share: built.share, &context, at: index, stage: stage)
+            drawThing(built, share: built.share, &context, on: spot, stage: stage)
         case let .done(built):
-            drawThing(built, share: 1, &context, at: index, stage: stage)
+            drawThing(built, share: 1, &context, on: spot, stage: stage)
         }
     }
 
-    /// 空地正中間的小「＋」；tone 是要動工了正在閃的顏色，nil 是平常。
+    /// 還沒開墾的那塊淡色鋪在哪（點）；換時代翻開那一下的閃白也是這一塊。
+    /// 一排變矮時跟著矮，上面留一格跟後面那一排隔開
+    func ground(of spot: PixelPlotSpot) -> CGRect {
+        let tall = max(1, min(Art.lockedRows, spot.row.pitch - 1))
+        return grid.rect(
+            x: (grid.left(of: spot.index) + 1) * grid.unit,
+            y: spot.row.foot - tall * grid.unit,
+            cols: Art.plotWide - 2,
+            rows: tall
+        )
+    }
+
+    /// 空地正中間的小「＋」；tone 是要動工了正在閃的、剛翻開的顏色，nil 是平常。
     /// 兩筆合成一個形狀再塗：分開塗的話中間那一格會疊兩層、比較深
-    func drawMark(_ index: Int, tone: Color?, _ context: inout GraphicsContext) {
+    func drawMark(_ spot: PixelPlotSpot, tone: Color?, _ context: inout GraphicsContext) {
         let unit = grid.unit
         let half = Art.markArm / 2
-        let mid = (grid.left(of: index) + Art.plotWide / 2) * unit
-        let line = grid.foot(of: index) - Art.markLift * unit
+        let mid = (grid.left(of: spot.index) + Art.plotWide / 2) * unit
+        let line = spot.row.foot - Art.markLift * unit
         var path = Path()
         path.addRect(grid.rect(x: mid - half * unit, y: line, cols: Art.markArm, rows: 1))
         path.addRect(grid.rect(x: mid, y: line - half * unit, cols: 1, rows: Art.markArm))
@@ -182,28 +197,37 @@ struct PixelFieldPainter {
     }
 
     /// 地上的一樣東西：在那塊地裡水平置中、腳踩在那一排的腳上。
-    /// 還在蓋的先一層淡灰剪影，再由下往上蓋到幾成
+    /// 還在蓋的先一層淡灰剪影，再由下往上蓋到幾成。
+    /// 換時代時跟著那一排跳、落地壓一格、被掃到閃一下
     private func drawThing(
         _ built: TribeBuilt,
         share: Double,
         _ context: inout GraphicsContext,
-        at index: Int,
+        on spot: PixelPlotSpot,
         stage: PixelStage
     ) {
         let sprite = built.sprite
-        let left = grid.left(of: index) + (Art.plotWide - sprite.width) / 2
-        let foot = grid.foot(of: index)
+        let left = grid.left(of: spot.index) + (Art.plotWide - sprite.width) / 2
+        let foot = spot.row.foot - spot.row.lift * grid.unit
         if share < 1 {
-            let spot = grid.spot(col: left, foot: foot, sprite: sprite)
-            stage.stamp(sprite, &context, at: spot, inks: .ghost(dark: dark))
+            let place = grid.spot(col: left, foot: foot, sprite: sprite)
+            stage.stamp(sprite, &context, at: place, inks: .ghost(dark: dark))
         }
         let done = sprite.lower(share)
-        let spot = grid.spot(col: left, foot: foot, sprite: done)
-        stage.stamp(done, &context, at: spot, inks: .building(built.color, dark: dark))
+        let place = grid.spot(col: left, foot: foot, sprite: done)
+        let inks: PixelInks = spot.row.isFlash
+            ? .flash(Tokens.Era.flash, dark: dark) : .building(built.color, dark: dark)
+        guard spot.row.squash > 0 else {
+            stage.stamp(done, &context, at: place, inks: inks)
+            return
+        }
+        let tall = done.height
+        let flat = PixelEraStand(rows: tall, squash: spot.row.squash)
+        stage.stamp(done, &context, at: place, inks: inks) { flat.line($0, tall: tall) }
     }
 
     /// 半頁開著的那一塊：外面一圈一格粗的框（四邊不重疊，顏色才會一樣深）
-    private func drawPicked(_ context: inout GraphicsContext) {
+    func drawPicked(_ context: inout GraphicsContext) {
         guard let picked, grid.shows(picked) else { return }
         let unit = grid.unit
         let left = grid.left(of: picked) * unit

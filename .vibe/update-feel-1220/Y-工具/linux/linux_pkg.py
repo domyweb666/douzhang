@@ -32,12 +32,21 @@ PIXEL = {
     "PixelKneel", "PixelKneelGait", "TokensKneelGlow", "PixelDust", "PixelKneelPlay", "PixelKneelPlayTests", "PixelTurn", "PixelLayers", "PixelVisit", "TokensBuild", "PixelBuildPlay", "PixelBuildPlayTests", "PixelBegan", "PixelBeganTests", "PixelArtRite", "PixelArtRiteFolk",
     "PixelArtRiteFolkMore", "PixelArtRiteGoods", "PixelFolkTests", "PixelKneelTests", "PixelDropTests",
     "PixelToken", "PixelTokenTests", "PixelRiteBeat", "PixelRiteBeatTests", "PixelTurnTests", "PixelStrollTests", "PixelLayersTests", "PixelArtRiteTests", "PixelRiteCueTests",
+    "TokensSunup", "PixelSunup", "PixelWatch", "PixelSunupTests", "PixelWatchTests",
 }
+# II 下地窖
+PIXEL |= {"TokensStrata", "StrataGlide", "StrataGlideTests"}
+# II 換時代
+PIXEL |= {p.stem for p in (ROOT / "Douzhang/UI").glob("PixelArt*.swift")}
+PIXEL |= {"PixelFieldLayout", "PixelRoam", "TokensTribeField"}
+PIXEL |= {p.stem for d in ("Douzhang/UI", "DouzhangTests") for p in (ROOT / d).glob("PixelEra*.swift")}
+PIXEL |= {p.stem for p in (ROOT / "Douzhang/Design").glob("TokensEra*.swift")}
 PIXEL_LIFT = {
     "PixelRun": "Douzhang/UI/PixelSprite.swift",
     "PixelSprite": "Douzhang/UI/PixelSprite.swift",
     "PixelWorship": "Douzhang/UI/PixelField.swift",
 }
+PIXEL_LIFT["PixelSpot"] = "Douzhang/UI/PixelSprite.swift"
 SHIM_PIXEL = '''/// 代號的外殼在 Tokens.swift（要 SwiftUI）；顏色只留色碼
 enum Tokens {}
 struct TintPair: Equatable {

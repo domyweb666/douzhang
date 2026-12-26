@@ -19,6 +19,8 @@ struct HomeTribeScene: View {
     var goalTall: CGFloat
     /// 整頁部落或樹頁蓋在上面：這一個停著，也不開半頁、不收選地模式的點擊
     var covered: Bool
+    /// 改長度的整頁刻度尺蓋在上面。不併進 covered：場景照走，只是看不到的收下祭拜要收掉
+    var dialing: Bool
     /// 開整頁部落
     var onOpen: () -> Void
     @Environment(AppModel.self) private var model
@@ -69,6 +71,7 @@ struct HomeTribeScene: View {
         return GeometryReader { proxy in
             let sky = frames.sky.map { proxy[$0] } ?? .zero
             let horizonY = horizon(sky: sky, size: proxy.size)
+            let spot = stage(proxy, sky: sky, horizonY: horizonY)
             ZStack {
                 scene(sky: sky, horizonY: horizonY)
                 // 換態時泡泡照舊直接換一個，不淡：要一直是同一個的只有場景
@@ -81,8 +84,20 @@ struct HomeTribeScene: View {
                 .id(mark.phase)
             }
             // 收下那一刻照這個大小排祭拜的位子（TribeDesk.beginKneel）
-            .onChange(of: stage(proxy, horizonY: horizonY), initial: true) { _, now in
+            .onChange(of: spot, initial: true) { _, now in
                 desk?.stage = now
+            }
+            // 按開始時地面照待機的這個高度不動。只在待機記：換了頁再量就是新的那一頁的了
+            .onChange(of: rule.phase == .idle ? spot.floor : nil, initial: true) { _, now in
+                if let now {
+                    FeelCues.shared.idle.floor = now
+                }
+            }
+            // 按開始時太陽從待機的這個位置沉下去
+            .onChange(of: rule.phase == .idle ? sunFoot(sky) : nil, initial: true) { _, now in
+                if let now {
+                    FeelCues.shared.idle.sunFoot = now
+                }
             }
         }
         .padding(.horizontal, -Tokens.Layout.screenMargin)
@@ -92,6 +107,13 @@ struct HomeTribeScene: View {
                 desk?.dropKneel(speaks: !rule.isRunning)
             }
         }
+        // 換時代演到一半離開、那句話還欠著：回來看得到了才講
+        .onChange(of: !hidesKneel && scenePhase == .active) { _, isSeen in
+            if isSeen {
+                desk?.tellEra(rule.phase)
+            }
+        }
+        .modifier(HomeSunupKeep(phase: rule.phase, away: away))
         // 停在同一態就講完了（又蓋一樣、搬走第一樣）：走回去，不用跳的。按開始的在 leftHome
         .onChange(of: mark) { old, new in
             if new.hushes(after: old), !covered {
@@ -104,11 +126,21 @@ struct HomeTribeScene: View {
         TribeSceneRule.hidesKneel(
             away: away,
             covered: covered,
+            dialing: dialing,
             inBackground: scenePhase == .background
         )
     }
 
-    private func stage(_ proxy: GeometryProxy, horizonY: CGFloat) -> PixelKneelStage {
+    /// 待機與休息時太陽與雲的腳
+    private func sunFoot(_ sky: CGRect) -> CGFloat {
+        HomeSkyline.clockFoot(sky: sky, goal: goalTall)
+    }
+
+    private func stage(
+        _ proxy: GeometryProxy,
+        sky: CGRect,
+        horizonY: CGFloat
+    ) -> PixelKneelStage {
         let grid = PixelFieldGrid(
             size: proxy.size,
             horizonY: horizonY,
@@ -123,7 +155,8 @@ struct HomeTribeScene: View {
             scale: grid.scale,
             left: frame.minX,
             top: frame.minY,
-            width: proxy.size.width
+            width: proxy.size.width,
+            lines: HomeSkyline.lines(sky: sky, size: proxy.size, displayScale: displayScale)
         )
     }
 
@@ -165,20 +198,30 @@ struct HomeTribeScene: View {
             dawn: dawn?.share,
             locked: mode.isLocked,
             arc: dawn?.arc(top: peak),
-            clockFoot: dawn == nil ? HomeSkyline.clockFoot(sky: sky, goal: goalTall) : nil,
+            clockFoot: dawn == nil ? sunFoot(sky) : nil,
             // 正在疊房子：還站在講話的地方，手先放下來
             talk: talk.map { isRaising ? .walk : $0.pose },
             sheetOutside: true,
             kneel: desk?.kneel,
-            // 收下之後換頁：太陽從弧線終點升到時間旁邊。又開始計時就沒有了，直接是計時中的樣子
-            turn: dawn == nil ? desk?.turn?.sky(top: peak) : nil
+            sky: skyPlay(isRunning: dawn != nil, sky: sky),
+            watch: desk?.sunup.play?.watch,
+            epoch: desk?.epoch.play
         )
         .environment(\.folkCheers, mode.cheers)
     }
 
-    /// 村民現在講的那一句；不用帶路、計時中與鈴響是 nil。收下祭拜演完才講。
+    /// 天空正在演哪一段。收下之後換頁：太陽從弧線終點升到時間旁邊；按開始：太陽下山再從左邊升起來
+    private func skyPlay(isRunning: Bool, sky: CGRect) -> PixelSkyPlay? {
+        if isRunning {
+            return desk?.sunup.play?.sky(foot: sunFoot(sky))
+        }
+        guard let turn = desk?.turn else { return nil }
+        return .turn(turn.sky(top: sky.minY + Tokens.PixelHome.arcDrop))
+    }
+
+    /// 村民現在講的那一句；不用帶路、計時中與鈴響是 nil。收下祭拜與換時代演完才講。
     private var talk: TribeTalk? {
-        guard !rule.isRunning, desk?.kneel == nil else { return nil }
+        guard !rule.isRunning, desk?.kneel == nil, desk?.epoch.play == nil else { return nil }
         let god = TribeRule.god(model.state.settings.typeId)
         return desk?.talk(goods: TribeRule.goods(god), isResting: rule.phase == .rest)
     }

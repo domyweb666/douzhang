@@ -23,8 +23,12 @@ struct HomePage<Sky: View, Front: View, Deck: View>: View {
                     value.stage = area
                 }
                 .overlayPreferenceValue(HomeFramesKey.self) { front($0.sky) }
-            SoilDeck { deck }
-                .padding(.horizontal, -Tokens.Layout.screenMargin)
+            SoilDeck {
+                // 自己包一排（間距同 SoilDeck）：下地窖時整排一起淡，土層留著
+                HStack(alignment: .top, spacing: Tokens.Pixel.deckGap) { deck }
+                    .modifier(StrataDeckFade())
+            }
+            .padding(.horizontal, -Tokens.Layout.screenMargin)
         }
         // 這一頁不捲動：字再放大，天空那一塊會把地面擠到沒有
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -82,6 +86,22 @@ enum HomeSkyline {
             ground: PixelFieldLayout.naturalGround(width: size.width, displayScale: displayScale),
             rise: PixelArtScenery.decor(era).rise
         )
+    }
+
+    /// 每個時代的地平線各在第幾個螢幕像素，照時代的先後：換時代時要取低（PixelKneelStage.lowered）
+    static func lines(sky: CGRect, size: CGSize, displayScale: CGFloat) -> [Int] {
+        let dense = PixelFieldLayout.density(displayScale)
+        return TribeEra.allCases.map { era in
+            let line = horizon(sky: sky, size: size, displayScale: displayScale, era: era)
+            return PixelFieldLayout.pixels(line, scale: dense)
+        }
+    }
+
+    /// 待機與休息時大時間的中線（跟 sky 同一個座標）：換時代的布條對著它
+    static func clockMid(sky: CGRect, goal: CGFloat = .zero) -> CGFloat {
+        let line = Tokens.Shape.tapMin + Tokens.PixelHome.clockGap
+        let tall = PixelDigitMath.size("0", cell: Tokens.Pixel.digitBig).height
+        return sky.maxY - goal - line - tall / 2
     }
 
     /// 待機與休息時太陽與雲的腳在哪（場景的座標）：放在大時間那一排的左右兩邊，那裡沒有字。
@@ -158,7 +178,8 @@ struct HomeStockSlot: View {
             TribeStockRow(stocks: stocks, bump: desk?.bump, owing: desk?.owing)
                 .padding(.top, Tokens.PixelHome.rowGap)
                 .turns(.stock)
-                .opacity(isHidden ? 0 : 1)
+                // 計時中平常看不到；剛按開始時在原位往上收、淡掉
+                .sunup(.stock, isOn: isHidden, usual: PixelTurn.Look(opacity: isHidden ? 0 : 1))
                 .accessibilityHidden(isHidden)
         }
     }

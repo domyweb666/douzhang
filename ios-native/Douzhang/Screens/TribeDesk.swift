@@ -45,7 +45,7 @@ final class TribeDesk {
     var hushed: Double?
     @ObservationIgnored var hushing: Task<Void, Never>?
     /// 正在演的收下祭拜（TribeDesk+Kneel.swift）；地面最多多高（TribeSceneRule.swift）：
-    /// 演完也不放開，留到又開始計時（leftHome），那時整個天色都換，看不出地動了一下
+    /// 演完也不放開，留到又開始計時（leftHome）而且沒有在演日落日出，或進背景
     var kneel: PixelKneelPlay?
     var floor: TribeFloor?
     /// 場景現在多大、在螢幕哪裡（HomeTribeScene 量的）；收下那一刻照它排
@@ -58,7 +58,11 @@ final class TribeDesk {
     @ObservationIgnored var tokening: Task<Void, Never>?
     /// 收下之後正從鈴響換成休息的那一秒（HomeTurn.swift）；轉完清掉
     var turn: HomeTurn?
-    /// 收下祭拜的震動、聲音、地窖鈕往下壓（TribeRiteFeel.swift）
+    /// 按開始的日落日出（TribeDesk+Sunup.swift）；演完清掉
+    var sunup = TribeSunup()
+    /// 收下之後正在換時代（TribeDesk+Epoch.swift）；演完清掉
+    var epoch = TribeEpoch()
+    /// 收下祭拜與換時代的震動、聲音、地窖鈕往下壓（TribeRiteFeel.swift）
     var feel = TribeRitePulse()
     /// 正在一層一層疊上去的那一塊地（TribeDesk+Raising.swift）
     var raising = TribeRaising()
@@ -69,8 +73,8 @@ final class TribeDesk {
     @ObservationIgnored private var said = 0
     @ObservationIgnored private var rites = 0
 
-    /// 已經講過「進倉庫了」的那趟
-    @ObservationIgnored private var greeted = ""
+    /// 已經講過「進倉庫了」的那趟（greet，TribeDesk+More.swift）
+    @ObservationIgnored var greeted = ""
     /// 上次算的時候的地塊、樹、出門紀錄：同一個動作不算兩次
     @ObservationIgnored private var seenPlots: [Int: TribePlot]?
     @ObservationIgnored private var seenTree: TreeLog?
@@ -113,6 +117,7 @@ final class TribeDesk {
         if next != snapshot {
             snapshot = next
             checkRaising()
+            checkEpoch()
         }
         tree.refresh(snapshot?.tree)
     }
@@ -148,20 +153,15 @@ final class TribeDesk {
         picked = plot
     }
 
-    /// 剛收下的那趟：收下不到 gainWindowMs 而且這趟還沒講過，就出那句話、那種物資跳一下。不拜。
-    /// 還在算地圖的那一種，那趟有出門就講帶了什麼回來。
-    func greet(now: Millis) {
-        guard let gain = snapshot?.lastGain, gain.key != greeted,
-              now - gain.time < Tokens.TribePage.gainWindowMs else { return }
-        greeted = gain.key
-        nudge(gain.typeId)
-        say(trip.welcome(gain) ?? WordsTribeUI.gainFull(gain))
-    }
-
     /// 開始計時、響了、部落關掉：半頁（地塊的、精怪的、出門的）、樹頁、選地模式與那句話都收掉。
+    /// 有值才清：寫一樣的值也會叫讀它的畫面重算。
     func closeAll() {
-        picked = nil
-        met = nil
+        if picked != nil {
+            picked = nil
+        }
+        if met != nil {
+            met = nil
+        }
         treeNext = nil
         trip.closeAll()
         tree.closeAll()
@@ -255,7 +255,9 @@ final class TribeDesk {
     func stopBowing() {
         calming?.cancel()
         calming = nil
-        worship = nil
+        if worship != nil {
+            worship = nil
+        }
     }
 
     /// 拜完之後把訊號收掉。又拜一次就重新算時間。

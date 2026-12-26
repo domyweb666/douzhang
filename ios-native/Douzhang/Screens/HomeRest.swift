@@ -30,20 +30,47 @@ struct HomeRest: View {
             HomeRestClock(run: run)
                 .padding(.top, Tokens.PixelHome.clockGap)
                 .turns(.words)
-            line
-                .frame(minHeight: Tokens.Shape.tapMin)
-                .padding(.top, Tokens.PixelHome.clockGap)
-                .turns(.words)
-            HomeGoalSlot(type: next, len: model.idleLen(next))
+            foot(next)
                 .turns(.words)
         }
     }
 
-    @ViewBuilder private var line: some View {
+    /// 大時間下面那兩樣。這趟順便到了新時代、多一行字的時候，天空那一塊照沒有那一行的時候算高：
+    /// 字放大時多一行會把地平線往下推，按「回來了」又彈回去。多出來的往下疊到佈景前面。
+    @ViewBuilder private func foot(_ next: TagType) -> some View {
+        if hasNote {
+            footLines(next, showsNote: false)
+                .hidden()
+                .accessibilityHidden(true)
+                .overlay(alignment: .top) {
+                    footLines(next, showsNote: true)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+        } else {
+            footLines(next, showsNote: false)
+        }
+    }
+
+    /// 真的會多一行：部落開著、最後那趟到了新時代，而且那一行沒有換成「蓋好了什麼」
+    private var hasNote: Bool {
+        guard book?.isOn == true, let desk else { return false }
+        return desk.shownBuilt == nil && desk.snapshot?.lastGain?.era != nil
+    }
+
+    private func footLines(_ next: TagType, showsNote: Bool) -> some View {
+        VStack(spacing: .zero) {
+            line(showsNote: showsNote)
+                .frame(minHeight: Tokens.Shape.tapMin)
+                .padding(.top, Tokens.PixelHome.clockGap)
+            HomeGoalSlot(type: next, len: model.idleLen(next))
+        }
+    }
+
+    @ViewBuilder private func line(showsNote: Bool) -> some View {
         if let book, book.isOn {
             if let shot = desk?.snapshot {
                 Button(action: onTribe) {
-                    gained(shot.lastGain)
+                    gained(shot.lastGain, showsNote: showsNote)
                         .frame(minHeight: Tokens.Shape.tapMin)
                         .contentShape(Rectangle())
                 }
@@ -59,8 +86,9 @@ struct HomeRest: View {
         }
     }
 
-    /// 最後那趟的標籤被刪掉時沒有換到什麼好講，只剩「去部落」。這趟順便到了新時代，下面多一行。
-    private func gained(_ gain: TribeGain?) -> some View {
+    /// 最後那趟的標籤被刪掉時沒有換到什麼好講，只剩「去部落」。這趟順便到了新時代，下面多一行；
+    /// 正在演換時代的話，那一行等布條收掉才看得到。
+    private func gained(_ gain: TribeGain?, showsNote: Bool) -> some View {
         VStack(spacing: Tokens.Layout.tight) {
             if let built = desk?.shownBuilt {
                 HomeLine(
@@ -69,8 +97,13 @@ struct HomeRest: View {
                 )
             } else if let gain {
                 HomeLine(color: Tokens.Tomato.fill(gain.color), text: WordsTribeUI.gain(gain))
-                if let era = gain.era {
+                if showsNote, let era = gain.era {
+                    // 正在換時代時先佔著位子、看不到：到時候才多一行，上面那行字會跳。
+                    // 全透明，不留最淡那一點：這行字佔著十幾秒，看得出影子就先破梗了
+                    let shows = desk?.epoch.play?.showsNote ?? true
                     HomeNote(text: WordsTribeUI.eraOpened(era))
+                        .opacity(shows ? 1 : 0)
+                        .accessibilityHidden(!shows)
                 }
             } else {
                 HomeLine(color: nil, text: WordsTribeUI.goTribe)

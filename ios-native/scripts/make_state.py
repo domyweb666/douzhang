@@ -11,6 +11,7 @@ tribe-dawn 同 tribe-v2 的部落，計時中剛開始（走了一成，太陽�
 tribe-iron 待機、部落到了鐵器時代（約 230 小時，開五排，五排都有蓋、兩棟第 4 棟）、
 tribe-city 待機、部落到了城邦時代（約 520 小時，開六排，蓋了八成、三棟第 5 棟、多一個自訂標籤）、
 tribe-city-focus 同 tribe-city 的部落，計時中走了一半、
+era-bronze 休息，剛收下的那一趟剛好滿 80 小時、農耕換青銅，era-city 同上滿 500 小時、鐵器換城邦（換時代的定格）、
 trip-* 迷霧地圖，部落同 tribe-v2（trip-done 同 tribe-city），另寫一份 trips.v1.json：
   trip-new 第一次打開（沒有紀錄，只固定地圖的種子），trip-walk 走了 10 趟、有題目等著問，
   trip-aim 同上、選了遠的目標，trip-focus 計時中走了一半，
@@ -247,6 +248,27 @@ if scenario == "tribe-iron" or scenario in CITY:
             "typeId": type_id, "tier": tier, "paid": COSTS[tier], "startedAt": when, "doneAt": when,
         }
     assert len(plots) == len(placed), "同一塊地放了兩樣"
+
+# 換時代的定格（II 丙）：到剛收下那一趟之前差 15 分，收下 25 分剛好跨過去。紀錄重排，不管今天幾點跑都一樣。
+# 每天照鐵器那份 360 分，最後補一天 105 分；擺的是換之前開得到的地
+ERAS = {"era-bronze": (80, 3), "era-city": (500, 5)}
+if scenario in ERAS:
+    hours, opened = ERAS[scenario]
+    whole, rest = divmod(hours * 60 - 15, 360)
+    assert rest == 105, "差的分鐘數變了，補的那一天要重排"
+    days.clear()
+    for back, day_plan in [(2, [(60, "t3"), (45, "t4")])] + [(3 + turn, IRON_DAY) for turn in range(whole)]:
+        for index, (length, type_id) in enumerate(day_plan):
+            add(midnight - back * DAY + 8 * HOUR + index * 70 * MIN, length, type_id)
+    add(now - 26 * MIN, 25, "t1")
+    # 青銅只有十幾天的紀錄：大的那幾棟還蓋不起
+    placed = [it for it in IRON_PLOTS if it[0] < opened * 6 and (opened > 3 or it[2] <= 2)]
+    plots = {}
+    for order, (where, type_id, tier) in enumerate(placed):
+        when = now - (len(placed) - order + 2) * DAY
+        plots[str(where)] = {
+            "typeId": type_id, "tier": tier, "paid": COSTS[tier], "startedAt": when, "doneAt": when,
+        }
 
 if scenario in ("rest-first", "rest-built"):
     days.clear()
@@ -622,7 +644,7 @@ if scenario in TRIPS:
         plan = walk.depart(land_hand.Hand(walk, sheet, start, plots), None, rng)
         sheet["orders"][land_map.key_of(start)] = land_map.order_text(plan)
     save_trips(sheet, far_target(walk, sheet) if scenario == "trip-aim" else None)
-elif scenario in TRIBE_V2 + CITY + TREES + ("idle", "tribe", "tribe-iron"):
+elif scenario in TRIBE_V2 + CITY + TREES + tuple(ERAS) + ("idle", "tribe", "tribe-iron"):
     # 還沒出過門：待機後面那張地圖每次都要一樣，種子先寫好
     save_trips({"orders": {}, "answers": {}, "mixes": {}, "buys": {}})
 
@@ -678,7 +700,7 @@ elif scenario in ("bell", "bell-flow", "bell-farm", "bell-city", "bell-late"):
         # 多行的專注筆記：「今天」那條只露第一行
         "draft": "第一節改完了。\n開頭那段太長，砍掉一半。\n例子換成上週那個客戶的。\n下次從第二節的圖開始。",
     }
-elif scenario in ("rest", "rest-first", "rest-built", "tree-rest") + RESTS:
+elif scenario in ("rest", "rest-first", "rest-built", "tree-rest") + tuple(ERAS) + RESTS:
     current = {
         "phase": "rest", "typeId": "t1", "len": REST_MINUTES.get(scenario, 25), "restStart": now - 1 * MIN,
         "endAt": now + 4 * MIN, "long": False, "msg": "收下了，這趟是完整的。",

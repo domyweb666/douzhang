@@ -19,6 +19,21 @@ struct TribeOwing: Equatable {
 }
 
 extension TribeDesk {
+    /// 剛收下的那趟：收下不到 gainWindowMs 而且這趟還沒講過，就出那句話、那種物資跳一下。不拜。
+    /// 還在算地圖的那一種，那趟有出門就講帶了什麼回來。
+    func greet(now: Millis) {
+        guard hasNews(now: now), let gain = snapshot?.lastGain else { return }
+        greeted = gain.key
+        nudge(gain.typeId)
+        say(trip.welcome(gain) ?? gainLine(gain))
+    }
+
+    /// 剛收下的那趟還沒講、也還沒過太久
+    func hasNews(now: Millis) -> Bool {
+        guard let gain = snapshot?.lastGain, gain.key != greeted else { return false }
+        return now - gain.time < Tokens.TribePage.gainWindowMs
+    }
+
     /// 那種物資的數字往上跳一格。跳完自己把訊號收掉：之後才出現的物資條不會為了舊的再跳一次
     func nudge(_ typeId: String) {
         bumps += 1
@@ -76,6 +91,23 @@ extension TribeDesk {
         }
         guard let plot else { return }
         bow(at: plot, full: true, shakes: false, hold: true)
+    }
+
+    /// 截圖走查：直接在首頁定格的那幾種（收下祭拜、換時代、待機時蓋房子）。有指定、擺好了回 true
+    func poseForShot(_ phase: Phase) -> Bool {
+        if let moment = LaunchOptions.tribeKneel {
+            pose(moment)
+            return true
+        }
+        if let shot = LaunchOptions.tribeEpoch {
+            pose(epoch: shot.moment, isStill: shot.isStill)
+            return true
+        }
+        if let moment = LaunchOptions.tribeRaise, !opensWhole(phase) {
+            pose(raising: moment)
+            return true
+        }
+        return false
     }
 }
 

@@ -63,7 +63,7 @@ extension PixelFieldPainter {
         let frame = build.layers.frame(at: past)
         if build.showsMark(at: past) {
             let blink = (frame.isBlink ? Art.bright : Art.dim).rgb(dark: dark).color
-            drawMark(build.plot, tone: past < 0 ? nil : blink, &context)
+            drawMark(grid.usual(build.plot), tone: past < 0 ? nil : blink, &context)
             return
         }
         let sprite = built.sprite

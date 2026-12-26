@@ -199,7 +199,7 @@ extension PixelFolkPainter {
         }
         let line = PixelShow.tone(Show.bird, dark: dark)
         if show.shows.has(.birds) {
-            let low = PixelArtScenery.decor(era).rise + Tokens.PixelHome.birdGap
+            let low = PixelArtScenery.decor(shownEra).rise + Tokens.PixelHome.birdGap
             let lift = isClear ? Show.birdLift : low
             let dabs = PixelShow.birds(tick: show.tick, room: room, lift: lift)
             stage.fill(dabs, &context, base: base, tone: line)

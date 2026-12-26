@@ -34,12 +34,18 @@ struct PixelFolkPainter {
     var cheers = false
     /// 計時中畫得少：營火慢慢換、沒有火星
     var isSlow = false
+    /// 按開始之後天空還在演：第幾秒。營火先照平常的速度燒、火星跟雲一起淡掉；nil＝沒有在演
+    var sunup: Double?
     /// 正在演的收下祭拜，與先算好的那道光（PixelKneelPaint.swift）
     var kneel: PixelKneelPlay?
     var beam: PixelBeam?
     /// 正在播的那一次小拜怎麼跑（PixelBegan.swift）；正在蓋的那一塊地的灰與光點（PixelBuildPaint.swift）
     var visit: PixelBegan?
     var build: PixelBuildPlay?
+    /// 按開始之後停下來看日出（PixelWatch.swift）
+    var watch: PixelWatchPlan?
+    /// 正在演的換時代（PixelEraFolkPaint.swift）；減少動態沒有
+    var epoch: PixelEraPlay?
 
     func draw(_ context: inout GraphicsContext) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
@@ -49,6 +55,7 @@ struct PixelFolkPainter {
         let beats = time / Art.walkBeat
         let moving = !still && beats.isFinite
         let beat = moving ? Int(beats.truncatingRemainder(dividingBy: 2).magnitude) : 0
+        drawEraWorks(&context, stage: stage)
         drawShowsBack(&context, stage: stage)
         drawSpirit(.chatter, left: true, beat: beat, &context, stage: stage)
         drawSpirit(.knocker, left: false, beat: beat, &context, stage: stage)
@@ -56,10 +63,12 @@ struct PixelFolkPainter {
         // 物資疊在營火後面：地塊之後、村民之前
         drawKneelBack(&context, stage: stage)
         if hasFire {
+            drawEraFlare(&context, stage: stage)
             drawFire(beat: beat, &context, stage: stage)
             drawFlame(&context, stage: stage)
         }
         drawCorner(beat: beat, &context, stage: stage)
+        drawEraDust(&context, stage: stage)
         drawGuests(beat: beat, &context, stage: stage)
         if let outing {
             drawOuting(outing, &context, stage: stage)
@@ -73,8 +82,10 @@ struct PixelFolkPainter {
     }
 
     /// 這個時代右下角那樣東西（麥田、大旗、鐵砧、噴泉）：最前面那一排的右邊，畫在村民後面。
-    /// 單數拍換另一張（有的話）。石器的那一樣就是營火本身，上面畫過了，不畫兩堆
+    /// 單數拍換另一張（有的話）。石器的那一樣就是營火本身，上面畫過了，不畫兩堆。
+    /// 換時代時有一段收掉了、新的還沒來
     private func drawCorner(beat: Int, _ context: inout GraphicsContext, stage: PixelStage) {
+        guard let era = cornerEra else { return }
         let decor = PixelArtScenery.decor(era)
         let fire = PixelArtScenery.campfire
         let width = decor.corner.width
@@ -105,7 +116,8 @@ struct PixelFolkPainter {
               let sprite = PixelArt.spirit(kind, step: beat == 1) else { return }
         let lift = (beat + PixelRoam.lane(kind)) % 2
         let col = grid.roamCol(kind, time: roamTime)
-        let foot = grid.roamFoot(kind) - lift * grid.unit
+        let slip = eraSlip(row: PixelRoam.lane(kind))
+        let foot = grid.roamFoot(kind) + slip - lift * grid.unit
         stage.stamp(sprite, &context, col: col, foot: foot)
     }
 

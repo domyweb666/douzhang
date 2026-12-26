@@ -11,6 +11,8 @@ struct TribeKept {
     var token: BellToken?
     /// 收下前那一頁寫的字；nil 就只有新的那一頁淡入
     var faces: BellFaces?
+    /// 收下前是哪個時代（重算部落之前記的）；nil 或沒有往前換就不演換時代
+    var era: TribeEra?
 }
 
 /// 正在照表走的那一場。
@@ -27,12 +29,41 @@ extension TribeDesk {
     /// 收下了、部落也重算過了：排好這一場。按鈕與拖曳、換到休息或直接回待機，都走這裡。
     /// 場景還沒量好就不演，那句話照講。
     func beginKneel(_ kept: TribeKept, at start: Double = Date.now.timeIntervalSinceReferenceDate) {
-        guard let shot = snapshot, let stage else {
+        dropEpoch()
+        guard let shot = snapshot, let usual = stage else {
             if !kept.isResting {
                 greet(now: kept.now)
             }
             return
         }
+        // 換時代的這一次，地平線從這一刻起整段用同一條（舊的、新的取低）
+        let into = crossing(kept)
+        let stage = into.map { usual.lowered(for: $0) } ?? usual
+        let cue = kneelCue(kept, shot: shot, stage: stage, start: start)
+        floor = stage.floor
+        kneel = PixelKneelPlay(
+            plan: PixelKneelPlan(cue),
+            goods: shot.lastGain?.goods ?? .stone,
+            isStill: kept.isStill
+        )
+        turn = kept.isStill ? nil : HomeTurn(start: start, faces: kept.faces)
+        // 數字從收下前那一份開始，每一包落地加一次；減少動態直接是總數
+        let owes = !kept.isStill && cue.amount > 0
+        owing = shot.lastGain.flatMap {
+            owes ? TribeOwing(typeId: $0.typeId, left: cue.amount) : nil
+        }
+        beginEpoch(kept, into: into, stage: stage)
+        followKneel(greets: kept.isResting ? nil : kept.now)
+        dropToken(kept, stage: stage)
+    }
+
+    /// 這一場祭拜要知道的全部
+    private func kneelCue(
+        _ kept: TribeKept,
+        shot: TribeSnapshot,
+        stage: PixelKneelStage,
+        start: Double
+    ) -> PixelKneelCue {
         // 有話要講的那一個拜完走去講話的位置，跟場景平常擺他的地方同一格
         let speaks = talk(goods: .stone, isResting: kept.isResting) != nil
         var cue = stage.cue(
@@ -47,20 +78,7 @@ extension TribeDesk {
             let room = Double(max(0, stage.cols - Tokens.Kneel.body))
             cue.asker = (room * Tokens.TribeArt.askShare).rounded()
         }
-        floor = TribeFloor(groundPx: stage.heightPx - stage.horizonPx, width: stage.width)
-        kneel = PixelKneelPlay(
-            plan: PixelKneelPlan(cue),
-            goods: shot.lastGain?.goods ?? .stone,
-            isStill: kept.isStill
-        )
-        turn = kept.isStill ? nil : HomeTurn(start: start, faces: kept.faces)
-        // 數字從收下前那一份開始，每一包落地加一次；減少動態直接是總數
-        let owes = !kept.isStill && cue.amount > 0
-        owing = shot.lastGain.flatMap {
-            owes ? TribeOwing(typeId: $0.typeId, left: cue.amount) : nil
-        }
-        followKneel(greets: kept.isResting ? nil : kept.now)
-        dropToken(kept, stage: stage)
+        return cue
     }
 
     /// +N 從原位（拖曳是放手的地方）往下掉。減少動態當場不見。跟 kneel 同一下給：第一格就接在原位上。
@@ -123,8 +141,10 @@ extension TribeDesk {
     }
 
     /// 收掉：當場清掉，回來不補演。地平線先留著：現在放開，蓋上來那幾格看得到地跳一下。
-    /// speaks 是只有看不到了、物資真的進倉庫了：那句話還沒講就補講一次
+    /// speaks 是只有看不到了、物資真的進倉庫了：那句話還沒講就補講一次。
+    /// 換時代先收：這裡補講的那句才會帶到新時代
     func dropKneel(speaks: Bool = false) {
+        dropEpoch(speaks: speaks)
         let greets = kneeling.greets
         kneeling.task?.cancel()
         kneeling = TribeKneeling()

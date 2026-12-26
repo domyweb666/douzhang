@@ -15,34 +15,62 @@ struct HomeTopPlates: View {
 
     var body: some View {
         let shot = showsTribe ? desk.snapshot : nil
+        HomeTopPlateRow(
+            era: shot == nil ? nil : desk.plateEra,
+            spoken: shot?.era,
+            epoch: desk.epoch.play,
+            ready: shot?.tree.ready ?? 0,
+            showsSound: model.phase == .idle,
+            onSound: onSound,
+            onTree: { desk.tree.open(at: nil) }
+        )
+        .modifier(IdleMark(path: \.plates))
+        .modifier(HomePlateSpot())
+    }
+}
+
+/// 那一排牌子本身。按開始之後照原位疊一份淡掉的也是它（HomeIdleGhost）。era 是 nil＝沒有時代與科技樹。
+struct HomeTopPlateRow: View {
+    var era: TribeEra?
+    /// 讀屏念哪個時代；換時代還在演時牌子寫的是舊的。nil 就念牌子上的
+    var spoken: TribeEra?
+    /// 正在演的換時代：換字的那一刻牌子跳一下
+    var epoch: PixelEraPlay?
+    var ready: Int
+    var showsSound: Bool
+    var onSound: () -> Void = {}
+    var onTree: () -> Void = {}
+
+    var body: some View {
         HStack(alignment: .top, spacing: .zero) {
-            if let era = shot?.era {
-                HomeEraPlate(era: era)
+            if let era {
+                HomeEraPlate(era: era, spoken: spoken ?? era)
+                    .modifier(EraPlateHop(play: epoch))
                     .turns(.words)
                     .layoutPriority(1)
             }
             Spacer(minLength: Tokens.Cellar.homePlateGap)
             // 右邊兩顆照自己的大小排、一樣高；剩下的寬才給時代牌子
             HStack(spacing: Tokens.Cellar.homePlateGap) {
-                if model.phase == .idle {
+                if showsSound {
                     HomeSoundPlate(action: onSound)
                         .turns(.words)
                 }
-                if let shot {
-                    HomeTreePlate(ready: shot.tree.ready) { desk.tree.open(at: nil) }
+                if era != nil {
+                    HomeTreePlate(ready: ready, action: onTree)
                         .turns(.words)
                 }
             }
             .fixedSize()
             .layoutPriority(2)
         }
-        .modifier(HomePlateSpot())
     }
 }
 
 /// 左上的時代牌子：點了進地窖的日記（GG1 以前是開日記半頁）。放不下時字先縮。
 struct HomeEraPlate: View {
     var era: TribeEra
+    var spoken: TribeEra
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -51,7 +79,7 @@ struct HomeEraPlate: View {
                 .minimumScaleFactor(Tokens.Cellar.homeEraShrink)
             PixelGlyphView(kind: .forward, size: Tokens.PixelHome.glyphSmall)
         })
-        .accessibilityLabel(WordsTribeUI.eraChipSpoken(era))
+        .accessibilityLabel(WordsTribeUI.eraChipSpoken(spoken))
     }
 }
 

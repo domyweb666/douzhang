@@ -182,6 +182,7 @@ struct HomeRunPage: View {
     private func kneel(_ toss: Toss?, faces: BellFaces) {
         guard let desk, let book, book.isOn else { return }
         let now = TimeText.nowMillis()
+        let era = desk.snapshot?.era
         desk.refresh(model.state, book: book, trips: trips, now: now)
         desk.keptDays = model.state.days
         desk.beginKneel(TribeKept(
@@ -191,7 +192,8 @@ struct HomeRunPage: View {
             isStill: reduceMotion,
             now: now,
             token: toss?.token ?? FeelCues.shared.face,
-            faces: faces
+            faces: faces,
+            era: era
         ))
     }
 

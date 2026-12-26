@@ -146,12 +146,16 @@ extension PixelFolkPainter {
 }
 
 /// 第一包落地那一下，整個場景往下兩點再往回一點。只挪位置，裡面不重畫；減少動態、定格、沒有物資都不挪。
+/// 換時代時地面微微震、最大的一座落定往下震，照它自己的時間表挪（shakes），兩個加在一起。
 /// 挪的那幾格，天空往上、地面往下各多鋪一條，上下緣才不會露出底下的紙色。
 struct PixelShake: ViewModifier {
     var play: PixelKneelPlay?
-    var sky: Color
-    var ground: Color
+    /// 景還要照表換的那一份；平常是 nil
+    var epoch: PixelEraPlay?
+    /// 平常的場景：上下緣補它的天空與地面的顏色。換時代還沒擴散完之前補舊時代的
+    var scene: PixelFieldPainter
     @State private var drop = CGFloat.zero
+    @State private var quake = CGFloat.zero
 
     /// 收下的時刻加落地的秒數；提早收掉的不挪
     private var hit: Double? {
@@ -163,22 +167,34 @@ struct PixelShake: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background { edges }
-            .offset(y: drop)
+            .offset(y: drop + quake)
             .task(id: hit) { await shake() }
+            .task(id: trembles) { await tremble() }
+    }
+
+    /// 換時代第 0 秒的時刻；沒在演、截圖定格的不震
+    private var trembles: Double? {
+        epoch?.hold == nil ? epoch?.plan.start : nil
     }
 
     /// 場景上緣外面、下緣外面的那兩條，跟著場景一起挪；沒在挪的時候看不到
     private var edges: some View {
-        let above = CGFloat(Tokens.Kneel.shakeDown)
-        let below = CGFloat(-Tokens.Kneel.shakeBack)
+        let room: (above: Double, below: Double) = epoch == nil
+            ? (0, 0) : PixelEraPlan.shakeRoom
+        let above = CGFloat(max(Tokens.Kneel.shakeDown, room.above))
+        let below = CGFloat(max(-Tokens.Kneel.shakeBack, room.below))
+        var painter = scene
+        if let epoch, epoch.ground != .new {
+            painter = scene.before(epoch)
+        }
         return VStack(spacing: .zero) {
-            sky.frame(height: above)
+            painter.skyTone.frame(height: above)
             Spacer(minLength: .zero)
-            ground.frame(height: below)
+            painter.groundTone.frame(height: below)
         }
         .padding(.top, -above)
         .padding(.bottom, -below)
-        .opacity(drop == .zero ? 0 : 1)
+        .opacity(drop == .zero && quake == .zero ? 0 : 1)
     }
 
     private func shake() async {
@@ -197,6 +213,22 @@ struct PixelShake: ViewModifier {
             // 被換掉的那一次不動：新的那一次一開始就歸零了
             guard !Task.isCancelled else { return }
             drop = CGFloat(next)
+        }
+    }
+
+    /// 照時間表一下一下挪。每一下都照現在的時刻問，醒晚了直接跳到該在的地方
+    private func tremble() async {
+        quake = .zero
+        guard let plan = epoch?.plan, trembles != nil else { return }
+        for moment in plan.shakes {
+            let left = plan.start + moment - Date.now.timeIntervalSinceReferenceDate
+            guard left < Tokens.Kneel.backMost else { return }
+            if left > 0 {
+                try? await Task.sleep(for: .seconds(left))
+            }
+            guard !Task.isCancelled else { return }
+            let now = Date.now.timeIntervalSinceReferenceDate - plan.start
+            quake = CGFloat(plan.shake(after: moment, now: now))
         }
     }
 }

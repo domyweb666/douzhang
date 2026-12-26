@@ -25,15 +25,21 @@ extension PixelFieldPainter {
         Art.look(era).ground.rgb(dark: dark).color
     }
 
-    /// 天空、地平線上方那條淡色
-    func drawHeaven(_ context: inout GraphicsContext, size: CGSize, stage: PixelStage) {
+    /// 天空、地平線上方那條淡色。tones 有值＝天色正在變（按開始），用給的兩個顏色
+    func drawHeaven(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        stage: PixelStage,
+        tones: (sky: Color, haze: Color)? = nil
+    ) {
         let look = Art.look(era)
         let wide = size.width
-        let haze = min(horizon, CGFloat(Art.hazeRows) * stage.cell)
+        let tall = min(horizon, CGFloat(Art.hazeRows) * stage.cell)
         let above = CGRect(x: 0, y: 0, width: wide, height: horizon)
-        let band = CGRect(x: 0, y: horizon - haze, width: wide, height: haze)
-        context.fill(Path(above), with: .color(skyTone))
-        context.fill(Path(band), with: .color(tint(look.dawnHaze, look.haze)))
+        let band = CGRect(x: 0, y: horizon - tall, width: wide, height: tall)
+        let haze = tones?.haze ?? tint(look.dawnHaze, look.haze)
+        context.fill(Path(above), with: .color(tones?.sky ?? skyTone))
+        context.fill(Path(band), with: .color(haze))
     }
 
     /// 太陽與雲：貼著地平線，再上面留給時間與按鈕的字。雲不動。
@@ -98,7 +104,7 @@ extension PixelFieldPainter {
     }
 
     /// 待機與休息的太陽：大時間那一排靠右
-    private func restSun(_ clockFoot: CGFloat) -> PixelSpot {
+    func restSun(_ clockFoot: CGFloat) -> PixelSpot {
         let sun = PixelArtScenery.sun
         return grid.spot(
             col: grid.col(Tokens.PixelHome.sunShare, width: sun.width),
@@ -108,7 +114,7 @@ extension PixelFieldPainter {
     }
 
     /// 大時間那一排靠左的雲（這個時代有雲才畫，只畫一朵），中線跟太陽對齊
-    private func drawCloud(
+    func drawCloud(
         _ clockFoot: CGFloat,
         _ context: inout GraphicsContext,
         stage: PixelStage
@@ -138,12 +144,12 @@ extension PixelFieldPainter {
         )
     }
 
-    private func arcBox(_ arc: PixelSunArc, size: CGSize, stage: PixelStage) -> CGRect {
+    func arcBox(_ arc: PixelSunArc, size: CGSize, stage: PixelStage) -> CGRect {
         PixelSunArc.box(width: size.width, top: arc.top, horizon: horizon, cell: stage.cell)
     }
 
     /// 弧線上太陽停在走到的那一格
-    private func arcSun(_ arc: PixelSunArc, in box: CGRect) -> PixelSpot {
+    func arcSun(_ arc: PixelSunArc, in box: CGRect) -> PixelSpot {
         let share = Double(arc.done) / Double(max(1, arc.cells))
         let side = PixelArtScenery.sun.width * grid.unit
         let mid = corner(PixelSunArc.point(in: box, at: share), side: side)
@@ -159,12 +165,10 @@ extension PixelFieldPainter {
         _ context: inout GraphicsContext
     ) {
         let wide = Tokens.PixelHome.arcCell
-        let side = wide * grid.unit
         var walked = Path()
         var ahead = Path()
         for index in min(first, max(0, arc.cells)) ..< max(0, arc.cells) {
-            let share = (Double(index) + 0.5) / Double(arc.cells)
-            let spot = corner(PixelSunArc.point(in: box, at: share), side: side)
+            let spot = cellSpot(arc, index: index, in: box)
             let rect = grid.rect(x: spot.x, y: spot.y, cols: wide, rows: wide)
             if index < arc.done {
                 walked.addRect(rect)
@@ -176,8 +180,15 @@ extension PixelFieldPainter {
         context.fill(walked, with: .color(Tokens.PixelHome.arcWalked.rgb(dark: dark).color))
     }
 
+    /// 弧線第 index 格的左上角在第幾個螢幕像素
+    func cellSpot(_ arc: PixelSunArc, index: Int, in box: CGRect) -> (x: Int, y: Int) {
+        let share = (Double(index) + 0.5) / Double(max(1, arc.cells))
+        let side = Tokens.PixelHome.arcCell * grid.unit
+        return corner(PixelSunArc.point(in: box, at: share), side: side)
+    }
+
     /// 以這一點為中心、side 個螢幕像素見方的東西，左上角在第幾個螢幕像素
-    private func corner(_ point: CGPoint, side: Int) -> (x: Int, y: Int) {
+    func corner(_ point: CGPoint, side: Int) -> (x: Int, y: Int) {
         let left = PixelFieldLayout.pixels(point.x, scale: grid.scale) - side / 2
         let top = PixelFieldLayout.pixels(point.y, scale: grid.scale) - side / 2
         return (max(0, left), max(0, top))

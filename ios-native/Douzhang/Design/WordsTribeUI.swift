@@ -39,8 +39,15 @@ enum WordsTribeUI {
     }
 
     static func eraOpened(_ era: TribeEra) -> String {
-        "進了\(WordsTribe.eraName(era))，多開了一排地"
+        "\(eraIn(era))，\(rowOpened)"
     }
+
+    /// 換時代的布條上那兩行：同一句拆開
+    static func eraIn(_ era: TribeEra) -> String {
+        "進了\(WordsTribe.eraName(era))"
+    }
+
+    static let rowOpened = "多開了一排地"
 
     /// 最上面那句話：這顆順便到了新時代，就接在後面當第二句。
     static func gainFull(_ got: TribeGain) -> String {

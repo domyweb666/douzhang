@@ -14,13 +14,16 @@ enum PixelFlame {
 
 /// 最前面那一排的村民：平常側身走路、鈴響舉手跳、收下祭拜、小拜、講話，每一種都換成同一種 PixelGait 再畫。
 extension PixelFolkPainter {
-    /// 計時中畫得少：營火照原本兩張慢慢換、沒有火星，免得一頓一頓分心。減少動態固定第一張
+    /// 計時中畫得少：營火照原本兩張慢慢換、沒有火星，免得一頓一頓分心。減少動態固定第一張。
+    /// 剛按開始、天空還在演的時候照平常燒，火星慢慢淡掉：一格就全不見會看到它閃一下
     func drawFire(beat: Int, _ context: inout GraphicsContext, stage: PixelStage) {
-        let step = still || isSlow ? beat : PixelDust.fireStep(time)
+        let isLively = !still && (!isSlow || sunup != nil)
+        let step = isLively ? PixelDust.fireStep(time) : beat
         let fire = PixelFlame.frames[step]
         stage.stamp(fire, &context, col: grid.fireCol(width: fire.width), foot: grid.frontFoot)
-        guard !still, !isSlow else { return }
-        for ember in PixelDust.embers(time) {
+        let left = sunup.map { PixelSunup.cloud($0) } ?? 1
+        guard isLively, left > 0 else { return }
+        for ember in PixelDust.embers(time) + eraEmbers {
             let tone = ember.fade < 0.5 ? Glow.emberCool : Glow.emberHot
             let rect = grid.rect(
                 x: (grid.cols / 2 + ember.col) * grid.unit,
@@ -30,26 +33,29 @@ extension PixelFolkPainter {
             )
             context.fill(
                 Path(rect),
-                with: .color(tone.rgb(dark: dark).color.opacity(ember.fade))
+                with: .color(tone.rgb(dark: dark).color.opacity(ember.fade * left))
             )
         }
     }
 
     func drawFolk(_ context: inout GraphicsContext, stage: PixelStage) {
-        let stays = asking || talk != nil || kneel?.plan.cue.asker != nil
+        let asker = kneel?.plan.cue.asker ?? epoch?.plan.cue.kneel.cue.asker
+        let stays = asking || talk != nil || asker != nil
         let count = min(max(stays ? 1 : 0, folk), TribeRule.folkMax)
         let looks = PixelArt.folkLooks(era)
         // 有話要講的是第 0 個，最後畫：別人走過去時蓋不到他與泡泡
         let order = stays ? Array((0 ..< count).reversed()) : Array(0 ..< count)
         for index in order {
-            let gait = stance(index, count: count)
-            let sprite = figure(index, gait: gait, looks: looks)
+            let gait = eraGait(index) ?? stance(index, count: count)
+            let suit = eraSuit(index)
+            let sprite = figure(index, gait: gait, looks: suit?.looks ?? looks)
             let col = gait.left(width: sprite.width, cols: grid.cols)
-            stage.stamp(sprite, &context, col: col, foot: grid.frontFoot - gait.lift * grid.unit)
+            let brush = suit?.flash ?? stage
+            brush.stamp(sprite, &context, col: col, foot: grid.frontFoot - gait.lift * grid.unit)
             if gait.move == .runWide {
                 drawHeel(gait, &context)
             }
-            if index == 0, asking, kneel == nil {
+            if index == 0, asking, kneel == nil, epoch == nil {
                 drawBubble(over: sprite, col: col, &context, stage: stage)
             }
         }
@@ -79,7 +85,9 @@ extension PixelFolkPainter {
         return side ?? PixelArt.folk(index, pose: pose, looks: looks)
     }
 
-    /// 這個人這一格在哪、什麼樣子。先後：收下祭拜 → 在講話 → 小拜 → 祭典 → 鈴響 → 剛講完走回去 → 平常
+    /// 這個人這一格在哪、什麼樣子；換時代的那一段先問 eraGait，不到這裡。先後：
+    /// 收下祭拜 → 在講話 → 小拜 → 看日出 → 祭典 → 鈴響 →
+    /// 剛講完走回去 → 平常
     private func stance(_ index: Int, count: Int) -> PixelGait {
         if let kneel, let past = kneel.past(time) {
             return kneeling(kneel, index: index, at: past)
@@ -102,6 +110,9 @@ extension PixelFolkPainter {
             )
             return PixelFolk.gait(here, index: index, time: time, still: still, cols: grid.cols)
         }
+        if let watch, !still, let gait = watch.gait(index, time: time) {
+            return fitted(gait, from: watch.cols)
+        }
         var usual = strolled(index)
         if let hop = PixelShow.hop(show) {
             usual.move = .raise
@@ -120,7 +131,7 @@ extension PixelFolkPainter {
     }
 
     /// 排的時候橫的是 from 格，現在不一樣寬就照比例換過來
-    private func fitted(_ gait: PixelGait, from: Int) -> PixelGait {
+    func fitted(_ gait: PixelGait, from: Int) -> PixelGait {
         guard from != grid.cols, from > Tokens.Kneel.body else { return gait }
         let body = Tokens.Kneel.body
         var next = gait
