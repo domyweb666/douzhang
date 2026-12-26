@@ -37,6 +37,9 @@ struct PixelFolkPainter {
     /// 正在演的收下祭拜，與先算好的那道光（PixelKneelPaint.swift）
     var kneel: PixelKneelPlay?
     var beam: PixelBeam?
+    /// 正在播的那一次小拜怎麼跑（PixelBegan.swift）；正在蓋的那一塊地的灰與光點（PixelBuildPaint.swift）
+    var visit: PixelBegan?
+    var build: PixelBuildPlay?
 
     func draw(_ context: inout GraphicsContext) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
@@ -49,6 +52,7 @@ struct PixelFolkPainter {
         drawShowsBack(&context, stage: stage)
         drawSpirit(.chatter, left: true, beat: beat, &context, stage: stage)
         drawSpirit(.knocker, left: false, beat: beat, &context, stage: stage)
+        drawBuildDust(&context, stage: stage)
         // 物資疊在營火後面：地塊之後、村民之前
         drawKneelBack(&context, stage: stage)
         if hasFire {
@@ -108,7 +112,8 @@ struct PixelFolkPainter {
     /// 光點在那塊地上面左右排開，單數顆起點高一點
     private func drawSparks(_ context: inout GraphicsContext, stage: PixelStage) {
         guard let rite else { return }
-        let rises = PixelFolk.sparks(time: time, rite: rite, still: still)
+        let rises = visit.flatMap { play in play.plan?.sparks(at: play.past(time)) }
+            ?? PixelFolk.sparks(time: time, rite: rite, still: still)
         let spark = PixelArtSmalls.spark
         guard !rises.isEmpty else { return }
         guard let plot = rite.worship.plot else {

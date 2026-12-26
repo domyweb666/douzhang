@@ -116,6 +116,15 @@ enum LaunchOptions {
         return PixelKneelMoment(rawValue: String(page.dropFirst(head.count)))
     }
 
+    /// "tribe-raise-stack"、"-flash"、"-hop"：蓋房子定格在那一刻（疊到一半、蓋好閃一下、村民跳起來）。
+    /// 待機在首頁，休息在整頁部落
+    static var tribeRaise: PixelBuildMoment? {
+        let page = value("DOUZHANG_PAGE")
+        let head = "tribe-raise-"
+        guard page.hasPrefix(head) else { return nil }
+        return PixelBuildMoment(rawValue: String(page.dropFirst(head.count)))
+    }
+
     /// "tribe-cover"：待機也開整頁部落（平常只有休息那張卡打得開）
     static var tribeCover: Bool {
         value("DOUZHANG_PAGE") == "tribe-cover"

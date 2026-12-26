@@ -87,7 +87,12 @@ extension PixelFolkPainter {
         if index == 0, asking || talk != nil {
             return asked()
         }
-        if let rite {
+        if let visit, let plan = visit.plan {
+            // 沒去拜的照平常走，祭典的舉手也照舊
+            if plan.order.contains(index) {
+                return fitted(plan.gait(index, at: visit.past(time)), from: plan.cols)
+            }
+        } else if let rite {
             let here = PixelFolk.stance(
                 index: index,
                 count: count,
@@ -111,23 +116,30 @@ extension PixelFolkPainter {
 
     /// 演出照收下那一刻的格子排；換頁後格子的大小變了就照比例換到現在這麼寬
     private func kneeling(_ play: PixelKneelPlay, index: Int, at past: Double) -> PixelGait {
-        var gait = play.gait(index, at: past, frozen: time)
-        let from = play.plan.cue.cols
-        if from != grid.cols, from > Tokens.Kneel.body {
-            let body = Tokens.Kneel.body
-            gait.col *= Double(max(0, grid.cols - body)) / Double(from - body)
-        }
-        return gait
+        fitted(play.gait(index, at: past, frozen: time), from: play.plan.cue.cols)
     }
 
-    /// 在講話的那一個：照那個姿勢站在營火左邊；拜的那幾秒站著不舉手
+    /// 排的時候橫的是 from 格，現在不一樣寬就照比例換過來
+    private func fitted(_ gait: PixelGait, from: Int) -> PixelGait {
+        guard from != grid.cols, from > Tokens.Kneel.body else { return gait }
+        let body = Tokens.Kneel.body
+        var next = gait
+        next.col *= Double(max(0, grid.cols - body)) / Double(from - body)
+        return next
+    }
+
+    /// 在講話的那一個：照那個姿勢站在營火左邊；拜的那幾秒站著不舉手，剛蓋好的時候在原地跟著跳
     private func asked() -> PixelGait {
+        let spot = Double(grid.askCol(width: Tokens.Kneel.body))
+        if let visit, let lift = visit.plan?.hop(0, at: visit.past(time)) {
+            return PixelGait(col: spot, move: .raise, lift: lift)
+        }
         let move: PixelMove = switch rite == nil ? talk : nil {
         case .raise: .raise
         case .bow: .bow
         case .walk, nil: .front
         }
-        return PixelGait(col: Double(grid.askCol(width: Tokens.Kneel.body)), move: move)
+        return PixelGait(col: spot, move: move)
     }
 
     /// 平常走路；第一個村民剛講完話就從講話的地方走回去。減少動態站著看你

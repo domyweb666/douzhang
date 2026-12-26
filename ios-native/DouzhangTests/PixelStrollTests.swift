@@ -133,11 +133,11 @@ final class PixelStrollTests: XCTestCase {
         full: Bool,
         target: Double = 0.4,
         start: Double = 1000,
-        done: Double? = nil
+        cheers: Bool = false
     ) -> PixelVisitPlan {
-        let worship = PixelWorship(plot: 8, full: full, seq: 1)
+        let worship = PixelWorship(plot: 8, full: full, seq: 1, cheers: cheers)
         let rite = PixelRite(worship: worship, start: start, target: target)
-        return PixelVisitPlan(rite, count: 8, cols: 150, done: done)
+        return PixelVisitPlan(rite, count: 8, cols: 150)
     }
 
     func test小拜用跑的過去不瞬移不穿過拜三次再走回來() {
@@ -176,17 +176,20 @@ final class PixelStrollTests: XCTestCase {
         }
     }
 
-    func test蓋好那一刻才跳跳完才拜() {
-        let plan = visit(full: true, done: 1.62)
-        XCTAssertGreaterThanOrEqual(plan.begins, 1.62 + PixelLayers.cheerEnds(8))
-        let high = KneelSample.ticks(to: plan.begins, from: 1.62).filter { past in
-            plan.order.contains { plan.gait($0, at: past).lift > 1 }
+    func test剛蓋好先在原地輪流跳全部跳完才跑() {
+        let plan = visit(full: true, cheers: true)
+        let hops = PixelLayers.cheerEnds(8)
+        XCTAssertTrue(plan.dashes.allSatisfy { $0.goes >= hops })
+        for index in plan.order {
+            let from = plan.gait(index, at: 0).col
+            let gaits = KneelSample.ticks(to: hops, from: 0).map { plan.gait(index, at: $0) }
+            XCTAssertTrue(gaits.allSatisfy { $0.col == from })
+            XCTAssertEqual(gaits.map(\.lift).max(), 2)
+            XCTAssertEqual(gaits.first { $0.lift > 0 }?.move, .raise)
         }
-        XCTAssertFalse(high.isEmpty)
-        // 還在跑的時候腳離地最多一格，不會跳
-        XCTAssertTrue(KneelSample.ticks(to: 1.6, from: 0).allSatisfy { past in
-            plan.order.allSatisfy { plan.gait($0, at: past).lift <= 1 }
-        })
+        // 沒有先看到蓋房子的（樹上點亮、只送一部分）不跳
+        let plain = visit(full: true)
+        XCTAssertNil(plain.hop(0, at: 0.1))
     }
 
     // MARK: 換頁的銜接

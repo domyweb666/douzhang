@@ -60,6 +60,12 @@ struct PixelFieldPainter {
     var shows = PixelShows()
     /// 選地模式：空地的「＋」變金色
     var planting = false
+    /// 正在蓋的那一塊地（PixelBuildPaint.swift）；疊完了、沒有在蓋的照 plots 畫
+    var build: PixelBuildPlay?
+
+    var stacking: PixelBuildPlay? {
+        build.flatMap { $0.isRaised ? nil : $0 }
+    }
 
     /// 天空那一張。turn 有值＝收下之後正在換頁，past 是第幾秒（PixelFieldSky.swift）
     func drawAir(
@@ -80,7 +86,7 @@ struct PixelFieldPainter {
     }
 
     /// 地面那一張，疊在天空上面：還在地平線下面的太陽被地面蓋住
-    func drawLand(_ context: inout GraphicsContext, size: CGSize) {
+    func drawLand(_ context: inout GraphicsContext, size: CGSize, time: Double) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
         let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
         drawEarth(&context, size: size, stage: stage)
@@ -90,7 +96,12 @@ struct PixelFieldPainter {
         drawGoodies(isBack: true, &context, stage: stage)
         // 照編號由小到大：後面的排先畫，前面的房子會蓋到後面那一排的下緣
         for index in 0 ..< min(plots.count, grid.shown) {
-            drawPlot(index, plots[index], &context, stage: stage)
+            if let build = stacking, build.plot == index, let built = plots[index].built {
+                let past = build.past(time)
+                drawBuild(build, built: built, past: past, &context, stage: stage)
+            } else {
+                drawPlot(index, plots[index], &context, stage: stage)
+            }
         }
         drawGoodies(isBack: false, &context, stage: stage)
         drawPicked(&context)
@@ -132,7 +143,7 @@ struct PixelFieldPainter {
             )
             context.fill(Path(rect), with: .color(tone))
         case .empty:
-            drawMark(index, &context)
+            drawMark(index, tone: nil, &context)
         case let .site(built):
             drawThing(built, share: built.share, &context, at: index, stage: stage)
         case let .done(built):
@@ -140,8 +151,9 @@ struct PixelFieldPainter {
         }
     }
 
-    /// 空地正中間的小「＋」。兩筆合成一個形狀再塗：分開塗的話中間那一格會疊兩層、比較深
-    private func drawMark(_ index: Int, _ context: inout GraphicsContext) {
+    /// 空地正中間的小「＋」；tone 是要動工了正在閃的顏色，nil 是平常。
+    /// 兩筆合成一個形狀再塗：分開塗的話中間那一格會疊兩層、比較深
+    func drawMark(_ index: Int, tone: Color?, _ context: inout GraphicsContext) {
         let unit = grid.unit
         let half = Art.markArm / 2
         let mid = (grid.left(of: index) + Art.plotWide / 2) * unit
@@ -149,10 +161,10 @@ struct PixelFieldPainter {
         var path = Path()
         path.addRect(grid.rect(x: mid - half * unit, y: line, cols: Art.markArm, rows: 1))
         path.addRect(grid.rect(x: mid, y: line - half * unit, cols: 1, rows: Art.markArm))
-        let tone = planting
+        let usual = planting
             ? Show.plant.rgb(dark: dark).color.opacity(Show.plantOpacity)
             : Art.mark.rgb(dark: dark).color.opacity(Art.markOpacity)
-        context.fill(path, with: .color(tone))
+        context.fill(path, with: .color(tone ?? usual))
     }
 
     /// 地上的一樣東西：在那塊地裡水平置中、腳踩在那一排的腳上。

@@ -103,7 +103,7 @@ final class FeelSounds {
         }
     }
 
-    /// 收下的物資一包落地：跟按開始同一個「咚」。不震，震動由畫面發（TribeRiteFeel）。
+    /// 收下的物資一包落地：跟按開始同一個「咚」。不震，震動由畫面發（TribeRiteFeel）。疊房子也用它（TribeRaiseFeel）。
     func knock(volume: Double) {
         guard volume > 0, loaded else { return }
         let level = Float(volume * Tokens.Heft.thudVolume)

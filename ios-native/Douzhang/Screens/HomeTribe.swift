@@ -184,6 +184,7 @@ struct HomeTribe: ViewModifier {
         guard let book, book.isOn else {
             desk.closeAll()
             desk.dropKneel()
+            desk.dropRaising()
             desk.floor = nil
             return
         }
@@ -221,6 +222,10 @@ extension HomeTribe {
         guard canShow else { return }
         if let moment = LaunchOptions.tribeKneel {
             desk.pose(moment)
+            return
+        }
+        if let moment = LaunchOptions.tribeRaise, !desk.opensWhole(model.phase) {
+            desk.pose(raising: moment)
             return
         }
         let asksWhole = LaunchOptions.tribeCover || LaunchOptions.tribeSwap

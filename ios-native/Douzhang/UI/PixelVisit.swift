@@ -1,22 +1,22 @@
 private typealias Art = Tokens.TribeArt
 
 /// 送物資蓋東西時的小拜：跑到那塊地下面排好，舉手彎腰三次，再走回去。誰拜、怎麼排跟原本一樣
-/// （PixelFolk），只有過去改成用跑的、回來改成用走的。蓋好了的那一次，等房子疊完輪流跳一下才拜。
-/// 秒數從送的那一刻起算（past）。減少動態、截圖定格照舊走 PixelFolk.stance。
+/// （PixelFolk），只有過去改成用跑的、回來改成用走的。房子剛在眼前疊好的那一次（worship.cheers），
+/// 先在原地輪流跳，跳完才跑。秒數從收到拜的訊號起算（past）；疊房子的那一次，訊號是疊完那一刻才給的。
+/// 減少動態、舉手的定格照舊走 PixelFolk.stance。
 struct PixelVisitPlan: Equatable {
     let rite: PixelRite
     let cols: Int
     /// 參加的人（村民編號，由左到右）與各自怎麼跑
-    let order: [Int]
-    let dashes: [PixelDash]
-    /// 有值＝房子幾秒蓋好：從那一刻輪流跳
-    let done: Double?
+    private(set) var order: [Int]
+    private(set) var dashes: [PixelDash]
     /// 開始拜、拜完的時刻
     let begins: Double
     let rises: Double
+    /// 有值＝又開始計時了：從那一刻的位置走回去
+    private(set) var cut: PixelVisitCut?
 
-    /// done 給整棟蓋好的時刻（PixelLayers.done 加上等半頁收起來的那一段）；只送一部分的給 nil
-    init(_ rite: PixelRite, count: Int, cols: Int, done: Double? = nil) {
+    init(_ rite: PixelRite, count: Int, cols: Int) {
         let cols = max(0, cols)
         let spots = (0 ..< min(TribeRule.folkMax, max(0, count))).map {
             PixelStroll.col($0, time: rite.start, cols: cols)
@@ -27,15 +27,14 @@ struct PixelVisitPlan: Equatable {
         let raw = zip(order, goals).map { index, goal in
             PixelDash(from: spots[index], into: goal, goes: 0, pace: pace)
         }
-        let dashes = PixelDash.lined(raw, seeds: order, after: Tokens.Visit.wait)
-        let come = (dashes.map(\.reached).max() ?? 0) + Tokens.Visit.settle
-        let cheered = done.map { $0 + PixelLayers.cheerEnds(order.count) } ?? 0
+        let wait = rite.worship.cheers
+            ? PixelLayers.cheerEnds(order.count) : Tokens.Visit.wait
+        let dashes = PixelDash.lined(raw, seeds: order, after: wait)
         self.rite = rite
         self.cols = cols
         self.order = order
         self.dashes = dashes
-        self.done = done
-        begins = max(come, cheered)
+        begins = (dashes.map(\.reached).max() ?? wait) + Tokens.Visit.settle
         rises = begins + Art.riteTime
     }
 
@@ -73,18 +72,24 @@ struct PixelVisitPlan: Equatable {
         let time = rite.start + past
         let roam = PixelStroll.gait(index, time: time, cols: cols)
         guard past.isFinite, past >= 0, let place = order.firstIndex(of: index) else { return roam }
+        if let cut, past >= cut.past {
+            let home = PixelHomeward(
+                from: cut.cols[place],
+                leaves: cut.past,
+                pace: dashes[place].pace
+            )
+            return home.gait(index, at: past, goal: roam.col) ?? roam
+        }
         let dash = dashes[place]
         if past < dash.goes {
-            return PixelGait(col: dash.from, move: .front, lift: hop(place, at: past) ?? 0)
+            let lift = hop(index, at: past)
+            return PixelGait(col: dash.from, move: lift == nil ? .front : .raise, lift: lift ?? 0)
         }
         if past < dash.reached {
             return dash.gait(at: past)
         }
         if past < begins {
-            guard let lift = hop(place, at: past) else {
-                return PixelGait(col: dash.into, move: .front)
-            }
-            return PixelGait(col: dash.into, move: .raise, lift: lift)
+            return PixelGait(col: dash.into, move: .front)
         }
         if past < rises {
             let steps = max(1, Art.riteBows * 2)
@@ -96,7 +101,13 @@ struct PixelVisitPlan: Equatable {
 
     /// 全部走回平常該在的地方的時刻
     var ends: Double {
-        order.indices.map { place in
+        if let cut {
+            return order.indices.map { place in
+                PixelHomeward(from: cut.cols[place], leaves: cut.past, pace: dashes[place].pace)
+                    .ends { PixelStroll.col(order[place], time: rite.start + $0, cols: cols) }
+            }.max() ?? cut.past
+        }
+        return order.indices.map { place in
             homeward(dashes[place]).ends { past in
                 PixelStroll.col(order[place], time: rite.start + past, cols: cols)
             }
@@ -107,7 +118,37 @@ struct PixelVisitPlan: Equatable {
         PixelHomeward(from: dash.into, leaves: rises, pace: dash.pace)
     }
 
-    private func hop(_ place: Int, at past: Double) -> Int? {
-        done.flatMap { PixelLayers.cheer(place, at: past - $0) }
+    /// 剛蓋好，這個人這一格跳幾格高；沒參加、還沒輪到、跳完了是 nil。
+    /// 在講話的那個不去拜，也照這個在原地跳
+    func hop(_ index: Int, at past: Double) -> Int? {
+        guard rite.worship.cheers, cut == nil,
+              let place = order.firstIndex(of: index) else { return nil }
+        return PixelLayers.cheer(place, at: past)
     }
+
+    /// 那塊地上方的光點各飄了幾格：拜的時候才有
+    func sparks(at past: Double) -> [Int] {
+        cut == nil ? PixelFolk.rises((past - begins) / Art.riteTime) : []
+    }
+
+    /// 又開始計時：每個人從這一刻的位置走回去。已經收過、全部走回去了是 nil。
+    /// skipped 那個人拿掉，不歸這裡管
+    func cut(at past: Double, without skipped: Int? = nil) -> PixelVisitPlan? {
+        guard cut == nil, past.isFinite, past < ends else { return nil }
+        let moment = max(0, past)
+        var next = self
+        next.order.removeAll { $0 == skipped }
+        next.dashes = zip(order, dashes).filter { $0.0 != skipped }.map(\.1)
+        next.cut = PixelVisitCut(
+            past: moment,
+            cols: next.order.map { gait($0, at: moment).col }
+        )
+        return next
+    }
+}
+
+/// 小拜在第幾秒被收掉、那一刻每個人（照 order）在第幾格。
+struct PixelVisitCut: Equatable {
+    var past: Double
+    var cols: [Double]
 }

@@ -33,8 +33,6 @@ extension Tokens {
         static let toastLong = 4.0
         /// 首頁最上面那句話與選地那一條往下放多少：讓開左右上角那一排膠囊
         static let toastDrop = Tokens.Space.m + Tokens.Shape.tapMin + Tokens.Space.s
-        /// 拜的訊號留多久（秒）就收掉，比拜完久：之後才出現的場景不會把舊的那一次再演一遍
-        static let worshipKeep = 5.0
         /// 整頁部落：畫面太矮時，地平線最高到整頁高的幾成（上面要放關閉鈕與物資列）
         static let coverSky: CGFloat = 0.3
         /// 計時中的天色：幾秒算一次進度、整段分成幾階（階數沒變場景就不重畫）

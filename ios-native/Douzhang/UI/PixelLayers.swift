@@ -13,6 +13,23 @@ struct PixelLayersFrame: Equatable {
     var isBlink = false
     var squash = 0
     var isFlash = false
+    /// 離地的那一層往旁邊偏幾格（負的是左邊）
+    var sway = 0
+
+    /// 圖的第 row 列（0 是最上面，一共 tall 列）這一格畫在第幾列；還沒疊到的是 nil。
+    /// 壓扁的時候抽掉中間一列，上面的往下補，像素還是整齊的
+    func settled(_ row: Int, tall: Int) -> Int? {
+        guard row >= tall - rows else { return nil }
+        guard squash > 0 else { return row }
+        let flat = tall / 2
+        return row == flat ? nil : row < flat ? row + squash : row
+    }
+
+    /// 正離地的那一層。連底下那一列一起往上挪一格畫，中間才不會空一條
+    func falling(_ row: Int, tall: Int) -> Int? {
+        guard fresh > 0, row >= tall - rows - fresh, row <= tall - rows else { return nil }
+        return row - 1
+    }
 }
 
 /// 蓋房子的時間表：從原本蓋到的那幾列一層一層疊到這次蓋到的那幾列。整棟從空地蓋是六層；
@@ -48,9 +65,9 @@ struct PixelLayers: Equatable {
         raised + Art.fallTime
     }
 
-    /// 每一層放上去的時刻：揚一點灰、敲一下
-    var knocks: [Double] {
-        (0 ..< steps).map { Art.blinkTime + Double($0) * Art.stepTime }
+    /// 第 step 層（從 0 數）放上去的時刻：揚一點灰、敲一下
+    func knock(_ step: Int) -> Double {
+        Art.blinkTime + Double(step) * Art.stepTime
     }
 
     func frame(at past: Double) -> PixelLayersFrame {
@@ -73,12 +90,13 @@ struct PixelLayers: Equatable {
             rows: isAir ? settled : shown,
             fresh: isAir ? shown - settled : 0,
             posts: posts,
-            hasBar: past < raised && posts > Art.barDrop
+            hasBar: past < raised && posts > Art.barDrop,
+            sway: isAir ? (step % 2 == 0 ? -Art.sway : Art.sway) : 0
         )
     }
 
     /// 疊完 step 層一共幾列：每一層差不多高，最後一層剛好到 into
-    private func height(after step: Int) -> Int {
+    func height(after step: Int) -> Int {
         let share = Double(step) / Double(steps)
         return from + Int((Double(into - from) * share).rounded())
     }

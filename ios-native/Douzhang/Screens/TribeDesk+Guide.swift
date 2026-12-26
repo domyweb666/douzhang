@@ -40,6 +40,7 @@ extension TribeDesk {
     /// 正在講話的村民走回去，不用跳的；還在拜的訊號收掉。只是把部落關掉的不算。
     func leftHome(_ phase: Phase) {
         guard phase == .focus else { return }
+        dropRaising()
         stopBowing()
         floor = nil
         if kneel != nil {

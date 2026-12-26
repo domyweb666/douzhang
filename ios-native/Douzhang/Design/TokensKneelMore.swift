@@ -9,11 +9,11 @@ extension Tokens {
         /// 空地那個「＋」先閃多久、一下多久
         static let blinkTime = 0.2
         static let blinkStep = 0.05
-        /// 整棟分幾層、一層多久；新的一層離地一格落下來到幾成
+        /// 整棟分幾層、一層多久；新的一層離地一格到幾成。
+        /// 原型 0.14 是 0.027 秒，地面 1/30 秒才畫一次會跳過去，拉長到一定畫得到一格
         static let steps = 6
         static let stepTime = 1.15 / 6
-        static let freshShare = 0.28
-        static let airShare = 0.14
+        static let airShare = 0.18
         /// 架子比蓋到的地方高幾格、最多比整棟高幾格；橫的那一條離頂幾格；蓋滿之後多久倒完
         static let postLift = 4
         static let postOver = 3
@@ -33,6 +33,8 @@ extension Tokens {
 
     /// 送物資時村民跑到那塊地下面拜（排法與次數沿用 TribeArt 的 riteGap、riteBows、riteTime）
     enum Visit {
+        /// 拜的訊號留多久（秒）就收掉：要比最久的那一次拜（PixelVisitPlan.ends）久，測試會查
+        static let keep = 30.0
         /// 看到之後多久才跑；全部到了再等多久開始拜
         static let wait = 0.1
         static let settle = 0.12

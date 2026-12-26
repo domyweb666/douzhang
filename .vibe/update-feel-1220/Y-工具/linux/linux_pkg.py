@@ -29,7 +29,7 @@ LIFT = {
 # 只算數字的像素圖那幾個檔（村民怎麼走、收下時跪拜、蓋房子）：准用下面 PIXEL_LIFT 與代號檔裡的東西
 PIXEL = {
     "TokensTribeArt", "TokensKneel", "TokensKneelMore", "PixelFolk", "PixelStroll", "PixelDash", "PixelDrop",
-    "PixelKneel", "PixelKneelGait", "TokensKneelGlow", "PixelDust", "PixelKneelPlay", "PixelKneelPlayTests", "PixelTurn", "PixelLayers", "PixelVisit", "PixelArtRite", "PixelArtRiteFolk",
+    "PixelKneel", "PixelKneelGait", "TokensKneelGlow", "PixelDust", "PixelKneelPlay", "PixelKneelPlayTests", "PixelTurn", "PixelLayers", "PixelVisit", "TokensBuild", "PixelBuildPlay", "PixelBuildPlayTests", "PixelBegan", "PixelBeganTests", "PixelArtRite", "PixelArtRiteFolk",
     "PixelArtRiteFolkMore", "PixelArtRiteGoods", "PixelFolkTests", "PixelKneelTests", "PixelDropTests",
     "PixelToken", "PixelTokenTests", "PixelRiteBeat", "PixelRiteBeatTests", "PixelTurnTests", "PixelStrollTests", "PixelLayersTests", "PixelArtRiteTests", "PixelRiteCueTests",
 }

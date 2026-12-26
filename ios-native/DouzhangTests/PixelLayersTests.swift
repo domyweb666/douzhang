@@ -10,7 +10,7 @@ final class PixelLayersTests: XCTestCase {
         XCTAssertEqual(plan.steps, art.steps)
         XCTAssertEqual(plan.raised, 1.35, accuracy: 1e-9)
         XCTAssertEqual(plan.done, 1.62, accuracy: 1e-9)
-        XCTAssertEqual(plan.knocks.count, 6)
+        XCTAssertEqual(plan.knock(5), art.blinkTime + art.stepTime * 5)
         XCTAssertTrue(plan.isWhole)
     }
 

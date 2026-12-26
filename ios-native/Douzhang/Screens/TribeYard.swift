@@ -32,7 +32,7 @@ struct TribePlotHost: ViewModifier {
 /// 部落的場景加上點地的半頁：待機後面、整頁部落、計時中的背景用的是同一個。
 /// 給多大畫多大，自己不管安全區；地面從 horizonY 開始（這個 View 自己的座標）。
 /// 點地、動工、送物資都交給 TribeDesk，這裡只把它算好的東西交給像素圖（PixelField）。
-/// 蓋好的那一下輕震一次，一個動作最多這一次；收下那一下的震照舊由 RootView 發。
+/// 房子疊完的那一下輕震一次，一個動作最多這一次；收下那一下的震照舊由 RootView 發。
 /// 最上面那句話不在這裡畫：這一層鋪到安全區外面，那句話由 HomeTribe 與 TribeScreen 疊在安全區裡。
 /// 點到還在出沒的精怪也交給 TribeDesk（meet）；牠的說明半頁一樣由 HomeTribe 與 TribeScreen 掛。
 /// 選地模式（從樹回來要蓋一棟、要搬一棟）：空地的「＋」變金色，點空地直接動工或搬過去，不開半頁。
@@ -80,6 +80,7 @@ struct TribeYard: View {
         .modifier(TribePlotHost(desk: desk, presents: active && !sheetOutside))
         .haptic(.impact(weight: .light), trigger: desk.finished) { _ in active }
         .modifier(TribeRiteFeel(desk: desk, presents: presents))
+        .modifier(TribeRaiseFeel(desk: desk, active: active, paused: paused))
         .allowsHitTesting(!locked)
     }
 
@@ -105,6 +106,7 @@ struct TribeYard: View {
         scene.skipsRites = locked || kneel != nil
         scene.kneel = kneel
         scene.turn = turn
+        scene.build = desk.raising.play
         scene.dawn = dawn
         scene.arc = arc
         scene.clockFoot = clockFoot

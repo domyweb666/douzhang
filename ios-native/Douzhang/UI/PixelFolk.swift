@@ -123,10 +123,13 @@ enum PixelFolk {
         if still {
             return past >= 0 && past < Art.riteStill ? rest : []
         }
-        let bowing = past - Art.riteGather
-        guard bowing >= 0, bowing < Art.riteTime else { return [] }
-        let share = bowing / Art.riteTime
-        return rest.indices.map { index in
+        return rises((past - Art.riteGather) / Art.riteTime)
+    }
+
+    /// 拜到幾成（0 到 1）時光點各飄了幾格；不在拜的時候沒有
+    static func rises(_ share: Double) -> [Int] {
+        guard share >= 0, share < 1 else { return [] }
+        return (0 ..< max(0, Art.sparkCount)).map { index in
             let reach = Double(Art.sparkRise) * Double(Art.sparkCount + index + 1)
             return Int((share * reach / Double(Art.sparkCount * 2)).rounded(.down))
         }

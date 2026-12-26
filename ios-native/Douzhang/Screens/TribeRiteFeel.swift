@@ -30,14 +30,8 @@ struct TribeRiteFeel: ViewModifier {
             .haptic(.impact(flexibility: .soft), trigger: desk.feel.bowed) { _ in presents }
             .onChange(of: desk.feel.struck) { _, strike in
                 guard presents, let strike else { return }
-                knock(strike.index)
+                let loud = PixelRiteBeat.loud(strike.index)
+                FeelSounds.shared.knock(volume: model.knockVolume * loud)
             }
-    }
-
-    /// 背景音開著時不出聲，跟按開始那一下同一個規則：那時的音訊模式不看靜音鍵。
-    private func knock(_ index: Int) {
-        let settings = model.state.settings
-        let volume = settings.ambience == .off ? settings.soundVolume : 0
-        FeelSounds.shared.knock(volume: volume * PixelRiteBeat.loud(index))
     }
 }

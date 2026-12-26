@@ -16,7 +16,8 @@ struct PixelSkyTurn: Equatable {
 }
 
 /// 場景不會動的那一層，分成天空與地面兩張（HH）：收下之後那一秒只有天空每格重畫，
-/// 地塊與地平線上的東西不跟著重畫。其他時候兩張都是內容變了才畫。
+/// 地塊與地平線上的東西不跟著重畫；蓋房子的那一秒多只有地面 1/30 秒畫一次，疊完就停。
+/// 其他時候兩張都是內容變了才畫。
 struct PixelFieldBack: View {
     var painter: PixelFieldPainter
     var turn: PixelSkyTurn?
@@ -25,6 +26,7 @@ struct PixelFieldBack: View {
 
     var body: some View {
         let rests = turn == nil || turn?.hold != nil || isStopped
+        let builds = painter.stacking != nil && painter.build?.hold == nil && !isStopped
         ZStack {
             TimelineView(.animation(paused: rests)) { timeline in
                 let past = turn?.past(timeline.date)
@@ -32,8 +34,13 @@ struct PixelFieldBack: View {
                     painter.drawAir(&context, size: size, turn: turn, past: past ?? .infinity)
                 }
             }
-            Canvas { context, size in
-                painter.drawLand(&context, size: size)
+            TimelineView(
+                .animation(minimumInterval: Tokens.Layers.beat, paused: !builds)
+            ) { timeline in
+                let time = timeline.date.timeIntervalSinceReferenceDate
+                Canvas { context, size in
+                    painter.drawLand(&context, size: size, time: time)
+                }
             }
         }
         .accessibilityHidden(true)

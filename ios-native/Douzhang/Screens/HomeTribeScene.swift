@@ -72,7 +72,12 @@ struct HomeTribeScene: View {
             ZStack {
                 scene(sky: sky, horizonY: horizonY)
                 // 換態時泡泡照舊直接換一個，不淡：要一直是同一個的只有場景
-                HomeTalk(talk: talk, size: proxy.size, horizonY: horizonY)
+                // 正在疊房子時先不講：講的是「蓋好了，再挑一樣」
+                HomeTalk(
+                    talk: isRaising ? nil : talk,
+                    size: proxy.size,
+                    horizonY: horizonY
+                )
                     .id(mark.phase)
             }
             // 收下那一刻照這個大小排祭拜的位子（TribeDesk.beginKneel）
@@ -162,7 +167,8 @@ struct HomeTribeScene: View {
             locked: mode.isLocked,
             arc: dawn?.arc(top: peak),
             clockFoot: dawn == nil ? HomeSkyline.clockFoot(sky: sky, goal: goalTall) : nil,
-            talk: talk?.pose,
+            // 正在疊房子：還站在講話的地方，手先放下來
+            talk: talk.map { isRaising ? .walk : $0.pose },
             sheetOutside: true,
             kneel: desk?.kneel,
             // 收下之後換頁：太陽從弧線終點升到時間旁邊。又開始計時就沒有了，直接是計時中的樣子
@@ -176,6 +182,10 @@ struct HomeTribeScene: View {
         guard !rule.isRunning, desk?.kneel == nil else { return nil }
         let god = TribeRule.god(model.state.settings.typeId)
         return desk?.talk(goods: TribeRule.goods(god), isResting: rule.phase == .rest)
+    }
+
+    private var isRaising: Bool {
+        desk?.isRaising ?? false
     }
 
     private func horizon(sky: CGRect, size: CGSize) -> CGFloat {
