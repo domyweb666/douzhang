@@ -75,7 +75,7 @@ struct HomeTribeScene: View {
                 HomeTalk(talk: talk, size: proxy.size, horizonY: horizonY)
                     .id(mark.phase)
             }
-            // 收下那一刻照這個大小排祭拜的位子（TribeDesk.kneel）
+            // 收下那一刻照這個大小排祭拜的位子（TribeDesk.beginKneel）
             .onChange(of: stage(proxy, horizonY: horizonY), initial: true) { _, now in
                 desk?.stage = now
             }

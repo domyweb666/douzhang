@@ -21,7 +21,7 @@ struct TribeKept {
 extension TribeDesk {
     /// 收下了、部落也重算過了：排好這一場。按鈕與拖曳、換到休息或直接回待機，都走這裡。
     /// 場景還沒量好就不演，那句話照講。
-    func kneel(_ kept: TribeKept, at start: Double = Date.now.timeIntervalSinceReferenceDate) {
+    func beginKneel(_ kept: TribeKept, at start: Double = Date.now.timeIntervalSinceReferenceDate) {
         guard let shot = snapshot, let stage else {
             if !kept.isResting {
                 greet(now: kept.now)

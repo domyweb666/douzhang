@@ -181,7 +181,7 @@ struct HomeRunPage: View {
         let now = TimeText.nowMillis()
         desk.refresh(model.state, book: book, trips: trips, now: now)
         desk.keptDays = model.state.days
-        desk.kneel(TribeKept(
+        desk.beginKneel(TribeKept(
             home: FeelCues.shared.token,
             toss: toss,
             isResting: model.phase == .rest,
