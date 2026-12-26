@@ -224,6 +224,14 @@ shots=(
   "126-stickers-dark    idle        achievements day    dark"
   "127-stickers-huge    idle        achievements day    light"
   "128-home-goal-dark   tree-mid    home         day    dark"
+  # 收下祭拜（HH，12-26）定格：物資剛落地、第一拜額頭貼地（光圈往外散）、起身物資跳進地窖。
+  # 石器 1 人、農耕、城邦 8 人各至少一張，加一張深色
+  "129-kneel-stone-land  rest-first  tribe-kneel-land   day  light"
+  "130-kneel-farm-land   tribe-v2    tribe-kneel-land   day  light"
+  "131-kneel-farm-down   tribe-v2    tribe-kneel-down   day  light"
+  "132-kneel-city-down   tribe-city  tribe-kneel-down   day  light"
+  "133-kneel-city-store  tribe-city  tribe-kneel-store  day  light"
+  "134-kneel-farm-dark   tribe-v2    tribe-kneel-down   day  dark"
 )
 
 for shot in "${shots[@]}"; do

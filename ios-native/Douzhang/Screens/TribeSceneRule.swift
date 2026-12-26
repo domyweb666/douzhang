@@ -59,6 +59,11 @@ struct TribeSceneRule: Equatable {
         isRunning ? running : resting
     }
 
+    /// 收下祭拜要不要當場清掉：看不到了就不演，回來不補
+    static func hidesKneel(away: Bool, covered: Bool, inBackground: Bool) -> Bool {
+        away || covered || inBackground
+    }
+
     /// 場景用的地平線。fresh 是照天空那一塊新算的；floor 有值＝這段時間地不准往上縮（往下數是正的）：
     /// 收下時天空那一塊會變高變矮，一格的大小跟著變，正在演的村民就會跳。
     static func horizon(_ fresh: CGFloat, floor: CGFloat?) -> CGFloat {

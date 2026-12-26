@@ -94,7 +94,11 @@ struct HomeTribe: ViewModifier {
                     desk.stopPlacing()
                 }
             }
-            .onChange(of: model.state.days, initial: true) { _, _ in refresh() }
+            .onChange(of: model.state.days, initial: true) { _, days in
+                if !desk.tookKept(days) {
+                    refresh()
+                }
+            }
             .onChange(of: model.state.settings.types) { _, _ in refresh() }
             .onChange(of: book?.plots) { _, _ in refreshBook() }
             .onChange(of: book?.tree) { _, _ in refreshBook() }
@@ -179,11 +183,14 @@ struct HomeTribe: ViewModifier {
     private func refresh() {
         guard let book, book.isOn else {
             desk.closeAll()
+            desk.dropKneel()
+            desk.floor = nil
             return
         }
         let now = TimeText.nowMillis()
         desk.refresh(model.state, book: book, trips: trips, now: now)
-        if model.phase == .idle {
+        // 正在演收下祭拜：那句話等物資落地才講（TribeDesk+Kneel）
+        if model.phase == .idle, desk.kneel == nil {
             desk.greet(now: now)
         }
     }
@@ -212,6 +219,10 @@ extension HomeTribe {
         guard LaunchOptions.tribeShot || LaunchOptions.treePage != nil else { return }
         try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
         guard canShow else { return }
+        if let moment = LaunchOptions.tribeKneel {
+            desk.pose(moment)
+            return
+        }
         let asksWhole = LaunchOptions.tribeCover || LaunchOptions.tribeSwap
         if LaunchOptions.tribeDiary {
             // 日記搬進地窖了：跟點時代牌子同一條路

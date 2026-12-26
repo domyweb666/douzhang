@@ -32,6 +32,8 @@ struct PixelKneelPlan: Equatable {
     let rises: Double
     /// 提早收掉的時刻（又開始計時）：沒跪完的從當下的位置走回去；nil＝照常演完
     var cut: Double?
+    /// 收掉那一刻第一個村民站在第幾格：他本來要走去講話，改成走回平常的地方；nil＝照 cut 算
+    var strayed: Double?
 
     init(_ given: PixelKneelCue) {
         let cue = given.safe
@@ -221,14 +223,19 @@ struct PixelKneelPlan: Equatable {
 
     /// 天上那道光多亮（0 到 1）：碎開時亮起來、額頭貼地時最亮、起身時暗掉
     func light(at past: Double) -> Double {
+        let isLow = downs.contains { past >= $0 && past < $0 + Art.lightBow }
+        let full = drop.parcels.isEmpty ? Art.lightEmpty : 1
+        return glow(at: past) * (isLow ? 1 : Art.lightUsual) * full
+    }
+
+    /// 只看亮起來與暗下去（0 到 1），不管拜到哪：飄的光點用
+    func glow(at past: Double) -> Double {
         guard past.isFinite else { return 0 }
         let shown = PixelTurn.part(past, from: drop.burst, over: Art.lightIn)
         var gone = PixelTurn.part(past, from: rises, over: Art.lightOut)
         if let cut {
             gone = max(gone, PixelTurn.part(past, from: cut, over: Art.cutFade))
         }
-        let isLow = downs.contains { past >= $0 && past < $0 + Art.lightBow }
-        let full = drop.parcels.isEmpty ? Art.lightEmpty : 1
-        return shown * (1 - gone) * (isLow ? 1 : Art.lightUsual) * full
+        return shown * (1 - gone)
     }
 }

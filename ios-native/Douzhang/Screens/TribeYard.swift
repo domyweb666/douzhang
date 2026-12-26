@@ -57,6 +57,8 @@ struct TribeYard: View {
     var talk: PixelPose?
     /// 地塊的半頁由外面掛（首頁的在 HomeTribe）：休息到點換成待機時，開著的半頁不能跟著關掉再開
     var sheetOutside = false
+    /// 正在演的收下祭拜；整頁部落不演，不給
+    var kneel: PixelKneelPlay?
     @Environment(TribeDesk.self) private var desk
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
@@ -96,7 +98,9 @@ struct TribeYard: View {
             onTap: { index in touch(index) }
         )
         // 鎖著時不演，訊號照樣給：場景不重建，等一下解開鎖才看到的話，會把那一次當成新的再拜一遍
-        scene.skipsRites = locked
+        // 正在跪拜時也不演小拜：人在營火旁邊，抽走再放回去會跳
+        scene.skipsRites = locked || kneel != nil
+        scene.kneel = kneel
         scene.dawn = dawn
         scene.arc = arc
         scene.clockFoot = clockFoot

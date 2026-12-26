@@ -92,7 +92,7 @@ final class PixelFolkTests: XCTestCase {
         for index in 0 ..< 6 {
             let roam = FolkSample.stance(index, after: 0.7, rite: nil)
             XCTAssertEqual(roam.pose, .walk)
-            XCTAssertEqual(roam.share, PixelFolk.walk(index: index, time: FolkSample.start + 0.7))
+            XCTAssertEqual(roam.share, PixelStroll.share(index, time: FolkSample.start + 0.7))
         }
         XCTAssertEqual(FolkSample.lights(after: 0, rite: nil), [])
     }
@@ -113,7 +113,7 @@ final class PixelRiteTests: XCTestCase {
             let few = PixelFolk.joins(count: 6, rite: partial)
             XCTAssertEqual(few.count, art.riteFew, "\(target)")
             XCTAssertEqual(few, few.sorted(), "\(target)")
-            let gaps = (0 ..< 6).map { abs(PixelFolk.walk(index: $0, time: start) - target) }
+            let gaps = (0 ..< 6).map { abs(PixelStroll.share($0, time: start) - target) }
             let farthest = few.map { gaps[$0] }.max() ?? 0
             for other in 0 ..< 6 where !few.contains(other) {
                 XCTAssertGreaterThanOrEqual(gaps[other], farthest, "\(target) \(other)")
@@ -188,7 +188,7 @@ final class PixelRiteTests: XCTestCase {
         let length = PixelFolk.length(still: false)
         XCTAssertEqual(length, art.riteGather * 2 + art.riteTime, accuracy: 0.0001)
         for index in 0 ..< 6 {
-            let from = PixelFolk.walk(index: index, time: start)
+            let from = PixelStroll.share(index, time: start)
             let spot = FolkSample.stance(index, after: FolkSample.arrived, rite: full).share
             let begin = FolkSample.stance(index, after: 0, rite: full)
             XCTAssertEqual(begin.share, from, accuracy: 0.0001)
@@ -201,11 +201,11 @@ final class PixelRiteTests: XCTestCase {
             for past in [length + 0.001, length + 0.01, length + 60] {
                 let after = FolkSample.stance(index, after: past, rite: full)
                 XCTAssertEqual(after.pose, .walk)
-                XCTAssertEqual(after.share, PixelFolk.walk(index: index, time: start + past))
+                XCTAssertEqual(after.share, PixelStroll.share(index, time: start + past))
             }
             // 走回去的最後一刻跟接下來走路的位置接得上
             let last = FolkSample.stance(index, after: length - 0.001, rite: full).share
-            let free = PixelFolk.walk(index: index, time: start + length)
+            let free = PixelStroll.share(index, time: start + length)
             XCTAssertEqual(last, free, accuracy: 0.01)
         }
     }
@@ -217,7 +217,7 @@ final class PixelRiteTests: XCTestCase {
             for past in stride(from: 0.0, to: art.riteStill, by: 0.05) {
                 let now = FolkSample.stance(index, after: past, rite: full, still: true)
                 XCTAssertEqual(now.pose, .raise, "\(index) \(past)")
-                XCTAssertEqual(now.share, PixelFolk.walk(index: index, time: start + past))
+                XCTAssertEqual(now.share, PixelStroll.share(index, time: start + past))
             }
             let late = art.riteStill + 0.01
             let after = FolkSample.stance(index, after: late, rite: full, still: true)

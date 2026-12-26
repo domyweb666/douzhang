@@ -18,6 +18,8 @@ final class FeelCues {
 
     /// 計時中大時間在螢幕上的那一格；還沒量到是 zero
     var ring = CGRect.zero
+    /// 鈴響時 +N 原位在螢幕上的框：按鈕收下的從這裡掉（BellTokenSlot 量的）；還沒量到是 zero
+    var token = CGRect.zero
     private var toss: Toss?
 
     private init() {}
@@ -26,11 +28,15 @@ final class FeelCues {
         self.toss = toss
     }
 
+    /// 看一眼放手的那顆，不拿走：收下祭拜要知道從哪裡掉、多快（HomeRunPage.keep）
+    func peek(now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Toss? {
+        guard let toss, now - toss.heldAt <= Tokens.Heft.tossFresh else { return nil }
+        return toss
+    }
+
     /// 拿走放手的那顆：只給一次；放太久的（中間隔了休息、切走）不給。
     func take(now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Toss? {
-        let held = toss
-        toss = nil
-        guard let held, now - held.heldAt <= Tokens.Heft.tossFresh else { return nil }
-        return held
+        defer { toss = nil }
+        return peek(now: now)
     }
 }

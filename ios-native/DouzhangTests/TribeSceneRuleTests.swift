@@ -87,6 +87,13 @@ final class TribeSceneRuleTests: XCTestCase {
         }
     }
 
+    func test看不到就把收下祭拜清掉() {
+        XCTAssertFalse(TribeSceneRule.hidesKneel(away: false, covered: false, inBackground: false))
+        XCTAssertTrue(TribeSceneRule.hidesKneel(away: true, covered: false, inBackground: false))
+        XCTAssertTrue(TribeSceneRule.hidesKneel(away: false, covered: true, inBackground: false))
+        XCTAssertTrue(TribeSceneRule.hidesKneel(away: false, covered: false, inBackground: true))
+    }
+
     func test只有計時中與鈴響照太陽的節奏重算() {
         let beats = all.map { rule($0).beat(running: 20, resting: 86400) }
         XCTAssertEqual(beats, [86400, 20, 20, 86400])

@@ -57,6 +57,12 @@ struct BellTokenSlot: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(lifted ? 0 : 1)
+            // 按鈕收下的物資從這裡往下掉（TribeDesk.kneel）
+            .onGeometryChange(for: CGRect.self) { proxy in
+                proxy.frame(in: .global)
+            } action: { frame in
+                FeelCues.shared.token = frame
+            }
             .anchorPreference(key: BellGripKey.self, value: .bounds) { anchor in
                 BellGrip(anchor: anchor, token: token)
             }

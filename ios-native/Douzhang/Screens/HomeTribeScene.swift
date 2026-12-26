@@ -21,13 +21,12 @@ struct HomeTribeScene: View {
     var covered: Bool
     /// 開整頁部落
     var onOpen: () -> Void
-    /// 有值＝地平線不准比這裡高（場景的座標）：給收下祭拜那一段用，現在都不給
-    var floorY: CGFloat?
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(TribeDesk.self) private var desk: TribeDesk?
     @Environment(PagerMotion.self) private var pager: PagerMotion?
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.scenePhase) private var scenePhase
 
     /// 人在地窖：停掉走動
     private var away: Bool {
@@ -76,15 +75,52 @@ struct HomeTribeScene: View {
                 HomeTalk(talk: talk, size: proxy.size, horizonY: horizonY)
                     .id(mark.phase)
             }
+            // 收下那一刻照這個大小排祭拜的位子（TribeDesk.kneel）
+            .onChange(of: stage(proxy, horizonY: horizonY), initial: true) { _, now in
+                desk?.stage = now
+            }
         }
         .padding(.horizontal, -Tokens.Layout.screenMargin)
         .ignoresSafeArea(edges: .top)
+        .onChange(of: hidesKneel) { _, hides in
+            if hides {
+                desk?.dropKneel()
+            }
+        }
         // 停在同一態就講完了（又蓋一樣、搬走第一樣）：走回去，不用跳的。按開始的在 leftHome
         .onChange(of: mark) { old, new in
             if new.hushes(after: old), !covered {
                 desk?.hush()
             }
         }
+    }
+
+    private var hidesKneel: Bool {
+        TribeSceneRule.hidesKneel(
+            away: away,
+            covered: covered,
+            inBackground: scenePhase == .background
+        )
+    }
+
+    private func stage(_ proxy: GeometryProxy, horizonY: CGFloat) -> PixelKneelStage {
+        let grid = PixelFieldGrid(
+            size: proxy.size,
+            horizonY: horizonY,
+            displayScale: displayScale
+        )
+        let frame = proxy.frame(in: .global)
+        return PixelKneelStage(
+            unit: grid.unit,
+            cols: grid.cols,
+            heightPx: grid.heightPx,
+            horizonPx: grid.horizonPx,
+            scale: grid.scale,
+            left: frame.minX,
+            top: frame.minY,
+            width: proxy.size.width,
+            horizonY: horizonY
+        )
     }
 
     /// 剛蓋好第一樣時場景不收點擊（點了開整頁部落），可是不算 locked：要拜、要輕震。
@@ -126,14 +162,15 @@ struct HomeTribeScene: View {
             arc: dawn?.arc(top: sky.minY + Tokens.PixelHome.arcDrop),
             clockFoot: dawn == nil ? HomeSkyline.clockFoot(sky: sky, goal: goalTall) : nil,
             talk: talk?.pose,
-            sheetOutside: true
+            sheetOutside: true,
+            kneel: desk?.kneel
         )
         .environment(\.folkCheers, mode.cheers)
     }
 
-    /// 村民現在講的那一句；不用帶路、計時中與鈴響是 nil。
+    /// 村民現在講的那一句；不用帶路、計時中與鈴響是 nil。收下祭拜演完才講。
     private var talk: TribeTalk? {
-        guard !rule.isRunning else { return nil }
+        guard !rule.isRunning, desk?.kneel == nil else { return nil }
         let god = TribeRule.god(model.state.settings.typeId)
         return desk?.talk(goods: TribeRule.goods(god), isResting: rule.phase == .rest)
     }
@@ -145,7 +182,7 @@ struct HomeTribeScene: View {
             displayScale: displayScale,
             era: desk?.snapshot?.era ?? .stone
         )
-        return TribeSceneRule.horizon(fresh, floor: floorY)
+        return TribeSceneRule.horizon(fresh, floor: desk?.floorY(width: size.width))
     }
 }
 

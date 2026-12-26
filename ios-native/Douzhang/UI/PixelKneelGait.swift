@@ -47,6 +47,9 @@ extension PixelKneelPlan {
     func homeward(_ index: Int) -> PixelHomeward {
         let seat = seats[index]
         let pace = seat.dash.pace
+        if let cut, index == 0, let strayed {
+            return PixelHomeward(from: strayed, leaves: cut, pace: pace)
+        }
         if let cut, cut < seat.quits {
             return PixelHomeward(from: seat.dash.col(at: cut), leaves: cut, pace: pace)
         }

@@ -40,6 +40,14 @@ final class TribeDesk {
     /// 村民講完話的那一刻（秒）：從營火旁邊走回去，走完清掉；nil＝沒有在走回去（TribeDesk+Guide.swift）
     var hushed: Double?
     @ObservationIgnored var hushing: Task<Void, Never>?
+    /// 正在演的收下祭拜、演出期間地平線的底（TribeDesk+Kneel.swift）
+    var kneel: PixelKneelPlay?
+    var floor: TribeFloor?
+    /// 場景現在多大、在螢幕哪裡（HomeTribeScene 量的）；收下那一刻照它排
+    @ObservationIgnored var stage: PixelKneelStage?
+    /// 收下的當下已經照這一份紀錄算過了
+    @ObservationIgnored var keptDays: [String: DayRecord]?
+    @ObservationIgnored var kneeling: Task<Void, Never>?
 
     /// 還算不算出門那一份。首頁給 false：不算，以前多搬回來的物資單獨算（Trip.hauled）。
     /// 預設 true 留給還沒刪的地圖檔與它們的測試，下一批跟地圖一起拿掉

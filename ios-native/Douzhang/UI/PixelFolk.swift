@@ -47,8 +47,8 @@ enum PixelFolk {
         let everyone = Array(0 ..< count)
         guard !rite.worship.full else { return everyone }
         let near = everyone.sorted { left, right in
-            let gapLeft = abs(walk(index: left, time: rite.start) - rite.target)
-            let gapRight = abs(walk(index: right, time: rite.start) - rite.target)
+            let gapLeft = abs(PixelStroll.share(left, time: rite.start) - rite.target)
+            let gapRight = abs(PixelStroll.share(right, time: rite.start) - rite.target)
             return gapLeft == gapRight ? left < right : gapLeft < gapRight
         }
         return near.prefix(max(0, Art.riteFew)).sorted()
@@ -74,7 +74,7 @@ enum PixelFolk {
         rite: PixelRite?,
         still: Bool
     ) -> PixelStance {
-        let roam = PixelStance(share: walk(index: index, time: time), pose: .walk)
+        let roam = PixelStance(share: PixelStroll.share(index, time: time), pose: .walk)
         guard let rite else { return roam }
         let joined = joins(count: count, rite: rite)
         guard joined.contains(index) else { return roam }
@@ -89,8 +89,27 @@ enum PixelFolk {
             return PixelStance(share: spot, pose: .raise)
         }
         guard past >= 0, past < length(still: false) else { return roam }
-        let from = walk(index: index, time: rite.start)
+        let from = PixelStroll.share(index, time: rite.start)
         return moving(past: past, from: from, spot: spot, roam: roam)
+    }
+
+    /// 小拜（stance 算的）換成畫的那一格。沒參加的、還沒開始、拜完了照平常走；減少動態站著看你
+    static func gait(
+        _ here: PixelStance,
+        index: Int,
+        time: Double,
+        still: Bool,
+        cols: Int
+    ) -> PixelGait {
+        let col = here.share * Double(max(0, cols - Tokens.Kneel.body))
+        switch here.pose {
+        case .raise: return PixelGait(col: col, move: .raise)
+        case .bow: return PixelGait(col: col, move: .bow)
+        case .walk:
+            let roam = PixelStroll.gait(index, time: time, cols: cols)
+            let isRoaming = !still && here.share == PixelStroll.share(index, time: time)
+            return isRoaming ? roam : PixelGait(col: col, move: .front)
+        }
     }
 
     /// 那塊地上方的光點各自往上飄了幾格。後面的飄得快一點，才不會排成一條線
@@ -126,8 +145,8 @@ enum PixelFolk {
     /// 參加的人在那塊地下面左右排開。照開始那一刻的位置由左到右排，走過去才不會互相穿過
     private static func slot(index: Int, joined: [Int], rite: PixelRite) -> Double {
         let order = joined.sorted { left, right in
-            let fromLeft = walk(index: left, time: rite.start)
-            let fromRight = walk(index: right, time: rite.start)
+            let fromLeft = PixelStroll.share(left, time: rite.start)
+            let fromRight = PixelStroll.share(right, time: rite.start)
             return fromLeft == fromRight ? left < right : fromLeft < fromRight
         }
         let place = Double(order.firstIndex(of: index) ?? 0)

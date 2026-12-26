@@ -1,0 +1,134 @@
+import Foundation
+
+/// 演出期間地平線不准比這裡高。寬不一樣（轉向、分割畫面）就不算數。
+struct TribeFloor: Equatable {
+    var y: CGFloat
+    var width: CGFloat
+}
+
+/// 收下那一刻畫面知道的：+N 原位的框、拖著放開的那顆（按鈕收下是 nil）、收下之後在不在休息、減少動態開著沒。
+struct TribeKept {
+    var home: CGRect
+    var toss: Toss?
+    var isResting: Bool
+    var isStill: Bool
+    var now: Millis
+}
+
+/// 收下祭拜（HH）：這裡排好、拿著、收掉，場景只負責畫。
+/// 收掉的地方：演完（followKneel）、又開始計時走回去（leftHome → cutKneel）、
+/// 進背景與地窖與整頁蓋上來（HomeTribeScene → dropKneel）、部落關掉（HomeTribe.refresh → dropKneel）。
+extension TribeDesk {
+    /// 收下了、部落也重算過了：排好這一場。按鈕與拖曳、換到休息或直接回待機，都走這裡。
+    /// 場景還沒量好就不演，那句話照講。
+    func kneel(_ kept: TribeKept, at start: Double = Date.now.timeIntervalSinceReferenceDate) {
+        guard let shot = snapshot, let stage else {
+            if !kept.isResting {
+                greet(now: kept.now)
+            }
+            return
+        }
+        // 有話要講的那一個拜完走去講話的位置，跟場景平常擺他的地方同一格
+        let speaks = talk(goods: .stone, isResting: kept.isResting) != nil
+        var cue = stage.cue(
+            start: start,
+            folk: max(speaks ? 1 : 0, shot.folk),
+            amount: shot.lastGain?.amount ?? 0,
+            home: kept.home.height > 0 ? Double(kept.home.midY) : nil,
+            thrown: kept.toss.map { (Double($0.frame.midY), $0.speed) }
+        )
+        cue.cellar = stage.cells(Tokens.Pixel.deckSide + Tokens.Pixel.deckButton / 2)
+        if speaks {
+            let room = Double(max(0, stage.cols - Tokens.Kneel.body))
+            cue.asker = (room * Tokens.TribeArt.askShare).rounded()
+        }
+        floor = TribeFloor(y: stage.horizonY, width: stage.width)
+        kneel = PixelKneelPlay(
+            plan: PixelKneelPlan(cue),
+            goods: shot.lastGain?.goods ?? .stone,
+            isStill: kept.isStill
+        )
+        followKneel(greets: kept.isResting ? nil : kept.now)
+    }
+
+    /// 又開始計時：從當下的位置走回去；不用走的直接清掉。
+    func cutKneel(at time: Double = Date.now.timeIntervalSinceReferenceDate) {
+        guard let next = kneel?.cut(at: time) else {
+            dropKneel()
+            return
+        }
+        kneel = next
+        followKneel(greets: nil)
+    }
+
+    /// 看不到了：當場清掉，回來不補演。地平線先留著：現在放開，蓋上來那幾格看得到地跳一下。
+    func dropKneel() {
+        kneeling?.cancel()
+        kneeling = nil
+        if kneel != nil {
+            kneel = nil
+        }
+    }
+
+    /// 演完之後地平線也不放開，留到又開始計時（leftHome）：那時整個天色都換，看不出地動了一下。
+    func floorY(width: CGFloat) -> CGFloat? {
+        guard let floor, floor.width == width else { return nil }
+        return floor.y
+    }
+
+    /// 剛收下的當下已經重算過：畫面的 onChange 不用再把整份紀錄掃一次。
+    func tookKept(_ days: [String: DayRecord]) -> Bool {
+        defer { keptDays = nil }
+        return keptDays == days
+    }
+
+    /// 截圖走查：定格在那一刻。沒有剛收下的物資就當成石頭 50 份。
+    func pose(_ moment: PixelKneelMoment) {
+        guard let shot = snapshot, let stage else { return }
+        let gain = shot.lastGain.flatMap { $0.amount > 0 ? $0 : nil }
+        var cue = stage.cue(
+            start: Date.now.timeIntervalSinceReferenceDate,
+            folk: shot.folk,
+            amount: max(gain?.amount ?? 0, Tokens.Glow.poseAmount),
+            home: nil,
+            thrown: nil
+        )
+        cue.cellar = stage.cells(Tokens.Pixel.deckSide + Tokens.Pixel.deckButton / 2)
+        let plan = PixelKneelPlan(cue)
+        dropKneel()
+        kneel = PixelKneelPlay(
+            plan: plan,
+            goods: gain?.goods ?? .stone,
+            hold: moment.past(in: plan)
+        )
+    }
+
+    /// 跟著這一場走：落地講那句話、拜完畫得少一點、演完清掉。greets 是收下的時刻；休息那頁自己會寫，給 nil
+    private func followKneel(greets: Millis?) {
+        kneeling?.cancel()
+        guard let play = kneel else { return }
+        // 三個時刻一個接一個等：落地、不用每一格都畫、演完
+        let start = play.plan.cut ?? 0
+        let landed = max(start, greets == nil ? start : play.landed)
+        let calms = max(landed, play.calms)
+        kneeling = Task {
+            guard await rested(landed - start) else { return }
+            if let greets {
+                greet(now: greets)
+            }
+            guard await rested(calms - landed) else { return }
+            kneel?.isCalm = true
+            guard await rested(play.ends - calms) else { return }
+            kneel = nil
+            kneeling = nil
+        }
+    }
+
+    /// 等這麼久；中間被換掉或清掉回 false
+    private func rested(_ seconds: Double) async -> Bool {
+        if seconds > 0 {
+            try? await Task.sleep(for: .seconds(seconds))
+        }
+        return !Task.isCancelled
+    }
+}

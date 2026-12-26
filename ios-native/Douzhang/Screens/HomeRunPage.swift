@@ -12,6 +12,8 @@ struct HomeRunPage: View {
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(TribeDesk.self) private var desk: TribeDesk?
+    @Environment(TripBook.self) private var trips: TripBook?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var draft: String
     /// 開著筆記本那張半頁
@@ -164,7 +166,28 @@ struct HomeRunPage: View {
     private func keep() {
         draftWait?.cancel()
         draftWait = nil
+        // 拖著放開的那顆先看一眼：狀態一換，手感層就把它拿走了
+        let toss = FeelCues.shared.peek()
+        let before = model.state.days
         model.keep(text: draft)
+        if model.state.days != before {
+            kneel(toss)
+        }
+    }
+
+    /// 全村跪拜：在同一下裡重算部落、排好這一場，換頁的第一格就是演的樣子。部落關掉不演。
+    private func kneel(_ toss: Toss?) {
+        guard let desk, let book, book.isOn else { return }
+        let now = TimeText.nowMillis()
+        desk.refresh(model.state, book: book, trips: trips, now: now)
+        desk.keptDays = model.state.days
+        desk.kneel(TribeKept(
+            home: FeelCues.shared.token,
+            toss: toss,
+            isResting: model.phase == .rest,
+            isStill: reduceMotion,
+            now: now
+        ))
     }
 
     /// 再做一下不帶字，用的是存著的那句：先把等著的存進去。

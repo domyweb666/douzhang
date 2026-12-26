@@ -41,7 +41,11 @@ extension TribeDesk {
     func leftHome(_ phase: Phase) {
         guard phase == .focus else { return }
         stopBowing()
-        if isTalking {
+        floor = nil
+        if kneel != nil {
+            // 還在祭拜：每個人都從當下的位置走回去，不用另外叫講話的那個
+            cutKneel()
+        } else if isTalking {
             hush()
         }
         if case .next? = snapshot?.step {
