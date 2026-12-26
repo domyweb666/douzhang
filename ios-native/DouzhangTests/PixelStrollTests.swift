@@ -46,6 +46,54 @@ final class PixelStrollTests: XCTestCase {
         }
     }
 
+    /// 靠近換腳那一刻的不看：浮點數會差一點點
+    private func isClear(_ index: Int, _ time: Double) -> Bool {
+        let beats = time / Tokens.Stroll.footBeat + Double(index) * Tokens.Stroll.footPhase
+        return (0.05 ..< 0.95).contains(PixelStroll.fraction(beats))
+    }
+
+    func test走路時每零點二四秒換一次腳() {
+        let foot = Tokens.Stroll.footBeat
+        XCTAssertEqual(foot, 0.24)
+        var seen = 0
+        for start in [0.0, 800_000_000] {
+            for index in 0 ..< 8 {
+                for tick in 0 ..< 2000 {
+                    let time = start + Double(tick) * 0.07
+                    guard isClear(index, time) else { continue }
+                    let moves = (0 ..< 3).map {
+                        PixelStroll.gait(index, time: time + Double($0) * foot, cols: 150).move
+                    }
+                    guard !moves.contains(.front) else { continue }
+                    seen += 1
+                    XCTAssertNotEqual(moves[0], moves[1], "\(index) \(time)")
+                    XCTAssertEqual(moves[0], moves[2], "\(index) \(time)")
+                }
+            }
+        }
+        XCTAssertGreaterThan(seen, 5000)
+    }
+
+    func test待機重畫得夠勤一次走不到一格計時中照舊省電() {
+        let usual = PixelStroll.gap(isFocusing: false)
+        XCTAssertEqual(usual, 0.12)
+        XCTAssertEqual(PixelStroll.gap(isFocusing: true), Tokens.TribeArt.walkBeat)
+        // 一隻腳踩著的時候至少畫得到兩次，不會漏掉一步
+        XCTAssertLessThanOrEqual(usual * 2, Tokens.Stroll.footBeat)
+        // 鈴響時離地那一段也畫得到
+        let hop = (Tokens.Stroll.cheerHopInto - Tokens.Stroll.cheerHopFrom)
+            / Tokens.Stroll.cheerRate
+        XCTAssertLessThan(usual, hop)
+        for index in 0 ..< 8 {
+            for tick in 0 ..< 4000 {
+                let time = 800_000_000 + Double(tick) * usual
+                let here = PixelStroll.col(index, time: time, cols: 150)
+                let next = PixelStroll.col(index, time: time + usual, cols: 150)
+                XCTAssertLessThan(abs(next - here), 1, "\(index) \(tick)")
+            }
+        }
+    }
+
     func test步子不會全村同一拍() {
         var mixed = 0
         for tick in 0 ..< 300 {

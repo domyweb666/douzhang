@@ -173,8 +173,12 @@ extension Tokens {
         /// 看前後各幾秒走了橫的幾成來決定朝哪邊；不到這麼多就是停著
         static let look = 0.35
         static let restShare = 0.0032
-        /// 步子每個人錯開幾拍（一拍是 TribeArt.walkBeat）
+        /// 幾秒換一次腳；每個人錯開幾拍（一拍是 footBeat）
+        static let footBeat = 0.24
         static let footPhase = 0.37
+        /// 待機、休息、鈴響多久重畫一次（秒）：身體每走一格就換位置，才不會頓。
+        /// 計時中照舊 TribeArt.walkBeat，省電（PixelStroll.gap）
+        static let redraw = 0.12
         /// 鈴響時等你收下：一秒跳幾下、每個人錯開多少；一輪裡舉手到幾成、哪一段離地
         static let cheerRate = 1.25
         static let cheerRaise = 0.62
