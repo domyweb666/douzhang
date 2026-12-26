@@ -1,11 +1,5 @@
 import Foundation
 
-/// 演出期間地平線不准比這裡高。寬不一樣（轉向、分割畫面）就不算數。
-struct TribeFloor: Equatable {
-    var y: CGFloat
-    var width: CGFloat
-}
-
 /// 收下那一刻畫面知道的：+N 原位的框、拖著放開的那顆（按鈕收下是 nil）、收下之後在不在休息、減少動態開著沒。
 struct TribeKept {
     var home: CGRect
@@ -46,7 +40,7 @@ extension TribeDesk {
             let room = Double(max(0, stage.cols - Tokens.Kneel.body))
             cue.asker = (room * Tokens.TribeArt.askShare).rounded()
         }
-        floor = TribeFloor(y: stage.horizonY, width: stage.width)
+        floor = TribeFloor(groundPx: stage.heightPx - stage.horizonPx, width: stage.width)
         kneel = PixelKneelPlay(
             plan: PixelKneelPlan(cue),
             goods: shot.lastGain?.goods ?? .stone,
@@ -131,12 +125,6 @@ extension TribeDesk {
         if kneel != nil {
             kneel = nil
         }
-    }
-
-    /// 演完之後地平線也不放開，留到又開始計時（leftHome）：那時整個天色都換，看不出地動了一下。
-    func floorY(width: CGFloat) -> CGFloat? {
-        guard let floor, floor.width == width else { return nil }
-        return floor.y
     }
 
     /// 剛收下的當下已經重算過：畫面的 onChange 不用再把整份紀錄掃一次。

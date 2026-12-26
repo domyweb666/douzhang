@@ -10,11 +10,10 @@ struct PixelKneelStage: Equatable {
     var heightPx: Int
     var horizonPx: Int
     var scale: Double
-    /// 場景左上角在螢幕上哪裡、多寬、地平線（場景自己的座標），單位都是點
+    /// 場景左上角在螢幕上哪裡、多寬，單位都是點
     var left = 0.0
     var top = 0.0
     var width: Double
-    var horizonY: Double
 
     var rows: Int {
         heightPx / max(1, unit)

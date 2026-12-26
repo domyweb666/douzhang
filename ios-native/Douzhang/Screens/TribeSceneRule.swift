@@ -72,6 +72,21 @@ struct TribeSceneRule: Equatable {
     }
 }
 
+/// 收下那一刻地面多高：之後地面不准比這個高，一格的大小才不會變。
+/// 記的是離底邊多遠：這一頁變矮（冒出一行字、鍵盤頂上來）時地平線跟著底邊上去，格子不會被壓小。
+/// 寬不一樣（轉向、分割畫面）就不算數。
+struct TribeFloor: Equatable {
+    /// 地平線離底邊幾個螢幕像素
+    var groundPx: Int
+    var width: CGFloat
+
+    /// 場景現在這麼大，地平線在第幾點。落在那個像素的正中間：再換回像素時不會少一個
+    func y(width: CGFloat, heightPx: Int, scale: CGFloat) -> CGFloat? {
+        guard self.width == width, scale > 0 else { return nil }
+        return (CGFloat(heightPx - groundPx) + 0.5) / scale
+    }
+}
+
 /// 村民這一刻在哪一態、有沒有話要講：前後兩刻比一下，知道要不要叫他走回去。
 struct TribeTalkMark: Equatable {
     var phase: Phase

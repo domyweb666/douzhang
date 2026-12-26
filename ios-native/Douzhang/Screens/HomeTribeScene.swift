@@ -123,8 +123,7 @@ struct HomeTribeScene: View {
             scale: grid.scale,
             left: frame.minX,
             top: frame.minY,
-            width: proxy.size.width,
-            horizonY: horizonY
+            width: proxy.size.width
         )
     }
 
@@ -195,7 +194,13 @@ struct HomeTribeScene: View {
             displayScale: displayScale,
             era: desk?.snapshot?.era ?? .stone
         )
-        return TribeSceneRule.horizon(fresh, floor: desk?.floorY(width: size.width))
+        let dense = PixelFieldLayout.density(displayScale)
+        let floor = desk?.floor?.y(
+            width: size.width,
+            heightPx: PixelFieldLayout.pixels(size.height, scale: dense),
+            scale: dense
+        )
+        return TribeSceneRule.horizon(fresh, floor: floor)
     }
 }
 

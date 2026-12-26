@@ -107,6 +107,28 @@ final class TribeSceneRuleTests: XCTestCase {
         XCTAssertEqual(TribeSceneRule.horizon(400, floor: .infinity), 400)
     }
 
+    func test這一頁變矮時地平線跟著底邊走地面一樣高() throws {
+        for scale: CGFloat in [2, 3] {
+            for wide: CGFloat in [320, 402] {
+                let floor = TribeFloor(groundPx: 910, width: wide)
+                // 平常、多一行字、鍵盤頂上來
+                for heightPx in [2182, 2121, 1303] {
+                    let spot = floor.y(width: wide, heightPx: heightPx, scale: scale)
+                    let line = try XCTUnwrap(spot)
+                    XCTAssertEqual(heightPx - Int(line * scale), 910, "\(scale) \(heightPx)")
+                }
+            }
+        }
+    }
+
+    func test寬不一樣就不算數比地面還矮的不管它() throws {
+        let floor = TribeFloor(groundPx: 910, width: 402)
+        XCTAssertNil(floor.y(width: 300, heightPx: 2182, scale: 3))
+        XCTAssertNil(floor.y(width: 402, heightPx: 2182, scale: 0))
+        let tiny = try XCTUnwrap(floor.y(width: 402, heightPx: 600, scale: 3))
+        XCTAssertEqual(TribeSceneRule.horizon(40, floor: tiny), 40)
+    }
+
     func test同一態講完才走回去換態的不重複叫() {
         for old in all {
             for new in all {

@@ -19,8 +19,7 @@ final class TribeDeskKneelTests: XCTestCase {
                 heightPx: 2182,
                 horizonPx: 1272,
                 scale: 3,
-                width: 402,
-                horizonY: 424
+                width: 402
             )
         }
         return desk
@@ -45,8 +44,7 @@ final class TribeDeskKneelTests: XCTestCase {
         XCTAssertEqual(play.plan.cue.amount, desk.snapshot?.lastGain?.amount)
         // 新手第一趟：拜完走去講話的地方
         XCTAssertNotNil(play.plan.cue.asker)
-        XCTAssertEqual(desk.floorY(width: 402), 424)
-        XCTAssertNil(desk.floorY(width: 300))
+        XCTAssertEqual(desk.floor, TribeFloor(groundPx: 910, width: 402))
         let blind = makeDesk(measured: false)
         blind.beginKneel(kept(), at: 1000)
         XCTAssertNil(blind.kneel)
@@ -58,7 +56,7 @@ final class TribeDeskKneelTests: XCTestCase {
         desk.leftHome(.focus)
         XCTAssertNotNil(desk.kneel?.plan.cut)
         XCTAssertNil(desk.hushed)
-        XCTAssertNil(desk.floorY(width: 402))
+        XCTAssertNil(desk.floor)
         desk.dropKneel()
         XCTAssertNil(desk.kneel)
         desk.beginKneel(kept(isStill: true))

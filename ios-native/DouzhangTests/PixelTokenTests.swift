@@ -61,8 +61,7 @@ final class PixelTokenTests: XCTestCase {
             scale: 3,
             left: 402,
             top: -20,
-            width: 402,
-            horizonY: 424
+            width: 402
         )
         for y in [0.0, 262, 400.5] {
             XCTAssertEqual(stage.y(row: stage.row(y: y)), y, accuracy: 1e-9)

@@ -44,7 +44,8 @@ final class TribeDesk {
     /// 村民講完話的那一刻（秒）：從營火旁邊走回去，走完清掉；nil＝沒有在走回去（TribeDesk+Guide.swift）
     var hushed: Double?
     @ObservationIgnored var hushing: Task<Void, Never>?
-    /// 正在演的收下祭拜、演出期間地平線的底（TribeDesk+Kneel.swift）
+    /// 正在演的收下祭拜（TribeDesk+Kneel.swift）；地面至少留多高（TribeSceneRule.swift）：
+    /// 演完也不放開，留到又開始計時（leftHome），那時整個天色都換，看不出地動了一下
     var kneel: PixelKneelPlay?
     var floor: TribeFloor?
     /// 場景現在多大、在螢幕哪裡（HomeTribeScene 量的）；收下那一刻照它排

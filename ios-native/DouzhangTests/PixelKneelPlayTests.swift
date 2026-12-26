@@ -12,8 +12,7 @@ final class PixelKneelPlayTests: XCTestCase {
         heightPx: 2182,
         horizonPx: 1272,
         scale: 3,
-        width: 402,
-        horizonY: 424
+        width: 402
     )
 
     private func play(_ cue: PixelKneelCue, isStill: Bool = false) -> PixelKneelPlay {
