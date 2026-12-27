@@ -53,6 +53,9 @@ targets:
           - audio
         # 鎖定畫面與動態島的卡片（DouzhangLive）。倒數由系統自己走，不用頻繁更新，所以不開 FrequentUpdates
         NSSupportsLiveActivities: true
+        # 點陣數字的字型（Shared/PixelDigits.ttf）：樣本頁照實際大小畫鎖定畫面那張卡要用
+        UIAppFonts:
+          - PixelDigits.ttf
     # 計時中擋住其他 app（螢幕使用時間 API）。這個檔由 XcodeGen 每次產生，不進 repo
     entitlements:
       path: Douzhang/Douzhang.entitlements
@@ -80,7 +83,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
   # 鎖定畫面與動態島的卡片（Live Activity）。做法照茄記的擴充與米說的即時動態：
-  # 卡片型別與開始鈕的動作放 Shared 兩邊都編；顏色字級只帶 DomyTokens 這一個檔，番茄色與字由 app 放進卡片。
+  # 卡片型別、畫面與開始鈕的動作放 Shared 兩邊都編；顏色字級只帶 DomyTokens 這一個檔，標籤色與字由 app 放進卡片。
   # 開始鈕是 LiveActivityIntent，系統在 app 的行程裡跑。
   # 12-25 加桌面與鎖定畫面的小工具：讀 app 寫在 App Group 資料夾的那一包（Shared/WidgetStore.swift）。
   DouzhangLive:
@@ -99,6 +102,9 @@ targets:
           - zh-Hant
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # 鎖定畫面那張卡的倒數用的點陣數字（Shared/PixelDigits.ttf）。擴充自己的 Info.plist 也要列，不然只有 app 認得
+        UIAppFonts:
+          - PixelDigits.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     # 這個檔由 XcodeGen 每次產生，不進 repo。群組要跟 app 那邊同一個

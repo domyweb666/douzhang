@@ -11,6 +11,12 @@ extension AppModel {
     func attach(_ book: TribeBook) {
         cloud.tribe = book
         book.onChange = { [weak self] in self?.cloud.saved() }
+        // 鎖定畫面那張卡的「走完換幾份」：跟首頁那一行、鈴響頁同一個算法；部落關著就不寫
+        live.gain = { [weak book] state in
+            guard let book, book.isOn, let run = state.focusRun else { return 0 }
+            let trip = HomeYield.trip(of: run, typeId: Machine.typeOf(state, run.typeId).id)
+            return HomeYield.amount(state, tree: book.tree, trip: trip)
+        }
     }
 
     /// 要匯出、要自動備份的字加上部落與出門紀錄那兩欄。

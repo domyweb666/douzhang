@@ -21,6 +21,16 @@ struct LiveWords: Codable, Hashable {
     var start: String
 }
 
+/// 鎖定畫面那張卡（12-27「夜裡的營火」）多寫的幾句，app 從 Words 拼好抄進來。
+struct LiveLines: Codable, Hashable {
+    /// 專注中，標籤名後面：「專注中，走完換 45 份」；這趟換不到東西只有「專注中」
+    var focus: String
+    /// 到了，大字下面：「+45 份，打開來收下」；換不到東西只有「打開來收下」
+    var bell: String
+    /// 休息完的大字：「再來一趟」
+    var again: String
+}
+
 /// 卡的內容。時刻用 Date：倒數（Text(timerInterval:)）與過期時刻都吃 Date。
 struct LiveCard: Codable, Hashable {
     var stage: LiveStage
@@ -41,6 +51,8 @@ struct LiveCard: Codable, Hashable {
     /// 從什麼時候開始待機（app 填）：待機太久就收掉這張卡
     var idleSince: Date?
     var words: LiveWords
+    /// 更新前就在鎖定畫面上的舊卡沒有這幾句（nil）：那幾行不寫，大字照舊
+    var lines: LiveLines?
 }
 
 extension LiveCard {
@@ -80,6 +92,26 @@ extension LiveCard {
         }
     }
 
+    /// 鎖定畫面那張卡，標籤名後面那一行：專注中寫走完換幾份，到了寫這趟多長；
+    /// 休息中、休息完跟動態島同一句。
+    func lockNote(for shown: LiveStage) -> String {
+        switch shown {
+        case .focus: lines?.focus ?? ""
+        case .bell: lenText
+        case .rest, .idle: note(for: shown)
+        }
+    }
+
+    /// 鎖定畫面那張卡不倒數時的大字：休息完寫「再來一趟」（舊卡沒有這句，照舊寫一趟多長）。
+    func lockHeadline(for shown: LiveStage) -> String {
+        shown == .idle ? lines?.again ?? headline(for: shown) : headline(for: shown)
+    }
+
+    /// 鎖定畫面那張卡，到了那一態大字下面那一行（該做什麼）；其他態沒有。
+    func lockTail(for shown: LiveStage) -> String {
+        shown == .bell ? lines?.bell ?? "" : ""
+    }
+
     /// 只有休息完（待機）放開始鈕；休息完會自己開始下一顆的不放。
     func startsFrom(_ shown: LiveStage) -> Bool {
         shown == .idle && !autoNext
@@ -87,9 +119,13 @@ extension LiveCard {
 
     /// 倒數最寬多寬。系統的倒數字會撐滿能用的寬度，靈動島靠這串看不見的字框住（照米說的做法）。
     var timerTemplate: String {
-        guard let endAt else { return "00:00" }
-        let longest = endAt.timeIntervalSince(startAt ?? endAt)
-        return longest >= Self.secondsPerHour ? "0:00:00" : "00:00"
+        timerHasHours ? "0:00:00" : "00:00"
+    }
+
+    /// 這一段滿一小時：倒數會多「0:」兩個字。
+    var timerHasHours: Bool {
+        guard let endAt else { return false }
+        return endAt.timeIntervalSince(startAt ?? endAt) >= Self.secondsPerHour
     }
 
     private static let secondsPerHour: TimeInterval = 3600

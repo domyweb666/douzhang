@@ -33,5 +33,7 @@ extension Tokens {
         static let sampleTrips = 3
         static let sampleLeft = 24
         static let samplePart = 0.42
+        /// 樣本頁鎖定畫面那張卡：這一趟走完換幾份
+        static let sampleGain = 25
     }
 }

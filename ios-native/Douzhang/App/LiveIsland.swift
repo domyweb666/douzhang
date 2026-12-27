@@ -11,12 +11,15 @@ import os
 final class LiveIsland {
     private static let log = Logger(subsystem: "org.domyweb.douzhang", category: "live")
 
+    /// 計時中那一趟收下會換幾份。部落的小本子接上來才算得出來（AppModel.attach）；
+    /// 還沒接（卡片上按開始、畫面還沒出來）是 0，卡片上不寫份數，回到 app 就補上
+    var gain: @MainActor (AppState) -> Int = { _ in 0 }
     private var lastCard: LiveCard?
     private var queue: Task<Void, Never>?
 
     /// force：開機、回到前景時不管內容變了沒都對一次（接回殺掉前那張、收掉待機太久的）。
     func sync(_ state: AppState, now: Millis, force: Bool = false) {
-        let card = LivePlan.card(state, now: now)
+        let card = LivePlan.card(state, now: now, gain: gain(state))
         if !force, card == lastCard {
             return
         }

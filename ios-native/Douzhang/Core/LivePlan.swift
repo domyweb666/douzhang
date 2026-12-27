@@ -7,7 +7,19 @@ enum LivePlan {
 
     /// 現在的狀態畫成一張卡。計時中、熟了照這顆；休息中照這段休息的標籤；其他都是待機，
     /// 開始鈕開設定選中的那個標籤（跟主畫面的開始鈕同一個）。
-    static func card(_ state: AppState, now: Millis) -> LiveCard {
+    /// gain 是計時中那一趟收下會換幾份（部落的規則算的）；不知道、換不到都給 0，卡片上就不寫份數。
+    static func card(_ state: AppState, now: Millis, gain: Int = 0) -> LiveCard {
+        var card = plain(state, now: now)
+        card.lines = LiveLines(
+            focus: Words.liveFocusNote(gain: gain),
+            bell: Words.liveBellLine(gain: gain),
+            again: Words.liveAgain
+        )
+        return card
+    }
+
+    /// 鎖定畫面多寫的那幾句以外的部分。
+    private static func plain(_ state: AppState, now: Millis) -> LiveCard {
         let kept = state.days[Store.dayKey(now)]?.beans.count ?? 0
         let phase = Machine.phaseOf(state, now: now)
         if let run = state.focusRun {

@@ -79,6 +79,12 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "widget-sample"
     }
 
+    /// 打開就從設定頁開像素樣本頁，停在鎖定畫面那張卡那一區（它下面的小工具那一區不畫，它才在最下面）。
+    /// 只開畫面
+    static var opensLiveSample: Bool {
+        value("DOUZHANG_PAGE") == "live-sample"
+    }
+
     /// 打開就推進番茄工作法那頁（設定→番茄工作法）。只開畫面，不換設定
     static var opensRhythm: Bool {
         value("DOUZHANG_PAGE") == "rhythm"

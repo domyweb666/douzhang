@@ -66,4 +66,8 @@ enum WordsPixelSample {
     static let widgets = "小工具（照實際大小）"
     /// 專注中那幾張寫的「在做什麼」
     static let widgetDoing = "寫作"
+
+    // MARK: 鎖定畫面的卡片
+
+    static let live = "鎖定畫面的卡片（照實際大小）"
 }
