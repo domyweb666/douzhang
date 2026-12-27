@@ -13,11 +13,10 @@ struct LockCard: View {
         let counts = card.timerRange(for: shown) != nil
         let gap = counts ? LiveTokens.lockGap : LiveTokens.lockGapTight
         VStack(alignment: .leading, spacing: gap) {
-            // 這一行在營火上面，可以寫到卡片右邊；下面幾行要讓出營火那一塊
+            // 這一行在營火上面，可以寫到卡片右邊；下面的字要讓出營火那一塊（LockRows）
             LiveTitle(card: card, shown: shown, note: card.lockNote(for: shown))
                 .padding(.trailing, LiveTokens.lockLead)
             LockRows(card: card, shown: shown)
-                .padding(.trailing, LockCamp.room)
         }
         .padding(.leading, LiveTokens.lockLead)
         .padding(.top, card.startsFrom(shown) ? LiveTokens.lockTopTight : LiveTokens.lockTop)
@@ -34,6 +33,7 @@ struct LockCard: View {
 }
 
 /// 標籤那一行下面：倒數與會自己走的進度條；不倒數就是大字，到了多一行該做什麼、休息完多一顆開始鈕。
+/// 倒數、進度條、開始鈕的寬度是固定的（最窄的手機也碰不到營火）；字會變長，右邊讓出營火那一塊，放不下就縮小。
 struct LockRows: View {
     let card: LiveCard
     let shown: LiveStage
@@ -48,12 +48,14 @@ struct LockRows: View {
                 .foregroundStyle(shown == .bell ? LiveTokens.gold : LiveTokens.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(LiveTokens.smallestScale)
+                .padding(.trailing, LockCamp.room)
             if !card.lockTail(for: shown).isEmpty {
                 Text(card.lockTail(for: shown))
                     .font(LiveTokens.tail)
                     .foregroundStyle(LiveTokens.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(LiveTokens.smallestScale)
+                    .padding(.trailing, LockCamp.room)
             }
             if card.startsFrom(shown) {
                 LockStartButton(card: card)
@@ -64,6 +66,7 @@ struct LockRows: View {
 
 /// 倒數：系統自己跳的字，換成點陣數字的字型。系統的倒數字會撐滿能用的寬度，
 /// 先放一串看不見、一樣寬的字佔位置，倒數疊在上面（跟 LiveCompactTime 同一個做法）。
+/// 寬度照字型算、不跟著位子縮（fixedSize）：位子不夠時系統會把最後一個數字截成「…」。
 struct LockDigits: View {
     let range: ClosedRange<Date>
     let template: String
@@ -79,6 +82,7 @@ struct LockDigits: View {
             }
             .font(isLong ? LiveTokens.digitsLong : LiveTokens.digits)
             .lineLimit(1)
+            .fixedSize()
     }
 }
 

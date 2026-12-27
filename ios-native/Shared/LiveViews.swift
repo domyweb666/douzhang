@@ -1,8 +1,8 @@
 import AppIntents
 import SwiftUI
 
-/// 動態島用的幾塊（展開、縮起來、最小）與兩邊共用的標籤那一行、色塊。鎖定畫面那張卡在 LiveLockViews.swift。
-/// 顏色跟那張卡同一組（LiveTokens，固定，不跟深淺色換）。shown 是這一刻該畫的那一態（LiveCard.shown）。
+// 動態島用的幾塊（展開、縮起來、最小）與兩邊共用的標籤那一行、色塊。鎖定畫面那張卡在 LiveLockViews.swift。
+// 顏色跟那張卡同一組（LiveTokens，固定，不跟深淺色換）。shown 是這一刻該畫的那一態（LiveCard.shown）。
 
 /// 色塊＋標籤名，後面接這一態那一行。
 struct LiveTitle: View {

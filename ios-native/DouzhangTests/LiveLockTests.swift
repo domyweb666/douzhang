@@ -92,12 +92,13 @@ final class LiveLockTests: XCTestCase {
     }
 
     func test營火那一組放得進卡片左邊還留得下倒數() {
-        // 最窄的手機 375 點寬，卡片左右各讓 8 點；倒數「00:00」34 格、一格 5 點
-        let narrowest: CGFloat = 375 - 16
+        // 最窄的手機 375 點寬，卡片大約 353 點（系統兩邊各讓 11 點左右）；倒數「00:00」34 格、一格 5 點
+        let narrowest: CGFloat = 353
         let digits = CGFloat(WidgetGridMath.width(WidgetGridMath.digitRows("00:00"))) * 5
-        let free = narrowest - LiveTokens.lockLead - LockCamp.room
-        XCTAssertGreaterThanOrEqual(free, digits)
-        XCTAssertGreaterThanOrEqual(free, LiveTokens.barWide)
+        let camp = narrowest - LockCamp.wide - LiveTokens.campTrail
+        XCTAssertGreaterThanOrEqual(camp - LiveTokens.lockLead, digits)
+        XCTAssertGreaterThanOrEqual(camp - LiveTokens.lockLead, LiveTokens.barWide)
+        XCTAssertGreaterThanOrEqual(camp - LiveTokens.lockLead, LiveTokens.startWide)
     }
 
     // MARK: 點陣數字的字型（Shared/PixelDigits.ttf，scripts/make_digit_font.py 做的）
