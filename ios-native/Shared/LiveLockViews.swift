@@ -98,7 +98,7 @@ struct LockBar: View {
             label: { EmptyView() },
             currentValueLabel: { EmptyView() }
         )
-        .progressViewStyle(.linear)
+        .progressViewStyle(LinearProgressViewStyle())
         .tint(LiveTokens.gold)
         .scaleEffect(x: 1, y: LiveTokens.barStretch)
         .padding(.horizontal, -LiveTokens.barOver)
