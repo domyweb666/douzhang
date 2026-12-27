@@ -23,7 +23,7 @@ enum LaunchOptions {
         switch value("DOUZHANG_PAGE") {
         case "rack": rackMode == .stats ? .store : .diary
         case "settings", "settings-data", "full", "theme", "rhythm", "support": .pack
-        case "pixel-sample", "widget-sample": .pack
+        case "pixel-sample", "widget-sample", "live-sample": .pack
         case "achievements": .diary
         default: .home
         }
