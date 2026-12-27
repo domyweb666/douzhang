@@ -21,14 +21,14 @@ struct PixelSampleEntry: View {
 
     /// 開發版截圖走查：排版好了再開，跟點那一列同一條路。
     private func openForShot() async {
-        guard LaunchOptions.opensPixelSample || LaunchOptions.opensWidgetSample else { return }
+        guard LaunchOptions.opensPixelSample || PixelSamplePage.opensAtEnd else { return }
         try? await Task.sleep(for: .milliseconds(Params.tickMs))
         open = true
     }
 }
 
 /// 像素樣本頁（DD1）：框、面板、按鈕、開關、色塊、物資條、點陣數字、土層操作列排在一頁，
-/// 最下面是桌面與鎖定畫面的小工具（PixelSampleWidgets），
+/// 最下面是鎖定畫面的卡片（PixelSampleLive）、桌面與鎖定畫面的小工具（PixelSampleWidgets），
 /// 後面每一片套用之前先在這裡對樣子。右上的開關把這一頁換成另一種外觀，淺色深色都看得到。
 /// 上面的鈕都不做事，只看樣子與按下去的回饋。
 struct PixelSamplePage: View {
@@ -55,7 +55,11 @@ struct PixelSamplePage: View {
                     PixelSampleBlock(title: WordsPixelSample.decks) {
                         PixelSampleFocusDeck()
                     }
-                    PixelSampleWidgets()
+                    PixelSampleLive()
+                    // 截圖走查看鎖定畫面那張卡時不畫小工具：那張卡才在最下面
+                    if !LaunchOptions.opensLiveSample {
+                        PixelSampleWidgets()
+                    }
                 }
                 .padding(.horizontal, Tokens.Layout.screenMargin)
                 .padding(.vertical, Tokens.Layout.section)
@@ -63,12 +67,17 @@ struct PixelSamplePage: View {
                 .background(PromptTouches())
             }
             .scrollIndicators(.hidden)
-            // 截圖走查看小工具那一區：它在最下面，一打開就停在底
-            .defaultScrollAnchor(LaunchOptions.opensWidgetSample ? .bottom : .top)
+            // 截圖走查看小工具、鎖定畫面的卡片那兩區：在最下面，一打開就停在底
+            .defaultScrollAnchor(Self.opensAtEnd ? .bottom : .top)
             PixelSampleIdleDeck()
         }
         .pixelSheet()
         .environment(\.colorScheme, isDark ? .dark : .light)
+    }
+
+    /// 截圖走查要看最下面那一區
+    static var opensAtEnd: Bool {
+        LaunchOptions.opensWidgetSample || LaunchOptions.opensLiveSample
     }
 
     private var head: some View {

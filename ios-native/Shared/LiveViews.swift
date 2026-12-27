@@ -1,55 +1,36 @@
 import AppIntents
 import SwiftUI
 
-/// 鎖定畫面那張卡（版面照 FocusPomo 的鎖定畫面：左上標籤、大字、下面一排、右下開始鈕；配色用自己的）。
-/// shown 是這一刻該畫的那一態（LiveCard.shown），到點後由系統重畫時換掉。
-struct LockCard: View {
-    let card: LiveCard
-    let shown: LiveStage
+// 動態島用的幾塊（展開、縮起來、最小）與兩邊共用的標籤那一行、色塊。鎖定畫面那張卡在 LiveLockViews.swift。
+// 顏色跟那張卡同一組（LiveTokens，固定，不跟深淺色換）。shown 是這一刻該畫的那一態（LiveCard.shown）。
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: LiveTokens.tight) {
-            LiveTitle(card: card, shown: shown)
-            HStack(alignment: .bottom, spacing: LiveTokens.gap) {
-                VStack(alignment: .leading, spacing: LiveTokens.tight) {
-                    LiveHeadline(card: card, shown: shown)
-                    LiveTally(card: card, shown: shown)
-                }
-                Spacer(minLength: LiveTokens.gap)
-                if card.startsFrom(shown) {
-                    LiveStartButton(card: card)
-                }
-            }
-        }
-        .foregroundStyle(LiveTokens.text)
-        .padding(LiveTokens.pad)
-        .dynamicTypeSize(...LiveTokens.largestType)
-    }
-}
-
-/// 色塊＋標籤名，後面接這一態那一行（休息中、休息完了）。
+/// 色塊＋標籤名，後面接這一態那一行。
 struct LiveTitle: View {
     let card: LiveCard
     let shown: LiveStage
-    /// 色塊外面那圈線的顏色（LiveSwatch）
-    var line = LiveTokens.line
+    /// 鎖定畫面那張卡寫得比較長（LiveCard.lockNote）；沒給是動態島那一句（休息中、休息完了）
+    var note: String?
 
     var body: some View {
-        HStack(spacing: LiveTokens.tight) {
-            LiveSwatch(card: card, size: LiveTokens.swatchSmall, line: line)
+        let tail = note ?? card.note(for: shown)
+        HStack(spacing: LiveTokens.tagGap) {
+            LiveSwatch(card: card, size: LiveTokens.swatchSmall)
             Text(card.name)
-            if !card.note(for: shown).isEmpty {
-                Text(card.note(for: shown))
-                    .foregroundStyle(.secondary)
+                .font(LiveTokens.small)
+                .foregroundStyle(LiveTokens.ink)
+            if !tail.isEmpty {
+                Text(tail)
+                    .font(LiveTokens.smallSoft)
+                    .foregroundStyle(LiveTokens.inkSub)
             }
         }
-        .font(LiveTokens.small)
         .lineLimit(1)
         .minimumScaleFactor(LiveTokens.smallestScale)
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// 大字：倒數由系統自己走（不用每秒推）；不倒數的時候寫熟了、休息中、一顆多長。
+/// 動態島展開時的大字：倒數由系統自己走（不用每秒推）；不倒數的時候寫到了、休息中、一趟多長。
 struct LiveHeadline: View {
     let card: LiveCard
     let shown: LiveStage
@@ -63,23 +44,22 @@ struct LiveHeadline: View {
             }
         }
         .font(LiveTokens.big)
+        .foregroundStyle(LiveTokens.ink)
         .lineLimit(1)
         .minimumScaleFactor(LiveTokens.smallestScale)
     }
 }
 
-/// 大字下面那一排：今天收了幾顆（0 不寫）、一顆多長（待機時大字已經是長度，不重寫）。
+/// 動態島展開時右上那一排：今天收了幾趟（0 不寫）、一趟多長（待機時大字已經是長度，不重寫）。
 struct LiveTally: View {
     let card: LiveCard
     let shown: LiveStage
-    /// 色塊外面那圈線的顏色（LiveSwatch）
-    var line = LiveTokens.line
 
     var body: some View {
         HStack(spacing: LiveTokens.gap) {
             if card.kept > 0 {
                 HStack(spacing: LiveTokens.tight) {
-                    LiveSwatch(card: card, size: LiveTokens.swatchSmall, line: line)
+                    LiveSwatch(card: card, size: LiveTokens.swatchSmall)
                     Text(card.kept, format: .number)
                 }
             }
@@ -88,12 +68,12 @@ struct LiveTally: View {
             }
         }
         .font(LiveTokens.row)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(LiveTokens.inkSub)
         .lineLimit(1)
     }
 }
 
-/// 開始鈕：同一個標籤開始下一顆，在 app 的行程裡跑（StartNextIntent）。
+/// 動態島展開時的開始鈕：同一個標籤開始下一趟，在 app 的行程裡跑（StartNextIntent）。
 struct LiveStartButton: View {
     let card: LiveCard
 
@@ -101,10 +81,10 @@ struct LiveStartButton: View {
         Button(intent: StartNextIntent(typeId: card.typeId)) {
             Text(card.words.start)
                 .font(LiveTokens.button)
-                .foregroundStyle(LiveTokens.text)
+                .foregroundStyle(LiveTokens.onGold)
                 .padding(.horizontal, LiveTokens.pillWide)
                 .padding(.vertical, LiveTokens.pillTall)
-                .background(LiveTokens.pill, in: Capsule())
+                .background(LiveTokens.gold, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -123,6 +103,7 @@ struct LiveCompactTime: View {
                 .overlay(alignment: .trailing) {
                     Text(timerInterval: range, countsDown: true)
                         .multilineTextAlignment(.trailing)
+                        .foregroundStyle(LiveTokens.ink)
                 }
                 .font(LiveTokens.small)
                 .monospacedDigit()
@@ -130,6 +111,7 @@ struct LiveCompactTime: View {
         } else {
             Text(card.headline(for: shown))
                 .font(LiveTokens.small)
+                .foregroundStyle(LiveTokens.ink)
                 .lineLimit(1)
         }
     }
@@ -140,14 +122,12 @@ struct LiveCompactTime: View {
 struct LiveSwatch: View {
     let card: LiveCard
     let size: CGFloat
-    /// 線的顏色：動態島的底永遠是黑的，要傳 LiveTokens.islandLine
-    var line = LiveTokens.line
 
     var body: some View {
         LiveTokens.color(card.tint)
             .frame(width: size, height: size)
             .padding(LiveTokens.swatchEdge)
-            .background { line }
+            .background { LiveTokens.line }
             .accessibilityHidden(true)
     }
 }

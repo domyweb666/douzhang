@@ -23,7 +23,7 @@ enum LaunchOptions {
         switch value("DOUZHANG_PAGE") {
         case "rack": rackMode == .stats ? .store : .diary
         case "settings", "settings-data", "full", "theme", "rhythm", "support": .pack
-        case "pixel-sample", "widget-sample": .pack
+        case "pixel-sample", "widget-sample", "live-sample": .pack
         case "achievements": .diary
         default: .home
         }
@@ -77,6 +77,12 @@ enum LaunchOptions {
     /// 打開就從設定頁開像素樣本頁，停在最下面小工具那一區。只開畫面
     static var opensWidgetSample: Bool {
         value("DOUZHANG_PAGE") == "widget-sample"
+    }
+
+    /// 打開就從設定頁開像素樣本頁，停在鎖定畫面那張卡那一區（它下面的小工具那一區不畫，它才在最下面）。
+    /// 只開畫面
+    static var opensLiveSample: Bool {
+        value("DOUZHANG_PAGE") == "live-sample"
     }
 
     /// 打開就推進番茄工作法那頁（設定→番茄工作法）。只開畫面，不換設定

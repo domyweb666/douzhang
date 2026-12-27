@@ -273,6 +273,11 @@ shots=(
   "166-cellar-dark        tribe-v2   cellar-85      day  dark"
   "167-cellar-plain       idle       cellar-40      day  light"
   "168-cellar-huge        tribe-v2   cellar-85      day  light"
+  # 鎖定畫面那張卡「夜裡的營火」（12-27）：樣本頁照實際大小畫專注中、到了、休息完三態與動態島展開。
+  # 顏色是固定的：淺色、深色兩張的卡片要一模一樣；再一張最大字級
+  "169-live-sample       idle  live-sample  day  light"
+  "170-live-sample-dark  idle  live-sample  day  dark"
+  "171-live-sample-huge  idle  live-sample  day  light"
 )
 
 for shot in "${shots[@]}"; do
@@ -310,7 +315,7 @@ for shot in "${shots[@]}"; do
     # rack、settings 也是先在地面排好再換到地窖（GG1），慢的機器 6 秒還停在首頁
     rack | settings | cellar-* | \
       tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support | pixel-sample | \
-      widget-sample | \
+      widget-sample | live-sample | \
       home-* | achievements)
       layered=yes
       ;;
