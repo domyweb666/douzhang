@@ -21,15 +21,15 @@ enum GroveAsk: Equatable {
     static func make(_ cell: GroveCell, next: GroveNext, canGive: Int) -> GroveAsk? {
         switch cell.state {
         case .built:
-            return nil
+            nil
         case .shut:
-            return .shut(cell.item.tier - 1)
+            .shut(cell.item.tier - 1)
         case .ready:
-            return .plant
+            .plant
         case .site where canGive > 0:
-            return .send
+            .send
         case .site, .open:
-            return next.how == .own && next.item == cell.item ? .pinned : .pin
+            next.how == .own && next.item == cell.item ? .pinned : .pin
         }
     }
 }
