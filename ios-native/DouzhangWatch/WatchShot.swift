@@ -14,7 +14,7 @@ enum WatchShot: String {
 
     #if DEBUG
         private static let minute = 60000.0
-        private static let tags = [
+        private static let samples = [
             WristTag(id: "work", name: "工作", lenText: "25 分", tint: 0xD9573F),
             WristTag(id: "study", name: "學習", lenText: "50 分", tint: 0x6FA35A),
             WristTag(id: "move", name: "運動", lenText: "15 分", tint: 0xE0A13C),
@@ -22,8 +22,8 @@ enum WatchShot: String {
 
         func note(now: Millis) -> WristNote? {
             var card = WristCard(hasFull: true)
-            card.tag = Self.tags[0]
-            card.tags = Self.tags
+            card.tag = Self.samples[0]
+            card.tags = Self.samples
             switch self {
             case .empty: return nil
             case .locked: card = .locked

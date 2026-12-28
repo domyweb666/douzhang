@@ -33,6 +33,8 @@ sub("      - uses: actions/checkout@v4\n","""      - uses: actions/checkout@v4
           app="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
 """)
+# 碰到編譯錯不停，一輪看到全部的錯
+s=s.replace("xcodebuild build ","xcodebuild build -IDEBuildingContinueBuildingAfterErrors=YES ")
 sub("bash scripts/screens.sh \"$APP\"","SHOTS_ONLY=\"%s\" bash scripts/screens.sh \"$APP\"" % os.environ["SHOTS"])
 sys.stdout.buffer.write(s.encode("utf-8"))' | git hash-object -w --stdin)
   git update-index --cacheinfo "100644,$B,$W"
