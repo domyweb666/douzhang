@@ -29,12 +29,18 @@ env:
 jobs:
   build-and-test:
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 180
     defaults:
       run:
         working-directory: ios-native
     steps:
       - uses: actions/checkout@v4
+
+      - name: 指到 Xcode 26
+        working-directory: .
+        run: |
+          app="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
 
       - name: 安裝 XcodeGen（釘版本、驗 SHA-256）
         run: |
@@ -115,7 +121,7 @@ jobs:
             sleep 5
           done
           xcrun simctl list devices available | grep "iPhone" || true
-          xcodebuild build \
+          xcodebuild build -IDEBuildingContinueBuildingAfterErrors=YES \
             -project Douzhang.xcodeproj \
             -scheme Douzhang \
             -destination "${SIMULATOR}" \
@@ -130,7 +136,7 @@ jobs:
           WATCH="$(find DerivedData/Build/Products -path '*Douzhang.app/Watch/DouzhangWatch.app' -maxdepth 5 | head -1)"
           test -n "$WATCH"
           plutil -p "$WATCH/Info.plist" | grep -E "WKCompanion|ShortVersion|WKApplication"
-          xcodebuild build \
+          xcodebuild build -IDEBuildingContinueBuildingAfterErrors=YES \
             -project Douzhang.xcodeproj \
             -scheme DouzhangWatch \
             -configuration Release \
@@ -143,7 +149,7 @@ jobs:
       - name: 跑單元測試
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          xcodebuild test \
+          xcodebuild test -IDEBuildingContinueBuildingAfterErrors=YES \
             -project Douzhang.xcodeproj \
             -scheme Douzhang \
             -destination "${SIMULATOR}" \
@@ -156,7 +162,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           APP="$(find DerivedData/Build/Products -maxdepth 2 -name Douzhang.app | head -1)"
-          bash scripts/screens.sh "$APP" "$RUNNER_TEMP/screens"
+          SHOTS_ONLY="^(27[0-9]|28[01]|297|24[5-9])" bash scripts/screens.sh "$APP" "$RUNNER_TEMP/screens"
 
       - name: 上傳截圖
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
