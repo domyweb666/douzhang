@@ -56,7 +56,7 @@ struct HomeTribe: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        watched(layered(content))
+        watchedPin(watched(layered(content)))
     }
 
     private func layered(_ content: Content) -> some View {
@@ -109,6 +109,14 @@ struct HomeTribe: ViewModifier {
             .task { await openForShot() }
     }
 
+    /// 別台改了釘的、或帶來別趟先裝什麼：餘額與下一樣要跟著重算。
+    /// 自己收下、自己釘的當下已經算過（isFresh），這裡不會再算一次。
+    private func watchedPin(_ view: some View) -> some View {
+        view
+            .onChange(of: book?.pinned) { _, _ in refreshBook() }
+            .onChange(of: book?.loads) { _, _ in refreshBook() }
+    }
+
     /// 選地模式那一條（不會自己消失）在上，那句話在下。往下讓開左右上角那一排膠囊。
     private var topLines: some View {
         VStack(spacing: Tokens.Layout.item) {
@@ -135,7 +143,7 @@ struct HomeTribe: ViewModifier {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .fullScreenCover(isPresented: treeOpen, onDismiss: afterTree) {
-                TreeScreen().environment(desk)
+                GroveScreen().environment(desk)
             }
     }
 
@@ -219,7 +227,7 @@ extension HomeTribe {
             // 日記搬進地窖了：跟點時代牌子同一條路
             model.page = .diary
         } else if let page = LaunchOptions.treePage {
-            desk.tree.open(at: page.key(in: desk.snapshot?.tree))
+            desk.openTree(at: page.item(in: desk.snapshot))
         } else if LaunchOptions.tribePlanting {
             await plantForShot()
         } else if asksWhole || desk.opensWhole(model.phase) {
@@ -241,16 +249,15 @@ extension HomeTribe {
     /// 截圖走查的選地模式：挑第一棟會蓋、地上還沒有的。休息時照真的那條路走一次：
     /// 先開樹頁，再收掉，等它收好由 afterTree 開整頁部落（規格風險 10 的三層）。
     private func plantForShot() async {
-        let cells = desk.snapshot?.tree.lines.flatMap(\.trunk) ?? []
-        guard let cell = cells.first(where: { $0.state == .learned }) else { return }
+        let cells = desk.snapshot?.grove.cells ?? []
+        guard let item = cells.first(where: { $0.state == .ready })?.item else { return }
         guard model.phase == .rest else {
-            desk.tree.planting = cell.node
+            desk.pick(item)
             return
         }
-        desk.tree.open(at: .node(cell.node))
+        desk.openTree(at: item)
         try? await Task.sleep(for: .seconds(Tokens.Motion.pageSettle * 2))
-        desk.tree.planting = cell.node
-        desk.tree.isOpen = false
+        desk.pick(item)
     }
 }
 

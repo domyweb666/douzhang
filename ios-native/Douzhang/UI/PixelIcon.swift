@@ -9,6 +9,8 @@ struct PixelIcon: View {
     var color: TomatoColor
     var built: Bool
     var size: CGFloat
+    /// 樹頁還沒開的：灰階退淡，不是剪影
+    var faded = false
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
@@ -16,7 +18,7 @@ struct PixelIcon: View {
     var body: some View {
         let sprite = PixelArt.thing(god, tier: tier)
         let dark = colorScheme == .dark
-        let inks = built ? PixelInks.building(color, dark: dark) : PixelInks.ghost(dark: dark)
+        let inks = tones(dark: dark)
         let scale = displayScale
         Canvas { context, canvasSize in
             let spot = PixelIcon.spot(sprite, size: canvasSize, displayScale: scale)
@@ -24,6 +26,13 @@ struct PixelIcon: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+
+    private func tones(dark: Bool) -> PixelInks {
+        if faded {
+            return .faded(color, dark: dark)
+        }
+        return built ? .building(color, dark: dark) : .ghost(dark: dark)
     }
 
     /// 圖放在這麼大的方塊正中間，左上角在哪、一格多大（螢幕像素）

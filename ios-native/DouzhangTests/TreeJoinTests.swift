@@ -161,8 +161,8 @@ final class TreeJoinTests: XCTestCase {
         // 點過的還在，付的全退：只剩房子的 100
         XCTAssertEqual(yard.balance("t2"), 60)
         XCTAssertEqual(yard.shot.stock("t2")?.spent, 100)
-        XCTAssertEqual(yard.cell("t2", .tech, 0)?.state, .done)
-        XCTAssertEqual(yard.cell("t2", .rite, 0)?.state, .done)
+        XCTAssertNotNil(yard.tree.nodes[TreeSample.key("t2", .tech, 0).text])
+        XCTAssertNotNil(yard.tree.nodes[TreeSample.key("t2", .rite, 0).text])
         // 紀錄變少：顯示零，之後賺的先補洞
         yard.state = TreeSample.state(["t2": 90])
         XCTAssertEqual(yard.balance("t2"), 0)
@@ -175,12 +175,9 @@ final class TreeJoinTests: XCTestCase {
         let keys = [TreeSample.key("t1", .tech, 1), TreeSample.key("t1", .learn, 2)]
         yard.tree = TreeSample.log(keys)
         XCTAssertTrue(yard.plots.isEmpty)
-        XCTAssertEqual(yard.cell("t1", .tech, 1)?.state, .done)
-        XCTAssertEqual(yard.shot.tree.lines.first?.buildCosts, TreeAnswerTable.cuts[10])
-        XCTAssertEqual(yard.shot.tree.lines.first?.lit, 1)
-        // 學過的蓋法也還在：蓋回第二棟之後第三棟不用再學
-        yard.raise("t1", count: 2)
-        XCTAssertEqual(yard.cell("t1", .learn, 2)?.state, .learned)
+        // 學過第三排的蓋法：樹一打開就到第三排
+        XCTAssertEqual(yard.shot.grove.openRows, 3)
+        XCTAssertEqual(Set(yard.tree.nodes.keys), Set(keys.map(\.text)))
     }
 
     func test擺法空不空連樹一起看() {

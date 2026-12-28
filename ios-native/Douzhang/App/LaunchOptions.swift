@@ -173,31 +173,6 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "tribe-swap-most"
     }
 
-    /// 樹頁的截圖走查停在哪裡。跟用手點同一條路
-    enum TreePage: String {
-        /// 停在上次看的那一頁（第一次是現在選著的標籤）、「合」那一頁、選一顆還差幾份的
-        case plain = "tree"
-        case join = "tree-join"
-        case short = "tree-short"
-
-        /// 樹頁要停在哪一顆；nil 就照樹頁自己的預設
-        func key(in shot: TreeShot?) -> TreeKey? {
-            switch self {
-            case .plain:
-                return nil
-            case .join:
-                return .join(.plow)
-            case .short:
-                let cells = shot?.lines.flatMap { $0.trunk + $0.tech + $0.rite } ?? []
-                return cells.first { $0.state == .open && $0.need > 0 }.map { .node($0.node) }
-            }
-        }
-    }
-
-    static var treePage: TreePage? {
-        TreePage(rawValue: value("DOUZHANG_PAGE"))
-    }
-
     /// 有指定存檔資料夾（截圖走查）或正在跑單元測試：畫面要每次都一樣，不查 App Store 有沒有新版本
     static var isScripted: Bool {
         dataFolder != nil || !value("XCTestConfigurationFilePath").isEmpty

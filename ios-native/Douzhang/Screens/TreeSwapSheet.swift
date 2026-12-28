@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 換物資的半頁（學了「以物易物」才有，整頁部落物資列旁那顆鈕開的）。
+/// 換物資的半頁（蓋好市集、或以前學過以物易物才有，整頁部落物資列旁那顆鈕開的）。
 /// 先選要給的，再用加減鈕選份數（10 的倍數，「最多」是手上夠換的量），最後點要拿的那一種就換。
 /// 不夠給的那幾列按不下去。換幾份都只記一筆（TreeSwapLot）。
 /// 換完半頁先收，那句話在最上面才不會被半頁後面那層暗色壓住。
@@ -66,7 +66,7 @@ struct TreeSwapSheet: View {
     private func picked(_ stock: TribeStock) -> some View {
         HStack(spacing: Tokens.Layout.group) {
             PixelSwatch(
-                color: Tokens.Tomato.fill(stock.color),
+                color: Tokens.Goods.fill(stock.goods),
                 size: Tokens.PixelSheet.swatchMid,
                 edge: Tokens.Pixel.unit
             )
@@ -74,7 +74,7 @@ struct TreeSwapSheet: View {
                 Text(WordsTree.swapGive(stock.goods))
                     .font(Tokens.PixelSheet.rowFont)
                     .foregroundStyle(Tokens.Pixel.ink)
-                Text(WordsTree.swapHave(stock.tagName, balance: stock.balance))
+                Text(WordsTree.swapHave(balance: stock.balance))
                     .font(Tokens.PixelSheet.noteFont)
                     .foregroundStyle(Tokens.Pixel.inkSub)
             }
@@ -90,7 +90,7 @@ struct TreeSwapSheet: View {
         TreeSwapRow(
             stock: stock,
             title: WordsTree.swapGive(stock.goods),
-            note: WordsTree.swapGiveNote(stock.tagName, amount: amount),
+            note: WordsTree.swapGiveNote(amount: amount),
             isOn: stock.balance >= amount && !isFull
         ) {
             wanted = TreeRule.swapLot
@@ -108,7 +108,7 @@ struct TreeSwapSheet: View {
         return TreeSwapRow(
             stock: stock,
             title: WordsTree.swapTake(stock.goods),
-            note: WordsTree.swapTakeNote(stock.tagName, gave: gave, from: from.goods, got: got),
+            note: WordsTree.swapTakeNote(gave: gave, from: from.goods, got: got),
             isOn: from.balance >= gave && !isFull
         ) {
             swap(from: from, to: stock, gave: gave, got: got)
@@ -226,7 +226,7 @@ struct TreeSwapCounter: View {
     }
 }
 
-/// 換物資半頁的一列：標籤色方塊、給或拿哪一種、一行小字，右邊是現在有多少。
+/// 換物資半頁的一列：物資色方塊、給或拿哪一種、一行小字，右邊是現在有多少。
 struct TreeSwapRow: View {
     var stock: TribeStock
     var title: String
@@ -243,7 +243,7 @@ struct TreeSwapRow: View {
         Button(action: action) {
             HStack(spacing: Tokens.Layout.group) {
                 PixelSwatch(
-                    color: Tokens.Tomato.fill(stock.color),
+                    color: Tokens.Goods.fill(stock.goods),
                     size: Tokens.PixelSheet.swatchMid,
                     edge: Tokens.Pixel.unit
                 )

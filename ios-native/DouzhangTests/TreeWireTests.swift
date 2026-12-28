@@ -145,8 +145,6 @@ final class TreeWireTests: XCTestCase {
         XCTAssertEqual(tree.nodes["learn:2:t1"]?.parts, ["t1": 80])
         // 以前點亮付的都退了：記多少都不扣
         XCTAssertTrue(Grove.paidNothing(TribeSheet(tree: tree)))
-        // 照算點過：犁的折扣還在
-        XCTAssertEqual(TreeEffects(tree).cut("t1"), 5)
     }
 
     func test地塊記的價錢只收七折到原價付的夾在裡面() throws {
@@ -232,7 +230,7 @@ final class TreeWireLoadTests: XCTestCase {
         let begin = Date()
         let shot = Tribe.snapshot(state, plots: [:], tree: back.tree, now: base)
         XCTAssertLessThan(Date().timeIntervalSince(begin), 0.5)
-        XCTAssertEqual(shot.tree.lines.count, 6)
+        XCTAssertEqual(shot.grove.cells.count, 30)
     }
 }
 
