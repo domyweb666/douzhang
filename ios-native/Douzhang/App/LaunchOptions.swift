@@ -214,12 +214,17 @@ enum LaunchOptions {
     }
 
     static var rackMode: RackMode {
-        ["stats", "stats-end"].contains(value("DOUZHANG_RACK")) ? .stats : .calendar
+        value("DOUZHANG_RACK").hasPrefix("stats") ? .stats : .calendar
     }
 
     /// 分析一打開就捲到最下面（看「這兩週記了什麼」那張，截圖走查用）
     static var statsEnd: Bool {
-        value("DOUZHANG_RACK") == "stats-end"
+        value("DOUZHANG_RACK") == "stats-end" || statsRares
+    }
+
+    /// 倉庫停在「村民帶回來的」：字放到最大時捲到底看不到它，下面那張先不擺（截圖走查用）
+    static var statsRares: Bool {
+        value("DOUZHANG_RACK") == "stats-rares"
     }
 
     /// 番茄架一打開看哪一種。沒指定（正式 build 一律）是月：12-13 照抄蒜日子，月是主版

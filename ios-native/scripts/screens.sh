@@ -26,7 +26,7 @@ xcrun simctl bootstatus "$UDID" -b
 xcrun simctl install "$UDID" "$APP"
 
 # 名字  狀態  哪一頁  地窖看什麼  深色還是淺色
-# 「地窖看什麼」只有 rack 那一頁讀：stats 是倉庫（stats-end 捲到最下面），其他都是日記：
+# 「地窖看什麼」只有 rack 那一頁讀：stats 是倉庫（stats-end 捲到最下面、stats-rares 停在「村民帶回來的」），其他都是日記：
 # day 停在最上面、day-14 捲到 14 天前、month 是整個月（month-1 上個月）。
 # 編號拿來對文件，定了不挪：不拍的那個號碼換成別的內容，新的往後面加
 shots=(
@@ -309,7 +309,7 @@ shots=(
   "225-diary-sack-dark      sack-a       rack                day  dark"
   "226-diary-sack-huge      sack-a       rack                day  light"
   "227-store-rares          sack-a       rack                stats-end  light"
-  "228-store-rares-huge     sack-a       rack                stats-end  light"
+  "228-store-rares-huge     sack-a       rack                stats-rares  light"
   "229-home-sack-C-end      sack-c       tribe-sack-C-end    day  light"
   # 動畫第 3 批（12-28）：雲與樹梢定格在固定的幾秒（tribe-air-秒數）。三張同一個部落，
   # 0 秒在原位、樹直的；30.4 秒雲往左飄了 6 格、最左邊那棵樹往右歪一格；31 秒那棵往左歪

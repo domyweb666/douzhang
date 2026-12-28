@@ -98,6 +98,7 @@ struct HomeIdleLines: View {
                 HomeNote(text: line)
             } else {
                 HomeYieldLine(type: type, len: len)
+                    .modifier(HomeEraCovered())
             }
             if len != type.len {
                 HomeNote(text: Words.onceLenNote(type.len))

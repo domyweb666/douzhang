@@ -51,8 +51,10 @@ struct CellarStore: View {
                     StoreRares(rares: rares)
                         .modifier(StrataLate(row: 5))
                 }
-                StoreJots(state: shown.state, spirits: shot?.spirits ?? [])
-                    .modifier(StrataLate(row: 5))
+                if !LaunchOptions.statsRares {
+                    StoreJots(state: shown.state, spirits: shot?.spirits ?? [])
+                        .modifier(StrataLate(row: 5))
+                }
             }
             .padding(.horizontal, Tokens.Cellar.side)
             .background(PromptTouches())

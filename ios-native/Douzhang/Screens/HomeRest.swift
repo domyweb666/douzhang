@@ -74,6 +74,7 @@ struct HomeRest: View {
                         // 正在開包：這一行寫著等級，等那一層收掉才看得到
                         .opacity(isOpening ? 0 : 1)
                         .animation(Tokens.Motion.transition, value: isOpening)
+                        .modifier(HomeEraCovered())
                         .frame(minHeight: Tokens.Shape.tapMin)
                         .contentShape(Rectangle())
                 }

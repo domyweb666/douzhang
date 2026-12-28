@@ -26,6 +26,22 @@ struct HomeEraBanner: View {
     }
 }
 
+/// 大時間下面那一行（休息的「換到什麼」、待機的「這趟換什麼」）：布條蓋著的時候先看不到，
+/// 開始收的時候再出來。位子留著，地平線不會跳。
+struct HomeEraCovered: ViewModifier {
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
+
+    private var isCovered: Bool {
+        desk?.epoch.play?.coversLine == true
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isCovered ? 0 : 1)
+            .animation(Tokens.Motion.transition, value: isCovered)
+    }
+}
+
 /// 出現的那一刻往下展開，開始收的時候捲回去。減少動態直接是全開的，直接不見。
 private struct EraBanner: View {
     var play: PixelEraPlay
