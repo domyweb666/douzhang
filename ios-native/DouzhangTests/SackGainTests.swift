@@ -188,6 +188,14 @@ final class SackGainTests: XCTestCase {
         XCTAssertEqual(hauls.byType, ["t1": 25 * 25])
     }
 
+    func test排好的原樣回一樣大的維持先後() {
+        let sorted = [(1.0, "a"), (1.0, "b"), (2.0, "c")]
+        XCTAssertEqual(sorted.stableSorted { $0.0 }.map(\.1), ["a", "b", "c"])
+        let mixed = [(2.0, "c"), (1.0, "a"), (1.0, "b")]
+        XCTAssertEqual(mixed.stableSorted { $0.0 }.map(\.1), ["a", "b", "c"])
+        XCTAssertEqual([(Double, String)]().stableSorted { $0.0 }.count, 0)
+    }
+
     func test一萬趟算得夠快() {
         var state = Store.blank()
         for day in 0 ..< 1000 {
