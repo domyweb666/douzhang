@@ -111,9 +111,9 @@ enum WordsTribeUI {
 
     // MARK: 工地與蓋好的
 
-    /// 「工作的石斧」。
+    /// 工地：「工作的石斧」，用那個標籤專注才送得過去。蓋好的一棵樹只有一座：「石斧」。
     static func thingTitle(_ built: TribeBuilt) -> String {
-        "\(built.tagName)的\(thing(built))"
+        built.isDone ? thing(built) : "\(built.tagName)的\(thing(built))"
     }
 
     /// 「石頭 60／100」。
@@ -138,9 +138,12 @@ enum WordsTribeUI {
         "拆掉，\(built.paid) 份全部退回"
     }
 
-    /// 有折扣、有技術多給的之後，份數換不回專注了多久，所以只寫份數。
+    /// 「240 份穀子、160 份木頭蓋的。」有折扣、有房子多給的之後，份數換不回專注了多久，所以只寫份數。
     static func madeOf(_ built: TribeBuilt) -> String {
-        "\(built.cost) 份\(goods(built))蓋的。"
+        let paid = GroveShare.list(built.parts)
+        let shares = paid.isEmpty ? [GroveShare(goods: built.goods, amount: built.cost)] : paid
+        let names = shares.map { "\($0.amount) 份\(WordsTribe.goodsName($0.goods))" }
+        return names.joined(separator: "、") + "蓋的。"
     }
 
     static func godLine(_ god: TribeGod) -> String {
@@ -226,28 +229,17 @@ enum WordsTribeUI {
     }
 }
 
-/// 科技樹接上部落的字：空地清單「要先學會」、蓋好的開出什麼、搬家、選地模式。
+/// 科技樹接上部落的字：去看樹、搬家、選地模式。
 extension WordsTribeUI {
     static let seeTree = "看樹"
     static let toTree = "去樹上看"
     /// 要選地蓋、可是一塊空地都沒有
     static let landFull = "地滿了，先拆一樣小東西"
     static let moveHouse = "搬到別塊地"
-    /// 開出的技術、祭典或蓋法學過了，按拆只出這一句
-    static let rooted = "它開出的東西學會了，拆不掉，可以搬到別塊地"
+    /// 三十樣蓋好了只能搬
+    static let rooted = "樹上的房子蓋好就不拆了，可以搬到別塊地"
     /// 選地模式「取消」念什麼
     static let plantCancel = "取消，不選地了"
-
-    /// 這一棟在樹上開出的那幾顆的名字，用頓號接；小東西、沒開出東西的回空字串。
-    static func openedNames(_ built: TribeBuilt) -> String {
-        guard built.tier >= 1, !built.opens.isEmpty else { return "" }
-        return WordsTreeNodes.opened(built.god, row: built.tier - 1).joined(separator: "、")
-    }
-
-    /// 蓋好的房子半頁那一行：「它開出了：引水、祈雨、倉庫的蓋法」。
-    static func opened(_ built: TribeBuilt) -> String {
-        "它開出了：\(openedNames(built))"
-    }
 
     static func plantBar(_ name: String) -> String {
         "點一塊空地，蓋\(name)"

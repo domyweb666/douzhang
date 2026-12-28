@@ -5,7 +5,6 @@ import SwiftUI
 /// 列不完的最下面一行講還有幾顆。一顆都對不到就整區不畫。
 struct TribeSourceList: View {
     var sources: [TribeSource]
-    var tagName: String
     @ScaledMetric(relativeTo: .footnote) private var dateWidth = Tokens.TribePage.dateColumn
 
     var body: some View {
@@ -38,7 +37,7 @@ struct TribeSourceList: View {
                 .font(Tokens.Fonts.caption)
                 .foregroundStyle(Tokens.Pixel.inkSub)
                 .frame(width: dateWidth, alignment: .leading)
-            Text(WordsTribeUI.sourceDoing(source, tagName: tagName))
+            Text(WordsTribeUI.sourceDoing(source))
                 .font(Tokens.Pixel.fontMid)
                 .foregroundStyle(Tokens.Pixel.ink)
                 .lineLimit(1)
@@ -53,6 +52,6 @@ struct TribeSourceList: View {
         .frame(minHeight: Tokens.PixelSheet.sourceRowTall)
         .overlay(alignment: .bottom) { PixelDivider() }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(WordsTribeUI.sourceSpoken(source, tagName: tagName))
+        .accessibilityLabel(WordsTribeUI.sourceSpoken(source))
     }
 }

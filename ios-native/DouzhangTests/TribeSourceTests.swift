@@ -46,6 +46,8 @@ final class TribeSourceTests: XCTestCase {
         XCTAssertEqual(found.map(\.amount), [25, 25])
         XCTAssertEqual(found.map(\.minutes), [25, 25])
         XCTAssertEqual(found.map(\.doing), ["寫企劃", ""])
+        let name = Machine.typeOf(state, "t1").name
+        XCTAssertEqual(found.map(\.tagName), [name, name])
         XCTAssertEqual(found.map(\.time), [made[1].keptAt, made[0].keptAt])
     }
 

@@ -209,14 +209,13 @@ struct TribePlantBar: View {
 /// 動工、送、拆成功後半頁滑下去的那一下不重算，才不會先閃掉（跟 TribePlotSheet.held 同一個理由）。
 struct TribePlotSources: View {
     var plot: Int
-    var tagName: String
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(TribeDesk.self) private var desk
     @State private var held: [TribeSource]?
 
     var body: some View {
-        TribeSourceList(sources: held ?? found, tagName: tagName)
+        TribeSourceList(sources: held ?? found)
             .onAppear { held = found }
     }
 

@@ -186,7 +186,7 @@ struct TribeSiteBody: View {
                 }
                 TextButton(label: WordsTribeUI.drop(built), tone: .secondary) { clear() }
                     .frame(maxWidth: .infinity)
-                TribePlotSources(plot: plot, tagName: built.tagName)
+                TribePlotSources(plot: plot)
             }
         }
     }
@@ -202,9 +202,9 @@ struct TribeSiteBody: View {
     }
 }
 
-/// 蓋好的：幾份什麼蓋的、哪位神管（小東西沒有神那一句），大房子多一行它在樹上開出什麼與「去樹上看」。
+/// 蓋好的：哪幾種物資各幾份蓋的、哪位神管（小東西沒有神那一句）。一棵樹只有一座，標題不帶標籤名。
 /// 下面兩顆紙鈕並排：大房子可以搬到別塊地（不花物資）；拆掉會全部退回、可以再蓋，所以不另外跳確認框。
-/// 後面還有更高的一棟時，按拆只出一句話；開出的東西學過了就沒有拆的鈕，只寫那一句。
+/// 三十樣裡的多一顆「去樹上看」（停在那一樣），沒有拆的鈕，只寫那一句。
 /// 介面改版 DD3 照稿子排：「去樹上看」是主按鈕，「這幾趟蓋的」在最下面。
 struct TribeDoneBody: View {
     var built: TribeBuilt
@@ -218,27 +218,23 @@ struct TribeDoneBody: View {
         SheetCard(title: WordsTribeUI.thingTitle(built)) {
             VStack(alignment: .leading, spacing: Tokens.Layout.group) {
                 PixelSheetDoneHead(built: built)
-                opened
+                toTree
                 actions
-                TribePlotSources(plot: plot, tagName: built.tagName)
+                TribePlotSources(plot: plot)
             }
         }
     }
 
-    /// 它開出的那幾顆與「去樹上看」（停在那一排的技術）。小東西沒有。
-    @ViewBuilder private var opened: some View {
-        if let node = built.opens.first(where: { $0.branch == .tech }) ?? built.opens.first {
-            Text(WordsTribeUI.opened(built))
-                .font(Tokens.Pixel.fontMid)
-                .foregroundStyle(Tokens.Pixel.ink)
-                .fixedSize(horizontal: false, vertical: true)
+    /// 它給什麼寫在樹頁的說明卡。小東西、自訂標籤的舊房子不在樹上。
+    @ViewBuilder private var toTree: some View {
+        if built.isRooted {
             BigButton(label: WordsTribeUI.toTree) {
-                desk.seeTree(GroveItem(god: built.god, tier: node.row + 1))
+                desk.seeTree(GroveItem(god: built.god, tier: built.tier))
             }
         }
     }
 
-    /// 搬與拆兩顆紙鈕並排；只有一顆（小東西只能拆、學過的只能搬）就佔滿整排。
+    /// 搬與拆兩顆紙鈕並排；只有一顆（小東西只能拆、三十樣裡的只能搬）就佔滿整排。
     @ViewBuilder private var actions: some View {
         let canMove = built.tier >= 1
         if canMove || !built.isRooted {

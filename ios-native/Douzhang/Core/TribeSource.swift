@@ -10,6 +10,8 @@ struct TribeSource: Equatable, Identifiable {
     var minutes: Double
     /// 這顆有幾份用在這一樣上（取整數，至少 1）
     var amount: Int
+    /// 這顆是哪個標籤的：一棟可以有好幾個標籤的趟
+    var tagName = ""
 
     var id: String {
         key
@@ -64,7 +66,7 @@ extension TribeLand {
         let beans = state.days.keys.sorted().flatMap { key in
             (state.days[key]?.beans ?? []).stableSorted { $0.keptAt }
         }
-        let found = zip(beans, used).compactMap { source($0, used: $1) }
+        let found = zip(beans, used).compactMap { source(state, $0, used: $1) }
         // 回傳要照收下的時刻：同一刻的，後收的在前
         return Array(found.stableSorted { $0.time }.reversed())
     }
@@ -135,14 +137,15 @@ extension TribeLand {
     }
 
     /// 用在那塊地上不到 sourceMin 份的不列。
-    private static func source(_ bean: Bean, used: Double) -> TribeSource? {
+    private static func source(_ state: AppState, _ bean: Bean, used: Double) -> TribeSource? {
         guard used >= TribeRule.sourceMin else { return nil }
         return TribeSource(
             key: Tribe.key(of: bean),
             time: bean.keptAt,
             doing: bean.doing,
             minutes: Tribe.minutes(bean),
-            amount: max(1, TribeRule.whole(used))
+            amount: max(1, TribeRule.whole(used)),
+            tagName: Tribe.owner(state, bean).name
         )
     }
 }

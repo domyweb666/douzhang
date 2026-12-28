@@ -131,6 +131,11 @@ final class TribeUIWordsTests: XCTestCase {
         XCTAssertEqual(WordsTribeUI.tearDown(house), "拆掉，300 份全部退回")
         let small = built(tier: 0, paid: 50, cost: 50)
         XCTAssertEqual(WordsTribeUI.madeOf(small), "50 份\(stone)蓋的。")
+        // 一棵樹（LL 規格 1.5）：一樣只有一座，標題不帶標籤名；兩種物資照物資的順序各寫幾份
+        XCTAssertEqual(WordsTribeUI.thingTitle(house), axe)
+        var two = built(paid: 400, cost: 400)
+        two.parts = [.stone: 240, .grain: 160]
+        XCTAssertEqual(WordsTribeUI.madeOf(two), "160 份穀子、240 份\(stone)蓋的。")
     }
 
     func test動作之後的四種說法() {
@@ -223,8 +228,6 @@ extension TribeUIWordsTests {
         let house300 = built(paid: 300)
         let moved = TribeDone(deed: .moved, plot: 1, built: house300, moved: 0, finished: false)
         XCTAssertEqual(WordsTribeUI.moved(moved), "\(axe)搬過去了")
-        // 小東西沒有開出什麼
-        XCTAssertEqual(WordsTribeUI.openedNames(built(tier: 0, paid: 50, cost: 50)), "")
     }
 
     func test新的字沒有催的也沒有紅字的說法() {
