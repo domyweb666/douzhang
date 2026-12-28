@@ -63,7 +63,7 @@
 |---|---|---|
 | 備份常常整欄沒有部落 | `spliced` 先整份取整再比，比對沒放寬 | `GroveWireTests` 時刻帶小數 |
 | 同一樣重複，兩棟都不見 | `TribeLand.unique`：蓋好的先於工地 → 時刻晚的 → 編號小的；`logic.js` 的 `tidy` 同一個規則 | `GroveVanishTests`（3,000 輪隨機）、`check.mjs` |
-| 時鐘慢的手機搬家也會不見（修上一條時發現） | `TribeBook.keep`：搬家的兩塊蓋同一個時刻，比原地的晚 | `TribeBookShareTests` 時鐘慢 |
+| 時鐘慢的手機搬家也會不見（修上一條時發現） | `TribeBook.keep`：搬家的兩塊蓋同一個時刻，比原地的晚 | `TribeBookStaleTests` 時鐘慢 |
 | 清除中途被關、刪不掉 | `TribeFile.wipe` 直接刪、先刪再存空的；沒刪掉的記在 UserDefaults `tribe.leftovers`，下次打開再刪、不合回來；設定頁用現成那句「沒刪乾淨」 | `GroveWipeTests` |
 | `pin` 的 `auto` | 見上面「乙、丁怎麼接」 | `GroveJoinTests` 讓村民挑、`check.mjs` |
 | 還沒抄就先傳 | 打開就抄，抄好 `cloudSheet` 才有 | `GroveKeepOldTests` |
@@ -82,7 +82,7 @@
 
 「蓋好的先」在有工地時，結合性比只看時刻差，但沒有比原本差，所以留著。剩下的 187 次是同一塊地上後送的工地贏過先蓋好的，屬於逐塊地後改的贏。括法不同時差在哪塊地，再同步一輪就一樣。
 
-複審後再修：**同一刻有東西的贏空的**（原本空的贏）。混著還沒更新的手機時，新舊兩台會留不同塊，空的贏就兩塊都不見。真的拆掉、搬走、匯入換掉都用 `stamp`，一定晚至少 1 毫秒，不會被舊檔復活（`TribeBookShareTests`、`GroveVanishTests`、`check.mjs`）。
+複審後再修：**同一刻有東西的贏空的**（原本空的贏）。混著還沒更新的手機時，新舊兩台會留不同塊，空的贏就兩塊都不見。真的拆掉、搬走、匯入換掉都用 `stamp`，一定晚至少 1 毫秒，不會被舊檔復活（`TribeBookStaleTests`、`GroveVanishTests`、`check.mjs`）。
 
 只改同刻的輸贏會讓「再合一次」變樣（同一塊地的贏家因為重複被丟掉，輸的那一樣下一次才補上），所以改成幾份的地塊一起挑（`TribeJoin.picked`、`logic.js` 的 `pick`）。修完重演 40,000 輪：混舊版、加工地、加時鐘不準都是 0 次不見、各台一致；括法不同的次數（30,000 次）降到 1,861，有工地 2,334，比只看時刻還少，上面那張表是修之前的。
 
@@ -100,3 +100,5 @@
 沒驗的：真機刪不掉檔、真的 iCloud 兩台時鐘不同。設定頁那句「沒刪乾淨」只接了線，沒有自動測試。那句寫的是「自動備份檔沒刪乾淨」，部落的舊檔不算自動備份，不夠準；字表裡沒有更準的，沒加新字，要改請調度定。
 
 合併時注意：`feat-20261228-all` 的 `96ad34d` 也改了 `BackupTribe.spliced`，兩邊寫法一樣，留這邊的（多了 `carry`、`pin`）。
+
+macOS 測試本來就編不過：`TribeDeskGuideTests` 用到 `c8a91ab` 刪掉的 `Tokens.TribeArt.leaveBeat`，改成測試裡自己寫六十分之一秒（值一樣，答案沒改）。

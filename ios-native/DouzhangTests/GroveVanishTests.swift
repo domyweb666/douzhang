@@ -1,6 +1,12 @@
 @testable import Douzhang
 import XCTest
 
+/// 傳上去的一份。isNew：第 4 版的檔，還沒更新的手機讀不懂
+private struct CloudCopy {
+    var sheet = TribeSheet()
+    var isNew = false
+}
+
 /// 同一樣重複時留哪一塊：蓋好的先於工地，再來時刻晚的，同一刻編號小的（跟 logic.js 的 tidy 同一個規則）。
 /// 最要緊的是只蓋和搬、讀到誰的舊檔都一樣，那一樣不會整個不見。
 final class GroveVanishTests: XCTestCase {
@@ -112,8 +118,8 @@ final class GroveVanishTests: XCTestCase {
             }
             var seen: Set<GroveItem> = []
             for index in next.plots.keys.sorted() {
-                if let item = next.plots[index].flatMap({ GroveItem(plot: $0) }),
-                   !seen.insert(item).inserted {
+                let item = next.plots[index].flatMap { GroveItem(plot: $0) }
+                if let item, !seen.insert(item).inserted {
                     next.plots[index] = nil
                 }
             }
@@ -133,14 +139,8 @@ final class GroveVanishTests: XCTestCase {
     /// 三台一起走：蓋、搬、傳、拉（可能拉到上上次的舊檔）。每次都挑沒人用過的地，
     /// 所以不含「兩台搬到同一塊地」，那種輸的那一棟照規則會不見。
     private struct Walk {
-        /// 傳上去的一份。isNew：第 4 版的檔，還沒更新的手機讀不懂
-        struct File {
-            var sheet = TribeSheet()
-            var isNew = false
-        }
-
         var phones = [TribeSheet(), TribeSheet(), TribeSheet()]
-        var files = [[File()], [File()], [File()]]
+        var files = [[CloudCopy()], [CloudCopy()], [CloudCopy()]]
         /// 還沒更新的是哪幾台
         var old: Set<Int> = []
         var cells = Array(0 ..< TribeRule.plotCount)
@@ -156,7 +156,7 @@ final class GroveVanishTests: XCTestCase {
             case 1:
                 move(on: mine, &dice)
             case 2:
-                files[mine].append(File(sheet: phones[mine], isNew: !old.contains(mine)))
+                files[mine].append(CloudCopy(sheet: phones[mine], isNew: !old.contains(mine)))
             default:
                 let other = files[(mine + 1 + dice.roll(2)) % 3]
                 let file = other[max(0, other.count - 1 - dice.roll(2))]
@@ -164,7 +164,7 @@ final class GroveVanishTests: XCTestCase {
             }
         }
 
-        private mutating func pull(_ file: File, on phone: Int) {
+        private mutating func pull(_ file: CloudCopy, on phone: Int) {
             if !old.contains(phone) {
                 phones[phone] = TribeJoin.merged(phones[phone], [file.sheet])
             } else if !file.isNew {

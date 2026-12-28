@@ -204,9 +204,10 @@ final class PixelTalkTests: XCTestCase {
         XCTAssertEqual(PixelTalkMath.strolled(to: 0.9, past: whole), 0.9, accuracy: 1e-9)
         XCTAssertEqual(PixelTalkMath.strolled(to: 0.1, past: whole * 9), 0.1, accuracy: 1e-9)
         // 從頭到尾一格畫面走不到兩格
+        let beat = 1.0 / 60
         var last = start
         for tick in 0 ... 80 {
-            let here = PixelTalkMath.strolled(to: 1, past: Double(tick) * Tokens.TribeArt.leaveBeat)
+            let here = PixelTalkMath.strolled(to: 1, past: Double(tick) * beat)
             XCTAssertLessThan(abs(here - last) * 112, 2)
             last = here
         }
