@@ -369,6 +369,37 @@ shots=(
   "189-data-denied-huge  idle  settings-data-denied-rows  day  light"
 )
 
+# 一棵樹丁一（LL 規格 4.2）：首頁的下一樣、兩種物資、開包面板的小牌、空地選單、選地。next-* 是 make_next.py 造的
+shots+=(
+  # 還差兩種（水井還差木頭 32、穀子 120）、蓋得起、不釘、都好了
+  "282-next-short       next-short  home              day  light"
+  "282b-next-short-dark next-short  home              day  dark"
+  "283-next-ready       next-ready  home              day  light"
+  "284-next-off         next-off    home              day  light"
+  "285-next-done        next-done   home              day  light"
+  "286-next-short-huge  next-short  home              day  light"
+  # 專注中、鈴響：帶回木頭 15、穀子 10
+  "287-next-focus       next-focus  home              day  light"
+  "287b-next-focus-huge next-focus  home              day  light"
+  "288-next-bell        next-bell   home              day  light"
+  "288b-next-bell-huge  next-bell   home              day  light"
+  # 面板兩種、三種（有房子給的、稀有的東西），下面有小牌
+  "289-sack-two         next-two    tribe-sack-A-end  day  light"
+  "289b-sack-three      next-three  tribe-sack-S-end  day  light"
+  "289c-sack-two-dark   next-two    tribe-sack-A-end  day  dark"
+  "290-sack-three-huge  next-three  tribe-sack-S-end  day  light"
+  # 空地選單、蓋好的房子（兩種物資蓋的）
+  "294-menu             next-menu   tribe-plot-2      day  light"
+  "294b-menu-huge       next-menu   tribe-plot-2      day  light"
+  "294c-house           next-menu   tribe-plot-1      day  light"
+  "294d-house-huge      next-menu   tribe-plot-1      day  light"
+  # 選地、新手第三句、地滿了
+  "295-planting         next-ready  tribe-planting    day  light"
+  "296-guide-next       rest-built  home              day  light"
+  "296b-guide-next-huge rest-built  home              day  light"
+  "299-land-full        next-full   tribe-planting    day  light"
+)
+
 for shot in "${shots[@]}"; do
   read -r name scenario page rack look <<<"$shot"
   # 只重拍其中幾張：SHOTS_ONLY='^(95|97)-'
@@ -377,7 +408,9 @@ for shot in "${shots[@]}"; do
   if [[ "$name" == *-plain ]]; then
     xcrun simctl spawn "$UDID" defaults write "$BUNDLE" tribe.isOn -bool NO
   fi
-  if [[ "$scenario" == user-* ]]; then
+  if [[ "$scenario" == next-* ]]; then
+    python3 "$HERE/make_next.py" "$scenario" "$WORK/$name"
+  elif [[ "$scenario" == user-* ]]; then
     # 假使用者：順便把這一份該出現的字（標準答案）跟截圖放在一起
     python3 "$HERE/make_users.py" "${scenario#user-}" "$WORK/$name" >/dev/null
     cp "$WORK/$name/expected.json" "$OUT/$name.expected.json"
