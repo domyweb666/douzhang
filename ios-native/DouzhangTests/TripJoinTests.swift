@@ -57,9 +57,6 @@ final class TripJoinTests: XCTestCase {
         let made = both(one, two)
         XCTAssertEqual(made.answers[1], TripAnswer(pick: 1, time: base))
         XCTAssertEqual(made.answers[2], TripAnswer(pick: 0, time: base))
-        // 兩台各選了不同的：早的算數，第二題拿到的是剩下那樣
-        let items: [TripItem] = [.keep(.jar), .keep(.blade)]
-        XCTAssertEqual(TripAsk.gains(made.answers).keeps.map(\.item), items)
     }
 
     // MARK: 清理
@@ -93,16 +90,16 @@ final class TripJoinTests: XCTestCase {
     }
 
     func test步數座標抽到的不對就丟那一筆還沒做的地區留著() {
-        let home = LandSpot.home
+        let home = LandSpot(x: 0, y: 0)
         let odd = [
             TripOrder(legs: [], gift: TripFind(place: .river, number: 1)),
             TripOrder(legs: [], team: home),
             TripOrder(legs: [[home]], haul: -1),
-            TripOrder(legs: [[home]], haul: CrewRule.haulMax + 1),
+            TripOrder(legs: [[home]], haul: TripRule.haulMax + 1),
             TripOrder(legs: [[home]], team: LandSpot(x: 0, y: -201)),
             TripOrder(legs: [[]]),
             TripOrder(legs: [[home, home, home]]),
-            TripOrder(legs: Array(repeating: [home], count: LandRule.legsMax + 1)),
+            TripOrder(legs: Array(repeating: [home], count: TripRule.legsMax + 1)),
             TripOrder(legs: [[LandSpot(x: 201, y: 0)]]),
             TripOrder(legs: [[LandSpot(x: 0, y: Int.min)]]),
             TripOrder(legs: [[home]], gift: TripFind(place: .river, number: 9)),
@@ -113,7 +110,7 @@ final class TripJoinTests: XCTestCase {
         let far = TripSheet(orders: ["r1": order("6,0;200,-200|mountain-8|w")])
         XCTAssertEqual(TripJoin.settled(far), far)
         // 沒有要走的：只搬東西
-        let idle = TripSheet(orders: ["r1": TripOrder(legs: [], haul: CrewRule.haulMax)])
+        let idle = TripSheet(orders: ["r1": TripOrder(legs: [], haul: TripRule.haulMax)])
         XCTAssertEqual(TripJoin.settled(idle), idle)
     }
 

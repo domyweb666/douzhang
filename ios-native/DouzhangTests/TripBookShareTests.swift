@@ -97,12 +97,12 @@ final class TripBookShareTests: XCTestCase {
         let leg = [LandSpot(x: -16, y: -16), LandSpot(x: -15, y: -16)]
         let gift = TripFind(place: .mountain, number: 8)
         let order = TripOrder(
-            legs: Array(repeating: leg, count: LandRule.legsMax),
+            legs: Array(repeating: leg, count: TripRule.legsMax),
             gift: gift,
             wheel: true,
             isNear: true,
             hasFood: true,
-            haul: CrewRule.haulMax,
+            haul: TripRule.haulMax,
             team: leg[0]
         )
         let parts = Dictionary(uniqueKeysWithValues: (1 ... 5).map { ("t\($0)", 100) })

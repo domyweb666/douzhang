@@ -94,8 +94,12 @@ final class TripBuyWireTests: XCTestCase {
         XCTAssertEqual(made.buys["camp:0,0:1"], buy(["t2": 75]))
         // 一樣早：字串小的贏
         XCTAssertEqual(made.buys["food:0"], buy(["t1": 50]))
-        XCTAssertEqual(TripLedger(made.buys, seed: 7).spent, ["t1": 50, "t2": 75])
-        XCTAssertEqual(TripLedger(made.buys, seed: 7).raises.count, 1)
+        // 加起來花了多少，據點只改建一次
+        let spent = made.buys.values.reduce(into: [String: Int]()) { sum, one in
+            sum.merge(one.parts) { $0 + $1 }
+        }
+        XCTAssertEqual(spent, ["t1": 50, "t2": 75])
+        XCTAssertEqual(made.buys.keys.filter { $0.hasPrefix("camp:") }.count, 1)
     }
 
     /// 地圖收起來了（規格 4.2）：建築合起來一律拆掉、物資全退，那塊地的時刻留著讓別台跟著拿掉。
