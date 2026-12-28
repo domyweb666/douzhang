@@ -22,7 +22,7 @@ enum WordsGuidePage {
     }
 
     private static let focus = Part(title: "專注一趟", lines: [
-        "在主畫面按「\(Words.start)」。要換標籤，點右下角那一顆；要改多長，點上面的大時間。",
+        "在主畫面按「\(Words.start)」。要換標籤，點右下角的標籤鈕；要改多長，點上面的大時間。",
         "時間到了會響，回來收下，這趟就記進日記。",
         "中途做不下去就按「\(Words.endShort)」，可以作廢，順手記一下是被什麼打斷的。",
     ])
@@ -34,16 +34,16 @@ enum WordsGuidePage {
     ])
 
     private static let tree = Part(title: WordsTree.title, lines: [
-        "主畫面右上角那顆。房子的蓋法要先在樹上學會，才蓋得出來。",
+        "按鈕在主畫面右上角。房子的蓋法要先在樹上學會，才蓋得出來。",
     ])
 
     private static let cellar = Part(title: WordsCellar.cellar, lines: [
-        "主畫面左下角那顆，點了往下走。",
+        "按鈕在主畫面左下角，點了往下走。",
         "「\(WordsCellar.store)」看物資剩多少、時間花在哪。「\(WordsTribeUI.diary)」看哪一天做了什麼、蓋了什麼。",
     ])
 
     private static let cellarPlain = Part(title: WordsCellar.cellar, lines: [
-        "主畫面左下角那顆，點了往下走。",
+        "按鈕在主畫面左下角，點了往下走。",
         "「\(WordsCellar.store)」看時間花在哪。「\(WordsTribeUI.diary)」看哪一天做了什麼。",
     ])
 
