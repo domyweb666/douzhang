@@ -79,18 +79,18 @@ final class TreeMoveInTests: XCTestCase {
     // MARK: 7.3-3、7.3-4
 
     func test地圖的建築被丟掉付的回到各自的標籤那塊地的時刻留著() {
-        let cart = CraftKind.cart
+        let cart = (typeId: "craft-cart", cost: 120)
         var sheet = TribeSheet(marks: [0: 5000, 20: 6000])
         sheet.plots[0] = TribeSample.plot("t1", tier: 1)
         sheet.plots[20] = TribePlot(
             typeId: cart.typeId,
-            tier: TribeLand.craftTier,
+            tier: 1,
             paid: cart.cost,
             startedAt: 1000,
             doneAt: 6000,
             parts: ["t1": cart.cost - 20, "t2": 20]
         )
-        XCTAssertNil(TribeLand.cost(cart.typeId, tier: TribeLand.craftTier))
+        XCTAssertNil(TribeLand.cost(cart.typeId, tier: 1))
         let settled = TribeJoin.settled(sheet)
         XCTAssertEqual(settled.plots.keys.sorted(), [0])
         XCTAssertEqual(settled.marks, [0: 5000, 20: 6000])
@@ -105,22 +105,17 @@ final class TreeMoveInTests: XCTestCase {
         trail.sheet.land = LandSeed(seed: 7, time: TripTrail.begin)
         // 一趟 25 分鐘、搬回 5 份；再花 1 份買乾糧
         trail.keep(25, "0,-1|||5|")
-        trail.buy(.food(0))
+        trail.sheet.buys[TripBuyKey.food(0).text] = TripBuy(parts: ["t1": 1], time: trail.time)
         return trail
     }
 
     func test買據點招待乾糧的不扣以前搬回來的還在() {
-        var trail = outing()
-        let mapped = TribeLand.stocks(trail.state, plots: [:], trip: trail.shot).first
-        XCTAssertEqual(mapped?.balance, 25 + 5 - 1)
-        let hauled = Trip.hauled(trail.state, sheet: trail.sheet, plots: [:])
+        let trail = outing()
+        let hauled = Trip.hauled(trail.state, sheet: trail.sheet)
         XCTAssertEqual(hauled, ["t1": 5])
         let plain = TribeLand.stocks(trail.state, plots: [:], hauled: hauled).first
         XCTAssertEqual(plain?.balance, 30)
-        // 每一趟搬得動幾份是出門那一刻寫下的：地圖的建築在不在，這個數字都不變
-        trail.raise([.cart])
-        XCTAssertEqual(Trip.hauled(trail.state, sheet: trail.sheet, plots: trail.plots), hauled)
-        XCTAssertTrue(Trip.hauled(trail.state, sheet: TripSheet(), plots: [:]).isEmpty)
+        XCTAssertTrue(Trip.hauled(trail.state, sheet: TripSheet()).isEmpty)
     }
 
     func test掛著的那條路算出來的餘額不扣買的小本子驗的跟畫面同一個數() throws {
@@ -128,11 +123,9 @@ final class TreeMoveInTests: XCTestCase {
         let trips = TripBook(folder: nil)
         trips.take([trail.sheet])
         let book = TribeBook(folder: nil, defaults: nil)
-        let desk = TribeDesk(mapped: false)
+        let desk = TribeDesk()
         desk.refresh(trail.state, book: book, trips: trips, now: trail.now)
-        XCTAssertNil(desk.trips)
         XCTAssertEqual(desk.snapshot?.stocks.first?.balance, 30)
-        XCTAssertEqual(desk.snapshot?.craftOffers.isEmpty, true)
         XCTAssertEqual(book.hauled, ["t1": 5])
         XCTAssertEqual(book.shot(trail.state, now: trail.now).stocks.first?.balance, 30)
         // 30 份全送進第一棟：小本子自己驗的餘額含搬回來的 5 份
@@ -144,7 +137,7 @@ final class TreeMoveInTests: XCTestCase {
     // MARK: 7.3-5、7.2-5、7.2-6
 
     func test一份舊版的完整存檔讀進來房子都在餘額不是負的還能照樣玩() throws {
-        let cart = CraftKind.cart
+        let cart = (typeId: "craft-cart", cost: 120)
         let text = """
         {"v":2,"plots":{
         "0":{"typeId":"t2","tier":1,"paid":100,"startedAt":1000,"doneAt":2000},

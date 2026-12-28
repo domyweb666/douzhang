@@ -53,7 +53,6 @@ final class TripBuyWireTests: XCTestCase {
         let saved = try XCTUnwrap(TripSaved(sheet: sheet).text)
         XCTAssertEqual(TripSaved(Data(saved.utf8))?.sheet, sheet)
         // 不認得的留著，但不算花掉
-        XCTAssertEqual(TripLedger(sheet.buys, seed: 7).spent, ["t1": 90, "t2": 35, "t3": 80])
     }
 
     func test壞的只跳過那一筆() {
@@ -103,12 +102,12 @@ final class TripBuyWireTests: XCTestCase {
     func test兩台各蓋過地圖的建築合起來都拆掉物資全回來() {
         func sheet(_ index: Int, _ typeId: String) -> TribeSheet {
             let plot = TribePlot(
-                typeId: CraftKind.coop.typeId,
-                tier: TribeLand.craftTier,
-                paid: CraftKind.coop.cost,
+                typeId: "craft-coop",
+                tier: 1,
+                paid: 80,
                 startedAt: base,
                 doneAt: base,
-                parts: [typeId: CraftKind.coop.cost]
+                parts: [typeId: 80]
             )
             return TribeSheet(plots: [index: plot], marks: [index: base + Double(index)])
         }
@@ -170,8 +169,8 @@ final class TripBuyWireTests: XCTestCase {
     func test備份檔來回花費還在地圖的建築不帶() throws {
         let plain = try StateEncoding.text(Store.blank())
         let coop = TribePlot(
-            typeId: CraftKind.coop.typeId,
-            tier: TribeLand.craftTier,
+            typeId: "craft-coop",
+            tier: 1,
             paid: 80,
             startedAt: base,
             doneAt: base,

@@ -8,14 +8,14 @@ struct TripSaved: Equatable {
     static let formatVersion = 1
 
     var sheet = TripSheet()
-    /// 還沒出過門時先拿來畫的那張地圖的種子；檔裡沒有是 nil，由小本子抽
+    /// 舊版還沒出過門時拿來畫的那張地圖的種子；檔裡沒有是 nil，由小本子抽
     var draft: UInt32?
-    /// 使用者選的那一格；沒有就是讓村民自己挑
+    /// 使用者以前選的那一格
     var target: LandSpot?
-    /// 湊過沒成的，鍵是 MixRule.pair
+    /// 湊過沒成的，鍵是兩樣東西的編號
     var tried: Set<String> = []
     var tries = TripTries()
-    /// 部落關著時開始的那一顆的編號：之後打開部落、重開 app 都不補記
+    /// 部落關著時開始的那一顆的編號
     var stayed = ""
 }
 
@@ -32,7 +32,7 @@ extension TripTries {
         guard let object = JSONRead.object(value), let key = JSONRead.string(object["key"]),
               let left = JSONRead.int(object["left"]) else { return nil }
         let isExtra = JSONRead.bool(object["extra"], or: false)
-        self.init(key: key, left: min(max(left, 0), MixRule.tries), isExtra: isExtra)
+        self.init(key: key, left: min(max(left, 0), TripRule.tries), isExtra: isExtra)
     }
 }
 

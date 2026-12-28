@@ -103,7 +103,7 @@ enum WordsTribeUI {
 
     /// 「工作的石斧」。
     static func thingTitle(_ built: TribeBuilt) -> String {
-        built.craft == nil ? "\(built.tagName)的\(thing(built))" : thing(built)
+        "\(built.tagName)的\(thing(built))"
     }
 
     /// 「石頭 60／100」。
@@ -141,9 +141,6 @@ enum WordsTribeUI {
 
     /// 大房子蓋好會在樹上開出東西，接在後面講。
     static func built(_ done: TribeDone) -> String {
-        if let craft = done.built.craft {
-            return WordsSpend.built(craft)
-        }
         let line = "\(thing(done.built))蓋好了"
         let names = openedNames(done.built)
         return names.isEmpty ? line : "\(line)，開出：\(names)"
@@ -160,7 +157,6 @@ enum WordsTribeUI {
     /// 沒有退回任何一份（還沒送過的工地）就只講拿掉了。
     static func refunded(_ done: TribeDone) -> String {
         guard done.moved > 0 else { return "\(thing(done.built))拿掉了" }
-        guard done.built.craft == nil else { return WordsSpend.refunded(done.moved) }
         return "\(done.moved) 份\(goods(done.built))退回倉庫"
     }
 
@@ -197,8 +193,7 @@ enum WordsTribeUI {
     }
 
     private static func thing(_ built: TribeBuilt) -> String {
-        built.craft.map { WordsSpend.name($0) }
-            ?? WordsTribe.thingName(built.god, tier: built.tier)
+        WordsTribe.thingName(built.god, tier: built.tier)
     }
 
     private static func goods(_ built: TribeBuilt) -> String {

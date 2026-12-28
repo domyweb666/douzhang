@@ -68,18 +68,20 @@ final class TripBookShareTests: XCTestCase {
 
     func test清除連只在這支手機的與拿著的一起清地圖換一張() throws {
         try write("{壞 r7", to: copyURL)
+        let sheet = TripSheet(orders: ["r1": TripBookSample.order(1)])
+        let kept = try XCTUnwrap(TripWire.text(sheet))
+        try write("""
+        {"v":1,"sheet":\(kept),"draft":5,"target":"4,-3","stayed":"r0"}
+        """, to: fileURL)
         let first = book()
-        first.stay(TripBookSample.run("r0"))
-        first.depart(TripBookSample.run("r1"), state: Store.blank())
-        first.aim(LandSpot(x: 4, y: -3))
         first.hold(theirs)
-        let old = first.draft
+        let old = first.phone.draft
         first.reset()
         first.adoptHeld(now: now)
         XCTAssertTrue(first.sheet.isEmpty)
-        XCTAssertNil(first.target)
+        XCTAssertNil(first.phone.target)
         // 四十億分之一的機會抽到同一張
-        XCTAssertNotEqual(first.draft, old)
+        XCTAssertNotEqual(first.phone.draft, old)
         let text = try String(contentsOf: fileURL, encoding: .utf8)
         for left in ["r0", "r1", "r9", "4,-3"] {
             XCTAssertFalse(text.contains(left), left)
@@ -87,7 +89,7 @@ final class TripBookShareTests: XCTestCase {
         let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
         XCTAssertEqual(names, [TripBook.fileName])
         XCTAssertEqual(first.cloudSheet, TripSheet())
-        XCTAssertEqual(book().draft, first.draft)
+        XCTAssertEqual(book().phone.draft, first.phone.draft)
     }
 
     /// 4,000 趟都走滿七步、每步順水，再加 4,000 筆花費：還在大小上限裡，不然別台會整份不讀。

@@ -1,8 +1,8 @@
 import Foundation
 
-/// 營火、二十四樣發現、六樣紀念物的名字與那句話。鍵是 TripItem.id，跟存檔同一套編號。
-/// 湊出來的那些在 WordsMixLines.swift，這裡只轉過去。
-extension WordsTrip {
+/// 以前村民帶回來的二十四樣發現、六樣紀念物的名字與那句話（還有營火）。
+/// 現在沒有畫面在用，留給開包（KK-開包規格第 4 節）。
+enum WordsTrip {
     /// 一樣東西的名字與那句話。
     private struct Entry {
         var name: String
@@ -15,25 +15,19 @@ extension WordsTrip {
     }
 
     static func name(_ find: TripFind) -> String {
-        name(.find(find))
+        entries[find.id]?.name ?? ""
     }
 
-    static func name(_ item: TripItem) -> String {
-        if case let .made(kind) = item {
-            return WordsMix.name(kind)
-        }
-        return entries[item.id]?.name ?? ""
+    static func name(_ keep: TripKeep) -> String {
+        entries["keep-\(keep.rawValue)"]?.name ?? ""
     }
 
     static func line(_ find: TripFind) -> String {
-        line(.find(find))
+        entries[find.id]?.line ?? ""
     }
 
-    static func line(_ item: TripItem) -> String {
-        if case let .made(kind) = item {
-            return WordsMix.line(kind)
-        }
-        return entries[item.id]?.line ?? ""
+    static func line(_ keep: TripKeep) -> String {
+        entries["keep-\(keep.rawValue)"]?.line ?? ""
     }
 
     private static let entries: [String: Entry] = [river, forest, mountain, keeps]

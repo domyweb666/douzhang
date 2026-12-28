@@ -37,11 +37,6 @@ struct HomeTribeDawn {
         PixelSunArc(run: run, now: now, top: top)
     }
 
-    /// 出門時畫幾個人影。村民不出門之後畫面沒有在用，留給還沒刪的地圖檔與它的測試。
-    static func walkers(_ people: Int) -> Int {
-        min(Tokens.TribeArt.trekMost, max(1, people - 1))
-    }
-
     /// 進度量化成 dawnSteps 階（往下取）：0 還是 0、1 還是 1。
     static func stepped(_ progress: Double) -> Double {
         let steps = Tokens.TribePage.dawnSteps

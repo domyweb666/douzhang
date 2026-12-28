@@ -1,12 +1,21 @@
 import Foundation
 
+/// 有出門的一筆：收下的一顆，或作廢的一顆。
+struct TripStep {
+    var key: String
+    /// 收下或作廢的時刻
+    var time: Millis
+    var minutes: Double
+    var order: TripOrder
+    /// 作廢的不搬東西，分鐘留到下一趟
+    var isKept: Bool
+}
+
 /// 把番茄對上出門紀錄。每次紀錄變了都要重算，所以全部的番茄只走一遍，
 /// 排序也只排有出門的那幾筆（最多 TripRule.ordersMax）。
 struct TripLog {
     /// 有出門的，照時刻排；同一刻照編號，每台排出來才一樣
     private(set) var steps: [TripStep] = []
-    /// 最後收下的那顆（跟 Tribe.sortedBeans 的最後一顆同一個挑法）
-    private(set) var newest: TripLast?
 
     init(_ state: AppState, orders: [String: TripOrder]) {
         for key in state.days.keys.sorted() {
@@ -26,9 +35,6 @@ struct TripLog {
     }
 
     private mutating func add(_ bean: Bean, orders: [String: TripOrder]) {
-        if bean.keptAt >= newest?.time ?? -Double.infinity {
-            newest = TripLast(key: Tribe.key(of: bean), time: bean.keptAt, end: nil)
-        }
         // 很舊的紀錄沒有編號，一定對不到
         guard !bean.id.isEmpty, let order = orders[bean.id] else { return }
         let step = TripStep(

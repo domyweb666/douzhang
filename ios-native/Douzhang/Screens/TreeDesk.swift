@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// 樹頁共用的那一份：開著沒、看哪一頁、選著哪顆，還有從樹回部落選地的兩種模式。
-/// 掛在 TribeDesk 底下（TribeDesk.tree，TripDesk 的做法）；TribeDesk.refresh 算完把樹那一份交過來。
+/// 掛在 TribeDesk 底下（TribeDesk.tree）；TribeDesk.refresh 算完把樹那一份交過來。
 /// 首頁與整頁部落各掛一個樹頁，開關只有這一份，才不會兩邊各開各的。
 @MainActor
 @Observable

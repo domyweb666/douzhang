@@ -81,7 +81,7 @@ extension PixelFieldPainter {
         }
     }
 
-    /// 畫面上每一排地，與夾在前後的客人留下的東西、選著的框，先後跟平常一樣
+    /// 畫面上每一排地，與選著的框，先後跟平常一樣
     func drawPlots(
         _ plan: PixelEraPlan,
         at past: Double,
@@ -89,7 +89,6 @@ extension PixelFieldPainter {
     ) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
         let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
-        drawGoodies(isBack: true, &context, stage: stage)
         let columns = max(1, TribeRule.gridColumns)
         for row in 0 ..< grid.rows {
             guard let here = plan.row(row, at: past), here.fade > 0 else { continue }
@@ -100,7 +99,6 @@ extension PixelFieldPainter {
                 drawPatch(plan.patch(index, at: past), on: spot, &layer, stage: stage)
             }
         }
-        drawGoodies(isBack: false, &context, stage: stage)
         drawPicked(&context)
     }
 

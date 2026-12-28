@@ -37,7 +37,7 @@ struct PixelStage {
 }
 
 /// 場景不會動的那一層，分兩張畫（PixelFieldBack）：天空那張是天、彩虹、太陽與雲；
-/// 地面那張疊在上面，是地 → 地平線上的東西 → 遠遠的人影 → 畫面上排到的地 → 選著的那一塊的框。
+/// 地面那張疊在上面，是地 → 地平線上的東西 → 畫面上排到的地 → 選著的那一塊的框。
 /// 正在蓋房子時地面從那一塊切開（rising）：drawLand 畫到它前一塊，drawFront 從它後一塊接著畫。
 /// 會動的（精怪、營火、村民、光點）在 PixelFolkPainter，疊在這一層上面，
 /// 這樣村民每走一步只重畫他們那一層。
@@ -53,10 +53,6 @@ struct PixelFieldPainter {
     var arc: PixelSunArc?
     /// 首頁待機與休息時太陽與雲的腳在哪（點）；nil＝照平常貼著地平線
     var clockFoot: CGFloat?
-    /// 計時中遠遠的人影（PixelTrek.swift）
-    var trek: PixelTrek?
-    /// 客人留下的東西（PixelGuests.swift）
-    var goodies: [Int] = []
     /// 點過的祭典：這一層只畫不會動的彩虹與小花（PixelShowSky.swift、PixelShowGround.swift）
     var shows = PixelShows()
     /// 選地模式：空地的「＋」變金色
@@ -109,8 +105,6 @@ struct PixelFieldPainter {
         guard !isBare else { return }
         drawFlowers(&context, stage: stage)
         drawHorizon(&context, stage: stage)
-        drawTrek(&context, stage: stage)
-        drawGoodies(isBack: true, &context, stage: stage)
         guard let rising else {
             drawFront(&context, after: -1)
             return
@@ -120,7 +114,7 @@ struct PixelFieldPainter {
         }
     }
 
-    /// 編號在 plot 之後的地、前面那排客人留下的東西、選著的框。
+    /// 編號在 plot 之後的地、選著的框。
     /// 照編號由小到大：後面的排先畫，前面的房子會蓋到後面那一排的下緣
     func drawFront(_ context: inout GraphicsContext, after plot: Int) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
@@ -128,7 +122,6 @@ struct PixelFieldPainter {
         for index in plots.indices where index > plot && index < grid.shown {
             drawPlot(plots[index], on: grid.usual(index), &context, stage: stage)
         }
-        drawGoodies(isBack: false, &context, stage: stage)
         drawPicked(&context)
     }
 

@@ -46,21 +46,4 @@ extension TribeBook {
             return moved.done
         }
     }
-
-    // MARK: 沒掛的地圖
-
-    /// 在空地上蓋村民想到的建築，一次付滿。地圖收起來之後沒有畫面會叫；
-    /// 蓋了也只留到下次讀檔（TribeLand.clean 會丟掉、物資全退）。
-    @discardableResult
-    func build(
-        _ kind: CraftKind,
-        at plot: Int,
-        state: AppState,
-        trip: TripSnapshot,
-        now: Millis
-    ) -> Result<TribeDone, TribeFail> {
-        let snapshot = shot(state, trip: trip, now: now)
-        let result = TribeLand.build(kind, at: plot, plots: plots, snapshot: snapshot, now: now)
-        return keep(result, now: now)
-    }
 }

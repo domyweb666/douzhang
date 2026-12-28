@@ -22,12 +22,6 @@ struct PixelRite: Equatable {
     var target: Double
 }
 
-/// 村民出門：正在往右走出畫面（start 是按開始那一刻、past 是過了幾秒），或已經都出去了
-enum PixelOuting: Equatable {
-    case leaving(start: Double, past: Double)
-    case away
-}
-
 /// 村民走到哪、誰在拜、拜到第幾格。全部只看傳進來的時刻算，不讀時鐘、不用亂數、不存狀態，
 /// 所以同一個時刻不管畫幾次都在同一個地方，停了再動也接得上。
 enum PixelFolk {

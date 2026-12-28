@@ -26,14 +26,12 @@ struct HomeTribeScene: View {
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(TribeDesk.self) private var desk: TribeDesk?
-    @Environment(PagerMotion.self) private var pager: PagerMotion?
     @Environment(\.displayScale) private var displayScale
     @Environment(\.scenePhase) private var scenePhase
 
     /// 人在地窖：停掉走動
     private var away: Bool {
-        guard let pager else { return model.page != .home }
-        return pager.rest != .home
+        model.page != .home
     }
 
     private var rule: TribeSceneRule {

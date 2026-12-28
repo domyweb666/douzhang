@@ -141,15 +141,6 @@ final class TribeLandTests: XCTestCase {
     }
 
     func test村民數只算蓋好的() {
-        let counts = [0, 1, 2, 3, 20].map { count in
-            TribeRule.people(built: Array(repeating: 0, count: count))
-        }
-        XCTAssertEqual(counts, [1, 1, 2, 2, 11])
-        // 大房子第幾棟就帶幾個人來，跟小東西分開算
-        XCTAssertEqual(TribeRule.people(built: [1]), 2)
-        XCTAssertEqual(TribeRule.people(built: [1, 0]), 2)
-        XCTAssertEqual(TribeRule.people(built: [1, 0, 0, 2]), 5)
-        XCTAssertEqual(TribeRule.people(built: [1, 2, 3, 4, 5]), 16)
         var plots = [
             0: TribeSample.plot("t1", tier: 0),
             1: TribeSample.plot("t2", tier: 1, paid: 10),
@@ -157,14 +148,11 @@ final class TribeLandTests: XCTestCase {
         XCTAssertEqual(TribeSample.shot(Store.blank(), plots: plots).folk, 1)
         plots[2] = TribeSample.plot("t1", tier: 0)
         XCTAssertEqual(TribeSample.shot(Store.blank(), plots: plots).folk, 2)
-        XCTAssertEqual(TribeLand.people(plots), 2)
-        // 畫面上的村民：蓋好的每兩樣多一個，大房子與小東西一樣算（七樣是 1 + 3）；
-        // 真的人數照舊是第幾棟帶幾個人，只剩沒掛的地圖在用
+        // 畫面上的村民：蓋好的每兩樣多一個，大房子與小東西一樣算（七樣是 1 + 3）
         for tier in 1 ... 5 {
             plots[tier + 5] = TribeSample.plot("t3", tier: tier)
         }
         XCTAssertEqual(TribeSample.shot(Store.blank(), plots: plots).folk, 4)
-        XCTAssertEqual(TribeLand.people(plots), 17)
         // 畫面最多畫八個：十七樣是 1 + 8，夾住
         for index in 11 ... 20 {
             plots[index] = TribeSample.plot("t1", tier: 0)

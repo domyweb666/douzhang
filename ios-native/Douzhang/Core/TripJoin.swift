@@ -19,7 +19,7 @@ enum TripJoin {
             next.land = LandSeed(seed: land.seed, time: when)
         }
         let orders = sheet.orders.filter { isId($0.key) && isOrder($0.value) }
-        // 先丟只搬東西的，再丟最舊的：走過格子的丟了，地圖會蓋回霧
+        // 先丟只搬東西的，再丟最舊的：走過格子的先留著
         next.orders = capped(orders, to: TripRule.ordersMax) { one, two in
             let first = orders[one]?.legs.isEmpty ?? true
             let second = orders[two]?.legs.isEmpty ?? true
@@ -46,14 +46,14 @@ enum TripJoin {
 
     /// 步數、一步幾格、座標、抽到的都要對。還沒做的地區留著：那是比自己新的版本走出去的。
     private static func isOrder(_ order: TripOrder) -> Bool {
-        let isWalkable = order.legs.count <= LandRule.legsMax
+        let isWalkable = order.legs.count <= TripRule.legsMax
             && order.legs.allSatisfy { leg in
-                (1 ... LandRule.legSpots).contains(leg.count) && leg.allSatisfy(\.isInReach)
+                (1 ... TripRule.legSpots).contains(leg.count) && leg.allSatisfy(\.isInReach)
             }
         // 沒有要走的那種只搬東西，不會抽到什麼
         let isPlain = order.gift == nil && order.team == nil
         return isWalkable && (isPlain || !order.legs.isEmpty)
-            && (0 ... CrewRule.haulMax).contains(order.haul)
+            && (0 ... TripRule.haulMax).contains(order.haul)
             && order.team?.isInReach ?? true
             && order.gift.map { TripFind.numbers.contains($0.number) } ?? true
     }
@@ -75,8 +75,7 @@ enum TripJoin {
     }
 
     private static func settled(_ answer: TripAnswer, ask: Int) -> TripAnswer? {
-        guard let options = TripAsk.question(ask)?.options,
-              options.indices.contains(answer.pick),
+        guard TripRule.asks.contains(ask), TripRule.picks.contains(answer.pick),
               let when = wholeTime(answer.time) else { return nil }
         return TripAnswer(pick: answer.pick, time: when)
     }

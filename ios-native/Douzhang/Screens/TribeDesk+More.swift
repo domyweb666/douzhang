@@ -20,12 +20,11 @@ struct TribeOwing: Equatable {
 
 extension TribeDesk {
     /// 剛收下的那趟：收下不到 gainWindowMs 而且這趟還沒講過，就出那句話、那種物資跳一下。不拜。
-    /// 還在算地圖的那一種，那趟有出門就講帶了什麼回來。
     func greet(now: Millis) {
         guard hasNews(now: now), let gain = snapshot?.lastGain else { return }
         greeted = gain.key
         nudge(gain.typeId)
-        say(trip.welcome(gain) ?? gainLine(gain))
+        say(gainLine(gain))
     }
 
     /// 剛收下的那趟還沒講、也還沒過太久
@@ -58,27 +57,6 @@ extension TribeDesk {
     /// 點到還在出沒的精怪：開牠的說明半頁。
     func meet(_ kind: TribeSpiritKind) {
         met = kind
-    }
-
-    /// 不是蓋在地上的那幾種花費（據點、招待、乾糧）：全部的人朝天空拜，震一下，講一句。
-    /// 地圖退場後畫面不再叫，留給還沒刪的地圖檔。
-    func rejoice(_ text: String) {
-        bow(at: nil, full: true, shakes: true)
-        say(text, seconds: Tokens.TribePage.toastLong)
-    }
-
-    /// 在點的那塊地蓋一棟湊出來才想得到的。地圖退場後畫面不再叫，留給還沒刪的地圖檔。
-    func build(
-        _ kind: CraftKind,
-        state: AppState,
-        book: TribeBook,
-        trips: TripBook,
-        now: Millis
-    ) {
-        catchUp(state, book: book, trips: trips, now: now)
-        guard let plot = picked, let shot = trip.shot else { return }
-        let result = book.build(kind, at: plot, state: state, trip: shot, now: now)
-        settle(result, state: state, book: book, trips: trips, now: now)
     }
 
     /// 截圖走查：村民朝第一樣蓋好的東西定格在舉手那一格。
@@ -170,7 +148,7 @@ extension TribeDesk {
     }
 
     /// 從地塊的半頁去樹上看：半頁先收，收好了才開樹頁。
-    /// 一個還沒收就開下一個，系統會丟掉後面那個（HomeTrip.wholeHost 踩過）。
+    /// 一個還沒收就開下一個，系統會丟掉後面那個。
     func seeTree(_ key: TreeKey) {
         treeNext = key
         picked = nil

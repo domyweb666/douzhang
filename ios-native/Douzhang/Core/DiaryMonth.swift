@@ -103,7 +103,7 @@ enum DiaryMonth {
             return bean.typeId
         }
         let houses = knots.compactMap { knot -> TribeRaise? in
-            guard case let .built(raise) = knot, raise.craft == nil else { return nil }
+            guard case let .built(raise) = knot else { return nil }
             return raise
         }
         return DiaryMonthCell(

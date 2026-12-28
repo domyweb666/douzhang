@@ -10,7 +10,7 @@ final class TribeDeskEpochTests: XCTestCase {
     let farming = WordsTribeUI.eraOpened(.farming)
 
     func makeDesk(days: Int = 3) -> TribeDesk {
-        let desk = TribeDesk(mapped: false)
+        let desk = TribeDesk()
         refresh(desk, days: days)
         desk.stage = PixelKneelStage(
             unit: 8,

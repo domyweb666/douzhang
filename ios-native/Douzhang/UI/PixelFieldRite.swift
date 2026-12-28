@@ -72,10 +72,10 @@ extension PixelField {
     }
 
     /// 會動的那一層平常多久重畫一次：蓋房子（灰、光點）與跳、跑、拜那段最快，走回去少一點
-    func frontGap(isLeaving: Bool, isRiting: Bool) -> Double {
+    func frontGap(isRiting: Bool) -> Double {
         let usual = PixelKneelPlay.gap(
             kneel,
-            isWalking: isLeaving || hushed != nil,
+            isWalking: hushed != nil,
             isRiting: isRiting,
             isFocusing: isSlow
         )

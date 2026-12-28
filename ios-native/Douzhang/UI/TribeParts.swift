@@ -131,24 +131,20 @@ struct TribeOracleCard: View {
     }
 }
 
-/// 發生過的事的一條：部落的事或帶回來的一樣東西。
+/// 發生過的事的一條。
 struct TribeHistoryEntry: Identifiable, Equatable {
     var id: String
     var time: Millis
     var text: String
 }
 
-/// 發生過的事：新的在上，一條一列，前面是日期。村民帶回來的（found）、湊出來的（made）照時刻排進去。還沒有任何一條時一句中性的話。
+/// 發生過的事：新的在上，一條一列，前面是日期。還沒有任何一條時一句中性的話。
 struct TribeHistory: View {
     var events: [TribeEvent]
-    var found: [TripFind: Millis] = [:]
-    var made: [MixKind: Millis] = [:]
-    /// 據點改建、招待客人、拿到客人的東西
-    var deeds: [TripDeed] = []
     @ScaledMetric(relativeTo: .footnote) private var dateWidth = Tokens.TribePage.dateColumn
 
     var body: some View {
-        let entries = TribeHistory.entries(events, found: found, made: made, deeds: deeds)
+        let entries = TribeHistory.entries(events)
         SettingsSection(title: WordsTribeUI.historyTitle) {
             if entries.isEmpty {
                 Text(WordsTribeUI.historyEmpty)
@@ -167,43 +163,12 @@ struct TribeHistory: View {
         }
     }
 
-    /// 四種合在一起，新的在前，一樣最多 historyMax 條。
-    static func entries(
-        _ events: [TribeEvent],
-        found: [TripFind: Millis],
-        made: [MixKind: Millis] = [:],
-        deeds: [TripDeed] = []
-    ) -> [TribeHistoryEntry] {
-        let brought = TripFind.all.compactMap { find -> TribeHistoryEntry? in
-            guard let time = found[find] else { return nil }
-            return TribeHistoryEntry(id: find.id, time: time, text: WordsTrip.history(find))
-        }
-        let mixed = MixKind.allCases.compactMap { kind -> TribeHistoryEntry? in
-            guard let time = made[kind] else { return nil }
-            let id = TripItem.made(kind).id
-            return TribeHistoryEntry(id: id, time: time, text: WordsTrip.history(kind))
-        }
+    /// 新的在前，最多 historyMax 條。
+    static func entries(_ events: [TribeEvent]) -> [TribeHistoryEntry] {
         let rest = events.map { event in
             TribeHistoryEntry(id: event.id, time: event.time, text: WordsTribe.history(event))
         }
-        let done = deeds.map { deed in
-            TribeHistoryEntry(
-                id: TribeHistory.key(deed),
-                time: deed.time,
-                text: WordsSpend.history(deed)
-            )
-        }
-        let sorted = (brought + mixed + done + rest).stableSorted { -$0.time }
-        return Array(sorted.prefix(TribeRule.historyMax))
-    }
-
-    /// 同一樣只會發生一次：據點看改到第幾級，客人看第幾位。
-    private static func key(_ deed: TripDeed) -> String {
-        switch deed {
-        case let .raised(spot, level, _): "camp-\(spot.text)-\(level)"
-        case let .hosted(guest, _): "host-\(guest.number)"
-        case let .brought(guest, _): "goody-\(guest.number)"
-        }
+        return Array(rest.stableSorted { -$0.time }.prefix(TribeRule.historyMax))
     }
 
     private func row(_ entry: TribeHistoryEntry) -> some View {

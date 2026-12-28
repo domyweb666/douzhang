@@ -71,10 +71,9 @@ extension WordsDiary {
         return "\(tag)換\(WordsTribe.goodsName(goods))"
     }
 
-    /// 蓋好的那一樣叫什麼：房子照神與第幾棟，物資做的東西有自己的名字
+    /// 蓋好的那一樣叫什麼：照神與第幾棟
     static func raiseName(_ raise: TribeRaise) -> String {
-        raise.craft.map { WordsSpend.name($0) }
-            ?? WordsTribe.thingName(raise.god, tier: raise.tier)
+        WordsTribe.thingName(raise.god, tier: raise.tier)
     }
 
     /// 讀屏念一格：「星期五，12月25日，今天，2 趟，水井蓋好了」

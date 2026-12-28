@@ -9,10 +9,9 @@ extension TribeBook {
         _ offer: TribeOffer,
         at plot: Int,
         state: AppState,
-        trip: TripSnapshot? = nil,
         now: Millis
     ) -> Result<TribeDone, TribeFail> {
-        let snapshot = shot(state, trip: trip, now: now)
+        let snapshot = shot(state, now: now)
         let result = TribeLand.start(offer, at: plot, plots: plots, snapshot: snapshot, now: now)
         return keep(result, now: now)
     }
@@ -22,10 +21,9 @@ extension TribeBook {
     func give(
         at plot: Int,
         state: AppState,
-        trip: TripSnapshot? = nil,
         now: Millis
     ) -> Result<TribeDone, TribeFail> {
-        let snapshot = shot(state, trip: trip, now: now)
+        let snapshot = shot(state, now: now)
         return keep(TribeLand.give(at: plot, plots: plots, snapshot: snapshot, now: now), now: now)
     }
 
@@ -34,10 +32,9 @@ extension TribeBook {
     func clear(
         at plot: Int,
         state: AppState,
-        trip: TripSnapshot? = nil,
         now: Millis
     ) -> Result<TribeDone, TribeFail> {
-        let snapshot = shot(state, trip: trip, now: now)
+        let snapshot = shot(state, now: now)
         return keep(TribeLand.clear(at: plot, plots: plots, snapshot: snapshot), now: now)
     }
 }

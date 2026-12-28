@@ -17,15 +17,6 @@ struct HomeFramesKey: PreferenceKey {
     }
 }
 
-/// 底板的框往後送給背景的地圖（HomeDock、HomeLand）。地圖 12-24 退場，留給還沒刪的那幾個檔。
-struct TribeSkylineKey: PreferenceKey {
-    static let defaultValue: Anchor<CGRect>? = nil
-
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
-        value = value ?? nextValue()
-    }
-}
-
 /// 「下一樣」那一顆連上下留白一共多高（HomeGoalSlot 往上報；沒有那一顆是 0）。
 /// 場景的太陽與雲要跟大時間同一排，得知道大時間下面多了多少（HomeSkyline.clockFoot）。
 struct HomeGoalTallKey: PreferenceKey {
@@ -160,7 +151,7 @@ struct HomeTribe: ViewModifier {
     }
 
     /// 從休息開的樹選了要蓋的那一棟：樹頁收好了才開整頁部落去選地。
-    /// 一個還沒收就開下一個，系統會丟掉後面那個（HomeTrip.wholeHost 的做法）。待機就在首頁的部落選。
+    /// 一個還沒收就開下一個，系統會丟掉後面那個。待機就在首頁的部落選。
     private func afterTree() {
         if desk.placing, model.phase == .rest {
             cover = true

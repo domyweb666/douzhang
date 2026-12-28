@@ -62,25 +62,6 @@ final class TripJoinTests: XCTestCase {
         XCTAssertEqual(TripAsk.gains(made.answers).keeps.map(\.item), items)
     }
 
-    /// 排好的跟著紀錄走：合過去、合回來、再合一次，走開的都是同一格。
-    /// 兩台走到同一格、抽到同一樣，早收下的算數，兩台看到的一樣。
-    func test兩台合起來看到的一樣() {
-        let beans = ["r1", "r2"].enumerated().map { index, id in
-            SyncSample.bean(id, at: base + Double(index))
-        }
-        let state = SyncSample.state(["2026-11-24": DayRecord(beans: beans)])
-        let land = LandSeed(seed: 7, time: base)
-        let mine = TripSheet(land: land, orders: ["r1": order("0,-1|river-1|")])
-        let theirs = TripSheet(land: land, orders: ["r2": order("0,-1;1,0|river-1|")])
-        let shots = [merged(mine, theirs), merged(theirs, mine)].map { sheet in
-            Trip.snapshot(state, sheet: sheet, plots: [:], draft: 1, target: nil, now: base)
-        }
-        XCTAssertEqual(shots[0], shots[1])
-        XCTAssertEqual(shots[0].last?.end, .walked([]))
-        XCTAssertEqual(shots[0].open.count, 1)
-        XCTAssertEqual(shots[0].found, [TripRule.starters[0]: base])
-    }
-
     // MARK: 清理
 
     func test不認得的丟掉時刻取整毫秒() {

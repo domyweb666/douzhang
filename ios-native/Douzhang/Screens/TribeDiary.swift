@@ -2,8 +2,6 @@ import SwiftUI
 
 /// 部落的日記：待機左上的時代鈕、整頁部落右上的「日記」打開的半頁（外面包一層 NavigationStack），
 /// 自己帶標題與關閉鈕。一共專注多久、精怪與建議卡、神諭、發生過的事。
-/// 地圖 12-24 退場：村民記下的、帶回來的、湊出來的、據點與客人那幾種紀錄不再列（看不懂是哪來的）；
-/// 紀錄本身還在出門紀錄的檔裡，沒有刪。
 struct TribeDiary: View {
     var snapshot: TribeSnapshot
     var book: TribeBook
@@ -110,33 +108,6 @@ struct TribeAdvice: View {
                 .font(Tokens.Fonts.body)
                 .foregroundStyle(Tokens.Pixel.ink)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// 日記裡「村民記下的」：回答某幾題多出來的一段，新的在上。地圖退場後日記不再掛，下一批跟地圖檔一起刪。
-struct TripTales: View {
-    var tales: [TripTale]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Layout.item) {
-            Text(WordsTrip.talesTitle)
-                .font(Tokens.Fonts.title3)
-                .foregroundStyle(Tokens.Pixel.ink)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(tales.reversed(), id: \.ask) { tale in
-                VStack(alignment: .leading, spacing: Tokens.Layout.tight) {
-                    Text(WordsTribeUI.historyDay(tale.time))
-                        .font(Tokens.Fonts.caption)
-                        .foregroundStyle(Tokens.Pixel.inkSub)
-                    Text(WordsTrip.tale(tale.ask))
-                        .font(Tokens.Fonts.body)
-                        .foregroundStyle(Tokens.Pixel.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .modifier(TribeCardLook())
-                .accessibilityElement(children: .combine)
-            }
         }
     }
 }

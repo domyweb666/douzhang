@@ -16,8 +16,7 @@ enum TribeRule {
     static let gridRows = 6
     /// 石器、農耕、青銅、鐵器、城邦各開幾排，跟 TribeEra 的順序對齊
     static let rowsAtEra = [2, 3, 4, 5, 6]
-    /// 小東西每幾樣多一個人；畫面最多畫幾個村民
-    static let folkPerSmall = 2
+    /// 畫面最多畫幾個村民
     static let folkMax = 8
     /// 畫面上的村民：蓋好的每幾樣多一個（大房子、小東西都算）
     static let folkPerBuilt = 2
@@ -120,15 +119,6 @@ enum TribeRule {
     static func whole(_ value: Double) -> Int {
         guard !value.isNaN, value > 0 else { return 0 }
         return Int(min(value, goodsMax).rounded(.down))
-    }
-
-    /// 部落幾個人：一個起跳，小東西每兩樣多一個，大房子第幾棟就帶幾個人來。
-    /// built 是蓋好的每一樣各是第幾棟（0 是小東西）。不設上限：去深處看的是真的人數。
-    /// 12-24 起只有沒掛的地圖（第二隊、搬運）用這個；畫面上的村民數看 TribeLand.folk。
-    static func people(built: [Int]) -> Int {
-        let smalls = built.filter { $0 == 0 }.count
-        let brought = built.filter { $0 > 0 }.reduce(0, +)
-        return 1 + smalls / folkPerSmall + brought
     }
 }
 

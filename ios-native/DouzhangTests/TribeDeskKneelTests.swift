@@ -10,7 +10,7 @@ final class TribeDeskKneelTests: XCTestCase {
     private let face = BellToken(text: "+50", tint: TagTint(color: .red))
 
     private func makeDesk(measured: Bool = true) -> TribeDesk {
-        let desk = TribeDesk(mapped: false)
+        let desk = TribeDesk()
         desk.refresh(state, book: TribeBook(folder: nil, defaults: nil), now: now)
         if measured {
             desk.stage = PixelKneelStage(

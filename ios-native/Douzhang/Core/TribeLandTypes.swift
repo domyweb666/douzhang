@@ -8,14 +8,14 @@ enum TribeGoods: String, CaseIterable {
 /// 存在手機上的一塊地。index 是字典的鍵：row * gridColumns + col，0...35。
 struct TribePlot: Equatable, Codable {
     var typeId: String
-    /// 0＝小東西；1...5＝那條線的第幾棟；新建築一律 1
+    /// 0＝小東西；1...5＝那條線的第幾棟
     var tier: Int
     /// 已經投進來幾份
     var paid: Int
     var startedAt: Millis
     /// 付滿那一刻；還在蓋是 nil
     var doneAt: Millis?
-    /// 只有新建築有：哪個標籤付了幾份，拆掉照這個退
+    /// 只有以前地圖的新建築有：哪個標籤付了幾份。那幾種讀進來就丟掉，這一欄留著是格式的一部分
     var parts: [String: Int]?
     /// 動工那一刻的價錢跟原價不一樣（學了折扣）才記；沒有就是原價。之後再學到折扣，這一棟不變
     var cost: Int?
@@ -35,11 +35,9 @@ struct TribeBuilt: Equatable {
     var canGive: Int
     /// 蓋好的大房子，同一條線後面還有更高的一棟（蓋好或在蓋）：要先拆後面的
     var laterFirst: Bool
-    /// 新建築是哪一種；標籤線的房子、小東西是 nil
-    var craft: CraftKind?
     /// 蓋好的大房子，它開出的東西（同一排的技術、祭典、下一棟的蓋法）點過了：不能拆，只能搬
     var isRooted = false
-    /// 這一棟開出樹上的哪幾顆：同一排的技術、祭典、下一棟的蓋法。小東西與新建築是空的
+    /// 這一棟開出樹上的哪幾顆：同一排的技術、祭典、下一棟的蓋法。小東西是空的
     var opens: [TreeNode] = []
 
     var isDone: Bool {

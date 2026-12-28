@@ -13,13 +13,6 @@ import Observation
 @Observable
 final class TribeDesk {
     private(set) var snapshot: TribeSnapshot?
-    /// 出門那一份（TripDesk.swift）。地圖 12-24 退場：首頁那一個不再算，shot 永遠是 nil；
-    /// 型別留給還沒刪的地圖檔
-    let trip = TripDesk()
-    var trips: TripSnapshot? {
-        trip.shot
-    }
-
     /// 科技樹那一份：開著沒、停在哪一頁、選地模式（TreeDesk.swift）
     let tree = TreeDesk()
 
@@ -67,9 +60,6 @@ final class TribeDesk {
     /// 正在一層一層疊上去的那一塊地（TribeDesk+Raising.swift）
     var raising = TribeRaising()
 
-    /// 還算不算出門那一份。首頁給 false：不算，以前多搬回來的物資單獨算（Trip.hauled）。
-    /// 預設 true 留給還沒刪的地圖檔與它們的測試，下一批跟地圖一起拿掉
-    private let mapped: Bool
     @ObservationIgnored private var said = 0
     @ObservationIgnored private var rites = 0
 
@@ -85,30 +75,20 @@ final class TribeDesk {
     @ObservationIgnored private var fading: Task<Void, Never>?
     @ObservationIgnored private var calming: Task<Void, Never>?
 
-    init(mapped: Bool = true) {
-        self.mapped = mapped
-    }
-
     /// 紀錄、標籤、地塊、樹變了才叫；不在每次重畫時算。算完把樹那一份交給 TreeDesk。
-    /// trips 有給：首頁那一個只拿它算以前搬回來的；還在算地圖的那一種先算出門再算部落。
+    /// trips 是以前的出門紀錄：只拿它算以前搬回來的物資。
     func refresh(_ state: AppState, book: TribeBook, trips: TripBook? = nil, now: Millis) {
-        if mapped, let trips {
-            trip.refresh(state, book: trips, plots: book.plots, now: now)
-        }
         past = trips?.sheet ?? past
         seenPlots = book.plots
         seenTree = book.tree
         seenMarks = book.guideMarks
         seenSheet = trips?.sheet
-        let carried = hauled(state, plots: book.plots)
-        if !mapped {
-            // 小本子動工、送、點亮時自己驗餘額，算不出搬回來的：不給它，驗的會比畫面少
-            book.hauled = carried
-        }
+        let carried = past.map { Trip.hauled(state, sheet: $0) } ?? [:]
+        // 小本子動工、送、點亮時自己驗餘額，算不出搬回來的：不給它，驗的會比畫面少
+        book.hauled = carried
         let next = Tribe.snapshot(
             state,
             plots: book.plots,
-            trip: trip.shot,
             tree: book.tree,
             hauled: carried,
             marks: seenMarks,
@@ -120,12 +100,6 @@ final class TribeDesk {
             checkEpoch()
         }
         tree.refresh(snapshot?.tree)
-    }
-
-    /// 以前地圖多搬回來的物資。還在算地圖的那一種已經含在出門那一份裡，不重複給。
-    private func hauled(_ state: AppState, plots: [Int: TribePlot]) -> [String: Int] {
-        guard !mapped, let past else { return [:] }
-        return Trip.hauled(state, sheet: past, plots: plots)
     }
 
     /// 現在這兩份已經是照這些算的。
@@ -153,7 +127,7 @@ final class TribeDesk {
         picked = plot
     }
 
-    /// 開始計時、響了、部落關掉：半頁（地塊的、精怪的、出門的）、樹頁、選地模式與那句話都收掉。
+    /// 開始計時、響了、部落關掉：半頁（地塊的、精怪的）、樹頁、選地模式與那句話都收掉。
     /// 有值才清：寫一樣的值也會叫讀它的畫面重算。
     func closeAll() {
         if picked != nil {
@@ -163,7 +137,6 @@ final class TribeDesk {
             met = nil
         }
         treeNext = nil
-        trip.closeAll()
         tree.closeAll()
         fading?.cancel()
         fading = nil

@@ -75,24 +75,21 @@ final class TribeCleanTests: XCTestCase {
     /// 地圖收起來了（12-24）：九種新建築讀進來一律丟掉，付的明細跟著不見，物資回到各自的標籤。
     func test地圖的建築丟掉付的物資回到各自的標籤() {
         let coop = TribePlot(
-            typeId: CraftKind.coop.typeId,
-            tier: TribeLand.craftTier,
-            paid: CraftKind.coop.cost,
+            typeId: "craft-coop",
+            tier: 1,
+            paid: 80,
             startedAt: 1000,
             doneAt: 1000,
             parts: ["t1": 50, "t2": 30]
         )
         let small = raw("t1", 0, 50, done: 2000)
         let state = TribeSample.have(["t1": 120, "t2": 40])
-        // 還沒清理（沒掛的地圖當場蓋的）：照明細扣
-        let before = TribeSample.shot(state, plots: [3: coop, 4: small]).stocks
-        XCTAssertEqual(before.prefix(2).map(\.balance), [20, 10])
         let cleaned = TribeLand.clean([3: coop, 4: small])
         XCTAssertEqual(cleaned, [4: small])
         let after = TribeSample.shot(state, plots: cleaned).stocks
         XCTAssertEqual(after.prefix(2).map(\.balance), [70, 40])
-        for kind in CraftKind.allCases {
-            XCTAssertNil(TribeLand.cost(kind.typeId, tier: TribeLand.craftTier), kind.rawValue)
+        for kind in ["coop", "cart", "wood", "drums", "paint", "stall", "bath", "books", "sun"] {
+            XCTAssertNil(TribeLand.cost("craft-\(kind)", tier: 1), kind)
         }
     }
 

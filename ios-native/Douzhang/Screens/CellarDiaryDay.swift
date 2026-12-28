@@ -140,16 +140,13 @@ struct DiaryKnotRow: View {
         return got?.amount(item, dayKey: dayKey)
     }
 
-    /// 物資做的東西（craft）沒有自己那條線的圖，只放字。
     private func house(_ raise: TribeRaise, text: String) -> some View {
         DiaryDeed(text: text) {
-            if raise.craft == nil {
-                DiaryHouse(
-                    god: raise.god,
-                    tier: raise.tier,
-                    color: Machine.typeOf(state, raise.typeId).color
-                )
-            }
+            DiaryHouse(
+                god: raise.god,
+                tier: raise.tier,
+                color: Machine.typeOf(state, raise.typeId).color
+            )
         }
     }
 

@@ -138,7 +138,7 @@ enum TribeWire {
     }
 
     private static func isCraft(_ object: JSONObject) -> Bool {
-        JSONRead.string(object["typeId"]).map { CraftKind.isCraft(typeId: $0) } ?? false
+        JSONRead.string(object["typeId"]).map { TribeLand.isCraft($0) } ?? false
     }
 
     /// 標籤編號非空、不會太長；第幾棟是認得的；時刻在收的範圍內。

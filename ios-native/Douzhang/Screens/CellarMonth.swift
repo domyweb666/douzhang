@@ -176,7 +176,7 @@ struct DiaryMonthFacts: View {
 
     /// 圖例裡的小圖用這個月最後蓋好的那一棟
     private var house: TribeRaise? {
-        sum.built.last { $0.craft == nil }
+        sum.built.last
     }
 
     /// 一項一項由左到右排；字放很大時一項一行，長的標籤名才能換行

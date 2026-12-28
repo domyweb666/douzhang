@@ -187,37 +187,6 @@ enum LaunchOptions {
         TreePage(rawValue: value("DOUZHANG_PAGE"))
     }
 
-    /// 出門的截圖走查停在哪裡（"trip-" 開頭的頁名）。跟用手點同一條路
-    enum TripShot: String {
-        /// 村民來問的半頁、東西那頁、從那頁湊、看整張
-        case ask, things, whole
-        case thingsMix = "things-mix"
-        /// 待機：替他點亮著的那格、點一格配得上手上東西的動靜（會寫進走查用的存檔）
-        case lit, match
-        /// 休息：見聞卡看到第二格、收掉後的提問卡、替他選第二個看得到什麼
-        case restSecond = "rest-second"
-        case restAsk = "rest-ask"
-        case restReply = "rest-reply"
-        /// 休息：湊東西、照提示湊成、挑兩樣湊不成（後兩個與 reply 會寫進走查用的存檔）
-        case restMix = "rest-mix"
-        case restMade = "rest-made"
-        case restFlop = "rest-flop"
-
-        /// 要先把見聞卡收掉的那幾種
-        var isRest: Bool {
-            switch self {
-            case .restAsk, .restReply, .restMix, .restMade, .restFlop: true
-            case .ask, .things, .thingsMix, .whole, .lit, .match, .restSecond: false
-            }
-        }
-    }
-
-    static var tripShot: TripShot? {
-        let page = value("DOUZHANG_PAGE")
-        let head = "trip-"
-        return page.hasPrefix(head) ? TripShot(rawValue: String(page.dropFirst(head.count))) : nil
-    }
-
     /// 設定頁一打開就捲到「資料」那區（匯出、匯入、清除；上架截圖用）。只捲畫面，不碰資料與買了沒
     static var opensData: Bool {
         value("DOUZHANG_PAGE") == "settings-data"

@@ -18,12 +18,6 @@ struct PixelFolkPainter {
     var roamTime: Double
     var dark: Bool
     var grid: PixelFieldGrid
-    /// 第一個村民停下來、頭上有泡泡
-    var asking = false
-    /// 村民正在出門、或已經出門了；nil＝都在家
-    var outing: PixelOuting?
-    /// 等著招待的客人（PixelGuests.swift）
-    var guests: [Int] = []
     /// 點過的祭典這一格要畫的（PixelShow.swift）；預設什麼都沒有
     var show = PixelShowFrame()
     /// 第一個村民正在講話：照這個姿勢站著不走動。泡泡是另外疊的字，這裡不畫
@@ -69,13 +63,8 @@ struct PixelFolkPainter {
         }
         drawCorner(beat: beat, &context, stage: stage)
         drawEraDust(&context, stage: stage)
-        drawGuests(beat: beat, &context, stage: stage)
-        if let outing {
-            drawOuting(outing, &context, stage: stage)
-        } else {
-            drawExtras(step: beat == 1, &context, stage: stage)
-            drawFolk(&context, stage: stage)
-        }
+        drawExtras(step: beat == 1, &context, stage: stage)
+        drawFolk(&context, stage: stage)
         drawKneelFront(&context, stage: stage)
         drawSparks(&context, stage: stage)
         drawShowsFront(&context, stage: stage)

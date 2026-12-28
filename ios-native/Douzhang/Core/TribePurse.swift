@@ -1,25 +1,7 @@
 import Foundation
 
-/// 任何標籤都收的花費（據點、新建築、招待、乾糧）怎麼扣，與存檔裡那份明細收不收。
+/// 存檔裡「哪個標籤付了幾份」那份明細收不收、怎麼比：樹上點亮的、以前的出門紀錄與地塊都用它。
 enum TribePurse {
-    /// 從剩最多的那種開始扣，一樣多照設定裡標籤的順序。不夠回 nil，什麼都不扣。
-    static func pay(_ cost: Int, from stocks: [TribeStock]) -> [String: Int]? {
-        var left = cost
-        var parts: [String: Int] = [:]
-        for stock in stocks.stableSorted(by: { -Double($0.balance) }) where left > 0 {
-            let part = min(left, stock.balance)
-            guard part > 0 else { break }
-            parts[stock.id, default: 0] += part
-            left -= part
-        }
-        return left > 0 ? nil : parts
-    }
-
-    /// 全部標籤加起來還有幾份。
-    static func total(_ stocks: [TribeStock]) -> Int {
-        stocks.reduce(0) { $0 + $1.balance }
-    }
-
     static func isSound(_ parts: [String: Int]) -> Bool {
         parts.count <= Params.cloudPartsMost && parts.allSatisfy { typeId, amount in
             !typeId.isEmpty && typeId.count <= Params.cloudTribeIdChars

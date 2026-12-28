@@ -84,12 +84,10 @@ final class TribeBook {
     // MARK: 動作（動工、送、拆在 TribeBook+Land，樹的在 TribeBook+Tree）
 
     /// 現在這一本算出來的樣子。每個動作都先自己算一次、驗過才動，不信畫面傳進來的數字。
-    /// trip 只剩沒掛的地圖在傳；掛著的畫面不傳，餘額照 hauled。
-    func shot(_ state: AppState, trip: TripSnapshot? = nil, now: Millis) -> TribeSnapshot {
+    func shot(_ state: AppState, now: Millis) -> TribeSnapshot {
         Tribe.snapshot(
             state,
             plots: plots,
-            trip: trip,
             tree: tree,
             hauled: hauled,
             marks: guideMarks,

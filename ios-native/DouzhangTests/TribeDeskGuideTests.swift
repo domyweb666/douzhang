@@ -8,7 +8,7 @@ final class TribeDeskGuideTests: XCTestCase {
     private let state = TribeSample.have(["t1": 25])
 
     private func makeDesk(_ record: AppState, book: TribeBook) -> TribeDesk {
-        let desk = TribeDesk(mapped: false)
+        let desk = TribeDesk()
         desk.refresh(record, book: book, now: now)
         return desk
     }

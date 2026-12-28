@@ -111,8 +111,8 @@ struct StrataView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 部落的畫面共用的那一份（算好的內容、開著哪塊地、那句話）。
-    /// 這一份不算地圖（12-24 退場），以前多搬回來的物資單獨算。什麼時候重算由 HomeTribe 管
-    @State private var desk = TribeDesk(mapped: false)
+    /// 什麼時候重算由 HomeTribe 管
+    @State private var desk = TribeDesk()
     @State private var route = PackRoute()
     /// 地窖裡先掛著的舊紀錄、舊分析畫的那份資料：放在這裡，進出地窖、換分頁不用把全部的紀錄再走一遍
     @State private var seen = RackSeen()

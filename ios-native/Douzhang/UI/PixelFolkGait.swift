@@ -40,7 +40,7 @@ extension PixelFolkPainter {
 
     func drawFolk(_ context: inout GraphicsContext, stage: PixelStage) {
         let asker = kneel?.plan.cue.asker ?? epoch?.plan.cue.kneel.cue.asker
-        let stays = asking || talk != nil || asker != nil
+        let stays = talk != nil || asker != nil
         let count = min(max(stays ? 1 : 0, folk), TribeRule.folkMax)
         let looks = PixelArt.folkLooks(era)
         // 有話要講的是第 0 個，最後畫：別人走過去時蓋不到他與泡泡
@@ -54,9 +54,6 @@ extension PixelFolkPainter {
             brush.stamp(sprite, &context, col: col, foot: grid.frontFoot - gait.lift * grid.unit)
             if gait.move == .runWide {
                 drawHeel(gait, &context)
-            }
-            if index == 0, asking, kneel == nil, epoch == nil {
-                drawBubble(over: sprite, col: col, &context, stage: stage)
             }
         }
     }
@@ -92,7 +89,7 @@ extension PixelFolkPainter {
         if let kneel, let past = kneel.past(time) {
             return kneeling(kneel, index: index, at: past)
         }
-        if index == 0, asking || talk != nil {
+        if index == 0, talk != nil {
             return asked()
         }
         if let visit, let plan = visit.plan {

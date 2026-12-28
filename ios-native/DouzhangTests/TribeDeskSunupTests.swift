@@ -8,7 +8,7 @@ final class TribeDeskSunupTests: XCTestCase {
     private let state = TribeSample.have(["t1": 25])
 
     private func makeDesk(measured: Bool = true) -> TribeDesk {
-        let desk = TribeDesk(mapped: false)
+        let desk = TribeDesk()
         desk.refresh(state, book: TribeBook(folder: nil, defaults: nil), now: now)
         if measured {
             desk.stage = PixelKneelStage(

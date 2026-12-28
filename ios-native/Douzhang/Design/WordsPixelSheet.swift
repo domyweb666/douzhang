@@ -1,7 +1,7 @@
 import Foundation
 
 /// 半頁換成像素介面之後新加的字（介面改版 DD3，詞彙表 2026-12-24 那一節）。
-/// 其他的字照舊在 Words、WordsTribeUI、WordsTree、WordsSpend。
+/// 其他的字照舊在 Words、WordsTribeUI、WordsTree。
 enum WordsPixelSheet {
     /// 整頁部落物資條右邊那顆鈕。讀屏念 WordsTree.swapTitle（「換物資」）
     static let swap = "換"

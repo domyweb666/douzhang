@@ -122,8 +122,6 @@ struct TribeSnapshot: Equatable {
     var oracle: TribeOracle?
     /// 新的在前，最多 TribeRule.historyMax 條
     var history: [TribeEvent]
-    /// 湊出來了、還沒蓋的建築，照價錢。地圖收起來之後掛著的畫面不傳 trip，這裡永遠是空的
-    var craftOffers: [CraftOffer] = []
     /// 科技樹現在的樣子
     var tree = TreeShot()
     /// 新手的前兩趟走到哪一步；不用帶路是 nil

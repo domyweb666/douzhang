@@ -30,14 +30,11 @@ final class CloudTripTests: XCTestCase {
         let second = trips(for: two)
         first.take([TripSheet(orders: ["r1": berry])])
         second.take([TripSheet(orders: ["r2": hound])])
-        first.aim(LandSpot(x: 2, y: 2))
         await one.turnOn()
         await two.turnOn()
         await one.wakeUp()
         XCTAssertEqual(first.sheet.orders, ["r1": berry, "r2": hound])
         XCTAssertEqual(first.sheet, second.sheet)
-        // 往哪走只在那支手機
-        XCTAssertNil(second.target)
         XCTAssertNotNil(stage.text("\(one.device)/trips.json"))
         XCTAssertTrue(one.drive.written.allSatisfy { $0.hasPrefix("\(one.device)/") })
         XCTAssertTrue(two.drive.written.allSatisfy { $0.hasPrefix("\(two.device)/") })
@@ -52,14 +49,14 @@ final class CloudTripTests: XCTestCase {
         XCTAssertFalse(one.drive.written.isEmpty)
         XCTAssertEqual(tripFiles(one), [])
         let before = one.drive.written.count
-        book.answer(1, pick: 0, now: now)
+        book.take([TripSheet(answers: [1: TripAnswer(pick: 0, time: now)])])
         await CloudStage.until("傳上去") { one.drive.written.count > before }
         await CloudStage.moment()
         await one.idle()
         let path = "\(one.device)/trips.json"
         XCTAssertEqual(Array(one.drive.written.dropFirst(before)), [path])
-        // 只留在這支手機的變了：不傳
-        book.aim(LandSpot(x: 2, y: 2))
+        // 又存了一次、內容沒變：不傳
+        book.adopt(book.sheet)
         await one.wakeUp()
         await CloudStage.moment()
         await one.idle()
@@ -73,7 +70,7 @@ final class CloudTripTests: XCTestCase {
         let book = trips(for: one)
         one.drive.isBroken = true
         await one.turnOn()
-        book.answer(1, pick: 0, now: now)
+        book.take([TripSheet(answers: [1: TripAnswer(pick: 0, time: now)])])
         await CloudStage.moment()
         await one.idle()
         XCTAssertTrue(one.drive.written.isEmpty)
@@ -88,7 +85,7 @@ final class CloudTripTests: XCTestCase {
         let one = try stage.phone("a", bean: "r1")
         let book = try TripBook(folder: stage.blockedFolder())
         one.link.trips = book
-        book.answer(1, pick: 0, now: now)
+        book.take([TripSheet(answers: [1: TripAnswer(pick: 0, time: now)])])
         XCTAssertFalse(book.isSaved)
         await one.turnOn()
         XCTAssertFalse(one.drive.written.isEmpty)
@@ -168,7 +165,7 @@ final class CloudTripTests: XCTestCase {
             let book = TripBook(folder: folder)
             one.link.trips = book
             book.onChange = { [weak link = one.link] in link?.saved() }
-            book.answer(1, pick: 0, now: now)
+            book.take([TripSheet(answers: [1: TripAnswer(pick: 0, time: now)])])
             await one.wakeUp()
             await CloudStage.moment()
             await one.idle()

@@ -26,7 +26,6 @@ struct TribePlotSheet: View {
             switch shot.plots[plot] {
             case .empty: TribeMenu(shot: shot)
             case let .site(built): TribeSiteBody(built: built, plot: plot)
-            // 地圖的九種建築 12-24 起讀檔時就拆掉全退了，這裡只會有標籤線的房子與小東西
             case let .done(built): TribeDoneBody(built: built, plot: plot)
             // 還沒開的地不會開半頁（TribeDesk.tap 只出那句話）
             case .locked: EmptyView()
