@@ -43,8 +43,8 @@ final class SackGainTests: XCTestCase {
         let state = TribeSample.oneDay(beans)
         let hauls = Tribe.sacks(state)
         XCTAssertEqual(SackSample.done(beans, in: hauls), "AAAAAAAAAAAA--")
-        let extras = beans.map { hauls.byBean[key($0)]?.extra }
-        XCTAssertEqual(extras, Array(repeating: 25, count: 7) + [15, 13, 13, 13, 13, nil, nil])
+        let extras = beans.compactMap { hauls.byBean[key($0)]?.extra }
+        XCTAssertEqual(extras, [25, 25, 25, 25, 25, 25, 25, 15, 13, 13, 13, 13])
         XCTAssertEqual(Tribe.earned(state, sacks: false)["t1"], 480)
         XCTAssertEqual(Tribe.earned(state)["t1"], 480 + 7 * 25 + 15 + 4 * 13)
     }
@@ -181,7 +181,8 @@ final class SackGainTests: XCTestCase {
         let hauls = Tribe.sacks(state)
         XCTAssertEqual(hauls.rares, SackRare.allCases)
         let got = beans.map { hauls.byBean[key($0)]?.rare }
-        XCTAssertEqual(got, SackRare.allCases.map(\.self) + [nil])
+        XCTAssertEqual(got.compactMap(\.self), SackRare.allCases)
+        XCTAssertEqual(got.firstIndex(of: nil), SackRare.allCases.count)
         XCTAssertEqual(hauls.byType, ["t1": 25 * 25])
     }
 

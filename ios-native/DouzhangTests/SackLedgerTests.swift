@@ -16,7 +16,7 @@ final class SackLedgerTests: XCTestCase {
         let mine = SackSample.hourly("CBAS", from: 6)
         let work = SackSample.hourly("A", from: 11, len: 45, typeId: "t2")
         let state = TribeSample.oneDay(mine + work)
-        let keys = [TreeSample.key("t1", .tech, 3), TreeSample.key("t2", .tech, 2)]
+        let keys = [TreeSample.key("t1", .tech, 3), TreeSample.key("t1", .tech, 2)]
         let tree = TreeSample.log(keys, time: Moment.local(2026, 11, 2, 0))
         let got = PixelRackGot.find(state, tree: tree)
         XCTAssertNotNil(got)

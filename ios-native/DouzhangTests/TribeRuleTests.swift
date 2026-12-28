@@ -30,7 +30,9 @@ enum TribeSample {
         return state
     }
 
-    /// 每個標籤累計剛好這麼多份：從 11 月 1 日排起，一天一顆、只放一個標籤。
+    /// 每個標籤累計剛好這麼多份：從 11 月 1 日排起，一天只放一個標籤。
+    /// 前三天一天一顆，都挑查表是 C 的；再多會碰到保底（連三包 C 下一包升 B），
+    /// 所以之後的日子拆成不到十分鐘的幾顆：沒有包，也就不會多帶。
     static func have(_ amounts: [String: Int]) -> AppState {
         var state = Store.blank()
         var day = 1
@@ -38,14 +40,26 @@ enum TribeSample {
             var left = amounts[typeId] ?? 0
             while left > 0 {
                 let len = min(left, dayLen)
-                state.days[Sample.key(day)] = November.day(
-                    November.bean(day, 8, 0, len: Double(len), typeId: typeId)
-                )
+                let whole = November.bean(day, 8, 0, len: Double(len), typeId: typeId)
+                let beans = day > SackRule.pityRun ? crumbs(whole) : [SackSample.quiet(whole)]
+                state.days[Sample.key(day)] = DayRecord(beans: beans, voids: [])
                 left -= len
                 day += 1
             }
         }
         return state
+    }
+
+    /// 拆成一顆九分鐘的幾顆，加起來一樣長。
+    private static func crumbs(_ bean: Bean) -> [Bean] {
+        let most = SackRule.minMinutes - 1
+        return stride(from: 0, to: bean.len, by: most).map { past in
+            var part = bean
+            part.len = min(most, bean.len - past)
+            part.keptAt = bean.keptAt - (bean.len - past - part.len) * Moment.minute
+            part.start = part.keptAt - part.len * Moment.minute
+            return part
+        }
     }
 
     /// tree 是樹上點過的：第 2 棟起要先學會才動得了工，要蓋的測試自己帶。

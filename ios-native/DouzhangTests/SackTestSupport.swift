@@ -31,12 +31,22 @@ enum SackSample {
         len: Double = 25,
         typeId: String = "t1"
     ) -> Bean {
+        let wanted = grade(letter)
         var start = time
-        while SackRule.grade(minutes: len, roll: SackDice.roll(Store.recordId(start)))
-            != grade(letter) {
+        while SackRule.grade(minutes: len, roll: SackDice.roll(Store.recordId(start))) != wanted {
             start += 1
         }
         return plain(at: start, len: len, typeId: typeId)
+    }
+
+    /// 往後挪幾毫秒，讓這一趟查表是 C、不多帶：不是在測開包的測試，份數才算得準。
+    static func quiet(_ bean: Bean) -> Bean {
+        var made = bean
+        while SackRule.grade(minutes: Tribe.minutes(made), roll: SackDice.roll(Tribe.key(of: made)))
+            ?? .c != .c {
+            made.keptAt += 1
+        }
+        return made
     }
 
     /// 不挑等級的一趟。
