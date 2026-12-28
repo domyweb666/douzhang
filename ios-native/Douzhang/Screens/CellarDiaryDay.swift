@@ -136,11 +136,11 @@ struct DiaryKnotRow: View {
 
     /// 收下的一趟；帶回稀有的東西的，下面多一條寫是什麼
     private func trip(_ bean: Bean) -> some View {
-        let amount = amount(bean)
+        let gained = amount(bean)
         // 對不上帳、沒寫份數的，等級也不寫
-        let sack = amount == nil ? nil : got?.sacks.byBean[Tribe.key(of: bean)]
+        let sack = gained == nil ? nil : got?.sacks.byBean[Tribe.key(of: bean)]
         return VStack(alignment: .leading, spacing: .zero) {
-            DiaryTripRow(bean: bean, state: state, amount: amount, sack: sack, onOpen: onOpen)
+            DiaryTripRow(bean: bean, state: state, amount: gained, sack: sack, onOpen: onOpen)
             if let rare = sack?.rare {
                 DiaryDeed(text: WordsSack.brought(rare)) { SackRareIcon(rare: rare) }
             }
