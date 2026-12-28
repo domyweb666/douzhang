@@ -24,23 +24,35 @@
 | 自動收下、補記 | 程式裡沒有這兩條路。`Machine.settle` 只收休息、開始下一趟 |
 | 部落關著時收的 | 不記，照標籤 |
 
-## 丁一還沒做
-1. 首頁「下一樣」（`HomeGoal.swift`）還是舊句子。要改四種：差兩種／蓋得起（淺金、點了選地）／挑下一樣／都蓋好。專注中與鈴響不收點擊；鈴響那個空位也要放。
-   直接選地用 `desk.pick(item)`；休息時還要叫 `HomeRest.onTribe` 開整頁部落（從首頁來的 `HomeTribe` 不會自己開）。
-2. 開包面板 `SackPanel` 每一行分種類（`gain.sure`、`gain.more`，`SackPlay` 要多帶）、下面那句小牌；`WordsSack.line`／`spoken`、`WordsTribeUI.gain` 還只寫最多的那一種。
-3. 空地選單 `TribeMenu`：順序、去掉標籤名、兩種價錢、「去科技樹看全部」（`desk.seeTree()`，半頁收好才開）。
-4. 標籤選單 `TagPickRow`：拿掉換幾份與下一樣，不釘才寫「帶石頭」。
-5. 新手第三句（`WordsTribeGuide.next`）；「水井蓋好了，第 3 排開了」（`TribeDesk.settle` 比 `openRows`）。
-6. 換物資寫標籤名：字在 `WordsTree.swapTakeNote`；色塊在 `Screens/TreeSwapSheet`，是丙的範圍。
-7. 物資條色塊已改；首頁那一行、面板的色塊還是標籤色。
-8. 截圖 282–296、299 都還沒加進 `screens.sh`，也沒有假資料。
+## 第二位做好的（程式寫完，畫面沒編過、沒看過）
+- 首頁「下一樣」：`Core/GroveGoal.swift`（四種）、`UI/GroveGoalPlate.swift`（長相）、`HomeGoal.swift`（位子）。待機、休息可點（`TribeDesk.follow`），專注中與鈴響不收點擊；鈴響頁也放了一顆。
+- 科技樹牌子的數字改成蓋得起幾樣（`grove.ready`）。
+- 開包面板：自己換到的加房子給的一行、多帶的一行，各分種類；一種數滿再數下一種，跟物資條同一個先後。下面小牌數完才淡入。
+- 空地選單：蓋得起的房子、還不夠的下一樣、蓋得起的小東西、「去科技樹看全部」。列上不寫標籤名。
+- 標籤選單只留標籤，沒有下一樣可帶才寫「帶石頭」。
+- 新手第三句帶下一樣的名字；「水井蓋好了，第 3 排開了」（`TribeDesk.openedRow`）。
 
-丁二（倉庫、日記、當天清單、分析，298）完全沒動，動工前先走 `domi-analytics-control`。
+## 丁一還沒做
+1. macOS 編譯、測試（`TribeCarryTests`、`TribeDeskPickTests` 要確認真的有跑到）、看截圖。run 編號在「驗證」。
+2. 截圖 282–290、294–296、299 與假資料都沒加。`make_state.py` 要能寫第 4 版：地塊 `item`＋`parts`、`carry`、`pin`，格式看規格 2.2。296 可用現成的 `rest-built`＋`home`；295 用 `tribe-planting`；289、290 用 `tribe-sack-X-end`。285 要三十樣都有 `item`（`tree-all` 只有 25 樣）。
+   先看：282 與 286 的字有沒有切、290 面板加小牌會不會壓到村民或超出、296 泡泡放不放得下。
+3. 舊字還沒改：蓋好的半頁（`TribeDoneBody`）標題還帶標籤名、`madeOf` 只寫一種物資、`rooted` 還寫「它開出的東西學會了」。
+4. 沒人用的可以清：`WordsTribeUI.openedNames`／`opened`、`Tokens.Cellar.godsNext*`／`godsIcon`、`TribeOffer.gate`、`WordsTree.pillSpoken`（樹頁那位的檔）。
+
+丁二（倉庫、日記、當天清單、分析，291、292、298）完全沒動，動工前先走 `domi-analytics-control`。換物資（293）歸樹頁那位。
 
 ## 代決
+- 物資的先後照 `TribeGoods` 的順序（穀子在木頭前），跟樹頁同一個；規格範例寫的是「木頭 32、穀子 120」。
+- 休息那一行帶回兩種時只寫各幾份，不寫多帶與房子給的（面板講過了，讀屏照念），一行才放得下。
+- 「技術給」一律改「房子給」；面板併進第一行，寫「這趟 45 分，房子給 13」。
+- 三十樣都蓋好的人，標籤選單也寫「帶石頭」：那時包也是照標籤帶。
+- 標籤選單留著神名。
+- 點了以前的工地（不管夠不夠）開樹頁，不進選地。
+- 今天的物資領完了，下一樣那一顆照樣在（以前會消失）。
+- 新手還在帶路時，首頁與面板都沒有那塊牌子。
 - 帶兩種時鈴響不寫「收下之後倉庫有幾份」，一行放不下；只有一種照舊寫。
 - 收下時同一個編號已經在那一天的不記 `carry`，免得改到舊的那一趟。
 
 ## 驗證
-- Linux 52355243231 綠（規則、格式）。畫面程式與 `TribeCarryTests`、`TribeDeskPickTests`、`TribeDeskTests` 還沒編過、沒跑過。
-- macOS 52355579553（`68840fe`，截圖 02、03、05、115、72、73）送出後在排隊。先看它的編譯錯，再接「丁一還沒做」。
+- Linux 52356505480 綠（第一個 commit）；52356963240 測試綠，格式差一行空白，已補。
+- macOS：MACRUN。52355579553 被它取代，已取消。

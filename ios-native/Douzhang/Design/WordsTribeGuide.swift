@@ -10,6 +10,7 @@ enum WordsTribeGuide {
         let name = WordsTribe.thingName(item.god, tier: item.tier)
         return "下一趟先搬\(name)缺的，\n想換就去科技樹釘別的。"
     }
+
     /// 物資條那一格花光時代替數字
     static let usedUp = "用完了"
 
