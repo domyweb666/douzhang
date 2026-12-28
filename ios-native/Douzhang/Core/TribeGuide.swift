@@ -14,9 +14,9 @@ enum TribeStep: Equatable {
 /// 傳進來的 sheet 是 nil＝不知道地上動沒動過（小本子的原檔讀不懂）：當動過，什麼都不帶。
 enum TribeGuide {
     /// 第一樣要蓋哪個標籤的小東西：最後收下的那趟的；那種沒有存貨就用第一個有存貨的。
-    /// 拆掉過也算動過（marks 留著拆掉的時刻），樹上點過也算（TribeSheet.isEmpty）。
+    /// 拆掉過也算動過（marks 留著拆掉的時刻），樹上點過也算（TribeSheet.isUntouched）。
     static func lead(_ sheet: TribeSheet?, stocks: [TribeStock], gain: TribeGain?) -> String? {
-        guard let sheet, sheet.isEmpty else { return nil }
+        guard let sheet, sheet.isUntouched else { return nil }
         let ready = stocks.filter { $0.balance >= TreeRule.smallLow }
         let last = ready.first { $0.id == gain?.typeId }
         return (last ?? ready.first)?.id
@@ -48,7 +48,7 @@ enum TribeGuide {
         land: [TribePlotState]
     ) -> TribeStep? {
         guard let sheet else { return nil }
-        guard sheet.isEmpty else { return firstBuilt(state, sheet: sheet, land: land) }
+        guard sheet.isUntouched else { return firstBuilt(state, sheet: sheet, land: land) }
         guard let offer = offers.first(where: { $0.typeId == lead && $0.tier == 0 }) else {
             return .focus
         }

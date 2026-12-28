@@ -3,6 +3,7 @@ import Foundation
 /// 幾台的擺法合成一份。純函式。逐塊地「後改的贏」：每塊地各自比最後一次動的時刻，
 /// 晚的那邊整塊拿過來，拆掉（空的）也算一種樣子。物資不在這裡，物資是從番茄算的。
 /// 樹的狀態另外合（TreeJoin）：節點與換物資的紀錄取聯集。地塊、節點、換物資三樣各合各的。
+/// 每一趟先裝什麼、釘的下一樣也另外合（GroveCarry，2026-12-28）。
 enum TribeJoin {
     /// 一台眼裡的一塊地：最後一次動的時刻，與那時地上的東西（nil 是拆掉了）
     private struct Claim {
@@ -23,12 +24,13 @@ enum TribeJoin {
     /// 被清理丟掉的那幾塊留著原本的時刻、變成空的：別台才會跟著拿掉，不會又傳回來。
     static func settled(_ sheet: TribeSheet) -> TribeSheet {
         let range = 0 ..< TribeRule.plotCount
-        let tidy = whole(sheet)
-        return TribeSheet(
-            plots: TribeLand.clean(tidy.plots),
-            marks: tidy.marks.filter { range.contains($0.key) },
-            tree: TreeJoin.settled(tidy.tree)
-        )
+        var tidy = whole(sheet)
+        tidy.plots = GroveItem.clean(tidy.plots)
+        tidy.marks = tidy.marks.filter { range.contains($0.key) }
+        tidy.tree = TreeJoin.settled(tidy.tree)
+        tidy.carry = GroveCarry.settled(tidy.carry)
+        tidy.pin = GroveCarry.settled(tidy.pin)
+        return tidy
     }
 
     /// 這一次改動要蓋的時刻：一定比這塊地上一次的大，手機時鐘往回調過也一樣。
@@ -51,6 +53,8 @@ enum TribeJoin {
     private static func joined(_ left: TribeSheet, _ right: TribeSheet) -> TribeSheet {
         var next = left
         next.tree = TreeJoin.joined(TreeJoin.settled(left.tree), TreeJoin.settled(right.tree))
+        next.carry = GroveCarry.joined(left.carry, right.carry)
+        next.pin = GroveCarry.joined(left.pin, right.pin)
         for (index, mark) in right.marks {
             let theirs = Claim(mark: mark, plot: right.plots[index])
             let mine = left.marks[index].map { Claim(mark: $0, plot: left.plots[index]) }
@@ -82,16 +86,16 @@ enum TribeJoin {
             String(plot.startedAt),
             plot.doneAt.map { String($0) } ?? "",
             plot.cost.map { String($0) } ?? "",
+            plot.item ?? "",
         ] + TribePurse.words(plot.parts ?? [:])
     }
 
     /// 時刻取整毫秒：本機帶小數、寫進檔的沒有，不取整同一塊地會一台一個樣。
     private static func whole(_ sheet: TribeSheet) -> TribeSheet {
-        TribeSheet(
-            plots: sheet.plots.mapValues { whole($0) },
-            marks: sheet.marks.mapValues { $0.rounded(.down) },
-            tree: sheet.tree
-        )
+        var next = sheet
+        next.plots = sheet.plots.mapValues { whole($0) }
+        next.marks = sheet.marks.mapValues { $0.rounded(.down) }
+        return next
     }
 
     private static func whole(_ plot: TribePlot) -> TribePlot {

@@ -51,7 +51,7 @@ final class TribeWireTests: XCTestCase {
             again.marks[index] = sheet.marks[index]
         }
         XCTAssertEqual(TribeWire.text(again), text)
-        XCTAssertTrue(text.contains(#""v":3"#))
+        XCTAssertTrue(text.contains(#""v":4"#))
         // 樹上沒點過：檔裡不多那兩欄
         XCTAssertFalse(text.contains(TreeWire.nodesKey))
         XCTAssertFalse(text.contains(TreeWire.swapsKey))
@@ -99,7 +99,7 @@ final class TribeWireTests: XCTestCase {
     func test沒有版本版本太新不是物件太大整檔不讀() {
         let bad = [
             #"{"plots":{"0":\#(good)}}"#,
-            #"{"v":4,"plots":{"0":\#(good)}}"#,
+            #"{"v":5,"plots":{"0":\#(good)}}"#,
             #"{"v":"1","plots":{}}"#,
             #"{"v":1.5,"plots":{}}"#,
             "[]",
@@ -113,12 +113,12 @@ final class TribeWireTests: XCTestCase {
         // 只有版本：讀得懂，是空的
         XCTAssertEqual(read(#"{"v":1}"#), TribeSheet())
         XCTAssertEqual(read(file(plots: #""0":\#(good)"#))?.plots.count, 1)
-        // 第 2 版（加樹之前）與現在的第 3 版都讀
-        for version in [2, 3] {
+        // 第 2 版（加樹之前）、第 3 版與現在的第 4 版都讀
+        for version in [2, 3, 4] {
             let text = #"{"v":\#(version),"plots":{"0":\#(good)}}"#
             XCTAssertEqual(read(text)?.plots.count, 1, text)
         }
-        XCTAssertEqual(TribeWire.formatVersion, 3)
+        XCTAssertEqual(TribeWire.formatVersion, 4)
     }
 
     // MARK: 一塊一塊驗
