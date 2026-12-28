@@ -3,7 +3,10 @@ import Foundation
 extension Array {
     /// 照 key 由小到大排，一樣大的維持原本的先後（Swift 內建的排序沒有保證這一點）。
     func stableSorted(by key: (Element) -> Double) -> [Element] {
-        enumerated()
+        // 紀錄幾乎都已經照時間排好：看一遍就好，不用真的排
+        let keys = map(key)
+        guard !zip(keys, keys.dropFirst()).allSatisfy({ $0 <= $1 }) else { return self }
+        return enumerated()
             .sorted { left, right in
                 let leftKey = key(left.element)
                 let rightKey = key(right.element)
