@@ -131,8 +131,7 @@ struct WeeklyMonth: View {
                 title: WordsWeek.lastMonth(month.key),
                 sum: month.sum,
                 got: isTribeOn ? got : nil,
-                state: state,
-                isTribeOn: isTribeOn
+                state: state
             )
             DiaryMonthGrid(weeks: month.grid, state: state) { _ in }
         }

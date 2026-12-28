@@ -58,7 +58,7 @@ struct StatsTagRow: View {
 
     @ViewBuilder private var numbers: some View {
         if amount > 0 {
-            Text(WordsPixelRack.tagGot(goods: goods, amount: amount))
+            Text(WordsPixelRack.tagGot(amount))
                 .font(Tokens.Fonts.chip)
                 .foregroundStyle(Tokens.Pixel.ink)
         }
@@ -71,13 +71,9 @@ struct StatsTagRow: View {
         tag.removed ? Words.removedName(tag.type.name) : tag.type.name
     }
 
-    private var goods: TribeGoods {
-        TribeRule.goods(TribeRule.god(tag.type.id))
-    }
-
     private var spoken: String {
         let time = Words.duration(tag.minutes)
-        let tail = amount > 0 ? WordsPixelRack.gotTail(goods: goods, amount: amount) : ""
+        let tail = amount > 0 ? "，\(WordsPixelRack.tagGot(amount))" : ""
         return "\(name)，\(time)，\(Words.beansCount(tag.beans))" + tail
     }
 }

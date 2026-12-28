@@ -65,12 +65,6 @@ extension WordsDiary {
         return parts.isEmpty ? nil : sentence(parts)
     }
 
-    /// 圖例一個標籤：「工作換穀子」；部落關掉只寫標籤名
-    static func legend(tag: String, goods: TribeGoods?) -> String {
-        guard let goods else { return tag }
-        return "\(tag)換\(WordsTribe.goodsName(goods))"
-    }
-
     /// 蓋好的那一樣叫什麼：照神與第幾棟
     static func raiseName(_ raise: TribeRaise) -> String {
         WordsTribe.thingName(raise.god, tier: raise.tier)

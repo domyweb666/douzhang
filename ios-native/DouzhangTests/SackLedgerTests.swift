@@ -9,7 +9,7 @@ final class SackLedgerTests: XCTestCase {
         guard let got, let item = Receipt.timeline(DayRecord(beans: [bean], voids: [])).first else {
             return nil
         }
-        return got.amount(item, dayKey: day)
+        return got.shares(item, dayKey: day).map { $0.reduce(0) { $0 + $1.amount } }
     }
 
     func test有開包多帶的照樣對得上帳() {

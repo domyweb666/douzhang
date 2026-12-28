@@ -21,6 +21,10 @@ enum WordsStore {
 
     /// S-4：第二張的標題
     static let stockTitle = "每一種物資，離下一樣多遠"
+    /// S-4：選了不釘、三十樣都蓋好，沒有下一樣可以比
+    static let stockPlain = "每一種物資"
+    /// S-7：自己這種夠了，另一種還差
+    static let enough = "這種夠了"
     /// S-11：開包帶回來的稀有東西那一張的標題
     static let rares = "村民帶回來的"
 
@@ -34,60 +38,58 @@ enum WordsStore {
     /// S-5、S-7 句子裡隔開兩樣的全形空白
     private static let gap = "　"
 
-    /// S-5：每列第一行「穀子　一般　現有 145」。畫面上分開放，整句給讀屏念。
+    /// S-5：每列第一行「穀子　現有 145」。畫面上分開放，整句給讀屏念。
     /// 現有是 0 寫「用完了」（跟首頁物資條同一個詞）。
-    static func head(goods: TribeGoods, tag: String, balance: Int) -> String {
+    static func head(goods: TribeGoods, balance: Int) -> String {
         let last = balance > 0 ? "\(have) \(balance)" : WordsTribeGuide.usedUp
-        return WordsTribe.goodsName(goods) + gap + tag + gap + last
+        return WordsTribe.goodsName(goods) + gap + last
     }
 
-    /// S-6：每列小字「這週進 45 份，1 小時 30 分。一共花掉 60 份」。minutes 是整數分。
-    /// gained 是 nil（對不上帳）或 0、minutes 是 0、spent 是 0：那一半不寫。
-    /// 這週沒進也沒有時間只寫「一共花掉 60 份」；都沒有回 nil，這行不出現。
+    /// S-6：每列小字「這週進 45 份。一共花掉 60 份」。
+    /// gained 是 nil（對不上帳）或 0、spent 是 0：那一半不寫；都沒有回 nil，這行不出現。
     /// span 是正在看的那一段：切到月開頭是「這個月」。
-    static func flow(
-        gained: Int?,
-        minutes: Int,
-        spent: Int,
-        span: Span = .thisWeek
-    ) -> String? {
-        let recent = recently(gained: gained ?? 0, minutes: minutes, lead: span.rawValue)
-        let total: String? = spent > 0 ? "一共花掉 \(spent) 份" : nil
-        let parts = [recent, total].compactMap { $0 }
+    static func flow(gained: Int?, spent: Int, span: Span = .thisWeek) -> String? {
+        var parts: [String] = []
+        if let gained, gained > 0 {
+            parts.append("\(span.rawValue)進 \(gained) 份")
+        }
+        if spent > 0 {
+            parts.append("一共花掉 \(spent) 份")
+        }
         return parts.isEmpty ? nil : parts.joined(separator: "。")
     }
 
-    /// S-6 的前半：「這週進 45 份，1 小時 30 分」。
-    /// 沒進只寫「這週 1 小時 30 分」，沒有時間只寫「這週進 45 份」，兩樣都沒有回 nil。
-    private static func recently(gained: Int, minutes: Int, lead: String) -> String? {
-        let time: String? = minutes > 0 ? Words.duration(Double(minutes)) : nil
-        guard gained > 0 else { return time.map { "\(lead) \($0)" } }
-        let gain = "\(lead)進 \(gained) 份"
-        return time.map { "\(gain)，\($0)" } ?? gain
+    /// 第一張長條下面那一排：每個標籤專注多久「工作 1 小時 30 分」。刪掉的標籤照舊標出來。
+    static func time(_ tag: StatsTag) -> String {
+        let name = tag.removed ? Words.removedName(tag.type.name) : tag.type.name
+        return "\(name) \(Words.duration(tag.minutes))"
     }
 
-    /// S-7：每列的下一樣「水井　還差 200 份」。name 是下一棟的名字（WordsTribe.buildingName）。
-    /// 現有夠了（還差 0 份）換成「蓋得起水井了」，不寫 0。五棟蓋完沒有下一樣，這行不出現。
-    static func next(name: String, lack: Int) -> String {
-        lack > 0 ? name + gap + short(lack) : "蓋得起\(name)了"
+    /// S-7：每列的下一樣「水井　還差 200 份」，那是這一種還差的。兩種都夠了才寫「蓋得起水井了」；
+    /// 只有這一種夠寫「水井　這種夠了」。不寫 0。沒有下一樣、下一樣不用這一種，這行不出現。
+    static func next(name: String, lack: Int, isReady: Bool) -> String {
+        isReady ? ready(name) : name + gap + short(lack)
     }
 
-    /// S-7 的後半「還差 200 份」：畫面上房子的名字在進度條左邊，這半句在右邊。
+    /// S-7 的後半：畫面上房子的名字在進度條左邊，這半句在右邊。
     static func short(_ lack: Int) -> String {
-        "還差 \(lack) 份"
+        lack > 0 ? "還差 \(lack) 份" : enough
     }
 
-    /// S-7：直接拿算好的下一樣（TribeGoal）接成那一句，名字與還差幾份都從它來。
-    static func next(_ goal: TribeGoal) -> String {
-        next(name: WordsTribe.buildingName(goal.god, tier: goal.tier), lack: goal.lack)
+    static func ready(_ name: String) -> String {
+        "蓋得起\(name)了"
+    }
+
+    static func name(_ goal: TribeGoal) -> String {
+        WordsTribe.buildingName(goal.god, tier: goal.tier)
     }
 
     /// 一種物資整列合成一句給讀屏念：第一行、小字、下一樣，沒有的那段跳過。
     static func spoken(_ row: CellarStock, span: Span) -> String {
         [
-            head(goods: row.goods, tag: row.tagName, balance: row.balance),
-            flow(gained: row.gained, minutes: row.minutes, spent: row.spent, span: span),
-            row.goal.map { next($0) },
+            head(goods: row.goods, balance: row.balance),
+            flow(gained: row.gained, spent: row.spent, span: span),
+            row.goal.map { next(name: name($0), lack: $0.lack, isReady: row.isReady) },
         ]
         .compactMap { $0 }
         .joined(separator: "。")

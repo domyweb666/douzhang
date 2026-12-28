@@ -37,17 +37,6 @@ final class TribeDiaryWordsTests: XCTestCase {
         XCTAssertEqual(WordsDiary.learned(.join(.plow)), "學會「犁」")
     }
 
-    func test最新一趟下面的現況() {
-        let goods = TribeRule.goods(.earth)
-        let name = WordsTribe.goodsName(goods)
-        let ahead = WordsDiary.status(goods: goods, balance: 145, name: "水井", lack: 155)
-        XCTAssertEqual(ahead, "\(name) 145 份，水井還差 155 份")
-        let ready = WordsDiary.status(goods: goods, balance: 300, name: "水井", lack: 0)
-        XCTAssertEqual(ready, "\(name) 300 份，蓋得起水井了")
-        let used = WordsDiary.status(goods: goods, balance: 0, name: "水井", lack: 300)
-        XCTAssertEqual(used, "水井還差 300 份")
-    }
-
     func test讀屏念一趟() {
         let bare = WordsDiary.tripSpoken(time: "16:46", tag: "工作", doing: "", got: nil)
         XCTAssertEqual(bare, "16:46，工作")

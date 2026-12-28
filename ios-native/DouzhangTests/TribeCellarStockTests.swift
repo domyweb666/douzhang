@@ -1,8 +1,8 @@
 @testable import Douzhang
 import XCTest
 
-/// 倉庫每一種物資那一列（CellarStock，GG 規格 4.3、.analytics/05 的 M10、M11、M12）。
-/// 一種物資一列，標籤只是這種物資的來源。第 1 排每一樣都是自己那種 60、另一種 40。
+/// 倉庫每一種物資那一列（CellarStock，LL 規格 4.2、.analytics/05 的 M10、M11、M12）。
+/// 一種物資一列，不寫標籤、不寫時間：一趟帶回哪種看下一樣缺什麼，跟標籤不是一對一。第 1 排每一樣都是自己那種 60、另一種 40。
 final class TribeCellarStockTests: XCTestCase {
     /// t1 第 1 棟蓋好（100）、第 2 棟送了 120。
     private func site() -> [Int: TribePlot] {
@@ -13,14 +13,12 @@ final class TribeCellarStockTests: XCTestCase {
     private func rows(
         _ amounts: [String: Int],
         plots: [Int: TribePlot] = [:],
-        gains: [String: Int]? = [:],
-        minutes: [String: Double] = [:],
+        gains: [TribeGoods: Int]? = [:],
         pin: String? = nil
     ) -> [CellarStock] {
         CellarStock.rows(
             shot(TribeSample.have(amounts), plots: plots, pin: pin),
-            gains: gains,
-            minutes: minutes
+            gains: gains
         )
     }
 
@@ -40,21 +38,17 @@ final class TribeCellarStockTests: XCTestCase {
     func test每一列的欄位() throws {
         // 累計 300：第 1 棟 100、第 2 棟送了 120，倉庫剩 80；工地還要 180
         let shot = shot(TribeSample.have(["t1": 300]), plots: site(), pin: "earth:2")
-        let list = CellarStock.rows(shot, gains: ["grain": 45], minutes: ["t1": 89.6])
+        let list = CellarStock.rows(shot, gains: [.grain: 45])
         XCTAssertEqual(list.count, 1)
         let row = try XCTUnwrap(list.first)
         let stock = try XCTUnwrap(shot.stock("t1"))
         XCTAssertEqual(row.id, "grain")
-        XCTAssertEqual(row.god, .earth)
         XCTAssertEqual(row.goods, .grain)
-        XCTAssertEqual(row.tagName, stock.tagName)
-        XCTAssertEqual(row.color, stock.color)
         XCTAssertEqual(row.balance, 80)
         XCTAssertEqual(row.balance, stock.balance)
         XCTAssertEqual(row.spent, 220)
         XCTAssertEqual(row.spent, stock.spent)
         XCTAssertEqual(row.gained, 45)
-        XCTAssertEqual(row.minutes, 90)
         XCTAssertEqual(row.goal?.tier, 2)
         XCTAssertEqual(row.goal?.isSite, true)
         XCTAssertEqual(row.goal?.want, 180)
@@ -67,13 +61,12 @@ final class TribeCellarStockTests: XCTestCase {
         let amounts = ["t3": 40, "t1": 30]
         XCTAssertEqual(rows(amounts).map(\.id), ["grain", "pigment"])
         XCTAssertTrue(rows([:]).isEmpty)
-        // 這週有時間、這週有進：有一樣就列
-        XCTAssertEqual(rows(amounts, minutes: ["t5": 25]).map(\.id), ["grain", "pigment", "hide"])
-        let gained = rows(amounts, gains: ["wood": 3, "stone": 1])
+        // 這週有進就列
+        let gained = rows(amounts, gains: [.wood: 3, .stone: 1])
         XCTAssertEqual(gained.map(\.id), ["grain", "stone", "pigment", "wood"])
         XCTAssertEqual(gained.map(\.gained), [0, 1, 0, 3])
-        // 字典裡是 0、負的、不到半分鐘：當沒有
-        let none = rows(amounts, gains: ["stone": 0, "wood": -3], minutes: ["t5": 0.4])
+        // 字典裡是 0、負的：當沒有
+        let none = rows(amounts, gains: [.stone: 0, .wood: -3])
         XCTAssertEqual(none.map(\.id), ["grain", "pigment"])
     }
 
@@ -90,24 +83,17 @@ final class TribeCellarStockTests: XCTestCase {
 
     func test刪掉的標籤賺的照列自訂標籤是陶土() throws {
         var state = TreeSample.state(["t1": 30, TreeSample.custom: 40])
-        let both = CellarStock.rows(shot(state), gains: [:], minutes: [:])
+        let both = CellarStock.rows(shot(state), gains: [:])
         XCTAssertEqual(both.map(\.id), ["grain", "clay"])
         let own = try XCTUnwrap(both.last)
-        XCTAssertEqual(own.god, .nameless)
         XCTAssertEqual(own.goods, .clay)
         XCTAssertEqual(own.balance, 40)
         // 下一樣是農田：陶土 40 夠了
         XCTAssertEqual(own.goal?.lack, 0)
         TreeSample.remove("t1", from: &state)
-        let left = CellarStock.rows(shot(state), gains: [:], minutes: ["t1": 30])
+        let left = CellarStock.rows(shot(state), gains: [:])
         XCTAssertEqual(left.map(\.id), ["grain", "clay"])
-        XCTAssertEqual(left.first?.minutes, 30)
-    }
-
-    func test同一種物資的幾個標籤時間加起來() {
-        let minutes = [TreeSample.custom: 25.0, TreeSample.other: 35.4]
-        XCTAssertEqual(rows([:], minutes: minutes).map(\.id), ["clay"])
-        XCTAssertEqual(rows([:], minutes: minutes).first?.minutes, 60)
+        XCTAssertEqual(left.first?.balance, 30)
     }
 
     func test進度最多滿格() {
@@ -132,22 +118,18 @@ final class TribeCellarStockTests: XCTestCase {
     }
 
     func test份數對不上帳整份是空的() throws {
-        let found = rows(["t1": 300], plots: site(), gains: nil, minutes: ["t1": 90, "t2": 25])
-        XCTAssertEqual(found.map(\.id), ["grain", "stone"])
-        XCTAssertEqual(found.map(\.gained), [nil, nil])
-        XCTAssertEqual(found.map(\.minutes), [90, 25])
+        let found = rows(["t1": 300], plots: site(), gains: nil)
+        XCTAssertEqual(found.map(\.id), ["grain"])
+        XCTAssertEqual(found.map(\.gained), [nil])
         let row = try XCTUnwrap(found.first)
-        XCTAssertEqual(
-            WordsStore.flow(gained: row.gained, minutes: row.minutes, spent: row.spent),
-            "這週 1 小時 30 分。一共花掉 220 份"
-        )
+        XCTAssertEqual(WordsStore.flow(gained: row.gained, spent: row.spent), "一共花掉 220 份")
     }
 
     /// 文件第 7 節：還差幾份，倉庫跟首頁那一顆都從 TribeGoal 來。
     func test還差幾份跟下一樣是同一個數字() {
         // 農田（糧食 60、陶土 40）：糧食有 30、陶土夠；石頭用不到
         let shot = shot(TreeSample.state(["t1": 30, "t2": 10, TreeSample.custom: 40]))
-        let list = CellarStock.rows(shot, gains: [:], minutes: [:])
+        let list = CellarStock.rows(shot, gains: [:])
         XCTAssertEqual(list.map(\.id), ["grain", "stone", "clay"])
         for row in list {
             XCTAssertEqual(row.goal, TribeGoal.find(shot, goods: row.goods))
@@ -167,76 +149,47 @@ final class TribeCellarStockWordsTests: XCTestCase {
         XCTAssertEqual(WordsStore.title(.pastWeek), "那週進倉")
         XCTAssertEqual(WordsStore.title(.pastMonth), "那個月進倉")
         XCTAssertEqual(WordsStore.stockTitle, "每一種物資，離下一樣多遠")
+        XCTAssertEqual(WordsStore.stockPlain, "每一種物資")
     }
 
     func test第一行現有是零寫用完了() {
-        XCTAssertEqual(WordsStore.head(goods: .grain, tag: "一般", balance: 145), "穀子　一般　現有 145")
-        XCTAssertEqual(WordsStore.head(goods: .stone, tag: "工作", balance: 0), "石頭　工作　用完了")
+        XCTAssertEqual(WordsStore.head(goods: .grain, balance: 145), "穀子　現有 145")
+        XCTAssertEqual(WordsStore.head(goods: .stone, balance: 0), "石頭　用完了")
     }
 
-    func test小字三樣都有() {
+    func test小字兩樣都有() {
+        XCTAssertEqual(WordsStore.flow(gained: 45, spent: 60), "這週進 45 份。一共花掉 60 份")
         XCTAssertEqual(
-            WordsStore.flow(gained: 45, minutes: 90, spent: 60),
-            "這週進 45 份，1 小時 30 分。一共花掉 60 份"
+            WordsStore.flow(gained: 45, spent: 60, span: .thisMonth),
+            "這個月進 45 份。一共花掉 60 份"
         )
-        XCTAssertEqual(
-            WordsStore.flow(gained: 300, minutes: 25, spent: 1200),
-            "這週進 300 份，25 分。一共花掉 1200 份"
-        )
+        XCTAssertEqual(WordsStore.flow(gained: 45, spent: 0, span: .pastWeek), "那週進 45 份")
     }
 
-    func test小字切到月開頭跟著換() {
-        XCTAssertEqual(
-            WordsStore.flow(gained: 45, minutes: 90, spent: 60, span: .thisMonth),
-            "這個月進 45 份，1 小時 30 分。一共花掉 60 份"
-        )
-        XCTAssertEqual(
-            WordsStore.flow(gained: nil, minutes: 90, spent: 0, span: .pastWeek),
-            "那週 1 小時 30 分"
-        )
-        XCTAssertEqual(
-            WordsStore.flow(gained: 0, minutes: 0, spent: 60, span: .pastMonth),
-            "一共花掉 60 份"
-        )
+    func test小字缺一半的接法都沒有就不出現() {
+        XCTAssertEqual(WordsStore.flow(gained: 0, spent: 60), "一共花掉 60 份")
+        XCTAssertEqual(WordsStore.flow(gained: nil, spent: 60), "一共花掉 60 份")
+        XCTAssertEqual(WordsStore.flow(gained: 45, spent: 0), "這週進 45 份")
+        XCTAssertNil(WordsStore.flow(gained: 0, spent: 0))
+        XCTAssertNil(WordsStore.flow(gained: nil, spent: 0))
     }
 
-    func test小字缺一半的接法() {
-        // 這週沒進：只寫一共花掉
-        XCTAssertEqual(WordsStore.flow(gained: 0, minutes: 0, spent: 60), "一共花掉 60 份")
-        XCTAssertEqual(WordsStore.flow(gained: nil, minutes: 0, spent: 60), "一共花掉 60 份")
-        // 沒花過
-        XCTAssertEqual(WordsStore.flow(gained: 45, minutes: 90, spent: 0), "這週進 45 份，1 小時 30 分")
-        // 有時間、份數沒有（對不上帳，或今天的物資領完了）
+    func test每個標籤專注多久() {
+        let work = TagType(id: "t2", name: "工作", len: 50, color: .pink)
+        var tag = StatsTag(type: work, minutes: 90, beans: 2, share: 1)
+        XCTAssertEqual(WordsStore.time(tag), "工作 1 小時 30 分")
+        tag.removed = true
+        XCTAssertEqual(WordsStore.time(tag), "\(Words.removedName("工作")) 1 小時 30 分")
+    }
+
+    func test下一樣三種句子() {
         XCTAssertEqual(
-            WordsStore.flow(gained: nil, minutes: 90, spent: 60),
-            "這週 1 小時 30 分。一共花掉 60 份"
+            WordsStore.next(name: "水井", lack: 200, isReady: false),
+            "水井　還差 200 份"
         )
-        XCTAssertEqual(WordsStore.flow(gained: 0, minutes: 25, spent: 0), "這週 25 分")
-        // 有份數、時間是 0
-        XCTAssertEqual(WordsStore.flow(gained: 45, minutes: 0, spent: 60), "這週進 45 份。一共花掉 60 份")
-        XCTAssertEqual(WordsStore.flow(gained: 45, minutes: 0, spent: 0), "這週進 45 份")
-    }
-
-    func test小字都沒有就不出現而且不寫零() {
-        XCTAssertNil(WordsStore.flow(gained: 0, minutes: 0, spent: 0))
-        XCTAssertNil(WordsStore.flow(gained: nil, minutes: 0, spent: 0))
-        let gains: [Int?] = [nil, 0, 45]
-        for gained in gains {
-            for minutes in [0, 90] {
-                let lines = [0, 60].compactMap {
-                    WordsStore.flow(gained: gained, minutes: minutes, spent: $0)
-                }
-                for line in lines {
-                    XCTAssertFalse(line.contains(" 0 "), line)
-                    XCTAssertFalse(line.hasSuffix("。"), line)
-                }
-            }
-        }
-    }
-
-    func test下一樣兩種句子() {
-        XCTAssertEqual(WordsStore.next(name: "水井", lack: 200), "水井　還差 200 份")
-        XCTAssertEqual(WordsStore.next(name: "水井", lack: 0), "蓋得起水井了")
+        // 自己這種夠了、另一種還差：不能說蓋得起，也不寫還差 0 份
+        XCTAssertEqual(WordsStore.next(name: "水井", lack: 0, isReady: false), "水井　這種夠了")
+        XCTAssertEqual(WordsStore.next(name: "水井", lack: 0, isReady: true), "蓋得起水井了")
         XCTAssertEqual(WordsStore.short(155), "還差 155 份")
     }
 }

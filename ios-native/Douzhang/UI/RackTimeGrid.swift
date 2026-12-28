@@ -90,7 +90,7 @@ struct RackTimeGrid: View {
     /// 天：一列，日期、週幾，右邊幾趟多久（沒紀錄不寫）；下面一列這天換到什麼（有才寫）。
     private var dayHead: some View {
         let key = keys.first ?? todayKey
-        let shares = got?.shares(key, state: state) ?? []
+        let shares = got?.shares(key) ?? []
         return VStack(alignment: .leading, spacing: Tokens.Layout.item) {
             HStack(spacing: Tokens.Layout.item) {
                 number(key, isToday: key == todayKey)
@@ -108,7 +108,7 @@ struct RackTimeGrid: View {
             }
             .accessibilityElement(children: .combine)
             if !shares.isEmpty {
-                PixelRackDayGot(shares: shares, state: state)
+                PixelRackDayGot(shares: shares)
             }
         }
         .padding(.vertical, Tokens.Layout.item)
@@ -198,7 +198,7 @@ struct RackTimeGrid: View {
                         type: Machine.typeOf(state, block.item.typeId),
                         tint: state.tint(typeId: block.item.typeId),
                         height: Double(height),
-                        got: got?.amount(block.item, dayKey: key)
+                        got: got?.shares(block.item, dayKey: key)
                     ) {
                         onOpen(key)
                     }

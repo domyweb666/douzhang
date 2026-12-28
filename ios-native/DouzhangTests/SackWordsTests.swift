@@ -48,11 +48,12 @@ final class SackWordsTests: XCTestCase {
             "S 級，石頭 45 份，多帶 45 份，還帶回野莓。"
         )
         let sack = SackOpen(grade: .a, extra: 23, rare: nil)
+        let stone = [GroveShare(goods: .stone, amount: 68)]
         XCTAssertEqual(
-            WordsPixelRack.gotTail(goods: .stone, amount: 68, sack: sack),
-            "，換到石頭 68 份，A 級，多帶 23 份"
+            WordsPixelRack.gotSpoken(stone, sack: sack),
+            "換到石頭 68 份，A 級，多帶 23 份"
         )
-        XCTAssertEqual(WordsPixelRack.gotTail(goods: .stone, amount: 68), "，換到石頭 68 份")
+        XCTAssertEqual(WordsPixelRack.gotTail(stone), "，換到石頭 68 份")
     }
 
     func test二十四樣都有名字與那一句而且跟以前一字不差() {

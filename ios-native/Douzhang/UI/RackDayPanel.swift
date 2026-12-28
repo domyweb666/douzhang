@@ -25,7 +25,7 @@ struct RackDayPanel: View {
                     item: item,
                     type: Machine.typeOf(state, item.typeId),
                     tint: state.tint(typeId: item.typeId),
-                    got: got?.amount(item, dayKey: day.key),
+                    got: got?.shares(item, dayKey: day.key),
                     action: onOpen
                 )
             }
@@ -68,8 +68,8 @@ struct RackPanelRow: View {
     var type: TagType
     /// 這個標籤畫成什麼色（同色分深淺，AppState.tint）
     var tint: TagTint
-    /// 這一趟換到幾份；nil 就不寫
-    var got: Int?
+    /// 這一趟帶回哪幾種、各幾份；nil 就不寫
+    var got: [GroveShare]?
     var action: () -> Void
 
     private var isVoid: Bool {
@@ -100,7 +100,7 @@ struct RackPanelRow: View {
                     .foregroundStyle(Tokens.Pixel.inkSub)
                     .fixedSize()
                 if let got {
-                    PixelRackPlus(amount: got)
+                    PixelRackGoods(shares: got)
                 }
             }
             .padding(.vertical, Tokens.Layout.item)
@@ -141,7 +141,6 @@ struct RackPanelRow: View {
     private var spoken: String {
         let line = Words.rackRowA11y(item, name: type.name)
         guard let got else { return line }
-        let goods = TribeRule.goods(TribeRule.god(type.id))
-        return line + WordsPixelRack.gotTail(goods: goods, amount: got)
+        return line + WordsPixelRack.gotTail(got)
     }
 }
