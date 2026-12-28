@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class TripBookShareTests: XCTestCase {
     private let suite = "TripBookShareTests-" + UUID().uuidString
-    private let now = TripBookSample.now
+    private let now = Moment.local(2026, 11, 18, 12)
     private let mine = TripSheet(orders: ["r1": TripBookSample.order(1)])
     private let theirs = TripSheet(orders: ["r9": TripBookSample.order(2)])
 
