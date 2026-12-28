@@ -7,7 +7,12 @@ final class TribeWriter: @unchecked Sendable {
     private let file: TribeFile
     private let queue = DispatchQueue(label: "org.domyweb.douzhang.tribe", qos: .userInitiated)
     private let lock = NSLock()
-    private typealias Job = (saved: TribeSaved, turn: Int, done: @MainActor (Error?) -> Void)
+    private struct Job {
+        var saved: TribeSaved
+        var turn: Int
+        var done: @MainActor (Error?) -> Void
+    }
+
     private var waiting: Job?
     /// 每交一份、每次叫停加一：晚到的舊結果不報
     private var turn = 0
@@ -25,7 +30,7 @@ final class TribeWriter: @unchecked Sendable {
             let wasEmpty = waiting == nil
             turn += 1
             isOwing = true
-            waiting = (saved, turn, done)
+            waiting = Job(saved: saved, turn: turn, done: done)
             return wasEmpty
         }
         guard isFirst else { return }
