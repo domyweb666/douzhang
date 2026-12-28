@@ -18,11 +18,12 @@ enum LaunchOptions {
     }
 
     /// 一開始停在哪一層（GG1）："rack" 是地窖的日記，DOUZHANG_RACK 指定分析時是倉庫；
-    /// 原本開設定的那幾種都是行囊
+    /// 開設定的那幾種都是 .pack
     static var page: Page {
         switch value("DOUZHANG_PAGE") {
         case "rack": rackMode == .stats ? .store : .diary
         case "settings", "settings-data", "full", "theme", "rhythm", "support": .pack
+        case "guide", "news": .pack
         case "pixel-sample", "widget-sample", "live-sample": .pack
         case "achievements": .diary
         default: .home
@@ -85,15 +86,14 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "live-sample"
     }
 
-    /// 打開就推進番茄工作法那頁（設定→番茄工作法）。只開畫面，不換設定
-    static var opensRhythm: Bool {
-        value("DOUZHANG_PAGE") == "rhythm"
+    /// 打開就從設定推進哪一頁：番茄工作法、支援對話的「我的回報」清單、使用說明、新功能。
+    /// 只開畫面，不換設定；支援對話還沒送過訊息時不連網，是空的清單
+    enum SettingsPush: String {
+        case rhythm, support, guide, news
     }
 
-    /// 打開就推進支援對話的「我的回報」清單（設定→支援對話）。只開畫面：
-    /// 還沒送過訊息時那一頁不連網，是空的清單
-    static var opensSupport: Bool {
-        value("DOUZHANG_PAGE") == "support"
+    static var settingsPush: SettingsPush? {
+        SettingsPush(rawValue: value("DOUZHANG_PAGE"))
     }
 
     /// 有指定部落的哪一個畫面（下面幾種）：待機直接在首頁的部落開，休息先開整頁部落再開裡面的

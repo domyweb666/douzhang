@@ -10,12 +10,12 @@ enum SettingsSheet: Identifiable, Hashable {
     }
 }
 
-/// 行囊（原本的設定；介面以玩法重排 GG1 起掛在地窖裡，CellarScreen 的外框包著）。順序照多米 iOS 開發準則 3-3：
-/// 主題卡（成就卡 GG4 搬到日記最上面的「貼紙」）→ app 專屬（節奏、專注、手感）→ 一般 → 資料（清除排最後）→ 購買 → 支援 → 關於 → 頁尾。
+/// 設定（介面以玩法重排 GG1 起掛在地窖裡，叫過「行囊」，12-28 改回來；CellarScreen 的外框包著）。順序照多米 iOS 開發準則 3-3：
+/// 成就卡（12-28 照豆鍵放回來，日記最上面的「貼紙」也留著）→ 主題卡 → app 專屬（節奏、專注、手感）→ 一般 → 資料（清除排最後）→ 購買 → 支援 → 關於 → 頁尾。
 /// 列的樣子與全家共用的字來自 VeggieKit，顏色與字級在最外層用 veggieStyle 給一次。
 /// 改完立刻生效（下一拍就讀新設定）。卡片下不放常駐說明，只有出錯與結果才出現一行（3-4）。
 /// 番茄工作法只留一列，點了用 NavigationStack 推進一頁（SettingsRhythmPage）；推進哪一頁記在 PackRoute，
-/// 離開行囊就退回第一層。這一層的導覽列藏起來，標題照舊用 PageTitle。
+/// 離開設定就退回第一層。這一層的導覽列藏起來，標題照舊用 PageTitle。
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Purchases.self) private var shop
@@ -27,7 +27,7 @@ struct SettingsScreen: View {
         @Bindable var route = route
         NavigationStack {
             list
-                // 推進去那頁的返回鍵寫「行囊」；這一層導覽列藏著，看不到這個標題
+                // 推進去那頁的返回鍵寫「設定」；這一層導覽列藏著，看不到這個標題
                 .navigationTitle(WordsCellar.pack)
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(isPresented: $route.pushed) {
@@ -39,13 +39,15 @@ struct SettingsScreen: View {
                         SupportChatPage(config: chat)
                     }
                 }
+                .navigationDestination(isPresented: $route.guideOpen) { SettingsGuidePage() }
+                .navigationDestination(isPresented: $route.newsOpen) { SettingsNewsPage() }
         }
         // 支援對話的輸入列在最下面：鍵盤出來時整疊抬到鍵盤上緣
         .modifier(KeyboardRoom(active: route.supportOpen))
         // 半頁掛在整個 NavigationStack 外面：推進去那頁開短休息、長休息也從這裡開
         .sheet(item: $sheet) { which in sheetBody(which) }
         .veggieStyle(.pixel)
-        .task { await openRhythmForShot() }
+        .task { await pushForShot() }
     }
 
     private var list: some View {
@@ -63,6 +65,7 @@ struct SettingsScreen: View {
     private var scroller: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Layout.section) {
+                SettingsAchievements()
                 // 主題卡：七個圓片點一下就換（12-13 晚上設計稿 M，從「一般」那一列搬上來）
                 SettingsThemeCard()
                 rhythmRow
@@ -114,14 +117,15 @@ struct SettingsScreen: View {
     }
 
     /// 開發版截圖走查：排版好了、換到設定頁之後再推進去，跟點那一列同一條路。
-    /// 支援對話的清單頁也是這樣開（跟點支援那一區的第一列同一條路）。
-    private func openRhythmForShot() async {
-        guard LaunchOptions.opensRhythm || LaunchOptions.opensSupport else { return }
+    /// 支援那一區的支援對話、使用說明、新功能也是這樣開。
+    private func pushForShot() async {
+        guard let push = LaunchOptions.settingsPush else { return }
         try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
-        if LaunchOptions.opensSupport {
-            route.supportOpen = true
-        } else {
-            route.pushed = true
+        switch push {
+        case .rhythm: route.pushed = true
+        case .support: route.supportOpen = true
+        case .guide: route.guideOpen = true
+        case .news: route.newsOpen = true
         }
     }
 
