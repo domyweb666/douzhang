@@ -74,6 +74,8 @@ final class TribeDesk {
     /// 上次算的時候的地塊、樹、出門紀錄：同一個動作不算兩次
     @ObservationIgnored private var seenPlots: [Int: TribePlot]?
     @ObservationIgnored private var seenTree: TreeLog?
+    @ObservationIgnored private var seenLoads: [String: [GroveLoad]] = [:]
+    @ObservationIgnored private var seenPin: GrovePin?
     @ObservationIgnored private var seenMarks: [Int: Millis]?
     @ObservationIgnored private var seenSheet: TripSheet?
     /// 最後一次拿到的出門紀錄：沒帶 trips 來重算的（樹頁）照這一份算搬回來的
@@ -87,6 +89,8 @@ final class TribeDesk {
         past = trips?.sheet ?? past
         seenPlots = book.plots
         seenTree = book.tree
+        seenLoads = book.loads
+        seenPin = book.pinned
         seenMarks = book.guideMarks
         seenSheet = trips?.sheet
         let carried = past.map { Trip.hauled(state, sheet: $0) } ?? [:]
@@ -96,6 +100,8 @@ final class TribeDesk {
             state,
             plots: book.plots,
             tree: book.tree,
+            carry: book.loads,
+            pin: book.pinned,
             hauled: carried,
             marks: seenMarks,
             now: now
@@ -116,7 +122,8 @@ final class TribeDesk {
     /// 連樹一起看：在部落裡蓋、在樹上點的當下已經算過，畫面的 onChange 不用再算一次。
     func isFresh(_ book: TribeBook, sheet: TripSheet?) -> Bool {
         snapshot != nil && seenSheet == sheet && seenPlots == book.plots
-            && seenTree == book.tree && seenMarks == book.guideMarks
+            && seenTree == book.tree && seenLoads == book.loads
+            && seenPin == book.pinned && seenMarks == book.guideMarks
     }
 
     /// 點了一塊地：沒有火、還沒開 → 只出那句話；其他 → 開那塊地的半頁。

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 物資。每個標籤一種；自訂標籤都是陶土，但每個標籤各自一份餘額。
+/// 物資。一種一個數字，不分標籤；自訂標籤都是陶土，併成一份。
 /// rawValue 從存檔第 4 版起寫進檔裡（地塊的 parts、carry），定了不能改。
 enum TribeGoods: String, CaseIterable, Codable, Sendable {
     case grain, stone, pigment, wood, hide, clay
@@ -75,15 +75,22 @@ struct TribeBuilt: Equatable {
     var cost: Int
     /// 現在按「送」會送幾份：min(餘額, cost - paid)；蓋好的是 0
     var canGive: Int
-    /// 蓋好的大房子，同一條線後面還有更高的一棟（蓋好或在蓋）：要先拆後面的
-    var laterFirst: Bool
-    /// 蓋好的大房子，它開出的東西（同一排的技術、祭典、下一棟的蓋法）點過了：不能拆，只能搬
+    /// 以前的「要先拆後面那一棟」，現在一律 false
+    var laterFirst = false
+    /// 三十樣蓋好就不能拆，只能搬：它給過的物資會倒扣
     var isRooted = false
-    /// 這一棟開出樹上的哪幾顆：同一排的技術、祭典、下一棟的蓋法。小東西是空的
+    /// 以前的「開出樹上的哪幾顆」，現在一律空的
     var opens: [TreeNode] = []
+    /// 付了哪幾種、各幾份；paid 是總和
+    var parts: [TribeGoods: Int] = [:]
 
     var isDone: Bool {
         paid >= cost
+    }
+
+    /// 算哪條線的：六神有預設標籤的就是那個標籤；一棵樹蓋的 typeId 只管顏色。
+    var line: String {
+        TreeTable.presetId(god) ?? typeId
     }
 
     var share: Double {
@@ -100,40 +107,54 @@ enum TribePlotState: Equatable {
     case done(TribeBuilt)
 }
 
-/// 一個標籤的倉庫。
+/// 一種物資的倉庫。固定六個，照 TribeGoods 的順序。
 struct TribeStock: Equatable, Identifiable {
-    /// typeId
+    /// 物資的 rawValue
     var id: String
     var god: TribeGod
     var goods: TribeGoods
+    /// 設定裡第一個給這種物資的標籤：畫面還沒換成物資自己的顏色之前用
     var tagName: String
     var color: TomatoColor
-    /// 進來的：從番茄算的累計（已套每日上限，取整數）、技術多給的、開包多帶的、以前地圖搬回來的、換進來的
+    /// 進來的：每一趟分到的、以前地圖搬回來的、換進來的
     var earned: Int
-    /// 出去的：投進地塊的、樹上點節點付的、換出去的
+    /// 出去的：投進地塊的、換出去的。以前點亮節點付的不算，這就是退回
     var spent: Int
-    /// max(0, earned - spent)。紀錄變少（匯入、同步）時不會是負的
+    /// max(0, earned - spent)。算還差幾份要用真的負數（earned - spent），不然會少報
     var balance: Int
 }
 
 /// 空地選單的一列。每塊空地看到的都一樣。
 struct TribeOffer: Equatable, Identifiable {
+    var item: GroveItem
+    /// 蓋下去房子是哪個標籤的顏色：最後收下的那一趟
     var typeId: String
     var god: TribeGod
+    /// 自己那一種（大房子還要另一種，看 need）
     var goods: TribeGoods
     var tagName: String
     var color: TomatoColor
     var tier: Int
+    /// 要的加起來幾份、裡面已經有幾份
     var cost: Int
     var balance: Int
-    /// 大房子：balance > 0；小東西：balance >= cost。要先學會的（gate 有值）一律 false
+    /// 每一種都夠了才蓋得成，一次付清
     var canStart: Bool
-    /// 有值＝這一棟還不會蓋，要先到樹上點這一顆。cost 照樣是蓋的價錢，學的價錢在樹上那一格
+    /// 以前的「要先學哪一顆」，現在一律沒有
     var gate: TreeNode?
+    /// 要哪幾種、各幾份，與其中還差的
+    var need: [TribeGoods: Int] = [:]
+    var lack: [TribeGoods: Int] = [:]
 
     var id: String {
-        "\(typeId)-\(tier)"
+        item.text
     }
+}
+
+/// 一種物資幾份。面板的一行可以有兩三個。
+struct GroveShare: Equatable, Sendable {
+    var goods: TribeGoods
+    var amount: Int
 }
 
 /// 最後收下的那顆換到什麼。
@@ -143,20 +164,26 @@ struct TribeGain: Equatable {
     /// keptAt
     var time: Millis
     var typeId: String
+    /// 帶回來最多的那一種；全部看 sure 與 more
     var goods: TribeGoods
     var tagName: String
     var color: TomatoColor
     var minutes: Double
-    /// 進倉庫幾份（含技術多給的、開包多帶的）；今天超過上限是 0
+    /// 進倉庫幾份（含房子給的、開包多帶的）；今天超過上限是 0
     var amount: Int
     /// 有史以來第一顆：點起營火
     var isFirst: Bool
     /// 這顆讓部落到了新時代（多開一排地）；沒有是 nil
     var era: TribeEra?
-    /// amount 裡面有幾份是技術多給的
+    /// amount 裡面有幾份是房子給的
     var bonus = 0
     /// 這趟的包開出什麼；nil＝沒有包（不到 10 分鐘、今天超過上限）
     var sack: SackOpen?
+    /// 面板的兩行：自己換到的加房子給的分成哪幾種、開包多帶的分成哪幾種。加起來是 amount
+    var sure: [GroveShare] = []
+    var more: [GroveShare] = []
+    /// 這趟是 S 級，另外多給的祭典畫面；都有了是 nil
+    var show: TreeShow?
 }
 
 enum TribeDeed: Equatable {
@@ -185,9 +212,9 @@ enum TribeFail: Error, Equatable {
     case outOfRange
     /// 動工：這塊地有東西了
     case taken
-    /// 動工：這條線現在不能蓋這個（順序不對、已有工地、標籤不在）
+    /// 動工：現在不能蓋這個（那一排還沒開、蓋過了、有以前的工地）
     case notOffered
-    /// 動工：小東西沒付滿的量；大房子餘額是 0
+    /// 動工、換物資：一共還差幾份
     case short(need: Int)
     /// 送、拆：這塊是空的
     case nothingHere
@@ -197,10 +224,10 @@ enum TribeFail: Error, Equatable {
     case nothingToGive
     /// 拆：要先拆後面那一棟
     case laterFirst
-    /// 拆：它開出的東西點過了，只能搬
+    /// 拆：三十樣蓋好了只能搬
     case rooted
-    /// 點亮、換物資：還沒開（旁邊或上面那一棟沒蓋好、還沒學會以物易物）
+    /// 換物資：還沒開（市集沒蓋好、以前也沒學過以物易物）
     case notOpen
-    /// 點亮、換物資：紀錄滿了
+    /// 換物資：紀錄滿了
     case full
 }

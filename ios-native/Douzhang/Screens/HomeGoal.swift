@@ -16,8 +16,8 @@ struct HomeGoalSlot: View {
 
     var body: some View {
         if let book, book.isOn, let shot = desk?.snapshot, shot.step == nil {
-            let amount = found(tree: book.tree)
-            if amount > 0, let goal = TribeGoal.find(shot, typeId: type.id, gain: amount) {
+            let amount = found(book: book)
+            if amount > 0, let goal = TribeGoal.find(shot, gain: amount) {
                 HomeGoalChip(goal: goal, color: type.color)
                     .padding(.top, Tokens.Cellar.goalTop)
                     .padding(.bottom, Tokens.Cellar.goalBottom)
@@ -32,10 +32,10 @@ struct HomeGoalSlot: View {
     }
 
     /// 這趟走完會換到幾份：跟上面「換什麼」那一行同一個算法（HomeYieldLine），兩行的數字才對得上。
-    private func found(tree: TreeLog) -> Int {
+    private func found(book: TribeBook) -> Int {
         if let run {
             let trip = HomeYield.trip(of: run, typeId: type.id)
-            return HomeYield.amount(model.state, tree: tree, trip: trip)
+            return HomeYield.amount(model.state, book: book, trip: trip)
         }
         let trip = HomeYield.Trip(
             typeId: type.id,
@@ -43,7 +43,7 @@ struct HomeGoalSlot: View {
             dayKey: model.todayKey,
             keptAt: TimeText.nowMillis() + len * Params.msPerMinute
         )
-        return HomeYield.amount(model.state, tree: tree, trip: trip)
+        return HomeYield.amount(model.state, book: book, trip: trip)
     }
 }
 

@@ -92,7 +92,7 @@ extension TribeDesk {
         kneel = PixelKneelPlay(plan: plan, goods: gain.goods, hold: hold)
         kneel?.sack = play.plan
         let left = gain.amount - play.plan.got(at: play.past(start))
-        owing = left > 0 ? TribeOwing(typeId: gain.typeId, left: left) : nil
+        owing = left > 0 ? TribeOwing(parts: gain.sure + gain.more, left: left) : nil
         sack = play
     }
 }
@@ -138,18 +138,18 @@ private extension TribeDesk {
 
     /// 物資條跟著面板數。一行數完才往上跳一格：每加一份都跳的話，數字會一直抖
     func count(left: Int, extra: Int) {
-        guard let typeId = owing?.typeId else { return }
-        owing = left > 0 ? TribeOwing(typeId: typeId, left: left) : nil
+        guard let parts = owing?.parts else { return }
+        owing = left > 0 ? TribeOwing(parts: parts, left: left) : nil
         if left == 0 || left == extra {
-            nudge(typeId)
+            nudge(nil)
         }
     }
 
     /// 還沒數完就跳過：數字直接是總數
     func settleOwing() {
-        guard let typeId = owing?.typeId else { return }
+        guard owing != nil else { return }
         owing = nil
-        nudge(typeId)
+        nudge(nil)
     }
 
     /// 淡完就把整層拿掉。點過之後時刻會變，重排一次

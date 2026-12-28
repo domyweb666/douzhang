@@ -78,7 +78,7 @@ struct CellarStore: View {
         var gains: [String: Int]?
         if let got {
             gains = shot.stocks.reduce(into: [String: Int]()) { sums, stock in
-                sums[stock.id] = got.total(keys, typeId: stock.id)
+                sums[stock.id] = got.total(keys, goods: stock.goods)
             }
         }
         let minutes = result.tags.reduce(into: [String: Double]()) { sums, tag in

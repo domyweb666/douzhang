@@ -70,7 +70,11 @@ enum HomeSkyline {
             size: size,
             horizonY: horizon(sky: sky, size: size, displayScale: displayScale, era: era),
             displayScale: displayScale,
-            rows: TribeLand.shownRows(era: era, plots: shot?.plots ?? [])
+            rows: TribeLand.shownRows(
+                era: era,
+                plots: shot?.plots ?? [],
+                tree: shot?.grove.landRows ?? 0
+            )
         )
     }
 
@@ -112,7 +116,7 @@ enum HomeSkyline {
     }
 }
 
-/// 這一趟走完會換到幾份：純算，用的是部落自己的算法（每日上限、技術多給的都算進去）。
+/// 這一趟走完會換到幾份：純算，用的是部落自己的算法（每日上限、房子給的都算進去）。
 enum HomeYield {
     /// 試算用的那一趟的編號
     private static let probe = "home-yield-probe"
@@ -138,7 +142,12 @@ enum HomeYield {
 
     /// 假裝這一趟已經收下，看那個標籤的累計多了幾份。今天的物資領完了回 0。
     /// 不含開包多帶的（sacks: false）：假的這一趟編號不對，擲出來的等級也不對；而且收下之前不能先講。
-    static func amount(_ state: AppState, tree: TreeLog, trip: Trip) -> Int {
+    static func amount(
+        _ state: AppState,
+        plots: [Int: TribePlot] = [:],
+        tree: TreeLog,
+        trip: Trip
+    ) -> Int {
         guard trip.len.isFinite, trip.len > 0 else { return 0 }
         var next = state
         next.days[trip.dayKey, default: DayRecord()].beans.append(Bean(
@@ -151,9 +160,14 @@ enum HomeYield {
             flow: 0,
             id: probe
         ))
-        let before = Tribe.earned(state, tree: tree, sacks: false)[trip.typeId] ?? 0
-        let after = Tribe.earned(next, tree: tree, sacks: false)[trip.typeId] ?? 0
+        let before = Tribe.earned(state, plots: plots, tree: tree, sacks: false)[trip.typeId] ?? 0
+        let after = Tribe.earned(next, plots: plots, tree: tree, sacks: false)[trip.typeId] ?? 0
         return max(0, after - before)
+    }
+
+    @MainActor
+    static func amount(_ state: AppState, book: TribeBook, trip: Trip) -> Int {
+        amount(state, plots: book.plots, tree: book.tree, trip: trip)
     }
 }
 
@@ -235,7 +249,7 @@ struct HomeYieldLine: View {
 
     var body: some View {
         if let book, book.isOn {
-            let amount = found(tree: book.tree)
+            let amount = found(book: book)
             if amount > 0 {
                 HomeLine(color: Tokens.Tomato.fill(model.state.tint(of: type)), text: text(amount))
             }
@@ -243,10 +257,10 @@ struct HomeYieldLine: View {
     }
 
     /// 計時中：延長過的那一段也算（HomeYield.trip），數字才跟鈴響頁收下時寫的一樣。
-    private func found(tree: TreeLog) -> Int {
+    private func found(book: TribeBook) -> Int {
         if let run {
             let trip = HomeYield.trip(of: run, typeId: type.id)
-            return HomeYield.amount(model.state, tree: tree, trip: trip)
+            return HomeYield.amount(model.state, book: book, trip: trip)
         }
         let trip = HomeYield.Trip(
             typeId: type.id,
@@ -254,7 +268,7 @@ struct HomeYieldLine: View {
             dayKey: model.todayKey,
             keptAt: TimeText.nowMillis() + len * Params.msPerMinute
         )
-        return HomeYield.amount(model.state, tree: tree, trip: trip)
+        return HomeYield.amount(model.state, book: book, trip: trip)
     }
 
     private func text(_ amount: Int) -> String {

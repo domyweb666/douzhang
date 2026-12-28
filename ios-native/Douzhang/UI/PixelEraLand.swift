@@ -101,7 +101,9 @@ extension PixelEraPlan {
     static func opens(_ plot: Int, cue: PixelEraCue) -> Double? {
         let columns = max(1, TribeRule.gridColumns)
         guard plot >= 0 else { return nil }
-        let fresh = TribeRule.openRows(cue.from) ..< TribeRule.openRows(cue.into)
+        // 樹已經開出來的那幾排不是這次開的，不能先蓋起來再翻開
+        let fresh = max(cue.land, TribeRule.openRows(cue.from))
+            ..< max(cue.land, TribeRule.openRows(cue.into))
         guard fresh.contains(plot / columns) else { return nil }
         let column = plot % columns
         let half = columns / 2

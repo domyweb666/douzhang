@@ -15,7 +15,7 @@ extension AppModel {
         live.gain = { [weak book] state in
             guard let book, book.isOn, let run = state.focusRun else { return 0 }
             let trip = HomeYield.trip(of: run, typeId: Machine.typeOf(state, run.typeId).id)
-            return HomeYield.amount(state, tree: book.tree, trip: trip)
+            return HomeYield.amount(state, book: book, trip: trip)
         }
     }
 

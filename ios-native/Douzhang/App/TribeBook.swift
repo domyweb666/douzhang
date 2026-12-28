@@ -97,6 +97,8 @@ final class TribeBook {
             state,
             plots: plots,
             tree: tree,
+            carry: loads,
+            pin: pinned,
             hauled: hauled,
             marks: guideMarks,
             now: now

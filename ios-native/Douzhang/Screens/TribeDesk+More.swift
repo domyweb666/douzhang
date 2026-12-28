@@ -8,14 +8,27 @@ struct TribeToast: Equatable, Identifiable {
 
 /// 哪一種物資的數字要跳一下。seq 每次加 1：同一種連跳兩次也算新的。
 struct TribeBump: Equatable {
-    var typeId: String
+    /// 物資的 rawValue（TribeStock.id）；nil＝每一種都跳
+    var goods: String?
     var seq: Int
 }
 
-/// 收下的物資還有幾份在半空中（left），是哪個標籤的。
+/// 收下的物資還有幾份在半空中（left）。parts 是這趟帶回來的每一種，照落地的先後。
 struct TribeOwing: Equatable {
-    var typeId: String
+    var parts: [GroveShare]
     var left: Int
+
+    /// 先落地的是前面那幾種，所以半空中的從後面算起。
+    func left(_ goods: TribeGoods) -> Int {
+        var air = left
+        var found = 0
+        for part in parts.reversed() {
+            let count = min(air, part.amount)
+            air -= count
+            found += part.goods == goods ? count : 0
+        }
+        return found
+    }
 }
 
 extension TribeDesk {
@@ -23,7 +36,7 @@ extension TribeDesk {
     func greet(now: Millis) {
         guard hasNews(now: now), let gain = snapshot?.lastGain else { return }
         greeted = gain.key
-        nudge(gain.typeId)
+        nudge(nil)
         say(gainLine(gain))
     }
 
@@ -34,9 +47,9 @@ extension TribeDesk {
     }
 
     /// 那種物資的數字往上跳一格。跳完自己把訊號收掉：之後才出現的物資條不會為了舊的再跳一次
-    func nudge(_ typeId: String) {
+    func nudge(_ goods: String?) {
         bumps += 1
-        bump = TribeBump(typeId: typeId, seq: bumps)
+        bump = TribeBump(goods: goods, seq: bumps)
         bumping?.cancel()
         bumping = Task {
             try? await Task.sleep(for: .seconds(Tokens.TribePage.bumpKeep))
@@ -51,7 +64,7 @@ extension TribeDesk {
 extension TribeDesk {
     /// 第 plot 塊地是哪幾趟蓋的，新的在前。空地、對不到回空的（算法在規則層）。
     func sources(at plot: Int, state: AppState, book: TribeBook) -> [TribeSource] {
-        TribeLand.sources(state, plots: book.plots, at: plot, tree: book.tree, hauled: book.hauled)
+        TribeLand.sources(state, sheet: book.sheet, at: plot, hauled: book.hauled)
     }
 
     /// 點到還在出沒的精怪：開牠的說明半頁。
@@ -140,7 +153,7 @@ extension TribeDesk {
         guard let node = tree.planting else { return }
         tree.planting = nil
         let offer = snapshot.offers.first { offer in
-            offer.typeId == node.typeId && offer.tier == node.row + 1 && offer.gate == nil
+            offer.item == GroveItem(god: TribeRule.god(node.typeId), tier: node.row + 1)
         }
         guard let offer else { return }
         guard offer.canStart else {

@@ -50,7 +50,7 @@ extension TribeDesk {
                 raise(done, wait: hadSheet ? Tokens.Layers.sheetWait : 0)
             }
         case .cleared:
-            nudge(done.built.typeId)
+            nudge(done.built.goods.rawValue)
             say(WordsTribeUI.refunded(done))
         case .moved:
             say(WordsTribeUI.moved(done))

@@ -15,9 +15,10 @@ struct TribeStockRow: View {
 
     var body: some View {
         let isBig = typeSize.isAccessibilitySize
+        let lead = Grove.goods(typeId: model.state.settings.typeId).rawValue
         let count = stocks.filter { $0.earned >= 1 }.count
         let perRow = TribeStockRow.perRow(count: count, isBig: isBig)
-        let rows = TribeStockRow.rows(stocks, first: model.state.settings.typeId, perRow: perRow)
+        let rows = TribeStockRow.rows(stocks, first: lead, perRow: perRow)
         if !rows.isEmpty {
             // 只有一排而且沒排滿：有幾格就分幾格，不在右邊留空
             let columns = rows.count > 1 ? perRow : rows[0].count
@@ -29,7 +30,7 @@ struct TribeStockRow: View {
                             TribeStockCell(
                                 stock: stock,
                                 bump: bump,
-                                left: owing?.typeId == stock.id ? owing?.left ?? 0 : 0,
+                                left: owing?.left(stock.goods) ?? 0,
                                 isBig: isBig
                             )
                             .frame(maxWidth: .infinity)
@@ -56,12 +57,12 @@ struct TribeStockRow: View {
     /// 要畫哪幾個、怎麼分排：選著的標籤在最前面，其他照設定的順序。
     static func rows(
         _ stocks: [TribeStock],
-        first typeId: String,
+        first id: String,
         perRow: Int = Tokens.TribePage.chipPerRow
     ) -> [[TribeStock]] {
         let earned = stocks.filter { $0.earned >= 1 }
-        let lead = earned.filter { $0.id == typeId }
-        let rest = earned.filter { $0.id != typeId }
+        let lead = earned.filter { $0.id == id }
+        let rest = earned.filter { $0.id != id }
         let shown = Array((lead + rest).prefix(Tokens.TribePage.chipMax))
         return stride(from: 0, to: shown.count, by: max(1, perRow)).map { start in
             Array(shown[start ..< min(start + max(1, perRow), shown.count)])
@@ -137,7 +138,7 @@ struct TribeStockCell: View {
     /// 訊號跳完就會被收掉（TribeDesk.nudge），所以晚出現的那一格不會為了舊的訊號再跳。
     private func pulse() async {
         popped = false
-        guard let bump, bump.typeId == stock.id, !reduceMotion else { return }
+        guard let bump, bump.goods.map({ $0 == stock.id }) ?? true, !reduceMotion else { return }
         popped = true
         try? await Task.sleep(for: .seconds(Tokens.Kneel.hopTime))
         // 下一包已經接著跳了：由那一次放下來，不然會少跳一下

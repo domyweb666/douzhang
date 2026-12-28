@@ -145,12 +145,12 @@ struct TreeJoinCell: Equatable, Identifiable {
     }
 }
 
-/// 整棵樹現在的樣子，每次從地塊與 TreeLog 重新算。
+/// 舊樹頁的整棵樹，每次從地塊與 TreeLog 重新算。
 struct TreeShot: Equatable {
     /// 照設定裡標籤的順序；刪掉的標籤沒有那一頁
     var lines: [TreeLine] = []
     var joins: [TreeJoinCell] = []
-    /// 現在點得起幾顆（含「合」）
+    /// 現在蓋得起幾樣（GroveShot.ready）
     var ready = 0
     /// 幾份換一份；還沒學會以物易物是 nil
     var swapRate: Int?
@@ -158,9 +158,7 @@ struct TreeShot: Equatable {
     var shows: [TreeShow: [String]] = [:]
 }
 
-/// 點亮、換物資成功的結果。paid 是哪個標籤扣了幾份；
-/// 換物資的 key 是讓人能換的那一顆（以物易物），paid 只有給出去的那一種。
+/// 換物資成功的結果：給出去哪一種、幾份（鍵是物資的 rawValue）。
 struct TreeDone: Equatable {
-    var key: TreeKey
     var paid: [String: Int]
 }

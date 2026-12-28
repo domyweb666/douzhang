@@ -58,7 +58,7 @@ extension PixelField {
 
     /// 畫面上排幾排：照時代，但有東西的地塊一定排得到
     var rows: Int {
-        TribeLand.shownRows(era: era, plots: plots)
+        TribeLand.shownRows(era: era, plots: plots, tree: treeRows)
     }
 
     /// 讀屏要念哪幾塊（只有畫面上排到的）：有東西的、空的每塊一個；

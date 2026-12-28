@@ -165,8 +165,8 @@ struct TagPickSheet: View {
         return desk?.snapshot ?? book.shot(model.state, now: TimeText.nowMillis())
     }
 
-    /// 這一列部落那一半：哪位神、這趟會換到幾份（跟首頁「換什麼」那一行同一個算法，HomeYield）、下一樣。
-    /// 新手村民還在帶路時不寫下一樣：第一樣的價錢是帶路自己定的，跟首頁那一顆一樣先不出現。
+    /// 這一列部落那一半：哪位神、這趟會換到幾份（跟首頁「換什麼」那一行同一個算法，HomeYield）。
+    /// 下一樣不分標籤了，這裡不寫。
     private func tribe(_ type: TagType, shot: TribeSnapshot?) -> TagPickTribe? {
         guard let book, let shot else { return nil }
         let len = model.idleLen(type)
@@ -178,8 +178,8 @@ struct TagPickSheet: View {
         )
         return TagPickTribe(
             god: TribeRule.god(type.id),
-            amount: HomeYield.amount(model.state, tree: book.tree, trip: trip),
-            goal: shot.step == nil ? TribeGoal.find(shot, typeId: type.id) : nil
+            amount: HomeYield.amount(model.state, book: book, trip: trip),
+            goal: nil
         )
     }
 

@@ -13,13 +13,17 @@ enum TribeStep: Equatable {
 /// 走到哪一步不另外存，每次從紀錄與地塊推算：關掉再開、換手機都停在同一步。純函式。
 /// 傳進來的 sheet 是 nil＝不知道地上動沒動過（小本子的原檔讀不懂）：當動過，什麼都不帶。
 enum TribeGuide {
-    /// 第一樣要蓋哪個標籤的小東西：最後收下的那趟的；那種沒有存貨就用第一個有存貨的。
+    /// 第一樣要蓋哪一種的小東西：最後收下的那趟帶回最多的；那種沒有存貨就用第一個有存貨的。
     /// 拆掉過也算動過（marks 留著拆掉的時刻），樹上點過也算（TribeSheet.isUntouched）。
-    static func lead(_ sheet: TribeSheet?, stocks: [TribeStock], gain: TribeGain?) -> String? {
+    static func lead(
+        _ sheet: TribeSheet?,
+        stocks: [TribeStock],
+        gain: TribeGain?
+    ) -> TribeGoods? {
         guard let sheet, sheet.isUntouched else { return nil }
         let ready = stocks.filter { $0.balance >= TreeRule.smallLow }
-        let last = ready.first { $0.id == gain?.typeId }
-        return (last ?? ready.first)?.id
+        let last = ready.first { $0.goods == gain?.goods }
+        return (last ?? ready.first)?.goods
     }
 
     /// 第一樣收幾份：有幾份收幾份，最少 smallLow、最多平常的價錢。
@@ -27,14 +31,16 @@ enum TribeGuide {
         min(usual, max(TreeRule.smallLow, balance))
     }
 
-    /// 清單裡 lead 那個標籤的小東西換成第一樣的價錢，其他的不動。lead 是 nil 就原封不動。
-    static func priced(_ offers: [TribeOffer], lead: String?) -> [TribeOffer] {
+    /// 清單裡 lead 那種物資的小東西換成第一樣的價錢，其他的不動。lead 是 nil 就原封不動。
+    static func priced(_ offers: [TribeOffer], lead: TribeGoods?) -> [TribeOffer] {
         guard let lead else { return offers }
         return offers.map { offer in
-            guard offer.typeId == lead, offer.tier == 0 else { return offer }
+            guard offer.goods == lead, offer.tier == 0 else { return offer }
             var first = offer
             first.cost = price(balance: offer.balance, usual: offer.cost)
             first.canStart = offer.balance >= first.cost
+            first.need = [lead: first.cost]
+            first.lack = first.canStart ? [:] : [lead: first.cost - offer.balance]
             return first
         }
     }
@@ -43,13 +49,13 @@ enum TribeGuide {
     static func step(
         _ state: AppState,
         sheet: TribeSheet?,
-        lead: String?,
+        lead: TribeGoods?,
         offers: [TribeOffer],
         land: [TribePlotState]
     ) -> TribeStep? {
         guard let sheet else { return nil }
         guard sheet.isUntouched else { return firstBuilt(state, sheet: sheet, land: land) }
-        guard let offer = offers.first(where: { $0.typeId == lead && $0.tier == 0 }) else {
+        guard let offer = offers.first(where: { $0.goods == lead && $0.tier == 0 }) else {
             return .focus
         }
         return .plant(offer)

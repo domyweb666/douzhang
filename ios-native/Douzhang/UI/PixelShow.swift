@@ -151,8 +151,8 @@ enum PixelShow {
         guard shows.has(.smoke) || shows.has(.glow) else { return [] }
         return plots.indices.prefix(max(0, shown)).compactMap { index -> PixelShowHouse? in
             guard case let .done(built) = plots[index], built.tier > 0 else { return nil }
-            let smokes = shows.covers(.smoke, typeId: built.typeId)
-            let glows = shows.covers(.glow, typeId: built.typeId)
+            let smokes = shows.covers(.smoke, typeId: built.line)
+            let glows = shows.covers(.glow, typeId: built.line)
             guard smokes || glows else { return nil }
             let sprite = built.sprite
             return PixelShowHouse(

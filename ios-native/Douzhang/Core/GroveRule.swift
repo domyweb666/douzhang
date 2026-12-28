@@ -16,6 +16,22 @@ enum Grove {
     static func gifts(stars: Int, owned: Set<TreeShow>) -> [TreeShow] {
         Array(TreeShow.allCases.filter { !owned.contains($0) }.prefix(max(0, stars)))
     }
+
+    /// 開著的畫面：以前買過的，加上 S 級給的。冒煙、發亮要說是哪幾條線的房子。
+    static func shows(_ sacks: SackHauls, tree: TreeLog) -> [TreeShow: [String]] {
+        var shows = TreeEffects(tree).shows
+        for show in gifts(stars: sacks.rares.count, owned: Set(shows.keys)) {
+            shows[show] = TreeTable.lines(show)
+        }
+        return shows
+    }
+
+    /// 最後那一個 S 級多給的畫面；都有了是 nil。
+    static func lastGift(_ sacks: SackHauls, tree: TreeLog) -> TreeShow? {
+        let stars = sacks.rares.count
+        let found = gifts(stars: stars, owned: Set(TreeEffects(tree).shows.keys))
+        return stars > 0 && found.count == stars ? found.last : nil
+    }
 }
 
 /// 地上蓋好了什麼、在蓋什麼、開到第幾排，與蓋好的加起來給什麼。

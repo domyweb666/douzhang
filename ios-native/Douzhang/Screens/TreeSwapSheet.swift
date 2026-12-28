@@ -10,7 +10,7 @@ struct TreeSwapSheet: View {
     @Environment(TribeBook.self) private var book: TribeBook?
     @Environment(TripBook.self) private var trips: TripBook?
     @Environment(\.dismiss) private var dismiss
-    /// 選好要給哪一種了（標籤編號）；nil＝還在選
+    /// 選好要給哪一種了（物資的 rawValue）；nil＝還在選
     @State private var giving: String?
     /// 選了要拿幾份；用的時候照現在手上的量夾一次（TreeSwapLot.fitted）
     @State private var wanted = TreeRule.swapLot
@@ -22,8 +22,8 @@ struct TreeSwapSheet: View {
 
     var body: some View {
         SheetCard(title: WordsTree.swapTitle) {
-            if let shot = desk?.tree.shot, let rate = shot.swapRate {
-                rows(shot.lines.map(\.stock), rate: rate)
+            if let shot = desk?.snapshot, let rate = shot.tree.swapRate {
+                rows(shot.stocks, rate: rate)
             }
         }
         .onAppear { poseForShot() }
@@ -135,7 +135,7 @@ struct TreeSwapSheet: View {
     /// 開發版截圖走查：選好給第一種，份數停在最少或最多
     private func poseForShot() {
         guard LaunchOptions.swapPicked, giving == nil else { return }
-        giving = desk?.tree.shot?.lines.first?.stock.id
+        giving = desk?.snapshot?.stocks.first?.id
         wanted = LaunchOptions.swapMost ? TreeRule.swapGot.upperBound : TreeRule.swapLot
     }
 }

@@ -55,7 +55,7 @@ extension TribeDesk {
         // 數字從收下前那一份開始，每一包落地加一次（開包的照面板加）；減少動態直接是總數
         let owes = !kept.isStill && cue.amount > 0
         owing = shot.lastGain.flatMap {
-            owes ? TribeOwing(typeId: $0.typeId, left: cue.amount) : nil
+            owes ? TribeOwing(parts: $0.sure + $0.more, left: cue.amount) : nil
         }
         beginEpoch(kept, into: into, stage: stage)
         followKneel(greets: kept.isResting ? nil : kept.now)
@@ -136,9 +136,9 @@ extension TribeDesk {
 
     /// 物資落地：數字加一次、往上跳一格
     private func land(left: Int) {
-        guard let typeId = owing?.typeId else { return }
-        owing = left > 0 ? TribeOwing(typeId: typeId, left: left) : nil
-        nudge(typeId)
+        guard let parts = owing?.parts else { return }
+        owing = left > 0 ? TribeOwing(parts: parts, left: left) : nil
+        nudge(nil)
     }
 
     /// 還沒落地的不等了：數字直接是總數，地窖鈕也彈回來

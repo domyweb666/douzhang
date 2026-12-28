@@ -27,7 +27,7 @@ extension TribeDesk {
         let state = bench.state
         let book = bench.book
         catchUp(state, book: book, trips: bench.trips, now: now)
-        let result = book.start(offer, at: plot, state: state, now: now)
+        let result = book.build(offer.item, at: plot, state: state, now: now)
         settle(result, state: state, book: book, trips: bench.trips, now: now)
     }
 

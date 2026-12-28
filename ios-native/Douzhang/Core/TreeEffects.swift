@@ -10,8 +10,6 @@ struct TreeEffects: Equatable {
     private var joins: Set<TreeJoinKind> = []
     /// 開著的畫面；值是點過那顆祭典的標籤編號，照字排
     private(set) var shows: [TreeShow: [String]] = [:]
-    /// 讓人能換物資的那一顆（以物易物）
-    private(set) var swapNode: TreeNode?
 
     /// 鍵照字的先後走：幾個自訂標籤點了同一顆時，每台挑到的都是同一個。
     init(_ log: TreeLog) {
@@ -38,9 +36,6 @@ struct TreeEffects: Equatable {
         let god = TribeRule.god(node.typeId)
         guard seen.insert("\(god.rawValue)-\(node.row)").inserted else { return }
         wide.append(perk)
-        if case .swap = perk {
-            swapNode = node
-        }
     }
 
     private mutating func add(_ kind: TreeJoinKind) {

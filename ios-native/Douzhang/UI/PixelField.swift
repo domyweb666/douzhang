@@ -65,6 +65,8 @@ struct PixelField: View {
     var onSpirit: (TribeSpiritKind) -> Void = { _ in }
     /// 讀屏念那隻精怪的字（畫面給）
     var spiritLabel: (TribeSpiritKind) -> String = { _ in "" }
+    /// 樹開出來的地有幾排（GroveShot.landRows）
+    var treeRows = 0
     /// 點過的祭典（TreeShot.shows）：哪幾種畫面開著；值是標籤編號，冒煙與發亮只畫在那幾條線的房子上
     var shows: [TreeShow: [String]] = [:]
     /// 選地模式：空地的「＋」變金色

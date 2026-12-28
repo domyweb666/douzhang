@@ -140,10 +140,10 @@ struct CellarDiary: View {
     private func status(_ latest: DiaryLatest?, state: AppState) -> DiaryStatus? {
         guard let latest, let shot, shot.step == nil else { return nil }
         let type = Tribe.owner(state, latest.bean)
-        guard let goal = TribeGoal.find(shot, typeId: type.id) else { return nil }
+        guard let goal = TribeGoal.find(shot) else { return nil }
         let text = WordsDiary.status(
             goods: TribeRule.goods(goal.god),
-            balance: shot.stocks.first { $0.id == type.id }?.balance ?? 0,
+            balance: shot.stocks.first { $0.god == goal.god }?.balance ?? 0,
             name: WordsTribe.buildingName(goal.god, tier: goal.tier),
             lack: goal.lack
         )

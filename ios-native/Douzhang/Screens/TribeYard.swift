@@ -123,6 +123,7 @@ struct TribeYard: View {
         if active {
             scene.onSpirit = { kind in desk.meet(kind) }
         }
+        scene.treeRows = shot.grove.landRows
         // 點過的祭典開的畫面；計時中後面那一個也畫，動不動由像素圖自己看 paused 與 dawn
         scene.shows = LaunchOptions.shows(shot.tree.shows)
         scene.planting = active && (desk.placing || desk.asksForPlot)

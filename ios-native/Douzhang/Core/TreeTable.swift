@@ -43,6 +43,11 @@ enum TreeTable {
         node.branch == .rite ? show(TribeRule.god(node.typeId), row: node.row) : nil
     }
 
+    /// 哪幾條線本來開這個畫面（預設標籤的編號，照字排）。
+    static func lines(_ show: TreeShow) -> [String] {
+        shows.filter { $0.value.contains(show) }.compactMap { presetId($0.key) }.sorted()
+    }
+
     // MARK: 合
 
     /// 哪兩位神的線要各蓋到第二棟。慶典的無名那一邊收任何一個自訂標籤。

@@ -105,13 +105,13 @@ struct TribeSnapshot: Equatable {
     var hoursToNextEra: Double?
     /// 收過番茄了：有營火、可以蓋
     var hasFire: Bool
-    /// 照 settings.types 的順序；刪掉的標籤不列
+    /// 一種物資一個，固定六個，照 TribeGoods.allCases
     var stocks: [TribeStock]
     /// 固定 plotCount 個，照 index
     var plots: [TribePlotState]
-    /// 全部可能蓋的，照 stocks 的順序，每條線先大房子（有的話）再小東西。
-    /// 下一棟還不會蓋的也在裡面（gate 有值）
+    /// 可以蓋的：蓋得起的 → 下一樣 → 其他開了的 → 六種小東西。沒開的、有工地的不列
     var offers: [TribeOffer]
+    /// 地開了幾排：時代給的與樹開出來的取大的
     var openRows: Int
     var folk: Int
     /// 最後收下的那顆換到什麼；沒有番茄、那個標籤刪掉了是 nil
@@ -126,4 +126,6 @@ struct TribeSnapshot: Equatable {
     var tree = TreeShot()
     /// 新手的前兩趟走到哪一步；不用帶路是 nil
     var step: TribeStep?
+    /// 一棵樹：三十格、開到第幾排、下一樣、蓋得起幾樣
+    var grove = GroveShot()
 }

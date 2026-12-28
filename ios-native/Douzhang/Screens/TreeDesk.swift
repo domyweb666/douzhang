@@ -15,8 +15,6 @@ final class TreeDesk {
     /// 選地模式：要蓋哪一棟、要搬哪一塊地上的
     var planting: TreeNode?
     var moving: Int?
-    /// 點亮幾顆了：數字變了輕震一下
-    private(set) var lights = 0
     /// 選過頁了沒：page 是 nil 也可能是選了「合」
     @ObservationIgnored private var hasPage = false
 
@@ -89,17 +87,7 @@ final class TreeDesk {
         }
     }
 
-    // MARK: 會花物資的兩個動作（成功失敗都整份重算一次：失敗多半是畫面拿著舊的）
-
-    /// 點亮一顆。成功就記一次，樹頁看到數字變了輕震。
-    func light(_ key: TreeKey, at bench: TreeBench, now: Millis) -> Result<TreeDone, TribeFail> {
-        let result = bench.book.light(key, state: bench.state, now: now)
-        bench.refresh(now: now)
-        if case .success = result {
-            lights += 1
-        }
-        return result
-    }
+    // MARK: 會花物資的動作（成功失敗都整份重算一次：失敗多半是畫面拿著舊的）
 
     /// 換物資：拿 got 份（TreeSwapLot）。
     func swap(
@@ -167,7 +155,7 @@ enum TreeFind {
     }
 }
 
-/// 說明卡那顆鈕現在是哪一種。前四種按得下去，後面的是灰的。
+/// 說明卡那顆鈕現在是哪一種。點亮已經拿掉：學與點那兩種也是灰的。
 enum TreeAsk: Equatable {
     /// 學會蓋法、學會技術或祭典或「合」：要幾份
     case learn(Int), light(Int)
@@ -183,7 +171,7 @@ enum TreeAsk: Equatable {
 
     var isActive: Bool {
         switch self {
-        case .learn, .light, .plant, .send: true
+        case .plant, .send: true
         default: false
         }
     }

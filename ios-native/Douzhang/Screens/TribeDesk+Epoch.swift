@@ -43,13 +43,16 @@ extension TribeDesk {
         kneel: PixelKneelPlan,
         stage: PixelKneelStage
     ) -> PixelEraCue? {
-        guard let plots = snapshot?.plots else { return nil }
+        guard let shot = snapshot else { return nil }
+        let plots = shot.plots
+        let tree = shot.grove.landRows
         return PixelEraCue(
             from: from,
             into: into,
             kneel: kneel,
-            was: stage.grid(rows: TribeLand.shownRows(era: from, plots: plots)),
-            now: stage.grid(rows: TribeLand.shownRows(era: into, plots: plots))
+            was: stage.grid(rows: TribeLand.shownRows(era: from, plots: plots, tree: tree)),
+            now: stage.grid(rows: TribeLand.shownRows(era: into, plots: plots, tree: tree)),
+            land: tree
         )
     }
 

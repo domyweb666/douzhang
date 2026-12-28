@@ -123,6 +123,7 @@ struct HomeRunPage: View {
         gain = PixelBellGain.find(
             model.state,
             run: run,
+            plots: book.plots,
             tree: book.tree,
             stocks: desk?.snapshot?.stocks ?? []
         )

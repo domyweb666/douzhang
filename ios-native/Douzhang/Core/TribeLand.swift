@@ -101,7 +101,11 @@ enum TribeLand {
 
     /// 這塊地上的東西要幾份：動工時記了價錢（而且在收的範圍內）就照它，沒有就是原價。
     /// 不認得的（第幾棟不對、新建築）回 nil。
+    /// 一棵樹蓋的一次付清，付多少就是多少。
     static func price(_ plot: TribePlot) -> Int? {
+        if plot.item != nil {
+            return max(0, plot.paid)
+        }
         guard let base = cost(plot.typeId, tier: plot.tier) else { return nil }
         guard let own = plot.cost, let range = TreeRule.costRange(tier: plot.tier),
               range.contains(own) else { return base }
@@ -115,42 +119,24 @@ enum TribeLand {
 
     // MARK: 倉庫
 
-    /// 每個標籤已經投進地塊幾份（含還在蓋的）。
-    static func spent(_ plots: [Int: TribePlot]) -> [String: Int] {
-        var sums: [String: Int] = [:]
-        for plot in plots.values {
-            sums[plot.typeId, default: 0] += max(0, plot.paid)
-        }
-        return sums
-    }
-
-    /// 只列現在設定裡有的標籤，照設定的順序。
-    /// 餘額＝番茄算的＋技術多給的＋以前地圖搬回來的＋換進來的 − 地塊付的 − 樹上付的 − 換出去的。
-    /// 以前搬回來的那一份用 hauled 傳進來（Trip.hauled）。
-    static func stocks(
-        _ state: AppState,
-        plots: [Int: TribePlot],
-        tree: TreeLog = TreeLog(),
-        hauled: [String: Int] = [:]
-    ) -> [TribeStock] {
-        let earned = Tribe.earned(state, tree: tree)
-        let used = spent(plots)
-        let lit = Tree.spent(tree)
-        let swapped = Tree.swapped(tree)
-        return state.settings.types.map { type in
-            let god = TribeRule.god(type.id)
-            let have = (earned[type.id] ?? 0) + (hauled[type.id] ?? 0) + (swapped[type.id] ?? 0)
-            let gone = (used[type.id] ?? 0) + (lit[type.id] ?? 0)
+    /// 六種物資各一份，照 TribeGoods.allCases。flow 是 Grove.flow。
+    static func stocks(_ state: AppState, flow: GroveFlow) -> [TribeStock] {
+        TribeGoods.allCases.map { goods in
+            let god = GroveTable.gods.first { TribeRule.goods($0) == goods } ?? .nameless
+            let have = flow.into[goods] ?? 0
+            let gone = flow.out[goods] ?? 0
+            let first = state.settings.types.first { Grove.goods(typeId: $0.id) == goods }
+            let type = first ?? Machine.typeOf(state, TreeTable.presetId(god) ?? "")
             return TribeStock(
-                id: type.id,
+                id: goods.rawValue,
                 god: god,
-                goods: TribeRule.goods(god),
+                goods: goods,
                 tagName: type.name,
                 color: type.color,
                 earned: have,
                 spent: gone,
                 // 紀錄變少（匯入舊備份、同步）、兩台離線各花同一批：已花的會比累計多，
-                // 顯示 0，蓋好的、點過的不動，之後賺的先補洞
+                // 顯示 0，蓋好的不動，之後賺的先補洞
                 balance: max(0, have - gone)
             )
         }
@@ -158,73 +144,53 @@ enum TribeLand {
 
     // MARK: 每塊地
 
-    /// 固定 plotCount 個。有東西的就算在還沒開的那幾排也照畫（舊版升級來的會排到後面）。
+    /// 固定 plotCount 個。rows 是地開了幾排（GroveLand.landRows）。有東西的就算在還沒開的那幾排也照畫（舊版升級來的會排到後面）。
     static func states(
         _ state: AppState,
         plots: [Int: TribePlot],
         stocks: [TribeStock],
-        era: TribeEra,
-        tree: TreeLog = TreeLog()
+        rows: Int
     ) -> [TribePlotState] {
-        let rows = TribeRule.openRows(era)
-        return (0 ..< TribeRule.plotCount).map { index -> TribePlotState in
+        (0 ..< TribeRule.plotCount).map { index -> TribePlotState in
             guard let plot = plots[index] else {
                 let row = index / TribeRule.gridColumns
                 return row >= rows ? .locked(TribeRule.eraOpening(row: row)) : .empty
             }
-            let made = built(state, plot: plot, plots: plots, stocks: stocks, tree: tree)
+            let made = built(state, plot: plot, stocks: stocks)
             return made.isDone ? .done(made) : .site(made)
         }
     }
 
-    /// 一塊地上的東西。標籤刪掉了：名字與顏色用刪掉時留下的，倉庫沒有它，所以不能再送。
+    /// 這塊地上的東西是哪位神的：一棵樹蓋的看 item，typeId 只管顏色。
+    static func god(_ plot: TribePlot) -> TribeGod {
+        plot.item.flatMap { GroveItem($0) }?.god ?? TribeRule.god(plot.typeId)
+    }
+
+    /// 一塊地上的東西。標籤刪掉了：名字與顏色用刪掉時留下的。
     static func built(
         _ state: AppState,
         plot: TribePlot,
-        plots: [Int: TribePlot],
-        stocks: [TribeStock],
-        tree: TreeLog = TreeLog()
+        stocks: [TribeStock]
     ) -> TribeBuilt {
         let type = Machine.typeOf(state, plot.typeId)
-        let god = TribeRule.god(plot.typeId)
+        let god = god(plot)
+        let goods = TribeRule.goods(god)
         let cost = price(plot) ?? TribeRule.smallCost
-        let balance = stocks.first { $0.id == plot.typeId }?.balance ?? 0
+        let balance = stocks.first { $0.goods == goods }?.balance ?? 0
         let isDone = plot.paid >= cost
-        let opened = opens(plot.typeId, tier: plot.tier)
         return TribeBuilt(
             typeId: plot.typeId,
             god: god,
-            goods: TribeRule.goods(god),
+            goods: goods,
             tagName: type.name,
             color: type.color,
             tier: plot.tier,
             paid: plot.paid,
             cost: cost,
             canGive: isDone ? 0 : max(0, min(balance, cost - plot.paid)),
-            laterFirst: isDone && hasLater(plots, typeId: plot.typeId, tier: plot.tier),
-            isRooted: isDone && opened.contains { tree.nodes[TreeKey.node($0).text] != nil },
-            opens: opened
+            isRooted: isDone && GroveItem(plot: plot) != nil,
+            parts: Grove.paid(plot)
         )
-    }
-
-    /// 同一條線後面還有更高的一棟（蓋好或在蓋）。小東西沒有先後。
-    static func hasLater(_ plots: [Int: TribePlot], typeId: String, tier: Int) -> Bool {
-        tier > 0 && plots.values.contains { $0.typeId == typeId && $0.tier > tier }
-    }
-
-    /// 第 tier 棟蓋好之後開出樹上的哪幾顆：同一排的技術、祭典，與下一棟的蓋法（最後一棟沒有）。
-    /// 小東西、第幾棟不對的是空的。
-    static func opens(_ typeId: String, tier: Int) -> [TreeNode] {
-        let row = tier - 1
-        guard TreeRule.rows.contains(row) else { return [] }
-        var nodes = [
-            TreeNode(typeId: typeId, branch: .tech, row: row),
-            TreeNode(typeId: typeId, branch: .rite, row: row),
-        ]
-        if TreeRule.rows.contains(row + 1) {
-            nodes.append(TreeNode(typeId: typeId, branch: .learn, row: row + 1))
-        }
-        return nodes
     }
 }
 
@@ -236,7 +202,7 @@ struct TribeLot {
 
 /// 村民。
 extension TribeLand {
-    /// 畫面上幾個村民：一個起跳，蓋好的每兩樣多一個（在蓋的不算），加技術給的（extra）；
+    /// 畫面上幾個村民：一個起跳，蓋好的每兩樣多一個（在蓋的不算），加房子給的（extra）；
     /// 最多 folkMax 個。12-24 起照科技樹的原型。
     static func folk(_ plots: [TribePlotState], extra: Int = 0) -> Int {
         let done = plots.compactMap { state -> TribeBuilt? in
@@ -250,48 +216,59 @@ extension TribeLand {
 
 /// 空地能蓋什麼。
 extension TribeLand {
-    /// 每條線先大房子（有的話）再小東西，照 stocks 的順序。蓋不起的也列，canStart 是 false。
-    /// 下一棟還不會蓋的也列，gate 是要先學的那一顆。價錢已經算進學到的折扣。
+    /// 蓋得起的 → 下一樣 → 其他開了的 → 六種小東西。沒開的、蓋好的、有工地的不列。
+    /// paint 是蓋下去的顏色：最後收下那一趟的標籤。
     static func offers(
+        _ grove: GroveShot,
+        land: GroveLand,
         stocks: [TribeStock],
-        plots: [Int: TribePlot],
-        tree: TreeLog = TreeLog()
+        paint: TagType
     ) -> [TribeOffer] {
-        let effects = TreeEffects(tree)
-        return stocks.flatMap { stock -> [TribeOffer] in
-            let houses = TreeHouses(stock.id, plots: plots)
-            var tiers: [Int] = []
-            if let next = houses.nextTier {
-                tiers.append(next)
+        let open = grove.cells.filter { $0.state == .ready || $0.state == .open }
+        let houses = open.stableSorted { cell in
+            if cell.state == .ready {
+                return 0
             }
-            tiers.append(0)
-            return tiers.compactMap { tier -> TribeOffer? in
-                guard let cost = effects.buildCost(stock.id, tier: tier) else { return nil }
-                let isKnown = tier == 0 || houses.knows(row: tier - 1, in: tree)
-                return offer(stock, tier: tier, cost: cost, isKnown: isKnown)
-            }
+            return cell.item == grove.next.item ? 1 : 2
+        }.map { offer($0.item, need: $0.need, lack: $0.lack, paint: paint) }
+        let small = stocks.map { stock -> TribeOffer in
+            let item = GroveItem(god: stock.god, tier: 0)
+            let need = land.price(item)
+            let cost = need[stock.goods] ?? TribeRule.smallCost
+            let short = cost - stock.balance
+            var made = offer(
+                item,
+                need: need,
+                lack: short > 0 ? [stock.goods: short] : [:],
+                paint: paint
+            )
+            made.balance = stock.balance
+            return made
         }
+        return houses + small
     }
 
     private static func offer(
-        _ stock: TribeStock,
-        tier: Int,
-        cost: Int,
-        isKnown: Bool
+        _ item: GroveItem,
+        need: [TribeGoods: Int],
+        lack: [TribeGoods: Int],
+        paint: TagType
     ) -> TribeOffer {
-        // 大房子可以先送一部分；小東西要一次付滿
-        let isEnough = tier == 0 ? stock.balance >= cost : stock.balance > 0
+        let cost = need.values.reduce(0, +)
         return TribeOffer(
-            typeId: stock.id,
-            god: stock.god,
-            goods: stock.goods,
-            tagName: stock.tagName,
-            color: stock.color,
-            tier: tier,
+            item: item,
+            typeId: paint.id,
+            god: item.god,
+            goods: TribeRule.goods(item.god),
+            tagName: paint.name,
+            color: paint.color,
+            tier: item.tier,
             cost: cost,
-            balance: stock.balance,
-            canStart: isKnown && isEnough,
-            gate: isKnown ? nil : TreeNode(typeId: stock.id, branch: .learn, row: tier - 1)
+            // 差的用真的負數算，可能比要的還多
+            balance: max(0, cost - lack.values.reduce(0, +)),
+            canStart: lack.isEmpty,
+            need: need,
+            lack: lack
         )
     }
 }

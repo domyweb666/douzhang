@@ -1,16 +1,9 @@
 import Foundation
 
-/// 科技樹的動作：點亮一顆、換物資、把房子搬到別塊地。
+/// 科技樹的動作：換物資、把房子搬到別塊地。
 /// 跟動工、送、拆一樣：先自己用 state 與現在的地塊、樹算一次（TribeBook.shot）驗過才動，成功就存檔。
 extension TribeBook {
-    /// 點亮樹上的一顆（學蓋法、技術、祭典、合）。點了不退。
-    @discardableResult
-    func light(_ key: TreeKey, state: AppState, now: Millis) -> Result<TreeDone, TribeFail> {
-        let snapshot = shot(state, now: now)
-        return kept(Tree.light(key, tree: tree, snapshot: snapshot, now: now))
-    }
-
-    /// 換物資：from 那種給 got × 2 份，target 那種拿 got 份。要先學會以物易物。
+    /// 換物資：from 那種給 got × 2 份，target 那種拿 got 份。from、target 是物資的 rawValue。
     @discardableResult
     func swap(
         from: String,

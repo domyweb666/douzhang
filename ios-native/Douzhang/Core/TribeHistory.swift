@@ -55,7 +55,7 @@ extension Tribe {
             let raise = TribeRaise(
                 time: time,
                 typeId: plot.typeId,
-                god: TribeRule.god(plot.typeId),
+                god: TribeLand.god(plot),
                 tagName: Machine.typeOf(state, plot.typeId).name,
                 tier: plot.tier,
                 plot: index

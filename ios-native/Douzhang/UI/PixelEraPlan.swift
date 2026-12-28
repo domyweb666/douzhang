@@ -12,6 +12,8 @@ struct PixelEraCue: Equatable {
     var now: PixelFieldGrid
     /// 減少動態：一開始就是新的樣子，只有布條出現一下
     var isStill = false
+    /// 樹已經開出來的地有幾排（GroveShot.landRows）：這幾排不是換時代開的
+    var land = 0
 
     /// 兩份格子對不起來（大小不一樣、排數變少）時照換後的畫，不排「跳到新位置」
     var safe: PixelEraCue {

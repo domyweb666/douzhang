@@ -49,9 +49,14 @@ extension Tribe {
         SackRare.allCases.indices.contains(index) ? SackRare.allCases[index] : nil
     }
 
-    /// 每一趟在自己換到的之外多拿的：技術給的加上開包多帶的（番茄編號 → 份數）。
-    static func extras(_ state: AppState, tree: TreeLog, sacks: SackHauls) -> [String: Int] {
+    /// 每一趟在自己換到的之外多拿的：房子給的加上開包多帶的（番茄編號 → 份數）。
+    static func extras(
+        _ state: AppState,
+        plots: [Int: TribePlot],
+        tree: TreeLog,
+        sacks: SackHauls
+    ) -> [String: Int] {
         let opened = sacks.byBean.mapValues(\.extra).filter { $0.value > 0 }
-        return bonus(state, tree: tree).byBean.merging(opened) { $0 + $1 }
+        return bonus(state, plots: plots, tree: tree).byBean.merging(opened) { $0 + $1 }
     }
 }

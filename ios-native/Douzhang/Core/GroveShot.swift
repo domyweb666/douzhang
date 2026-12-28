@@ -43,9 +43,23 @@ struct GroveShot: Equatable {
     var next = GroveNext(item: nil, how: .off)
     /// 蓋得起幾樣（工地不算）
     var ready = 0
+
+    /// 樹開出來的地有幾排（時代給的另外算，兩個取大的）
+    var landRows: Int {
+        min(TribeRule.gridRows, openRows + 1)
+    }
+
+    func cell(_ item: GroveItem) -> GroveCell? {
+        cells.first { $0.item == item }
+    }
 }
 
 extension Grove {
+    /// 下一趟的包先裝什麼：收下之前算好、收下之後記。空的就不用記。
+    static func plan(_ shot: TribeSnapshot) -> [GroveLoad] {
+        shot.grove.next.loads
+    }
+
     /// raw 是 Grove.raw 用同一份地塊算的。
     static func shot(land: GroveLand, raw: [TribeGoods: Int], pin: GrovePin?) -> GroveShot {
         let cells = GroveTable.items.map { cell($0, land: land, raw: raw) }

@@ -32,6 +32,7 @@ struct PixelBellGain: Equatable {
     static func find(
         _ state: AppState,
         run: FocusRun,
+        plots: [Int: TribePlot] = [:],
         tree: TreeLog,
         stocks: [TribeStock]
     ) -> PixelBellGain? {
@@ -42,9 +43,9 @@ struct PixelBellGain: Equatable {
             dayKey: Machine.dayKey(of: run),
             keptAt: run.endAt
         )
-        let amount = HomeYield.amount(state, tree: tree, trip: trip)
+        let amount = HomeYield.amount(state, plots: plots, tree: tree, trip: trip)
         guard amount > 0 else { return nil }
-        let after = stocks.first { $0.id == type.id }.map { stock in
+        let after = stocks.first { $0.goods == Grove.goods(typeId: type.id) }.map { stock in
             PixelBellMath.stockAfter(earned: stock.earned, spent: stock.spent, amount: amount)
         }
         return PixelBellGain(

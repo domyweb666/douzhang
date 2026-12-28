@@ -9,10 +9,19 @@ struct TreeHouses {
     init(_ typeId: String, plots: [Int: TribePlot]) {
         self.typeId = typeId
         for index in plots.keys.sorted() {
-            guard let plot = plots[index], plot.typeId == typeId, plot.tier > 0,
+            guard let plot = plots[index], plot.tier > 0,
+                  TreeHouses.belongs(plot, to: typeId),
                   byTier[plot.tier] == nil else { continue }
             byTier[plot.tier] = plot
         }
+    }
+
+    /// 一棵樹蓋的 typeId 只管顏色，看它是哪位神的。
+    private static func belongs(_ plot: TribePlot, to typeId: String) -> Bool {
+        guard let item = plot.item.flatMap({ GroveItem($0) }) else {
+            return plot.typeId == typeId
+        }
+        return item.god == TribeRule.god(typeId)
     }
 
     func isStanding(row: Int) -> Bool {
@@ -30,17 +39,6 @@ struct TreeHouses {
         return Double(max(0, plot.paid)) / Double(cost)
     }
 
-    var hasSite: Bool {
-        byTier.values.contains { !TribeLand.isDone($0) }
-    }
-
-    /// 下一棟是第幾棟；有工地、五棟都有了回 nil。
-    /// 平常就是「蓋好幾棟 + 1」；壞資料中間缺一棟時先補缺的，才不會同一棟蓋兩次。
-    var nextTier: Int? {
-        guard !hasSite else { return nil }
-        return (1 ... TribeRule.tiers).first { byTier[$0] == nil }
-    }
-
     /// 第 row 排（0 起）的房子會蓋了：第 1 棟開局就會；學過；
     /// 或地上已經有這一棟或更後面的一棟（改版前就蓋到這裡的人不用補學）。
     func knows(row: Int, in log: TreeLog) -> Bool {
@@ -54,44 +52,36 @@ struct TreeHouses {
 
 /// 科技樹的規則：每一格現在怎樣（這個檔）、點一顆與換物資（TreeMoves.swift）。純函式，只讀不寫。
 enum Tree {
-    /// stocks 是 TribeLand.stocks 用同一份地塊與 tree 算的；plots 是清理過的。
-    static func shot(stocks: [TribeStock], plots: [Int: TribePlot], tree: TreeLog) -> TreeShot {
-        let effects = TreeEffects(tree)
-        let lines = stocks.map { stock in
-            TreeLineMaker(stock: stock, plots: plots, log: tree, effects: effects).line
+    /// 舊的樹頁在新的做好之前還看這一份：一個標籤一頁，餘額是那個標籤那種物資的。
+    /// 點亮已經拿掉了（付的全退，還能點就是白拿）；新的樹看 TribeSnapshot.grove。
+    static func shot(
+        _ state: AppState,
+        stocks: [TribeStock],
+        sheet: TribeSheet,
+        tally: GroveTally,
+        ready: Int
+    ) -> TreeShot {
+        let effects = TreeEffects(sheet.tree)
+        let tags = state.settings.types.compactMap { type -> TribeStock? in
+            let goods = Grove.goods(typeId: type.id)
+            guard var stock = stocks.first(where: { $0.goods == goods }) else { return nil }
+            stock.id = type.id
+            stock.tagName = type.name
+            stock.color = type.color
+            return stock
         }
-        let joins = TreeJoinKind.allCases.map { join($0, stocks: stocks, plots: plots, tree: tree) }
-        let hot = lines.reduce(0) { $0 + $1.hotCells } + joins.filter(\.isHot).count
+        let lines = tags.map { stock in
+            TreeLineMaker(stock: stock, plots: sheet.plots, log: sheet.tree, effects: effects).line
+        }
         return TreeShot(
             lines: lines,
-            joins: joins,
-            ready: hot,
-            swapRate: effects.swapRate,
-            shows: effects.shows
+            joins: TreeJoinKind.allCases.map {
+                join($0, stocks: tags, plots: sheet.plots, tree: sheet.tree)
+            },
+            ready: ready,
+            swapRate: tally.land.swapRate,
+            shows: Grove.shows(tally.sacks, tree: sheet.tree)
         )
-    }
-
-    /// 樹上花掉的：認得的節點付的，加上換出去的。不認得的鍵（比自己新的版本點的）不算。
-    static func spent(_ tree: TreeLog) -> [String: Int] {
-        var sums: [String: Int] = [:]
-        for (text, buy) in tree.nodes where TreeKey(text) != nil {
-            for (typeId, amount) in buy.parts {
-                sums[typeId, default: 0] += max(0, amount)
-            }
-        }
-        for swap in tree.swaps.values {
-            sums[swap.from, default: 0] += max(0, swap.gave)
-        }
-        return sums
-    }
-
-    /// 換進來的：標籤 → 份數。
-    static func swapped(_ tree: TreeLog) -> [String: Int] {
-        var sums: [String: Int] = [:]
-        for swap in tree.swaps.values {
-            sums[swap.into, default: 0] += max(0, swap.got)
-        }
-        return sums
     }
 
     // MARK: 合
@@ -163,13 +153,6 @@ extension TreeLine {
     /// 這一頁現在點得起幾顆。
     var hotCells: Int {
         (trunk + tech + rite).filter { $0.state == .open && $0.need == 0 }.count
-    }
-}
-
-extension TreeJoinCell {
-    /// 開了而且兩邊都付得起。
-    var isHot: Bool {
-        state == .open && need.isEmpty
     }
 }
 

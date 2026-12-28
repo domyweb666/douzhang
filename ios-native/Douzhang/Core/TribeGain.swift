@@ -1,19 +1,23 @@
 import Foundation
 
-/// 物資：每分鐘 1 份，進那顆的標籤的倉庫；一天的上限跟神力同一套（TribePower.swift）。
+/// 物資：每分鐘 1 份；一天的上限跟神力同一套（TribePower.swift）。
 /// 這裡算累計幾份，還有最後收下的那顆換到什麼（休息卡與首頁那句話用）。
 extension Tribe {
-    /// 每個標籤累計幾份：神力取整數，加上技術多給的（TreeGain.swift）、開包多帶的（SackGain.swift）。
+    /// 每個標籤累計換到幾份：神力取整數，加上房子給的（Grove.bonuses）、開包多帶的（SackGain.swift）。
+    /// 哪一種物資不在這裡分（Grove.spread）。
     /// sacks 傳 false 不算開包：收下之前試算「這趟會換到幾份」用（那一趟還沒有編號，擲出來的是假的）。
     static func earned(
         _ state: AppState,
+        plots: [Int: TribePlot] = [:],
         tree: TreeLog = TreeLog(),
         sacks: Bool = true
     ) -> [String: Int] {
-        let base = powerByType(state).mapValues { TribeRule.whole($0) }
-        let sure = base.merging(bonus(state, tree: tree).byType) { $0 + $1 }
-        guard sacks else { return sure }
-        return sure.merging(Tribe.sacks(state).byType) { $0 + $1 }
+        let trips = Grove.trips(state, sacks: sacks ? Tribe.sacks(state) : SackHauls())
+        let land = GroveLand(plots: plots, tree: tree)
+        let more = Grove.bonuses(trips, land: land, tree: tree)
+        return zip(trips, more).reduce(into: [:]) { sums, pair in
+            sums[pair.0.typeId, default: 0] += pair.0.base + pair.0.extra + pair.1
+        }
     }
 
     /// 一顆自己的編號；很舊的資料沒有，用收下時刻補。部落史與 lastGain 用同一個。
@@ -22,43 +26,55 @@ extension Tribe {
     }
 
     /// 最後收下的那顆換到什麼。沒有番茄、那個標籤刪掉了都回 nil。
-    /// amount 含技術多給的與開包多帶的。技術的另外寫在 bonus：休息卡才講得出「多的幾份是技術給的」；
-    /// 開包的在 sack。
-    static func lastGain(_ state: AppState, tree: TreeLog = TreeLog()) -> TribeGain? {
+    /// amount 含房子給的與開包多帶的；房子的另外寫在 bonus，開包的在 sack。
+    static func lastGain(
+        _ state: AppState,
+        tally: GroveTally,
+        sheet: TribeSheet
+    ) -> TribeGain? {
         let beans = sortedBeans(state)
         guard let last = beans.last else { return nil }
         let type = owner(state, last)
-        guard state.settings.types.contains(where: { $0.id == type.id }) else { return nil }
-        // 取整數要在累計上取：一顆 0.5 份不能每次都被捨掉
-        let after = powerByType(state)[type.id] ?? 0
-        let before = after - dayPower(used: usedBefore(state, last), add: minutes(last))
-        let base = max(0, TribeRule.whole(after) - TribeRule.whole(before))
-        let extra = bonus(state, tree: tree).byBean[key(of: last)] ?? 0
-        let sack = sacks(state).byBean[key(of: last)]
+        let id = key(of: last)
+        guard state.settings.types.contains(where: { $0.id == type.id }),
+              let index = tally.trips.lastIndex(where: { $0.key == id && $0.time == last.keptAt })
+        else { return nil }
+        let trip = tally.trips[index]
+        let bonus = tally.more[index]
+        let loads = sheet.carry[id] ?? []
+        let sure = Grove.spread(trip.base + bonus, typeId: type.id, loads: loads)
+        let whole = trip.base + bonus + trip.extra
+        let all = Grove.spread(whole, typeId: type.id, loads: loads)
+        let main = all.stableSorted { -Double($0.1) }.first?.0
+        let sack = tally.sacks.byBean[id]
         return TribeGain(
-            key: key(of: last),
+            key: id,
             time: last.keptAt,
             typeId: type.id,
-            goods: TribeRule.goods(TribeRule.god(type.id)),
+            goods: main ?? Grove.goods(typeId: type.id),
             tagName: type.name,
             color: type.color,
             minutes: minutes(last),
-            amount: base + extra + (sack?.extra ?? 0),
+            amount: whole,
             isFirst: beans.count == 1,
             era: eraReached(beans),
-            bonus: extra,
-            sack: sack
+            bonus: bonus,
+            sack: sack,
+            sure: shares(sure),
+            more: shares(all, minus: sure),
+            show: sack?.grade == .s ? Grove.lastGift(tally.sacks, tree: sheet.tree) : nil
         )
     }
 
-    /// 同一天排在這顆前面的一共幾分鐘（照收下時刻，跟 powerByType 同一個排法）。
-    private static func usedBefore(_ state: AppState, _ bean: Bean) -> Double {
-        for key in state.days.keys.sorted().reversed() {
-            let day = (state.days[key]?.beans ?? []).stableSorted { $0.keptAt }
-            guard let index = day.lastIndex(of: bean) else { continue }
-            return day.prefix(index).reduce(0.0) { $0 + minutes($1) }
+    /// 照裝的順序；減完是 0 的不列。同一份分配，總數多的那次每一種都不會比較少。
+    private static func shares(
+        _ all: [(TribeGoods, Int)],
+        minus: [(TribeGoods, Int)] = []
+    ) -> [GroveShare] {
+        all.compactMap { goods, amount in
+            let left = amount - (minus.first { $0.0 == goods }?.1 ?? 0)
+            return left > 0 ? GroveShare(goods: goods, amount: left) : nil
         }
-        return 0
     }
 
     /// 最後那顆讓總時數跨過門檻就回到達的時代（一次跨兩個回後面那個）；沒跨過回 nil。

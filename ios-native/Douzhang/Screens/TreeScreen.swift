@@ -26,7 +26,6 @@ struct TreeScreen: View {
             TribeToastLine(toast: desk?.toast)
                 .padding(.horizontal, Tokens.Layout.screenMargin)
         }
-        .haptic(.impact(weight: .light), trigger: desk?.tree.lights ?? 0)
         .onAppear { desk?.tree.settle(first: model.state.settings.typeId) }
     }
 
@@ -151,10 +150,6 @@ struct TreeScreen: View {
     private func act(_ ask: TreeAsk, desk: TribeDesk) {
         let tree = desk.tree
         switch ask {
-        case .learn, .light:
-            if let key = tree.picked {
-                light(key, desk: desk)
-            }
         case .plant:
             if case let .node(node)? = tree.picked {
                 tree.plant(node)
@@ -164,24 +159,5 @@ struct TreeScreen: View {
         default:
             break
         }
-    }
-
-    /// 點亮：扣物資、整份重算、輕震一次（TreeDesk.lights）、最上面講一句（讀屏也念）。
-    /// 失敗多半是畫面拿著舊的，重算完鈕自己會變灰，不另外出字。
-    private func light(_ key: TreeKey, desk: TribeDesk) {
-        guard let book else { return }
-        let bench = TreeBench(desk: desk, state: model.state, book: book, trips: trips)
-        let result = desk.tree.light(key, at: bench, now: TimeText.nowMillis())
-        guard case .success = result, let shot = desk.tree.shot else { return }
-        // 樹頁收起來就看得到村民還在拜；「合」是整個部落的事，全部的人拜。震動 TreeDesk 已經給過
-        desk.bow(at: nil, full: isJoin(key), shakes: false)
-        desk.say(TreeCardText.litLine(shot, key: key), seconds: Tokens.TribePage.toastLong)
-    }
-
-    private func isJoin(_ key: TreeKey) -> Bool {
-        if case .join = key {
-            return true
-        }
-        return false
     }
 }

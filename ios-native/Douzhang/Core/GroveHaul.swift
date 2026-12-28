@@ -143,42 +143,42 @@ extension Grove {
         return found
     }
 
-    /// 倉庫：每種物資進來的減出去的，可能是負的（畫面當 0，算還差幾份要用真的）。
-    /// 以前點亮節點付的不扣，這就是全額退回。hauled 是以前地圖搬回來的（標籤 → 份數）。
-    /// carry 只照每一趟的編號查，不整份走。
+    /// 每種物資進來的減出去的，可能是負的（畫面當 0，算還差幾份要用真的）。
     static func raw(
         _ trips: [GroveTrip],
         sheet: TribeSheet,
         land: GroveLand,
         hauled: [String: Int] = [:]
     ) -> [TribeGoods: Int] {
-        var sums: [TribeGoods: Int] = [:]
-        for goods in TribeGoods.allCases {
-            sums[goods] = 0
-        }
         let more = bonuses(trips, land: land, tree: sheet.tree)
+        return flow(trips, more: more, sheet: sheet, hauled: hauled).raw
+    }
+
+    /// 倉庫的進出。以前點亮節點付的不扣，這就是全額退回。
+    /// hauled 是以前地圖搬回來的（標籤 → 份數）。carry 只照每一趟的編號查，不整份走。
+    static func flow(
+        _ trips: [GroveTrip],
+        more: [Int],
+        sheet: TribeSheet,
+        hauled: [String: Int]
+    ) -> GroveFlow {
+        var flow = GroveFlow()
         for (trip, bonus) in zip(trips, more) {
             let total = trip.base + trip.extra + bonus
             guard let loads = sheet.carry[trip.key] else {
-                sums[goods(typeId: trip.typeId), default: 0] += total
+                flow.into[goods(typeId: trip.typeId), default: 0] += total
                 continue
             }
             for (goods, amount) in spread(total, typeId: trip.typeId, loads: loads) {
-                sums[goods, default: 0] += amount
+                flow.into[goods, default: 0] += amount
             }
         }
         for (typeId, amount) in hauled {
-            sums[goods(typeId: typeId), default: 0] += max(0, amount)
+            flow.into[goods(typeId: typeId), default: 0] += max(0, amount)
         }
-        spend(sheet, from: &sums)
-        return sums
-    }
-
-    /// 地塊付的、換出去的扣掉，換進來的加上。
-    private static func spend(_ sheet: TribeSheet, from sums: inout [TribeGoods: Int]) {
         for plot in sheet.plots.values {
             for (goods, amount) in paid(plot) {
-                sums[goods, default: 0] -= amount
+                flow.out[goods, default: 0] += amount
             }
         }
         for swap in sheet.tree.swaps.values {
@@ -186,9 +186,10 @@ extension Grove {
             let into = goods(word: swap.into)
             // 以前自訂標籤換自訂標籤：現在是同一種，整筆不算
             guard from != into else { continue }
-            sums[from, default: 0] -= max(0, swap.gave)
-            sums[into, default: 0] += max(0, swap.got)
+            flow.out[from, default: 0] += max(0, swap.gave)
+            flow.into[into, default: 0] += max(0, swap.got)
         }
+        return flow
     }
 
     /// 這塊地付了哪幾種、各幾份。
@@ -200,5 +201,39 @@ extension Grove {
             found[goods] = amount
         }
         return found
+    }
+}
+
+/// 每種物資一共進來幾份、出去幾份。
+struct GroveFlow: Equatable {
+    var into: [TribeGoods: Int] = [:]
+    var out: [TribeGoods: Int] = [:]
+
+    var raw: [TribeGoods: Int] {
+        TribeGoods.allCases.reduce(into: [:]) { sums, goods in
+            sums[goods] = (into[goods] ?? 0) - (out[goods] ?? 0)
+        }
+    }
+}
+
+/// 紀錄走一遍、地上看一遍算出來的那幾樣。一次算好往下傳，不要各自再走一遍。
+struct GroveTally {
+    let sacks: SackHauls
+    let trips: [GroveTrip]
+    /// 每一趟房子給幾份，跟 trips 一樣的順序
+    let more: [Int]
+    let land: GroveLand
+    let flow: GroveFlow
+
+    init(_ state: AppState, sheet: TribeSheet, hauled: [String: Int] = [:]) {
+        sacks = Tribe.sacks(state)
+        trips = Grove.trips(state, sacks: sacks)
+        land = GroveLand(plots: sheet.plots, tree: sheet.tree)
+        more = Grove.bonuses(trips, land: land, tree: sheet.tree)
+        flow = Grove.flow(trips, more: more, sheet: sheet, hauled: hauled)
+    }
+
+    func shot(pin: GrovePin?) -> GroveShot {
+        Grove.shot(land: land, raw: flow.raw, pin: pin)
     }
 }
