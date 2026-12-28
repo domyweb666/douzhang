@@ -12,12 +12,15 @@ extension Tribe {
         var streak = SackStreak()
         var stars = 0
         var power: [String: Double] = [:]
+        // 每一趟都去標籤清單裡找一遍太慢，同一個標籤只找一次
+        var owners: [String: String] = [:]
         for dayKey in state.days.keys.sorted() {
             let beans = (state.days[dayKey]?.beans ?? []).stableSorted { $0.keptAt }
             var used = 0.0
             for bean in beans {
                 let add = minutes(bean)
-                let typeId = owner(state, bean).id
+                let typeId = owners[bean.typeId] ?? owner(state, bean).id
+                owners[bean.typeId] = typeId
                 let before = power[typeId] ?? 0
                 let after = before + dayPower(used: used, add: add)
                 used += add
