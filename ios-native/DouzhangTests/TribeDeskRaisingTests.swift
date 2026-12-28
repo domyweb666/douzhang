@@ -8,7 +8,7 @@ final class TribeDeskRaisingTests: XCTestCase {
     private let now = Moment.local(2026, 11, 18, 12)
     private let seat = UUID()
     private lazy var book = TribeBook(folder: nil, defaults: nil)
-    /// 11 月 3 日一趟「工作」60 分：小東西 50 份蓋得完，大房子只夠送一部分
+    /// 11 月 3 日一趟「工作」60 分：小東西 50 份蓋得完，以前的工地只夠送一部分
     private let state: AppState = {
         var record = Store.blank()
         record.days[Sample.key(3)] = November.day(
@@ -28,7 +28,7 @@ final class TribeDeskRaisingTests: XCTestCase {
 
     private func start(_ desk: TribeDesk, tier: Int = 0, at plot: Int = 0) throws {
         let offers = desk.snapshot?.offers ?? []
-        let offer = try XCTUnwrap(offers.first { $0.typeId == "t2" && $0.tier == tier })
+        let offer = try XCTUnwrap(offers.first { $0.god == .forge && $0.tier == tier })
         desk.tap(plot)
         desk.start(offer, state: state, book: book, now: now)
     }
@@ -62,8 +62,10 @@ final class TribeDeskRaisingTests: XCTestCase {
     }
 
     func test只送一部分疊到那個高度不震() async throws {
+        book.adopt(TribeSheet(plots: [0: TribeSample.plot("t2", tier: 1, paid: 10)]))
         let desk = makeDesk()
-        try start(desk, tier: 1)
+        desk.tap(0)
+        desk.give(state: state, book: book, now: now)
         let play = try XCTUnwrap(desk.raising.play)
         XCTAssertFalse(play.layers.isWhole)
         XCTAssertGreaterThan(play.layers.into, 0)

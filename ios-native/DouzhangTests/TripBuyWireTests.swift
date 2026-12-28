@@ -118,7 +118,7 @@ final class TripBuyWireTests: XCTestCase {
         let made = TribeJoin.merged(sheet(2, "t1"), [sheet(9, "t2")])
         XCTAssertEqual(made, TribeJoin.merged(sheet(9, "t2"), [sheet(2, "t1")]))
         XCTAssertEqual(made.plots, [:])
-        XCTAssertEqual(TribeLand.spent(made.plots), [:])
+        XCTAssertTrue(Grove.paidNothing(made))
         XCTAssertEqual(made.marks, [2: base + 2, 9: base + 9])
         // 同一塊地同一刻：兩台算出同一份
         let same = [sheet(2, "t1"), sheet(2, "t2")]

@@ -18,6 +18,15 @@ final class TribeDeskTests: XCTestCase {
         return record
     }
 
+    /// 再加一顆「學習」（換到木材）40 分：夠蓋鍛造那條線的第一棟
+    private func stocked(_ minutes: Double) -> AppState {
+        var record = worked(minutes)
+        record.days[Sample.key(4)] = November.day(
+            SackSample.quiet(November.bean(4, 8, 0, len: 40, typeId: "t4"))
+        )
+        return record
+    }
+
     private func makeBook() -> TribeBook {
         TribeBook(folder: nil, defaults: nil)
     }
@@ -71,29 +80,31 @@ final class TribeDeskTests: XCTestCase {
         XCTAssertEqual(balance(desk), 10)
     }
 
-    func test只送一部分最近的拜不震() throws {
+    func test只送一部分最近的拜不震() {
         let record = worked(60)
         let book = makeBook()
+        // 以前的工地：要 100，送過 10
+        book.adopt(TribeSheet(plots: [0: TribeSample.plot("t2", tier: 1, paid: 10)]))
         let desk = makeDesk(record, book: book)
         desk.tap(0)
-        try desk.start(offer(desk, tier: 1), state: record, book: book, now: now)
+        desk.give(state: record, book: book, now: now)
         XCTAssertEqual(desk.finished, 0)
         XCTAssertEqual(desk.worship, PixelWorship(plot: 0, full: false, seq: 1))
         XCTAssertNil(desk.picked)
-        XCTAssertEqual(desk.toast?.text, "\(axe)動工了，先送了 60 份")
+        XCTAssertEqual(desk.toast?.text, "送了 60 份，\(axe)又高了一點")
         // 手上沒有了再送：什麼都不變，半頁留著
         desk.tap(0)
         desk.give(state: record, book: book, now: now)
         XCTAssertEqual(desk.worship?.seq, 1)
         XCTAssertEqual(desk.picked, 0)
-        // 又專注了 30 分：送 30 份過去，還沒蓋好
-        let more = worked(90)
+        // 又專注了 10 分：送 10 份過去，還沒蓋好
+        let more = worked(70)
         desk.refresh(more, book: book, now: now)
         desk.give(state: more, book: book, now: now)
         XCTAssertEqual(desk.finished, 0)
         XCTAssertEqual(desk.worship, PixelWorship(plot: 0, full: false, seq: 2))
         XCTAssertNil(desk.picked)
-        XCTAssertEqual(desk.toast?.text, "送了 30 份，\(axe)又高了一點")
+        XCTAssertEqual(desk.toast?.text, "送了 10 份，\(axe)又高了一點")
     }
 
     func test拆掉不拜那種物資跳一下() throws {
@@ -233,8 +244,8 @@ extension TribeDeskTests {
         XCTAssertFalse(desk.tree.isOpen)
     }
 
-    func test選地模式點空地就動工點到有東西的地不做事() {
-        let record = worked(60)
+    func test選地模式點空地就蓋好點到有東西的地不做事() {
+        let record = stocked(60)
         let book = makeBook()
         let desk = makeDesk(record, book: book)
         XCTAssertNil(desk.placingLine)
@@ -242,8 +253,8 @@ extension TribeDeskTests {
         XCTAssertEqual(desk.placingLine, WordsTribeUI.plantBar(axe))
         desk.place(at: 0, state: record, book: book, trips: nil, now: now)
         XCTAssertNil(desk.tree.planting)
-        XCTAssertEqual(desk.toast?.text, "\(axe)動工了，先送了 60 份")
-        // 那塊地有工地了：再點它不做事，選地模式留著
+        XCTAssertEqual(desk.toast?.text, "\(axe)蓋好了")
+        // 那塊地有東西了：再點它不做事，選地模式留著
         desk.tree.planting = firstHouse
         desk.place(at: 0, state: record, book: book, trips: nil, now: now)
         XCTAssertEqual(desk.tree.planting, firstHouse)
@@ -252,7 +263,7 @@ extension TribeDeskTests {
     }
 
     func test蓋好的房子搬到別塊空地只講一句() throws {
-        let record = worked(120)
+        let record = stocked(120)
         let book = makeBook()
         let desk = makeDesk(record, book: book)
         desk.tap(0)

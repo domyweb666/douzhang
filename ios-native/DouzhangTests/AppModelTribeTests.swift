@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class AppModelTribeTests: XCTestCase {
     private let now = TribeSample.now
-    private let rich = TribeSample.have(["t2": 120])
+    private let rich = TribeSample.have(["t2": 120, "t4": 40])
     private let house = TribeSample.offer("t2", tier: 1)
 
     private var small: TribePlot {

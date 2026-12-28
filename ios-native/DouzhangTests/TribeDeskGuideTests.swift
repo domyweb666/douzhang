@@ -257,10 +257,11 @@ final class WordsTribeGuideTests: XCTestCase {
     func test花光寫用完了讀屏念同一個說法() throws {
         let plots = [0: GuideSample.first(25)]
         let shot = GuideSample.shot(TribeSample.have(["t1": 25]), plots: plots)
-        let stock = try XCTUnwrap(shot.stocks.first { $0.id == "t1" })
+        let stock = try XCTUnwrap(shot.stock("t1"))
         XCTAssertEqual(stock.balance, 0)
         // 花光的那一格還在，不會整條不見
-        XCTAssertEqual(TribeStockRow.rows(shot.stocks, first: "t1").map { $0.map(\.id) }, [["t1"]])
+        let rows = TribeStockRow.rows(shot.stocks, first: "grain")
+        XCTAssertEqual(rows.map { $0.map(\.id) }, [["grain"]])
         XCTAssertEqual(WordsTribeGuide.usedUp, "用完了")
         let spoken = WordsTribeUI.stockSpoken(stock)
         XCTAssertTrue(spoken.hasPrefix("穀子" + WordsTribeGuide.usedUp), spoken)

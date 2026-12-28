@@ -6,8 +6,8 @@ import XCTest
 @MainActor
 final class CloudTribeTests: XCTestCase {
     private let now = TribeSample.now
-    /// 小本子驗動作用的番茄：工作 120 份、閱讀 50 份。跟手機裡同步的那份狀態無關
-    private let rich = TribeSample.have(["t2": 120, "t3": 50])
+    /// 小本子驗動作用的番茄：石頭 120、顏料 50、木材 40。跟手機裡同步的那份狀態無關
+    private let rich = TribeSample.have(["t2": 120, "t3": 50, "t4": 40])
     private let house = TribeSample.offer("t2", tier: 1)
     private let charm = TribeSample.offer("t3", tier: 0)
 
@@ -50,7 +50,7 @@ final class CloudTribeTests: XCTestCase {
         let two = try stage.phone("b")
         let first = tribe(for: one)
         let second = tribe(for: two)
-        first.start(house, at: 3, state: rich, now: now)
+        first.start(charm, at: 3, state: rich, now: now)
         await one.turnOn()
         await two.turnOn()
         XCTAssertEqual(second.plots.keys.sorted(), [3])

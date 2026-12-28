@@ -40,6 +40,7 @@ final class TribeUIWordsTests: XCTestCase {
 
     private func offer(tier: Int, cost: Int) -> TribeOffer {
         TribeOffer(
+            item: GroveItem(god: .forge, tier: tier),
             typeId: "t2",
             god: .forge,
             goods: .stone,

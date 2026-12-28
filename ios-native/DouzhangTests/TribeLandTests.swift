@@ -197,9 +197,9 @@ final class TribeLandTests: XCTestCase {
     }
 
     func test大房子兩種都夠才蓋得成小東西要付滿() {
-        func canStart(_ stone: Int, _ wood: Int) -> [Bool?] {
+        func canStart(_ stone: Int, _ wood: Int) -> [Bool] {
             let shot = TribeSample.shot(TribeSample.have(["t2": stone, "t4": wood]))
-            return ["forge:1", "forge:0"].map { shot.offer($0)?.canStart }
+            return ["forge:1", "forge:0"].map { shot.offer($0)?.canStart == true }
         }
         XCTAssertEqual(canStart(49, 0), [false, false])
         XCTAssertEqual(canStart(50, 0), [false, true])
