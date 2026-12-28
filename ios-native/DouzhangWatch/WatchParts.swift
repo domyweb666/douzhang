@@ -149,7 +149,15 @@ struct WatchClock: View {
 struct WatchBar: View {
     let part: Double
 
+    @Environment(\.watchRoom) private var room
+
     var body: some View {
+        if room != .bare {
+            bar
+        }
+    }
+
+    private var bar: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 WatchTokens.track
@@ -170,6 +178,7 @@ struct WatchCamp: View {
     let time: Millis
 
     @Environment(\.accessibilityReduceMotion) private var isStill
+    @Environment(\.watchRoom) private var room
 
     private var isAlt: Bool {
         !isStill && (time / WristLimit.msPerSecond).rounded()
@@ -177,17 +186,39 @@ struct WatchCamp: View {
     }
 
     var body: some View {
+        if room != .bare {
+            camp
+        }
+    }
+
+    private var camp: some View {
         let grid = LiveCampGrid.self
-        VStack(spacing: .zero) {
+        let isSmall = room == .small
+        let folk = isSmall ? WatchTokens.folkSmall : WatchTokens.folk
+        let fire = isSmall ? WatchTokens.fireSmall : WatchTokens.fire
+        return VStack(spacing: .zero) {
             HStack(alignment: .bottom, spacing: WatchTokens.campGap) {
-                let folk = WatchTokens.folk
                 WatchSprite(rows: cheers ? grid.villagerRaise : grid.villager, cell: folk)
-                WatchSprite(rows: isAlt ? grid.fireAlt : grid.fire, cell: WatchTokens.fire)
+                WatchSprite(rows: isAlt ? grid.fireAlt : grid.fire, cell: fire)
                 WatchSprite(rows: cheers ? grid.farmerRaise : grid.farmer, cell: folk)
             }
             WatchTokens.track.frame(height: WatchTokens.groundTall)
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// 待機的營火。
+struct WatchFire: View {
+    @Environment(\.watchRoom) private var room
+
+    var body: some View {
+        if room != .bare {
+            WatchSprite(
+                rows: LogoFireGrid.lit,
+                cell: room == .small ? WatchTokens.fireSmall : WatchTokens.fire
+            )
+        }
     }
 }
 

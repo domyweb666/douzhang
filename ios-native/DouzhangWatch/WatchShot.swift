@@ -3,6 +3,12 @@ import SwiftUI
 /// 開發版的截圖走查（scripts/watch_screens.sh）：用環境變數擺出某一態，不連手機。正式版一律沒有。
 enum WatchShot: String {
     case empty, locked, idle, tags, focus, bell, rest, own, far, huge
+    case bellFar, restFar
+
+    /// iPhone 不在旁邊的那幾張
+    var isFar: Bool {
+        [.far, .bellFar, .restFar].contains(self)
+    }
 
     static var current: WatchShot? {
         #if DEBUG
@@ -29,8 +35,8 @@ enum WatchShot: String {
             case .locked: card = .locked
             case .idle, .tags, .far, .huge: break
             case .focus: set(&card, .focus, now: now, past: 12, left: 13)
-            case .bell: set(&card, .focus, now: now, past: 26, left: -1)
-            case .rest: set(&card, .rest, now: now, past: 1, left: 4)
+            case .bell, .bellFar: set(&card, .focus, now: now, past: 26, left: -1)
+            case .rest, .restFar: set(&card, .rest, now: now, past: 1, left: 4)
             case .own: set(&card, .rest, now: now, past: 1, left: nil)
             }
             return WristNote(card: card, madeAt: now)

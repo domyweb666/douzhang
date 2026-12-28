@@ -71,6 +71,22 @@ final class BellLayoutTests: XCTestCase {
         }
     }
 
+    func test有人舉籃子時今天那條讓到籃子上面() {
+        let folk = Tokens.TribeArt.frontFoot + PixelArtPoses.villagerRaise.height
+        let tall = folk + PixelArtKeeps.basket.height
+        for phone in phones {
+            for era in TribeEra.allCases {
+                let made = grid(phone, era: era)
+                let spot = PixelBellSpot(grid: made, hasSack: true)
+                let top = CGFloat(made.heightPx - tall * made.unit) / made.scale
+                XCTAssertLessThan(spot.foot, top, "\(phone.name) \(era)")
+                // 往上讓了還是在地平線下面，碰不到天空的字
+                let horizon = CGFloat(made.horizonPx) / made.scale
+                XCTAssertGreaterThan(spot.foot - oneLine, horizon, "\(phone.name) \(era)")
+            }
+        }
+    }
+
     func test大手機到城邦都放得下兩行小手機石器時代放得下() {
         for phone in phones where phone.name != "SE" {
             for era in TribeEra.allCases {

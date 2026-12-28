@@ -261,7 +261,9 @@ struct TreeSwapRow: View {
                     .font(Tokens.PixelSheet.tailFont)
                     .monospacedDigit()
                     .foregroundStyle(Tokens.Pixel.inkSub)
-                    .lineLimit(1)
+                    // 最大字級放不下一行就換行，數字不能變成「…」
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, Tokens.Layout.tight)
             .frame(minHeight: Tokens.PixelSheet.swapRowTall)

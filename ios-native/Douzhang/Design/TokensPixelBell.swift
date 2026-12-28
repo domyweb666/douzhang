@@ -9,6 +9,8 @@ extension Tokens {
         static let titleSide: CGFloat = 56
         /// 「今天」那條最多蓋掉幾排地
         static let todayRows = 2
+        /// 那條跟下面舉著的籃子中間空幾格
+        static let sackGap = 2
         /// 念頭、有人找那一列左邊小圖框線裡面的邊長；筆記本上那幾列最多佔多高，再多自己捲
         static let jotBox: CGFloat = 28
         static let jotMost: CGFloat = 140

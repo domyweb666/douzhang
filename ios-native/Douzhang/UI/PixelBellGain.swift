@@ -13,8 +13,12 @@ struct PixelBellSpot: Equatable {
     var foot: CGFloat
     var most: CGFloat
 
-    init(grid: PixelFieldGrid) {
-        foot = CGFloat(grid.foot(row: grid.rows - 1)) / grid.scale
+    /// 有人舉著籃子（這趟有包）時讓到籃子上面，不然籃子會躲在這條後面
+    init(grid: PixelFieldGrid, hasSack: Bool = false) {
+        let row = grid.foot(row: grid.rows - 1)
+        let folk = Tokens.TribeArt.frontFoot + PixelArtPoses.villagerRaise.height
+        let sack = folk + PixelArtKeeps.basket.height + Tokens.PixelBell.sackGap
+        foot = CGFloat(hasSack ? min(row, grid.heightPx - sack * grid.unit) : row) / grid.scale
         most = CGFloat(grid.pitch * grid.unit * Tokens.PixelBell.todayRows) / grid.scale
     }
 }

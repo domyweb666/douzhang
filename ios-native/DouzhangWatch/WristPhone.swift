@@ -45,8 +45,8 @@ final class WristPhone {
         #if DEBUG
             if let shot = WatchShot.current {
                 note = shot.note(now: Self.now())
-                isNear = shot != .far
-                isFar = shot == .far
+                isNear = !shot.isFar
+                isFar = shot.isFar
                 return
             }
         #endif

@@ -47,17 +47,24 @@ struct WatchRoot: View {
     }
 }
 
-/// 一面的內容。放得下就不捲；字開很大放不下才能捲，不切字。
+/// 一面的內容。放不下先把營火縮小，再不行就收掉營火與進度條：按鈕與下面那句原因要看得到。
+/// 字開很大還是放不下才能捲，不切字。
 struct WatchPage: View {
     let face: WristFace
     let time: Millis
     let isDim: Bool
 
+    /// 選標籤的那張掛在這裡：裡面換一種擺法時，開著的那張才不會被關掉
+    @State private var picking = WatchShot.current == .tags
+
     var body: some View {
         ViewThatFits(in: .vertical) {
             content
-            ScrollView { content }
+            content.environment(\.watchRoom, .small)
+            content.environment(\.watchRoom, .bare)
+            ScrollView { content.environment(\.watchRoom, .bare) }
         }
+        .sheet(isPresented: $picking) { WatchTags(picking: $picking) }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, WatchTokens.side)
     }
@@ -66,7 +73,7 @@ struct WatchPage: View {
         switch face {
         case .empty: WatchTold(title: WristWords.firstOpen, detail: nil)
         case .locked: WatchTold(title: WristWords.fullName, detail: WristWords.fullWhere)
-        case .idle: WatchIdle(face: face)
+        case .idle: WatchIdle(face: face, picking: $picking)
         case let .focus(span): WatchFocus(span: span, time: time, isDim: isDim)
         case .bell: WatchBell(face: face, time: time)
         case let .rest(span): WatchRest(face: face, span: span, time: time, isDim: isDim)
