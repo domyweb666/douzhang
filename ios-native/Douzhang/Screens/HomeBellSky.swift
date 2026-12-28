@@ -29,6 +29,8 @@ struct HomeBellSky: View {
                 .frame(maxWidth: .infinity, minHeight: Tokens.Shape.tapMin)
                 .modifier(BellMark(path: \.lines))
                 .padding(.top, Tokens.PixelHome.clockGap)
+            // 跟計時中同一個位置、同一句，不收點擊
+            HomeGoalSlot(type: type)
         }
     }
 
@@ -36,7 +38,7 @@ struct HomeBellSky: View {
         let minutes = run.len + run.flowMin
         let text = gain.map { WordsPixelBell.plus($0.amount) }
             ?? TimeText.mmss(minutes * Params.msPerMinute)
-        let spoken = gain.map { WordsPixelBell.yieldSpoken(goods: $0.goods, amount: $0.amount) }
+        let spoken = gain.map { WordsPixelHome.bring($0.shares) }
             ?? Words.lenWithFlow(run.len, flow: run.flowMin)
         let token = BellToken(text: text, tint: tint)
         return BellTokenView(token: token)

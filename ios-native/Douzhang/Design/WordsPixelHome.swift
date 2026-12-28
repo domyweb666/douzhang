@@ -4,41 +4,64 @@ import Foundation
 /// 一樣只講看得到的事：份數從規則算出來帶進來，算出來是 0（今天的物資領完了）就整行不顯示，不寫在字裡。
 /// 其他的字照舊在 Words、WordsTribeUI、WordsTree。
 enum WordsPixelHome {
-    /// 待機，大時間下面那一行：「專注 25 分，換穀子 25 份」
-    static func idleYield(tag: String, len: Double, goods: TribeGoods, amount: Int) -> String {
-        "\(tag) \(Words.typeLen(len))，換\(WordsTribe.goodsName(goods)) \(amount) 份"
+    /// 待機，大時間下面那一行：「專注 25 分，帶回木頭 15、石頭 10」
+    static func idleYield(tag: String, len: Double, shares: [GroveShare]) -> String {
+        "\(tag) \(Words.typeLen(len))，\(bring(shares))"
     }
 
-    /// 專注中，大時間下面那一行：「走完換穀子 25 份」
-    static func focusYield(goods: TribeGoods, amount: Int) -> String {
-        "走完換\(WordsTribe.goodsName(goods)) \(amount) 份"
+    /// 專注中，大時間下面那一行：「走完帶回木頭 15、石頭 10」
+    static func focusYield(_ shares: [GroveShare]) -> String {
+        "走完\(bring(shares))"
     }
 
-    // MARK: 下一樣（GG2，詞彙表 2026-12-25 那一節；數字是 TribeGoal 算的）
-
-    /// 首頁大時間下面那一顆，待機、休息、專注中同一句。name 是下一棟的名字（WordsTribe.buildingName）。
-    /// 這趟走完剩 0 份就換成 goalReach 那一句：畫面上不寫 0。
-    static func goalLine(name: String, lack: Int, left: Int) -> String {
-        left > 0 ? goalAhead(name: name, lack: lack, left: left) : goalReach(name: name)
+    /// 「帶回木頭 15、石頭 10」。鈴響大數字讀屏也念這一句
+    static func bring(_ shares: [GroveShare]) -> String {
+        "帶回\(list(shares))"
     }
 
-    /// 「水井還差 200 份，這趟走完剩 155」
-    static func goalAhead(name: String, lack: Int, left: Int) -> String {
-        "\(name)還差 \(lack) 份，這趟走完剩 \(left)"
+    /// 「木頭 15、石頭 10」
+    static func list(_ shares: [GroveShare]) -> String {
+        shares.map { "\(WordsTribe.goodsName($0.goods)) \($0.amount)" }.joined(separator: "、")
     }
 
-    /// 「這趟走完就蓋得起水井」
-    static func goalReach(name: String) -> String {
-        "這趟走完就蓋得起\(name)"
+    // MARK: 下一樣（LL 規格 4.2；哪一種、差幾份是 GroveGoal 給的）
+
+    /// 首頁大時間下面那一顆、開包面板下面那塊小牌同一句：「水井還差穀子 120、木頭 32」
+    /// 「蓋得起水井了」「挑下一樣要蓋的」「三十樣都蓋好了」。
+    static func goal(_ goal: GroveGoal) -> String {
+        goalParts(goal).joined()
     }
 
-    /// 鈴響頁要用的（版面是鈴響頁自己的，這裡只放字，還沒有畫面在用）：「水井還差 155 份」。
-    /// lack 是收下這趟之後還差幾份；是 0 就用 bellGoalReady，不寫 0。
+    /// 同一句拆成幾段：一行放不下時在這裡換行。
+    static func goalParts(_ goal: GroveGoal) -> [String] {
+        switch goal {
+        case let .short(item, lack): ["\(name(item))還差", list(lack)]
+        case let .ready(item): ["蓋得起\(name(item))了"]
+        case .pick: ["挑下一樣要蓋的"]
+        case .done: ["三十樣都蓋好了"]
+        }
+    }
+
+    /// 讀屏念點了會怎樣。
+    static func goalHint(_ goal: GroveGoal) -> String {
+        goal.isReady ? "選一塊地蓋" : "打開科技樹"
+    }
+
+    /// 右上科技樹那顆讀屏念什麼；一樣都蓋不起就只念名字。
+    static func treeSpoken(ready: Int) -> String {
+        ready >= 1 ? "\(WordsTree.title)，蓋得起 \(ready) 樣" : WordsTree.title
+    }
+
+    private static func name(_ item: GroveItem) -> String {
+        WordsTribe.thingName(item.god, tier: item.tier)
+    }
+
+    /// 日記那一塊的牌子要用的：「水井還差 155 份」。是 0 就用 bellGoalReady，不寫 0。
     static func bellGoalLack(name: String, lack: Int) -> String {
         "\(name)還差 \(lack) 份"
     }
 
-    /// 鈴響頁要用的：「蓋得起水井了」
+    /// 「蓋得起水井了」
     static func bellGoalReady(name: String) -> String {
         "蓋得起\(name)了"
     }

@@ -141,13 +141,38 @@ final class TribeGoalTests: XCTestCase {
 
 /// 「下一樣」那幾句字：畫面上不寫 0（WordsPixelHome，詞彙表 2026-12-25 GG2）。
 final class TribeGoalWordsTests: XCTestCase {
-    func test首頁那一顆兩種句子() {
+    private let well = GroveItem(god: .earth, tier: 2)
+
+    /// 一棵樹（LL 規格 4.2）：不再寫「這趟走完剩幾份」，改寫還差哪幾種
+    func test首頁那一顆四種句子() {
+        let line = { (next: GroveNext) in WordsPixelHome.goal(GroveGoal(next)) }
         XCTAssertEqual(
-            WordsPixelHome.goalLine(name: "水井", lack: 200, left: 155),
-            "水井還差 200 份，這趟走完剩 155"
+            line(GroveNext(item: well, how: .auto, lack: [.wood: 32, .grain: 120])),
+            "水井還差穀子 120、木頭 32"
         )
-        XCTAssertEqual(WordsPixelHome.goalLine(name: "水井", lack: 45, left: 0), "這趟走完就蓋得起水井")
-        XCTAssertEqual(WordsPixelHome.goalLine(name: "水井", lack: 0, left: 0), "這趟走完就蓋得起水井")
+        XCTAssertEqual(
+            line(GroveNext(item: well, how: .own, lack: [.wood: 32, .grain: 0])),
+            "水井還差木頭 32"
+        )
+        XCTAssertEqual(line(GroveNext(item: well, how: .own)), "蓋得起水井了")
+        XCTAssertEqual(line(GroveNext(item: nil, how: .off)), "挑下一樣要蓋的")
+        XCTAssertEqual(line(GroveNext(item: nil, how: .done)), "三十樣都蓋好了")
+    }
+
+    func test數的時候前面那一種先滿() {
+        let shares = [
+            GroveShare(goods: .wood, amount: 30), GroveShare(goods: .stone, amount: 15),
+        ]
+        let now = { GroveShare.filled(shares, count: $0).map(\.amount) }
+        XCTAssertEqual(now(0), [0, 0])
+        XCTAssertEqual(now(20), [20, 0])
+        XCTAssertEqual(now(40), [30, 10])
+        XCTAssertEqual(now(45), [30, 15])
+    }
+
+    func test科技樹那顆讀屏一樣都蓋不起就只念名字() {
+        XCTAssertEqual(WordsPixelHome.treeSpoken(ready: 0), "科技樹")
+        XCTAssertEqual(WordsPixelHome.treeSpoken(ready: 2), "科技樹，蓋得起 2 樣")
     }
 
     func test從算出來的下一樣接成畫面那一句() throws {
@@ -159,12 +184,9 @@ final class TribeGoalWordsTests: XCTestCase {
             pin: GrovePin(item: "earth:2", time: TribeSample.now),
             now: TribeSample.now
         )
-        let goal = try XCTUnwrap(TribeGoal.find(shot, gain: 45))
-        let name = WordsTribe.buildingName(goal.god, tier: goal.tier)
-        XCTAssertEqual(
-            WordsPixelHome.goalLine(name: name, lack: goal.lack, left: goal.left),
-            "水井還差 200 份，這趟走完剩 155"
-        )
+        XCTAssertEqual(try XCTUnwrap(TribeGoal.find(shot)).lack, 200)
+        let line = WordsPixelHome.goal(GroveGoal(shot.grove.next))
+        XCTAssertEqual(line, "水井還差穀子 40、木頭 160")
     }
 
     func test鈴響頁要用的兩句() {

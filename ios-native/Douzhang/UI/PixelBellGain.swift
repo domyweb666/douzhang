@@ -29,6 +29,8 @@ struct PixelBellGain: Equatable {
     var amount: Int
     /// 收下之後那種物資倉庫有幾份；那個標籤沒有倉庫（標籤刪掉了）是 nil，那一句不顯示
     var stock: Int?
+    /// 帶回哪幾種、各幾份，照裝的順序；不含開包多帶的
+    var shares: [GroveShare] = []
 
     /// 用部落自己的算法試算（HomeYield，每日上限與技術多給的都算進去）。
     /// 延長過的那一段也算：收下時這一趟的分鐘數是原本的長度加延長的。
@@ -38,7 +40,8 @@ struct PixelBellGain: Equatable {
         run: FocusRun,
         plots: [Int: TribePlot] = [:],
         tree: TreeLog,
-        stocks: [TribeStock]
+        stocks: [TribeStock],
+        loads: [GroveLoad] = []
     ) -> PixelBellGain? {
         let type = Machine.typeOf(state, run.typeId)
         let trip = HomeYield.Trip(
@@ -49,13 +52,18 @@ struct PixelBellGain: Equatable {
         )
         let amount = HomeYield.amount(state, plots: plots, tree: tree, trip: trip)
         guard amount > 0 else { return nil }
-        let after = stocks.first { $0.goods == Grove.goods(typeId: type.id) }.map { stock in
+        let shares = Grove.shares(amount, typeId: type.id, loads: loads)
+        // 帶兩種的時候不寫倉庫有幾份：一行放不下
+        guard shares.count == 1, let only = shares.first else {
+            return PixelBellGain(
+                goods: shares.first?.goods ?? Grove.goods(typeId: type.id),
+                amount: amount,
+                shares: shares
+            )
+        }
+        let after = stocks.first { $0.goods == only.goods }.map { stock in
             PixelBellMath.stockAfter(earned: stock.earned, spent: stock.spent, amount: amount)
         }
-        return PixelBellGain(
-            goods: TribeRule.goods(TribeRule.god(type.id)),
-            amount: amount,
-            stock: after
-        )
+        return PixelBellGain(goods: only.goods, amount: amount, stock: after, shares: shares)
     }
 }

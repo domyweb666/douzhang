@@ -1,43 +1,29 @@
 import SwiftUI
 
-/// 「這趟為誰專注」一列裡部落那一半要用的：哪位神、這趟會換到幾份、那條線的下一樣。
-/// 份數是 0（今天的物資領完了）那半句不寫；下一樣是 nil（五棟都蓋好、新手村民還在帶路）那一行不寫。
+/// 「這趟為誰專注」一列裡部落那一半要用的：哪位神；沒有釘下一樣的人，這個標籤的包帶哪一種物資。
 struct TagPickTribe: Equatable {
     var god: TribeGod
-    var amount: Int
-    var goal: TribeGoal?
+    /// 包先裝下一樣缺的，跟標籤無關，所以平常是 nil（不寫）；不釘、三十樣都蓋好才照標籤帶
+    var goods: TribeGoods?
 }
 
 /// 一列要寫的字：純算，畫面與讀屏拿同一份。部落關掉（tribe 是 nil）只有一趟幾分。
 struct TagPickLines: Equatable {
     /// 神名；部落關掉是 nil
     var god: String?
-    /// 「一趟 45 分，換穀子 45 份」
+    /// 「一趟 45 分」；照標籤帶的時候「一趟 45 分，帶石頭」
     var trip: String
-    /// 「下一樣：水井，還差 200 份」；沒有下一樣是 nil
-    var next: String?
     /// 整列讀屏念的一句
     var spoken: String
 
     init(name: String, len: Double, tribe: TagPickTribe?) {
-        let goal = tribe?.goal
         god = tribe.map { WordsTribe.godName($0.god) }
-        trip = WordsPixelSheet.godsTrip(
-            len: len,
-            goods: tribe.map { TribeRule.goods($0.god) },
-            amount: tribe?.amount ?? 0
-        )
-        next = goal.map {
-            WordsPixelSheet.godsNext(
-                name: WordsTribe.buildingName($0.god, tier: $0.tier),
-                lack: $0.lack
-            )
-        }
-        spoken = WordsPixelSheet.godsSpoken(name: name, god: god, trip: trip, next: next)
+        trip = WordsPixelSheet.godsTrip(len: len, goods: tribe?.goods)
+        spoken = WordsPixelSheet.godsSpoken(name: name, god: god, trip: trip)
     }
 }
 
-/// 「這趟為誰專注」的一列（GG3，稿子的 godRow）：色塊、名字與神名、一趟幾分換什麼、下一樣，右邊鉛筆。
+/// 「這趟為誰專注」的一列（GG3，稿子的 godRow）：色塊、名字與神名、一趟幾分，右邊鉛筆。
 /// 點左邊那一大塊＝選它；鉛筆＝改它的名字、顏色、長度。亮階紙的細線像素框，選著的線粗一階、換成主色。
 /// 部落關掉（tribe 是 nil）只有色塊、名字、一趟幾分、鉛筆。字跟著系統字級放大，整列跟著長高。
 struct TagPickRow: View {
@@ -93,9 +79,6 @@ struct TagPickRow: View {
                     .font(Tokens.Cellar.godsTripFont)
                     .foregroundStyle(Tokens.Pixel.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                if let goal = tribe?.goal, let next = lines.next {
-                    nextLine(goal, text: next)
-                }
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -125,23 +108,6 @@ struct TagPickRow: View {
             }
         } else {
             name.fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    /// 下一樣那一行：那一棟的小圖加一句。
-    private func nextLine(_ goal: TribeGoal, text: String) -> some View {
-        HStack(spacing: Tokens.Cellar.godsNextGap) {
-            PixelIcon(
-                god: goal.god,
-                tier: goal.tier,
-                color: type.color,
-                built: true,
-                size: Tokens.Cellar.godsIcon
-            )
-            Text(text)
-                .font(Tokens.Cellar.godsNextFont)
-                .foregroundStyle(Tokens.Pixel.inkSub)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

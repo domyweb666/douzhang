@@ -49,7 +49,7 @@ extension TribeDesk {
     }
 }
 
-/// 休息那一行：有包的趟讀屏念整句（等級、換到幾份、技術給幾份、多帶幾份），演的時候也念得到。
+/// 休息那一行：有包的趟讀屏念整句（等級、帶回幾份、房子給幾份、多帶幾份），演的時候也念得到。
 struct HomeSackSpoken: ViewModifier {
     var gain: TribeGain?
 

@@ -128,7 +128,9 @@ struct HomeBellLines: View {
     var body: some View {
         VStack(spacing: Tokens.Layout.tight) {
             if let gain {
-                Text(WordsPixelBell.gainLine(gain.goods, stock: gain.stock))
+                Text(gain.shares.count > 1
+                    ? WordsPixelHome.list(gain.shares)
+                    : WordsPixelBell.gainLine(gain.goods, stock: gain.stock))
                     .font(Tokens.Pixel.fontMid)
                     .foregroundStyle(Tokens.Pixel.ink)
                     .accessibilityLabel(gain.stock.map { WordsPixelBell.stockAfter($0) } ?? "")

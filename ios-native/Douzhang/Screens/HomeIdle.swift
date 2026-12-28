@@ -42,7 +42,7 @@ struct HomeIdle: View {
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.top, Tokens.PixelHome.clockGap)
                 .turns(.words)
-            HomeGoalSlot(type: type, len: model.idleLen(type))
+            HomeGoalSlot(type: type, isLive: true)
                 .turns(.words)
         }
         .background { IdleLineReset() }

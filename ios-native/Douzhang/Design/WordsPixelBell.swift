@@ -17,11 +17,6 @@ enum WordsPixelBell {
         "+\(amount)"
     }
 
-    /// 大數字讀屏念成一句：「換穀子 25 份」
-    static func yieldSpoken(goods: TribeGoods, amount: Int) -> String {
-        "換\(WordsTribe.goodsName(goods)) \(amount) 份"
-    }
-
     /// 大數字下面那一行：「石頭。收下之後倉庫有 165 份」；那個標籤沒有倉庫就只有「石頭」
     static func gainLine(_ goods: TribeGoods, stock: Int?) -> String {
         let name = WordsTribe.goodsName(goods)

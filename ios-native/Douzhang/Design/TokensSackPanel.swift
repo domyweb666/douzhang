@@ -13,6 +13,9 @@ extension Tokens {
         static let markGap: CGFloat = 14
         static let rowGap: CGFloat = 5
         static let inGap: CGFloat = 8
+        /// 一種物資的色塊、名字、數字中間；面板到下面那塊小牌
+        static let shareGap: CGFloat = 5
+        static let goalGap: CGFloat = 8
         static let gradeGap: CGFloat = 8
         /// 字母的方塊邊長、一格幾點；四格等級多高、字母一格幾點、字母到字
         static let mark: CGFloat = 64
@@ -50,7 +53,7 @@ extension Tokens {
         static let early = 0.12
         static let late = 0.09
         static let shown = 0.25
-        /// 45 分的一趟，四級各多帶幾份、技術給幾份
+        /// 45 分的一趟，四級各多帶幾份、房子給幾份
         static let minutes = 45.0
         static let extras = [0, 9, 23, 45]
         static let tech = 13

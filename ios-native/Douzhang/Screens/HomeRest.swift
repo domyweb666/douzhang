@@ -14,7 +14,7 @@ struct HomeRest: View {
     @Environment(TribeDesk.self) private var desk: TribeDesk?
 
     var body: some View {
-        // 下一樣那一顆算的是下一趟：待機選著的標籤與長度，回到待機時那一顆不會換字
+        // 下一樣那一顆的顏色照待機選著的標籤，回到待機時不會換
         let next = Machine.typeOf(model.state, model.state.settings.typeId)
         VStack(spacing: .zero) {
             HomePlateRoom()
@@ -62,7 +62,7 @@ struct HomeRest: View {
             line(showsNote: showsNote)
                 .frame(minHeight: Tokens.Shape.tapMin)
                 .padding(.top, Tokens.PixelHome.clockGap)
-            HomeGoalSlot(type: next, len: model.idleLen(next))
+            HomeGoalSlot(type: next, isLive: true, onPlant: onTribe)
         }
     }
 

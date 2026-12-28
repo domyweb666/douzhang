@@ -24,7 +24,7 @@ final class TribeBook {
     /// 樹的狀態：點過的節點與換物資的紀錄。整理過的（TreeJoin.settled）
     private(set) var tree = TreeLog()
     /// 每一趟先裝什麼、釘的下一樣（TribeSheet 的 carry、pin）。要改就改 sheet 再 adopt
-    private(set) var loads: [String: [GroveLoad]] = [:]
+    var loads: [String: [GroveLoad]] = [:]
     private(set) var pinned: GrovePin?
     /// 以前地圖多搬回來的物資（Trip.hauled）。小本子自己算不出來，畫面每次重算時放進來：
     /// 動工、送、點亮之前自己驗餘額要用同一個數，不然會比畫面上少
@@ -32,22 +32,24 @@ final class TribeBook {
     /// 匯入檔帶來、等使用者按「換掉」的擺法（地塊與樹的狀態）；沒有是 nil
     var held: TribeSheet?
     /// 上一次存檔有沒有存進去。沒存進去的不傳到 iCloud
-    private(set) var isSaved = true
+    var isSaved = true
     /// 每次存檔之後叫：同步的接頭看要不要傳
     @ObservationIgnored var onChange: (() -> Void)?
     /// 看過的建議卡
-    private(set) var seenCards: Set<TribeSpiritKind> = []
+    var seenCards: Set<TribeSpiritKind> = []
     /// 看過的那一週神諭（那週週一的日期鍵）；還沒看過任何一週是空字串
-    private(set) var seenOracleWeek = ""
+    var seenOracleWeek = ""
     private var storedOn: Bool
     /// 原檔讀不懂，還沒搬到旁邊：搬成之前不准寫
-    @ObservationIgnored private var isUnread = false
+    @ObservationIgnored var isUnread = false
     /// 旁邊還有讀不懂的原檔：手上這份不完整
     @ObservationIgnored private var hasCopies = false
     /// 手機上那個檔還是第 3 版以前的：原檔抄好一份之前不准寫
-    @ObservationIgnored private var isOld = false
+    @ObservationIgnored var isOld = false
     @ObservationIgnored private let file: TribeFile?
     @ObservationIgnored private let defaults: UserDefaults?
+    /// 收下那一下在背景寫（TribeBook+Loads）
+    @ObservationIgnored let writer: TribeWriter?
 
     /// 遊戲層開關，預設開。關掉後畫面上看不到任何遊戲層的東西；蓋過的照樣留著。
     var isOn: Bool {
@@ -63,6 +65,7 @@ final class TribeBook {
     init(folder: URL?, defaults: UserDefaults? = .standard) {
         let file = folder.map { TribeFile(folder: $0, defaults: defaults) }
         self.file = file
+        writer = file.map { TribeWriter(file: $0) }
         self.defaults = defaults
         storedOn = defaults?.object(forKey: TribeBook.onKey) as? Bool ?? true
         file?.finishWipe()
@@ -158,31 +161,6 @@ final class TribeBook {
         save()
     }
 
-    // MARK: 看過的
-
-    func hasSeenCard(_ kind: TribeSpiritKind) -> Bool {
-        seenCards.contains(kind)
-    }
-
-    /// 建議卡打開看過了。
-    func markCardSeen(_ kind: TribeSpiritKind) {
-        guard seenCards.insert(kind).inserted else { return }
-        save()
-    }
-
-    /// 這一週的神諭還沒看過。沒有神諭回 false。
-    func isOracleNew(_ oracle: TribeOracle?) -> Bool {
-        guard let oracle else { return false }
-        return oracle.weekKey != seenOracleWeek
-    }
-
-    /// 這一週的神諭看過了。
-    func markOracleSeen(_ weekKey: String) {
-        guard weekKey != seenOracleWeek else { return }
-        seenOracleWeek = weekKey
-        save()
-    }
-
     /// 清除所有資料時一起清掉：地塊、動過的時刻、樹上點過的與換過的、等著換上的、看過的都清，
     /// 存一份空的新版。開關不動。
     /// 第一版的檔、升版前抄的那一份與另存的原檔也刪：留著的話舊資料還在手機上（安全標準 P5）。
@@ -220,7 +198,7 @@ extension TribeBook {
         pinned = sheet.pin
     }
 
-    private var saved: TribeSaved {
+    var saved: TribeSaved {
         var made = TribeSaved(sheet)
         made.seenCards = seenCards.map(\.rawValue).sorted()
         made.seenOracleWeek = seenOracleWeek
@@ -271,9 +249,10 @@ extension TribeBook {
 
     /// 寫不進去只記一行：這一次蓋的還在記憶體裡，下次再寫。寫完（不管成不成）告訴同步的接頭。
     /// 原檔讀不懂的先搬到旁邊、第 3 版以前的先照抄一份才寫；做不成就不寫也不傳，原檔留著。
-    private func save() {
+    func save() {
         defer { onChange?() }
         guard let file else { return }
+        writer?.stop()
         do {
             if isUnread {
                 try file.setAside()
@@ -293,7 +272,7 @@ extension TribeBook {
     }
 
     /// 只印錯誤的型別，不印路徑與內容。
-    private static func note(_ what: String, _ error: Error) {
+    static func note(_ what: String, _ error: Error) {
         let kind = String(describing: type(of: error))
         log.error("\(what, privacy: .public): \(kind, privacy: .public)")
     }

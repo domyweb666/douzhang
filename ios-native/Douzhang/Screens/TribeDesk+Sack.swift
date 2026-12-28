@@ -24,7 +24,7 @@ extension TribeDesk {
         }
         guard let gain = shot.lastGain else { return nil }
         let seat = SackPlace.seat(porter: carrier, time: start, stage: stage)
-        return SackPlay(
+        var play = SackPlay(
             gain: gain,
             teases: gain.sack?.rare.map(SackRule.teases) ?? [],
             start: start,
@@ -32,6 +32,9 @@ extension TribeDesk {
             place: SackPlace(stage: stage, top: stage.top, seat: seat),
             isStill: kept.isStill
         )
+        // 新手還在帶路時首頁沒有那一顆，這裡也不放
+        play?.goal = shot.step == nil ? GroveGoal(shot.grove.next) : nil
+        return play
     }
 
     /// 開始演。祭拜那一份（kneel）要先排好：場景跟著它震

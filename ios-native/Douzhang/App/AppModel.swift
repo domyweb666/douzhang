@@ -96,6 +96,8 @@ final class AppModel {
     /// 所有成就頁開著：設定頁成就卡最下面那列、一次拿到好幾張時點上面那一條，都打開它
     var allAchievementsOpen = false
     @ObservationIgnored var notifWasOff = false
+    /// 小本子接上之前就收下的那幾趟（錶在背景叫醒 app）：接上再補先裝什麼（AppModel+Tribe）
+    @ObservationIgnored var owedCarries: [String] = []
     /// 背景正在讀檔：畫面重掛時 run 會再叫一次，同一份不讀兩次
     @ObservationIgnored private var loading = false
     /// 在等讀檔讀完的：錶在背景叫醒 app 時，那一下可能比存檔先到
@@ -252,6 +254,7 @@ final class AppModel {
 
     /// 等背景還沒寫完的都寫進檔：進背景、要讀狀態檔之前。存不進去那一行當場跟上。
     func flushSaves() {
+        tribe?.flush()
         showSaved(writer.flush())
     }
 

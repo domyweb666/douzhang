@@ -26,6 +26,17 @@ extension TribeDesk {
         planting = item
     }
 
+    /// 點了首頁「下一樣」那一顆：蓋得起的去選地，其他的開樹頁停在那一樣。
+    /// 以前的工地已經有地了，也是去樹頁。真的要接著去部落選地（或地滿了要去拆）回 true。
+    func follow(_ goal: GroveGoal) -> Bool {
+        guard case let .ready(item) = goal, snapshot?.grove.cell(item)?.state == .ready else {
+            openTree(at: goal.item)
+            return false
+        }
+        pick(item)
+        return true
+    }
+
     /// 開樹頁並選到那一樣（treeItem）；沒給就只是打開。選地模式先收掉。
     func openTree(at item: GroveItem? = nil) {
         stopPlacing()

@@ -47,7 +47,7 @@ struct PixelSheetSiteHead: View {
 }
 
 /// 蓋好的半頁最上面那一塊（照稿子的 mkDone）：左邊大圖框裡是那一棟，
-/// 右邊是幾份什麼蓋的、哪位神管（小東西沒有神那一句）。
+/// 右邊是哪幾種物資各幾份蓋的、哪位神管（小東西沒有神那一句）。
 struct PixelSheetDoneHead: View {
     var built: TribeBuilt
 

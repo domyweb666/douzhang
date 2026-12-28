@@ -60,6 +60,11 @@ extension Grove {
         shot.grove.next.loads
     }
 
+    /// 這麼多份照這一份先裝什麼分成幾種：首頁那一行、鈴響都用它，跟收下之後算的（spread）是同一個。
+    static func shares(_ total: Int, typeId: String, loads: [GroveLoad]) -> [GroveShare] {
+        spread(total, typeId: typeId, loads: loads).map { GroveShare(goods: $0.0, amount: $0.1) }
+    }
+
     /// raw 是 Grove.raw 用同一份地塊算的。
     static func shot(land: GroveLand, raw: [TribeGoods: Int], pin: GrovePin?) -> GroveShot {
         let cells = GroveTable.items.map { cell($0, land: land, raw: raw) }

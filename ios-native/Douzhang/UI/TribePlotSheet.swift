@@ -34,8 +34,8 @@ struct TribePlotSheet: View {
     }
 }
 
-/// 空地：現在蓋得起的每一樣一列，點了就在這塊地動工。蓋不起的不列，最下面一句講還有幾樣。
-/// 下一棟還不會蓋的排在蓋得起的後面：寫要先學會蓋法與幾份，右邊「看樹」，點了開樹頁停在那一顆。
+/// 空地：蓋得起的房子在前，點了就在這塊地蓋好；再來是還不夠的「下一樣」（右邊「看樹」，開樹頁停在那一樣）；
+/// 最後是蓋得起的小東西。其他的不列，最下面一顆「去科技樹看全部」。
 /// 地上從來沒動過時只列第一樣，下面一行講之後要幾份；蓋過就是完整的選單。
 struct TribeMenu: View {
     var shot: TribeSnapshot
@@ -64,25 +64,24 @@ struct TribeMenu: View {
 
     private var menu: some View {
         let ready = shot.offers.filter(\.canStart)
-        let gated = shot.offers.filter { $0.gate != nil }
-        let waiting = shot.offers.count - ready.count - gated.count
+        let next = shot.offers.first { $0.item == shot.grove.next.item && !$0.canStart }
         return SheetCard(title: WordsTribeUI.menuTitle) {
             VStack(alignment: .leading, spacing: .zero) {
                 if ready.isEmpty {
                     note(WordsTribeUI.menuShort)
                 }
-                ForEach(ready) { offer in
+                ForEach(ready.filter { $0.tier > 0 }) { offer in
                     row(offer)
                 }
-                ForEach(gated) { offer in
-                    if let node = offer.gate {
-                        gateRow(offer, node: node)
-                    }
+                if let next {
+                    nextRow(next)
                 }
-                if waiting >= 1 {
-                    note(WordsTribeUI.menuWait(waiting))
-                        .padding(.top, Tokens.Layout.group)
+                ForEach(ready.filter { $0.tier == 0 }) { offer in
+                    row(offer)
                 }
+                TextButton(label: WordsTribeUI.menuAll, tone: .secondary) { desk.seeTree() }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, Tokens.Layout.group)
             }
         }
     }
@@ -102,18 +101,17 @@ struct TribeMenu: View {
         .accessibilityLabel(WordsTribeUI.offerSpoken(offer))
     }
 
-    /// 還不會蓋的那一列：圖是還沒蓋的樣子，點了半頁先收、收好才開樹頁（TribeDesk.seeTree）。
-    private func gateRow(_ offer: TribeOffer, node: TreeNode) -> some View {
-        let learn = shot.tree.cell(node)?.cost ?? 0
-        return line(
+    /// 還不夠的下一樣：圖是還沒蓋的樣子，點了半頁先收、收好才開樹頁（TribeDesk.seeTree）。
+    private func nextRow(_ offer: TribeOffer) -> some View {
+        line(
             offer,
-            note: WordsTribeUI.gateCost(offer, learn: learn),
+            note: WordsTribeUI.offerLack(offer),
             tail: WordsTribeUI.seeTree,
             built: false
         ) {
             desk.seeTree(offer.item)
         }
-        .accessibilityLabel(WordsTribeUI.gateSpoken(offer, learn: learn))
+        .accessibilityLabel(WordsTribeUI.nextSpoken(offer))
     }
 
     private func line(
@@ -138,11 +136,15 @@ struct TribeMenu: View {
                     Text(WordsTribeUI.offerName(offer))
                         .font(Tokens.PixelSheet.rowFont)
                         .foregroundStyle(Tokens.Pixel.ink)
-                    PixelSheetGoodsLine(color: offer.color, text: note)
+                    // 可能是兩種物資：不放色塊，名字寫在句子裡
+                    Text(note)
+                        .font(Tokens.PixelSheet.noteFont)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                // 蓋得起的是主按鈕的樣子，要先學的是紙鈕
+                // 蓋得起的是主按鈕的樣子，還不夠的是紙鈕
                 PixelSheetAct(text: tail, look: built ? .main : .paper)
             }
             .padding(.vertical, Tokens.Layout.tight)
@@ -184,7 +186,7 @@ struct TribeSiteBody: View {
                 }
                 TextButton(label: WordsTribeUI.drop(built), tone: .secondary) { clear() }
                     .frame(maxWidth: .infinity)
-                TribePlotSources(plot: plot, tagName: built.tagName)
+                TribePlotSources(plot: plot)
             }
         }
     }
@@ -200,9 +202,9 @@ struct TribeSiteBody: View {
     }
 }
 
-/// 蓋好的：幾份什麼蓋的、哪位神管（小東西沒有神那一句），大房子多一行它在樹上開出什麼與「去樹上看」。
+/// 蓋好的：哪幾種物資各幾份蓋的、哪位神管（小東西沒有神那一句）。一棵樹只有一座，標題不帶標籤名。
 /// 下面兩顆紙鈕並排：大房子可以搬到別塊地（不花物資）；拆掉會全部退回、可以再蓋，所以不另外跳確認框。
-/// 後面還有更高的一棟時，按拆只出一句話；開出的東西學過了就沒有拆的鈕，只寫那一句。
+/// 三十樣裡的多一顆「去樹上看」（停在那一樣），沒有拆的鈕，只寫那一句。
 /// 介面改版 DD3 照稿子排：「去樹上看」是主按鈕，「這幾趟蓋的」在最下面。
 struct TribeDoneBody: View {
     var built: TribeBuilt
@@ -216,27 +218,23 @@ struct TribeDoneBody: View {
         SheetCard(title: WordsTribeUI.thingTitle(built)) {
             VStack(alignment: .leading, spacing: Tokens.Layout.group) {
                 PixelSheetDoneHead(built: built)
-                opened
+                toTree
                 actions
-                TribePlotSources(plot: plot, tagName: built.tagName)
+                TribePlotSources(plot: plot)
             }
         }
     }
 
-    /// 它開出的那幾顆與「去樹上看」（停在那一排的技術）。小東西沒有。
-    @ViewBuilder private var opened: some View {
-        if let node = built.opens.first(where: { $0.branch == .tech }) ?? built.opens.first {
-            Text(WordsTribeUI.opened(built))
-                .font(Tokens.Pixel.fontMid)
-                .foregroundStyle(Tokens.Pixel.ink)
-                .fixedSize(horizontal: false, vertical: true)
+    /// 它給什麼寫在樹頁的說明卡。小東西、自訂標籤的舊房子不在樹上。
+    @ViewBuilder private var toTree: some View {
+        if built.isRooted {
             BigButton(label: WordsTribeUI.toTree) {
-                desk.seeTree(GroveItem(god: built.god, tier: node.row + 1))
+                desk.seeTree(GroveItem(god: built.god, tier: built.tier))
             }
         }
     }
 
-    /// 搬與拆兩顆紙鈕並排；只有一顆（小東西只能拆、學過的只能搬）就佔滿整排。
+    /// 搬與拆兩顆紙鈕並排；只有一顆（小東西只能拆、三十樣裡的只能搬）就佔滿整排。
     @ViewBuilder private var actions: some View {
         let canMove = built.tier >= 1
         if canMove || !built.isRooted {

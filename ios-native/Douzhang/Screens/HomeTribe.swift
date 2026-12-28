@@ -253,6 +253,10 @@ extension HomeTribe {
         guard let item = cells.first(where: { $0.state == .ready })?.item else { return }
         guard model.phase == .rest else {
             desk.pick(item)
+            // 地滿了只出一句話，兩秒就淡掉：留久一點才拍得到
+            if desk.planting == nil {
+                desk.say(WordsTribeUI.landFull, seconds: Tokens.TribePage.toastSeconds * 20)
+            }
             return
         }
         desk.openTree(at: item)

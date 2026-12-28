@@ -9,7 +9,8 @@ final class TribeMoreWordsTests: XCTestCase {
             time: Moment.local(2026, 12, 21, 9),
             doing: doing,
             minutes: 25,
-            amount: amount
+            amount: amount,
+            tagName: "工作"
         )
     }
 
@@ -20,8 +21,8 @@ final class TribeMoreWordsTests: XCTestCase {
     }
 
     func test一列中間沒填在做什麼就是標籤名() {
-        XCTAssertEqual(WordsTribeUI.sourceDoing(source(doing: "寫企劃"), tagName: "工作"), "寫企劃")
-        XCTAssertEqual(WordsTribeUI.sourceDoing(source(doing: ""), tagName: "工作"), "工作")
+        XCTAssertEqual(WordsTribeUI.sourceDoing(source(doing: "寫企劃")), "寫企劃")
+        XCTAssertEqual(WordsTribeUI.sourceDoing(source(doing: "")), "工作")
     }
 
     func test讀屏念一列是日期在做什麼幾份() {
@@ -29,9 +30,9 @@ final class TribeMoreWordsTests: XCTestCase {
         // 日期跟日記「發生過的事」同一個寫法
         let day = WordsTribeUI.historyDay(named.time)
         XCTAssertEqual(day, "12月21日")
-        XCTAssertEqual(WordsTribeUI.sourceSpoken(named, tagName: "工作"), "\(day)，寫企劃，25 份")
+        XCTAssertEqual(WordsTribeUI.sourceSpoken(named), "\(day)，寫企劃，25 份")
         XCTAssertEqual(
-            WordsTribeUI.sourceSpoken(source(doing: "", amount: 1), tagName: "工作"),
+            WordsTribeUI.sourceSpoken(source(doing: "", amount: 1)),
             "\(day)，工作，1 份"
         )
     }
@@ -55,7 +56,7 @@ final class TribeMoreWordsTests: XCTestCase {
             WordsTribeUI.sourcesTitle,
             WordsTribeUI.sourceAmount(25),
             WordsTribeUI.sourcesMore(7),
-            WordsTribeUI.sourceSpoken(source(doing: ""), tagName: "工作"),
+            WordsTribeUI.sourceSpoken(source(doing: "")),
             WordsTribeUI.spiritSpoken(.chatter),
             WordsTribeUI.spiritSpoken(.knocker),
         ]

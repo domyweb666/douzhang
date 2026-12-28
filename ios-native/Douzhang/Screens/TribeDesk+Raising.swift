@@ -59,7 +59,7 @@ extension TribeDesk {
 
     private func line(_ done: TribeDone) -> String {
         if done.finished {
-            return WordsTribeUI.built(done)
+            return WordsTribeUI.built(done, row: openedRow)
         }
         return done.deed == .started ? WordsTribeUI.begun(done) : WordsTribeUI.raised(done)
     }

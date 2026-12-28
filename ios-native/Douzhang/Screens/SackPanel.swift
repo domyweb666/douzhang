@@ -6,16 +6,21 @@ private typealias Art = Tokens.SackPanel
 struct SackPanelLook: Equatable {
     var title: String
     var minutes: Double
-    var goods: TribeGoods
     var color: TomatoColor
     var cue: SackCue
+    /// 那兩行數完各是哪幾種、各幾份
+    var sure: [GroveShare]
+    var more: [GroveShare]
     var counts: SackCounts
+    var goal: GroveGoal?
     var baseShown: Double
     var extraShown: Double
     var rareShown: Double
+    var goalShown: Double
 }
 
-/// 開包的結果：左邊等級的字母（位子，字母自己飛進來），右邊這趟換到什麼，下面四格等級。
+/// 開包的結果：左邊等級的字母（位子，字母自己飛進來），右邊這趟帶回什麼，下面四格等級，
+/// 最下面一塊小牌講下一樣（跟首頁那一顆同一句，不收點擊）。
 /// 每一行一開始就排好位子、只是看不到：數字出來時不會把下面的推開。
 struct SackPanel: View, Equatable {
     let look: SackPanelLook
@@ -29,6 +34,19 @@ struct SackPanel: View, Equatable {
     private static let space = "sack-panel"
 
     var body: some View {
+        VStack(spacing: Art.goalGap) {
+            sheet
+            if let goal = look.goal {
+                GroveGoalPlate(goal: goal, color: look.color)
+                    .opacity(look.goalShown)
+            }
+        }
+        .frame(width: Art.wide + Tokens.Pixel.unit * 2)
+        .coordinateSpace(.named(Self.space))
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private var sheet: some View {
         VStack(alignment: .leading, spacing: Art.gap) {
             HStack(alignment: .center, spacing: Art.markGap) {
                 Color.clear
@@ -48,8 +66,6 @@ struct SackPanel: View, Equatable {
         .padding(Art.pad)
         .frame(width: Art.wide)
         .pixelFrame(fill: Tokens.Pixel.parchHi)
-        .coordinateSpace(.named(Self.space))
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private var markSide: CGFloat {
@@ -58,7 +74,7 @@ struct SackPanel: View, Equatable {
 
     private var title: some View {
         HStack(spacing: Art.inGap) {
-            PixelSwatch(color: tint, size: Art.titleSwatch)
+            PixelSwatch(color: Tokens.Tomato.fill(look.color), size: Art.titleSwatch)
             Text(look.title)
                 .font(Art.titleFont)
                 .foregroundStyle(Tokens.Pixel.inkSub)
@@ -68,12 +84,19 @@ struct SackPanel: View, Equatable {
 
     @ViewBuilder private var rows: some View {
         let cue = look.cue
-        row(look.counts.base, note: WordsSack.base(minutes: look.minutes), shown: look.baseShown)
-        if cue.tech > 0 {
-            row(look.counts.tech, note: WordsSack.tech, shown: look.baseShown)
-        }
+        row(
+            look.sure,
+            count: look.counts.base + look.counts.tech,
+            note: WordsSack.base(minutes: look.minutes, given: cue.tech),
+            shown: look.baseShown
+        )
         if cue.extra > 0 {
-            row(look.counts.extra, note: WordsSack.extra(cue.grade), shown: look.extraShown)
+            row(
+                look.more,
+                count: look.counts.extra,
+                note: WordsSack.extra(cue.grade),
+                shown: look.extraShown
+            )
         }
         if let rare = cue.rare {
             SackPanelRow(note: WordsSack.rare) {
@@ -87,24 +110,49 @@ struct SackPanel: View, Equatable {
         }
     }
 
-    private func row(_ count: Int, note: String, shown: Double) -> some View {
-        SackPanelRow(note: note) {
-            PixelSwatch(color: tint, size: Art.rowSwatch)
-            Text(WordsTribe.goodsName(look.goods))
-                .font(Art.rowFont)
-                .foregroundStyle(Tokens.Pixel.ink)
-            PixelDigits(text: WordsSack.plus(count))
+    /// 一行可以有兩三種：照先裝的順序一種數滿再數下一種，跟物資條同一個先後
+    private func row(
+        _ shares: [GroveShare],
+        count: Int,
+        note: String,
+        shown: Double
+    ) -> some View {
+        let now = GroveShare.filled(shares, count: count)
+        return SackPanelRow(note: note) {
+            ForEach(shares.indices, id: \.self) { index in
+                SackShareMark(share: shares[index], now: now[index].amount)
+            }
         }
         .opacity(shown)
         .offset(x: -CGFloat((1 - shown) * Tokens.SackFx.rowSlide))
     }
+}
 
-    private var tint: Color {
-        Tokens.Tomato.fill(look.color)
+/// 一種物資：它的色塊、名字、數到幾份。寬度照數完的算，數的時候旁邊的不會被推來推去；
+/// 還沒數到它的時候看不到（不寫 0）。
+private struct SackShareMark: View {
+    var share: GroveShare
+    var now: Int
+
+    var body: some View {
+        HStack(spacing: Art.shareGap) {
+            PixelSwatch(color: Tokens.Goods.fill(share.goods), size: Art.rowSwatch)
+            Text(WordsTribe.goodsName(share.goods))
+                .font(Art.rowFont)
+                .foregroundStyle(Tokens.Pixel.ink)
+                .lineLimit(1)
+            PixelDigits(text: WordsSack.plus(share.amount))
+                .hidden()
+                .overlay(alignment: .leading) {
+                    PixelDigits(text: WordsSack.plus(now))
+                }
+        }
+        .fixedSize()
+        .opacity(now > 0 ? 1 : 0)
     }
 }
 
-/// 面板的一行：換到什麼，後面小一號寫是哪來的。放不下（字級放大）就換到下一行。
+/// 面板的一行：換到什麼，後面小一號寫是哪來的。放不下就把那句換到下一行，再放不下一種一行。
 private struct SackPanelRow<Content: View>: View {
     var note: String
     @ViewBuilder var content: Content
@@ -117,6 +165,10 @@ private struct SackPanelRow<Content: View>: View {
             }
             VStack(alignment: .leading, spacing: Art.gradeIn) {
                 HStack(spacing: Art.inGap) { content }
+                small
+            }
+            VStack(alignment: .leading, spacing: Art.gradeIn) {
+                content
                 small
             }
         }

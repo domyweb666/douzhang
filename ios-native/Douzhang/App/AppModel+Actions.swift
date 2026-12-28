@@ -40,9 +40,14 @@ extension AppModel {
         syncWrist()
     }
 
-    func keep(text: String) {
+    /// 手機上按的、把 +N 拖下去的、錶上按的都走這裡。plan 是首頁那一刻照著寫的「先裝什麼」；
+    /// 沒給（錶上收的）就在收下之前當場算。順序不能換：先算、再收、真的多一趟才記，畫面才重算部落。
+    func keep(text: String, plan: [GroveLoad]? = nil) {
         let before = settled()
-        commit(Machine.keep(before, now: TimeText.nowMillis(), text: text))
+        let now = TimeText.nowMillis()
+        let loads = plan ?? carryPlan(before, now: now)
+        commit(Machine.keep(before, now: now, text: text))
+        carry(loads, before: before)
         pulses.kept += 1
         noteCalendar(before.focusRun)
     }

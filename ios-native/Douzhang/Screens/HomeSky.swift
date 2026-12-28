@@ -246,6 +246,7 @@ struct HomeYieldLine: View {
     var run: FocusRun?
     @Environment(AppModel.self) private var model
     @Environment(TribeBook.self) private var book: TribeBook?
+    @Environment(TribeDesk.self) private var desk: TribeDesk?
 
     var body: some View {
         if let book, book.isOn {
@@ -272,9 +273,11 @@ struct HomeYieldLine: View {
     }
 
     private func text(_ amount: Int) -> String {
-        let goods = TribeRule.goods(TribeRule.god(type.id))
-        guard run == nil else { return WordsPixelHome.focusYield(goods: goods, amount: amount) }
-        return WordsPixelHome.idleYield(tag: type.name, len: len, goods: goods, amount: amount)
+        // 收下時照同一份記（HomeRunPage.keep），寫的跟帶回來的才一樣
+        let loads = desk?.snapshot.map(Grove.plan) ?? []
+        let shares = Grove.shares(amount, typeId: type.id, loads: loads)
+        guard run == nil else { return WordsPixelHome.focusYield(shares) }
+        return WordsPixelHome.idleYield(tag: type.name, len: len, shares: shares)
     }
 }
 

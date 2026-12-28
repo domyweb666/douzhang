@@ -31,6 +31,18 @@ final class TribeDeskPickTests: XCTestCase {
         XCTAssertNil(desk.treeItem)
     }
 
+    func test點首頁下一樣蓋得起去選地其他開樹頁() {
+        let desk = desk()
+        XCTAssertFalse(desk.follow(.short(axe, [GroveShare(goods: .wood, amount: 40)])))
+        XCTAssertTrue(desk.tree.isOpen)
+        XCTAssertEqual(desk.treeItem, axe)
+        XCTAssertFalse(desk.follow(.pick))
+        XCTAssertNil(desk.treeItem)
+        // 畫面拿著舊的、其實還蓋不起：照樣只開樹頁
+        XCTAssertFalse(desk.follow(.ready(axe)))
+        XCTAssertNil(desk.planting)
+    }
+
     func test地滿了只講一句不進選地() {
         let desk = desk(full: true)
         desk.pick(axe)

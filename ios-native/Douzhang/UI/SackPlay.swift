@@ -67,11 +67,15 @@ struct SackPlay: Equatable {
     let plan: SackPlan
     /// 面板的上緣（place.top）由畫的那邊照物資條現在的下緣給（under）
     var place: SackPlace
-    /// 面板第一行寫的：哪個標籤、幾分、換到什麼
+    /// 面板第一行寫的：哪個標籤、幾分
     let tagName: String
     let minutes: Double
-    let goods: TribeGoods
     let color: TomatoColor
+    /// 面板那兩行各是哪幾種：自己換到的加房子給的、開包多帶的。加起來就是這趟拿到的
+    let sure: [GroveShare]
+    let more: [GroveShare]
+    /// 面板下面那塊小牌：收下這趟之後的下一樣。nil 是不放（樣本頁）
+    var goal: GroveGoal?
     /// 截圖走查用：定格在第幾秒，不結束、不收點擊
     var hold: Double?
     /// 演到一半點了一下：那一刻（秒，場景的時刻）。之後直接是結束的樣子
@@ -102,8 +106,11 @@ struct SackPlay: Equatable {
         self.place = place
         tagName = gain.tagName
         minutes = gain.minutes
-        goods = gain.goods
         color = gain.color
+        let usual = GroveShare(goods: gain.goods, amount: gain.amount - sack.extra)
+        sure = gain.sure.isEmpty ? [usual] : gain.sure
+        let extra = [GroveShare(goods: gain.goods, amount: sack.extra)].filter { $0.amount > 0 }
+        more = gain.sure.isEmpty ? extra : gain.more
     }
 
     /// 面板放在物資條下面：foot 是它的下緣在螢幕的 y
