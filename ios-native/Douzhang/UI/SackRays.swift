@@ -1,6 +1,6 @@
 import Foundation
 
-private typealias Fx = Tokens.SackFx
+private typealias Move = Tokens.SackFx
 
 /// 一張光芒長什麼樣子：同樣的只算一次（SackRayBook）。
 struct SackRayLook: Hashable {
@@ -62,23 +62,23 @@ struct SackRayGrid: Equatable {
         down: Int,
         isEven: Bool
     ) -> Ink {
-        let dx = Double(across)
-        let dy = Double(down)
-        let far = (dx * dx + dy * dy).squareRoot()
-        guard far > max(Fx.coreLeast, look.reach * Fx.coreShare) else { return .core }
+        let side = Double(across)
+        let fall = Double(down)
+        let far = (side * side + fall * fall).squareRoot()
+        guard far > max(Move.coreLeast, look.reach * Move.coreShare) else { return .core }
         guard far <= look.reach else { return .clear }
         let sector = Double.pi / Double(look.beams)
-        let turned = atan2(dy, dx) + Double(look.turn) * sector / Double(Fx.turnParts)
+        let turned = atan2(fall, side) + Double(look.turn) * sector / Double(Move.turnParts)
         let whole = 2 * Double.pi
         let angle = turned - (turned / whole).rounded(.down) * whole
         let part = Int(angle / sector)
         guard part % 2 == 0 else { return .clear }
-        let long = part % 4 == 0 ? look.reach : look.reach * Fx.shortBeam
-        guard far <= long, far <= long * Fx.loosePart || isEven else { return .clear }
+        let long = part % 4 == 0 ? look.reach : look.reach * Move.shortBeam
+        guard far <= long, far <= long * Move.loosePart || isEven else { return .clear }
         if look.isWhite {
             return .core
         }
-        return far < long * Fx.lightPart ? .light : .deep
+        return far < long * Move.lightPart ? .light : .deep
     }
 }
 
@@ -90,19 +90,19 @@ extension SackPlan {
               let level = tiers.lastIndex(where: { past >= $0 }) else { return nil }
         let run = past - tiers[level]
         let tone = Tokens.Sack.tones[level]
-        let before = level > 0 ? Tokens.Sack.tones[level - 1].reach : Fx.firstReach
-        let share = SackPlan.stepped(run, from: 0, ms: Fx.growMs, steps: Fx.growSteps)
+        let before = level > 0 ? Tokens.Sack.tones[level - 1].reach : Move.firstReach
+        let share = SackPlan.stepped(run, from: 0, ms: Move.growMs, steps: Move.growSteps)
         let isLast = past >= reveal
         let reach = before + (tone.reach - before) * share
-        let ringTime = SackPlan.seconds(Fx.ringMs)
-        let wide = Fx.ringFrom + (tone.reach * Fx.ringOver - Fx.ringFrom) * run / ringTime
+        let ringTime = SackPlan.seconds(Move.ringMs)
+        let wide = Move.ringFrom + (tone.reach * Move.ringOver - Move.ringFrom) * run / ringTime
         return SackRays(
             look: SackRayLook(
                 level: level,
-                reach: isLast ? reach * Fx.burst : reach,
+                reach: isLast ? reach * Move.burst : reach,
                 beams: tone.beams,
                 turn: SackPlan.turn(past),
-                isWhite: isLast || run < SackPlan.seconds(Fx.whiteMs)
+                isWhite: isLast || run < SackPlan.seconds(Move.whiteMs)
             ),
             ring: run < ringTime ? wide : nil
         )
@@ -112,19 +112,19 @@ extension SackPlan {
     func rareRays(at past: Double) -> SackRays? {
         guard !cue.isStill, let rare, past >= rare.from, past < rare.flies else { return nil }
         let share = SackPlan.stepped(
-            past, from: rare.from, ms: Fx.rareGrowMs, steps: Fx.growSteps
+            past, from: rare.from, ms: Move.rareGrowMs, steps: Move.growSteps
         )
         let run = past - rare.shows
         let isShown = run >= 0
-        let ringTime = SackPlan.seconds(Fx.rareRingMs)
-        let wide = Fx.rareRingFrom + (Fx.rareRingInto - Fx.rareRingFrom) * run / ringTime
+        let ringTime = SackPlan.seconds(Move.rareRingMs)
+        let wide = Move.rareRingFrom + (Move.rareRingInto - Move.rareRingFrom) * run / ringTime
         return SackRays(
             look: SackRayLook(
                 level: SackGrade.s.rawValue,
-                reach: isShown ? Fx.rareReach : Fx.rareFrom + (Fx.rareInto - Fx.rareFrom) * share,
-                beams: Fx.rareBeams,
+                reach: isShown ? Move.rareReach : Move.rareFrom + (Move.rareInto - Move.rareFrom) * share,
+                beams: Move.rareBeams,
                 turn: SackPlan.turn(past),
-                isWhite: isShown && run < SackPlan.seconds(Fx.whiteMs)
+                isWhite: isShown && run < SackPlan.seconds(Move.whiteMs)
             ),
             ring: isShown && run < ringTime ? wide : nil
         )
@@ -132,6 +132,6 @@ extension SackPlan {
 
     /// 轉到第幾格。長短四道一輪，轉回一樣的就用同一張
     private static func turn(_ past: Double) -> Int {
-        Int(max(0, past) / seconds(Fx.turnMs)) % (4 * Fx.turnParts)
+        Int(max(0, past) / seconds(Move.turnMs)) % (4 * Move.turnParts)
     }
 }

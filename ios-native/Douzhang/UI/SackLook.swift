@@ -1,7 +1,7 @@
 import Foundation
 
 private typealias Art = Tokens.Sack
-private typealias Fx = Tokens.SackFx
+private typealias Move = Tokens.SackFx
 
 /// 包這一格在哪：中心離畫面正中間幾格、腳離地平線幾格（往下是正的），像素圖一格放大幾倍寬、幾倍高。
 struct SackBag: Equatable {
@@ -65,7 +65,7 @@ extension SackPlan {
         guard past >= lands else { return toss(past, seat: seat, foot: foot) }
         guard let level = tier(at: past) else {
             return SackBag(
-                col: 0, foot: foot, wide: Fx.flatWide / Fx.cell, tall: Fx.flatTall / Fx.cell
+                col: 0, foot: foot, wide: Move.flatWide / Move.cell, tall: Move.flatTall / Move.cell
             )
         }
         return swelling(past, level: level, foot: foot + Double(level))
@@ -74,9 +74,9 @@ extension SackPlan {
     /// 從村民頭上拋到中間：越來越大，走一條弧線
     private func toss(_ past: Double, seat: SackSeat, foot: Double) -> SackBag {
         let share = SackPlan.part(past, from: 0, over: lands)
-        let more = min(Fx.tossGrow, (share * Fx.tossSteps).rounded(.down))
-        let size = (Fx.tossFrom + more) / Fx.cell
-        let arc = sin(Double.pi * share) * Fx.tossArc
+        let more = min(Move.tossGrow, (share * Move.tossSteps).rounded(.down))
+        let size = (Move.tossFrom + more) / Move.cell
+        let arc = sin(Double.pi * share) * Move.tossArc
         let high: Double = seat.foot + (foot - seat.foot) * share - arc
         return SackBag(
             col: (seat.col * (1 - share)).rounded(),
@@ -88,26 +88,26 @@ extension SackPlan {
 
     /// 光一級一級亮：先鼓起來、左右晃，最後憋住不動，看不出還會不會升
     private func swelling(_ past: Double, level: Int, foot: Double) -> SackBag {
-        let size = Fx.tierSize + Double(level)
+        let size = Move.tierSize + Double(level)
         let run = past - tiers[level]
         let until = level + 1 < tiers.count ? tiers[level + 1] : reveal
-        if past >= until - SackPlan.seconds(Fx.holdMs) {
+        if past >= until - SackPlan.seconds(Move.holdMs) {
             return SackBag(
-                col: 0, foot: foot, wide: (size + 1) / Fx.cell, tall: (size - 1) / Fx.cell
+                col: 0, foot: foot, wide: (size + 1) / Move.cell, tall: (size - 1) / Move.cell
             )
         }
-        if run < SackPlan.seconds(Fx.puffMs) {
+        if run < SackPlan.seconds(Move.puffMs) {
             return SackBag(
                 col: 0,
-                foot: foot - Fx.puffLift,
-                wide: size / Fx.cell,
-                tall: (size + 1) / Fx.cell
+                foot: foot - Move.puffLift,
+                wide: size / Move.cell,
+                tall: (size + 1) / Move.cell
             )
         }
-        let isRight = Int(run / SackPlan.seconds(Fx.swayMs)) % 2 == 1
+        let isRight = Int(run / SackPlan.seconds(Move.swayMs)) % 2 == 1
         let sway: Double = level >= 2 ? 2 : 1
         return SackBag(
-            col: isRight ? sway : -sway, foot: foot, wide: size / Fx.cell, tall: size / Fx.cell
+            col: isRight ? sway : -sway, foot: foot, wide: size / Move.cell, tall: size / Move.cell
         )
     }
 
@@ -118,20 +118,20 @@ extension SackPlan {
         guard past >= reveal else { return nil }
         if past < hit {
             let share = SackPlan.part(past, from: reveal, over: hit - reveal)
-            let grow = Fx.markFrom + (Fx.markInto - Fx.markFrom) * share * share
-            return SackMark(grow: grow, fade: min(1, share * Fx.markFade))
+            let grow = Move.markFrom + (Move.markInto - Move.markFrom) * share * share
+            return SackMark(grow: grow, fade: min(1, share * Move.markFade))
         }
         if past < leaves {
-            let isFlat = past < hit + SackPlan.seconds(Fx.markFlatMs)
-            return SackMark(grow: isFlat ? Fx.markFlat : Fx.markInto)
+            let isFlat = past < hit + SackPlan.seconds(Move.markFlatMs)
+            return SackMark(grow: isFlat ? Move.markFlat : Move.markInto)
         }
         let share = SackPlan.flown(past, from: leaves, into: panel)
-        return SackMark(grow: Fx.markInto + (1 - Fx.markInto) * share, share: share)
+        return SackMark(grow: Move.markInto + (1 - Move.markInto) * share, share: share)
     }
 
     /// 飛過去：一開始快，分幾階
     private static func flown(_ past: Double, from: Double, into: Double) -> Double {
-        let steps = Double(Fx.flySteps)
+        let steps = Double(Move.flySteps)
         return (eased(past, from: from, into: into) * steps + 1e-6).rounded(.down) / steps
     }
 
@@ -139,19 +139,19 @@ extension SackPlan {
 
     /// 面板淡入幾成
     func shown(at past: Double) -> Double {
-        let from = leaves + SackPlan.seconds(Fx.panelWaitMs)
-        return SackPlan.stepped(past, from: from, ms: Fx.panelMs, steps: Fx.panelSteps)
+        let from = leaves + SackPlan.seconds(Move.panelWaitMs)
+        return SackPlan.stepped(past, from: from, ms: Move.panelMs, steps: Move.panelSteps)
     }
 
     /// 保底、技術那兩行淡入幾成
     func baseShown(at past: Double) -> Double {
-        SackPlan.stepped(past, from: panel, ms: Fx.rowMs, steps: Fx.rowSteps)
+        SackPlan.stepped(past, from: panel, ms: Move.rowMs, steps: Move.rowSteps)
     }
 
     /// 多帶的那一行淡入幾成
     func extraShown(at past: Double) -> Double {
         guard let extra else { return 0 }
-        return SackPlan.stepped(past, from: extra, ms: Fx.rowMs, steps: Fx.rowSteps)
+        return SackPlan.stepped(past, from: extra, ms: Move.rowMs, steps: Move.rowSteps)
     }
 
     /// 稀有的那一行：飛進來那一刻才有
@@ -169,21 +169,21 @@ extension SackPlan {
         }
         if past >= rare.flies {
             let share = SackPlan.flown(past, from: rare.flies, into: rare.settles)
-            return SackPrize(rare: found, grow: 1 + (Fx.flyInto - 1) * share, share: share)
+            return SackPrize(rare: found, grow: 1 + (Move.flyInto - 1) * share, share: share)
         }
         if past >= rare.shows {
             let run = past - rare.shows
-            let step = Int(run / SackPlan.seconds(Fx.popShowMs))
+            let step = Int(run / SackPlan.seconds(Move.popShowMs))
             return SackPrize(
                 rare: found,
-                grow: Fx.popShow[min(step, Fx.popShow.count - 1)],
-                isNamed: run >= SackPlan.seconds(Fx.nameMs)
+                grow: Move.popShow[min(step, Move.popShow.count - 1)],
+                isNamed: run >= SackPlan.seconds(Move.nameMs)
             )
         }
-        let step = Int((past - rare.from) / SackPlan.seconds(Fx.popInMs))
+        let step = Int((past - rare.from) / SackPlan.seconds(Move.popInMs))
         return SackPrize(
             rare: spun(past, rare: rare, found: found),
-            grow: Fx.popIn[min(step, Fx.popIn.count - 1)]
+            grow: Move.popIn[min(step, Move.popIn.count - 1)]
         )
     }
 
@@ -234,8 +234,8 @@ extension SackPlan {
     }
 
     private static func blink(_ run: Double, _ list: [Double]) -> Double {
-        let step = Int(run / seconds(Art.joltMs))
-        return list.indices.contains(step) ? list[step] : 0
+        guard run >= 0, run < seconds(Art.joltMs * list.count) else { return 0 }
+        return list[min(list.count - 1, Int(run / seconds(Art.joltMs)))]
     }
 
     /// 場景要挪的每一格的時刻：照著醒來問 jolt，不用每一格都算。

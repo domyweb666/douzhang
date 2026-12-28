@@ -165,7 +165,7 @@ final class SackPlanTests: XCTestCase {
         let rare = try XCTUnwrap(plan.rare)
         var seen: Set<SackRare> = []
         for past in stride(from: rare.from, to: rare.shows, by: 0.01) {
-            seen.insert(try XCTUnwrap(plan.prize(at: past)).rare)
+            try seen.insert(XCTUnwrap(plan.prize(at: past)).rare)
         }
         XCTAssertEqual(seen, [.berries, .dog, .blueStone])
         XCTAssertEqual(plan.prize(at: rare.shows - 0.001)?.rare, .berries)

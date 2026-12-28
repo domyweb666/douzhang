@@ -1,6 +1,6 @@
 import SwiftUI
 
-private typealias Fx = Tokens.SackFx
+private typealias Move = Tokens.SackFx
 
 /// 算過的光芒留著：同一張只畫一次。一整段 S 級二十幾張，跟著 SackLayer 一起丟掉。
 @MainActor
@@ -113,12 +113,12 @@ struct SackPainter {
     /// 往外散的那一圈：一列一列找圈上的格子，連著的合成一條
     private func circle(_ ring: Double, row middle: Int) -> Path {
         var path = Path()
-        let far = Int((ring + Fx.ringHalf).rounded(.up))
+        let far = Int((ring + Move.ringHalf).rounded(.up))
         let center = place.stage.cols / 2
         for down in -far ... far {
-            let outer = SackPainter.half(ring + Fx.ringHalf, down: down)
+            let outer = SackPainter.half(ring + Move.ringHalf, down: down)
             guard outer >= 0 else { continue }
-            let inner = SackPainter.half(ring - Fx.ringHalf, down: down)
+            let inner = SackPainter.half(ring - Move.ringHalf, down: down)
             let row = middle + down
             if inner < 0 {
                 path.addRect(box(col: center - outer, row: row, cols: outer * 2 + 1, rows: 1))

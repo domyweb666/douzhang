@@ -1,6 +1,6 @@
 import Foundation
 
-private typealias Fx = Tokens.SackFx
+private typealias Move = Tokens.SackFx
 
 /// 碎片、光點、星星的一顆：左上角在第幾格、幾格見方、哪個顏色。
 struct SackSpark: Equatable {
@@ -82,7 +82,7 @@ struct SackSparks: Equatable {
     private func twinkles(_ past: Double) -> [SackSpark] {
         let over = plan.hit + SackPlan.seconds(Tokens.Sack.dawnWaitMs)
         guard let from = plan.tiers.last, past >= from, past < over else { return [] }
-        let beat = Int(past / SackPlan.seconds(Fx.starMs))
+        let beat = Int(past / SackPlan.seconds(Move.starMs))
         let level = SackGrade.s.rawValue
         return stars.flatMap { star -> [SackSpark] in
             let step = (beat + star.phase) % 4
@@ -98,13 +98,13 @@ struct SackSparks: Equatable {
 
     /// 光亮著時往上冒的光點
     private func rising(_ past: Double) -> [SackSpark] {
-        let life = SackPlan.seconds(Fx.moteLife)
+        let life = SackPlan.seconds(Move.moteLife)
         return motes.compactMap { mote in
             let share = (past - mote.born) / life
             guard share >= 0, share < 1 else { return nil }
             return SackSpark(
                 col: Int((mote.col + mote.drift * share).rounded()),
-                row: Int((core - Fx.moteLift - mote.rise * share).rounded()),
+                row: Int((core - Move.moteLift - mote.rise * share).rounded()),
                 ink: mote.ink
             )
         }
@@ -113,15 +113,15 @@ struct SackSparks: Equatable {
     /// 字母蓋到那一下，包裡的東西爆出來
     private func flying(_ past: Double) -> [SackSpark] {
         let run = past - plan.hit
-        guard run >= 0, run < SackPlan.seconds(Fx.bitsMs) else { return [] }
-        return bits.map { spread($0, run: run, row: core - Fx.bitLift, fall: Fx.bitFall) }
+        guard run >= 0, run < SackPlan.seconds(Move.bitsMs) else { return [] }
+        return bits.map { spread($0, run: run, row: core - Move.bitLift, fall: Move.bitFall) }
     }
 
     /// 稀有的東西亮相時散開的
     private func bursting(_ past: Double) -> [SackSpark] {
         guard let rare = plan.rare, past >= rare.shows, past < rare.flies else { return [] }
         let run = past - rare.shows
-        return bursts.map { spread($0, run: run, row: rareRow, fall: Fx.sparkFall) }
+        return bursts.map { spread($0, run: run, row: rareRow, fall: Move.sparkFall) }
     }
 
     private func spread(_ bit: Bit, run: Double, row: Double, fall: Double) -> SackSpark {
@@ -138,8 +138,8 @@ struct SackSparks: Equatable {
     private func falling(_ past: Double) -> [SackSpark] {
         falls.enumerated().compactMap { index, fall in
             let run = past - fall.born
-            guard run >= 0, run < SackPlan.seconds(Fx.fallMs) else { return nil }
-            let turn: Double = run * 1000 / Fx.fallSwayMs + Double(index)
+            guard run >= 0, run < SackPlan.seconds(Move.fallMs) else { return nil }
+            let turn: Double = run * 1000 / Move.fallSwayMs + Double(index)
             return SackSpark(
                 col: Int((fall.col + sin(turn) * fall.sway).rounded()),
                 row: Int((fall.speed * run).rounded()) - 2,
@@ -153,52 +153,52 @@ struct SackSparks: Equatable {
 /// 一開始排好的那幾串，照原型 drawFx() 的亂數與先後。
 extension SackSparks {
     private static func stars(cols: Double, rows: Double) -> [Star] {
-        var dice = SackRandom(Fx.seed &* 977 &+ UInt32(SackGrade.s.rawValue))
-        return (0 ..< Fx.stars).map { _ in
-            let col = Fx.starSide + dice.next() * (cols - Fx.starSide * 2)
-            let row = Fx.starTop + dice.next() * (rows - Fx.starTop - Fx.starFoot)
+        var dice = SackRandom(Move.seed &* 977 &+ UInt32(SackGrade.s.rawValue))
+        return (0 ..< Move.stars).map { _ in
+            let col = Move.starSide + dice.next() * (cols - Move.starSide * 2)
+            let row = Move.starTop + dice.next() * (rows - Move.starTop - Move.starFoot)
             return Star(col: col, row: row, phase: Int(dice.next() * 4))
         }
     }
 
     private static func motes(_ plan: SackPlan, middle: Double) -> [Mote] {
-        var dice = SackRandom(Fx.seed &* 31 &+ 5)
+        var dice = SackRandom(Move.seed &* 31 &+ 5)
         var found: [Mote] = []
         var born = plan.tiers.first ?? plan.reveal
         while born < plan.reveal {
             let level = plan.tiers.lastIndex { born >= $0 } ?? 0
-            let wide = Fx.moteWide + Double(level) * Fx.moteMore
+            let wide = Move.moteWide + Double(level) * Move.moteMore
             let col = middle + (dice.next() - 0.5) * wide
-            let drift = (dice.next() - 0.5) * Fx.moteDrift
-            let rise = Fx.moteRise + dice.next() * Fx.moteHigh
+            let drift = (dice.next() - 0.5) * Move.moteDrift
+            let rise = Move.moteRise + dice.next() * Move.moteHigh
             let ink: SackSpark.Ink = found.count % 3 == 0 ? .core(level) : .light(level)
             found.append(Mote(born: born, col: col, drift: drift, rise: rise, ink: ink))
-            born += SackPlan.seconds(Fx.moteMs - level * Fx.moteLess)
+            born += SackPlan.seconds(Move.moteMs - level * Move.moteLess)
         }
         return found
     }
 
     private static func bits(_ level: Int) -> [Bit] {
-        var dice = SackRandom(Fx.seed &* 131 &+ 9)
+        var dice = SackRandom(Move.seed &* 131 &+ 9)
         let inks: [SackSpark.Ink] = [.goods, .light(2), .deep(level), .goods, .core(level)]
-        return (0 ..< Fx.bits[level]).map { _ in
-            let angle = -Double.pi * (Fx.bitEdge + dice.next() * Fx.bitSpan)
-            let speed = Fx.bitSlow + dice.next() * Fx.bitFast
-            let side = dice.next() < Fx.bitBig ? 2 : 1
+        return (0 ..< Move.bits[level]).map { _ in
+            let angle = -Double.pi * (Move.bitEdge + dice.next() * Move.bitSpan)
+            let speed = Move.bitSlow + dice.next() * Move.bitFast
+            let side = dice.next() < Move.bitBig ? 2 : 1
             let ink = inks[min(inks.count - 1, Int(dice.next() * Double(inks.count)))]
             return Bit(across: cos(angle) * speed, down: sin(angle) * speed, side: side, ink: ink)
         }
     }
 
     private static func falls(_ level: Int, cols: Double, from start: Double) -> [Fall] {
-        var dice = SackRandom(Fx.seed &* 53 &+ 3)
+        var dice = SackRandom(Move.seed &* 53 &+ 3)
         let gold: [SackSpark.Ink] = [.light(2), .deep(2), .white]
         let inks = level == SackGrade.s.rawValue ? [.light(2), .deep(2), .deep(3), .white] : gold
-        return (0 ..< Fx.falls[level]).map { index in
-            let born = start + dice.next() * SackPlan.seconds(Fx.fallBornMs)
+        return (0 ..< Move.falls[level]).map { index in
+            let born = start + dice.next() * SackPlan.seconds(Move.fallBornMs)
             let col = dice.next() * cols
-            let speed = Fx.fallSlow + dice.next() * Fx.fallFast
-            let sway = dice.next() * Fx.fallSway
+            let speed = Move.fallSlow + dice.next() * Move.fallFast
+            let sway = dice.next() * Move.fallSway
             return Fall(
                 born: born,
                 col: col,
@@ -211,11 +211,11 @@ extension SackSparks {
     }
 
     private static func bursts() -> [Bit] {
-        var dice = SackRandom(Fx.seed &* 71 &+ 1)
+        var dice = SackRandom(Move.seed &* 71 &+ 1)
         let inks: [SackSpark.Ink] = [.light(2), .white, .deep(3)]
-        return (0 ..< Fx.sparks).map { index in
+        return (0 ..< Move.sparks).map { index in
             let angle = dice.next() * Double.pi * 2
-            let speed = Fx.sparkSlow + dice.next() * Fx.sparkFast
+            let speed = Move.sparkSlow + dice.next() * Move.sparkFast
             return Bit(
                 across: cos(angle) * speed,
                 down: sin(angle) * speed,
