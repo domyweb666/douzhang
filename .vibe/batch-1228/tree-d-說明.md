@@ -32,12 +32,13 @@
 - 標籤選單只留標籤，沒有下一樣可帶才寫「帶石頭」。
 - 新手第三句帶下一樣的名字；「水井蓋好了，第 3 排開了」（`TribeDesk.openedRow`）。
 
-## 丁一還沒做
-1. macOS 編譯、測試（`TribeCarryTests`、`TribeDeskPickTests` 要確認真的有跑到）、看截圖。run 編號在「驗證」。
-2. 截圖 282–290、294–296、299 與假資料都沒加。`make_state.py` 要能寫第 4 版：地塊 `item`＋`parts`、`carry`、`pin`，格式看規格 2.2。296 可用現成的 `rest-built`＋`home`；295 用 `tribe-planting`；289、290 用 `tribe-sack-X-end`。285 要三十樣都有 `item`（`tree-all` 只有 25 樣）。
-   先看：282 與 286 的字有沒有切、290 面板加小牌會不會壓到村民或超出、296 泡泡放不放得下。
-3. 舊字還沒改：蓋好的半頁（`TribeDoneBody`）標題還帶標籤名、`madeOf` 只寫一種物資、`rooted` 還寫「它開出的東西學會了」。
-4. 沒人用的可以清：`WordsTribeUI.openedNames`／`opened`、`Tokens.Cellar.godsNext*`／`godsIcon`、`TribeOffer.gate`、`WordsTree.pillSpoken`（樹頁那位的檔）。
+## 第三位做好的（收尾）
+- 蓋好的半頁：標題只寫「水井」；「240 份穀子、160 份木頭蓋的。」；拆不掉那句改「樹上的房子蓋好就不拆了，可以搬到別塊地」；三十樣裡的都有「去樹上看」（原本靠 `opens`，那一欄現在一律空的，鈕不見了）。
+- 「這幾趟蓋的」沒填在做什麼的，改寫那一趟自己的標籤（`TribeSource.tagName`）。以前寫房子的標籤，一棟混了幾個標籤的趟就會寫錯。
+- 截圖 282–290、294–296、299：假資料在 `scripts/make_next.py`（第 4 版擺法檔），清單在 `screens.sh` 最後另一段 `shots+=`。開包查表搬到 `scripts/sack_dice.py`，兩支造資料的共用。
+
+## 還沒做
+- 沒人用的可以清：`Tokens.Cellar.godsNext*`／`godsIcon`、`TribeOffer.gate`、`TribeBuilt.opens`、`WordsTree.pillSpoken`（倉庫、樹頁那兩位的檔，等合完再清）。
 
 丁二（倉庫、日記、當天清單、分析，291、292、298）完全沒動，動工前先走 `domi-analytics-control`。換物資（293）歸樹頁那位。
 
