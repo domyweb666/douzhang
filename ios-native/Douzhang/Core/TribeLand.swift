@@ -53,6 +53,7 @@ enum TribeLand {
         }
         let range = 0 ..< TribeRule.plotCount
         return plots.keys.filter { range.contains($0) }.sorted { one, two in
+            if one != two { return one < two }
             let isDone = plots[one]?.doneAt != nil
             if isDone != (plots[two]?.doneAt != nil) {
                 return isDone

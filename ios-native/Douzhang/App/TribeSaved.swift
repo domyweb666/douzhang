@@ -56,9 +56,8 @@ extension TribeSaved {
             )
         }
         // 一塊地寫壞只丟那一塊，不拖垮整個檔
-        let found = try box.decodeIfPresent([Int: TribeLoose<TribePlot>].self, forKey: .plots)
-        plots = (found ?? [:]).compactMapValues(\.value)
-        broken = Set((found ?? [:]).filter { $0.value.value == nil }.keys)
+        let found = try box.decodeIfPresent([Int: TribePlot].self, forKey: .plots)
+        plots = found ?? [:]
         marks = try box.decodeIfPresent([Int: Millis].self, forKey: .marks) ?? [:]
         // 這兩欄整個不是字典也只當空的，不拖垮地塊
         let nodes = try? box.decodeIfPresent([String: TribeLoose<TreeBuy>].self, forKey: .nodes)

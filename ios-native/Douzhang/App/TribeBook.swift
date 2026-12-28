@@ -65,13 +65,11 @@ final class TribeBook {
         self.file = file
         self.defaults = defaults
         storedOn = defaults?.object(forKey: TribeBook.onKey) as? Bool ?? true
-        file?.finishWipe()
         let found = file?.read() ?? .missing
         switch found {
         case let .saved(read), let .upgraded(read):
             apply(read)
             isOld = read.isOld
-            keepOldNow()
         case .unread:
             isUnread = true
         case .missing:
@@ -115,9 +113,8 @@ final class TribeBook {
         case let .success(moved):
             plots = moved.plots
             let touched = [moved.done.plot] + also
-            let mark = TribeJoin.stamp(now, after: touched.compactMap { marks[$0] }.max())
             for plot in touched {
-                marks[plot] = mark
+                marks[plot] = TribeJoin.stamp(now, after: marks[plot])
             }
             save()
             return .success(moved.done)
@@ -143,7 +140,7 @@ final class TribeBook {
     /// 手上這份少了以前的，傳了會蓋掉自己在雲端完整的那一份。
     /// 第 3 版的原檔還沒抄好也不傳：雲端那份會先變成第 4 版，原來的就只剩手機上這個檔。
     var cloudSheet: TribeSheet? {
-        isSaved && !isUnread && !hasCopies && !isOld ? sheet : nil
+        isSaved && !isUnread && !hasCopies ? sheet : nil
     }
 
     /// 新手帶路看的「地上動沒動過」。原檔讀不懂時是 nil：不知道動過沒有，當動過，舊使用者才不會被重教一次。
@@ -189,7 +186,6 @@ final class TribeBook {
     /// 有檔沒刪掉、空的沒存進去都回 false，畫面要說沒清乾淨。
     @discardableResult
     func reset() -> Bool {
-        let isWiped = file?.wipe() ?? true
         apply(TribeSaved())
         held = nil
         hauled = [:]
@@ -198,6 +194,7 @@ final class TribeBook {
         hasCopies = false
         isOld = false
         save()
+        let isWiped = file?.wipe() ?? true
         return isSaved && isWiped
     }
 }

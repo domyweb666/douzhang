@@ -72,7 +72,7 @@ enum GroveCarry {
     }
 
     private static func isPin(_ item: String) -> Bool {
-        item.isEmpty || item == GrovePin.auto || (GroveItem(item)?.tier ?? 0) > 0
+        item.isEmpty || (GroveItem(item)?.tier ?? 0) > 0
     }
 
     /// 改釘的（釘一樣、不釘、讓村民挑）：時刻一定比上一次的大，手機時鐘往回調過也贏得過舊的。
