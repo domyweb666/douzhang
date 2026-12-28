@@ -20,6 +20,8 @@ tree-* 科技樹（CC 規格 7.4），不出門；擺法檔寫第 3 版（多 no
     再一條線第 2 棟學會了還沒蓋；第 3 塊是空地，tree-rest 同上在休息，
   tree-join 犁要的兩棟都蓋好、兩邊都付得起；曆書還差一棟、慶典沒有自訂標籤，
   tree-all 六條線五棟都蓋好、節點全部點過（多一個自訂標籤）、換過一次物資，
+week-plain 九週都有紀錄，最近九張週報輪流出三則觀察；上週蓋好一棟、學會三樣，
+week-few 只有上週與前一週幾趟（觀察不到門檻），week-back 停了三個多禮拜、上週三才回來，
 empty 全新安裝（不寫檔）。
 格式跟 app 存的一樣（Core/StateEncoding.swift）。時刻用現在往回推，所以每次造出來的都是「今天」。
 """
@@ -428,6 +430,74 @@ if scenario == "old-trips":
             "typeId": craft["typeId"], "tier": 1, "paid": craft["paid"], "startedAt": when,
             "doneAt": when, "parts": craft["parts"],
         }
+
+# 週報月報（12-28）。照週排，每次跑都落在同一個星期幾；上週是一定過完的那一週
+monday = midnight - time.localtime(midnight / 1000).tm_wday * DAY
+# 雲端的模擬器跟著機器走 UTC：照 UTC 排的，時區也要寫 UTC，時段才對得上
+WEEK_ZONE = "UTC" if time.strftime("%Z") == "UTC" else "Asia/Taipei"
+
+
+def week_time(back, weekday, hour):
+    """back 週前的星期幾（週一是 0）幾點"""
+    return monday - back * 7 * DAY + weekday * DAY + hour * HOUR
+
+
+def week_keep(back, weekday, hour, length, type_id, flow=0, done=False):
+    """帶時區的一趟（格式 v2）：沒有時區的認不出怎麼結束的，不算進觀察"""
+    start = week_time(back, weekday, hour)
+    add(start, length, type_id, flow=flow)
+    made = days[day_key(start)]["beans"][-1]
+    made["tz"] = WEEK_ZONE
+    if done:
+        made.update({"done": True, "doneAt": start + (length - 6) * MIN})
+
+
+def week_void(back, weekday, hour, length, type_id, minute):
+    start = week_time(back, weekday, hour)
+    days.setdefault(day_key(start), {"beans": [], "voids": []})["voids"].append({
+        "t": start + minute * MIN, "start": start, "tz": WEEK_ZONE, "typeId": type_id,
+        "len": length, "minute": minute, "reason": "", "text": "",
+    })
+
+
+if scenario == "week-plain":
+    # 一週：上午每天兩趟都收下；深夜四趟作廢三趟。觀察照順序是
+    # 長度、作廢、時段（深夜第三週才滿 10 趟）、整格不放，四週一輪；第九週剛好又是長度
+    days.clear()
+    for back in range(9, 0, -1):
+        for weekday in range(6):
+            week_keep(back, weekday, 9, 25, "t1")
+            week_keep(back, weekday, 10, 50, "t2", flow=10 if weekday == 2 else 0, done=weekday == 4)
+            if weekday % 2 == 0:
+                week_keep(back, weekday, 14, 30, "t3")
+        week_keep(back, 1, 23, 50, "t2")
+        for weekday, minute in ((0, 8), (2, 12), (4, 41)):
+            week_void(back, weekday, 23, 50, "t2", minute)
+    plots = {
+        "0": house("t2", 1, week_time(6, 2, 12)), "1": house("t3", 1, week_time(5, 4, 12)),
+        "2": house("t1", 1, week_time(1, 2, 12)),
+    }
+    tree = {"nodes": {}, "swaps": {}}
+    light("tech", 0, "t1", week_time(1, 3, 12))
+    light("rite", 0, "t1", week_time(1, 4, 12))
+    light("learn", 1, "t1", week_time(1, 5, 12))
+
+if scenario == "week-few":
+    days.clear()
+    week_keep(2, 3, 9, 30, "t3")
+    week_keep(1, 1, 9, 25, "t1")
+    week_keep(1, 1, 14, 50, "t2")
+    week_keep(1, 4, 9, 25, "t1")
+
+if scenario == "week-back":
+    days.clear()
+    for back in range(9, 4, -1):
+        for weekday in range(6):
+            week_keep(back, weekday, 9, 25, "t1")
+            week_keep(back, weekday, 10, 50, "t2")
+    for weekday in (2, 3, 4):
+        week_keep(1, weekday, 9, 25, "t1")
+        week_keep(1, weekday, 15, 50, "t2")
 
 if plots is not None:
     tribe = {"v": 2, "plots": plots, "seenCards": [], "seenOracleWeek": ""}

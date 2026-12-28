@@ -6,7 +6,11 @@ extension Tribe {
     /// 那一週收下的不到 TribeRule.oracleDetailBeans 趟：只有專注多久，時段與標籤都是 nil（M13 的門檻）。
     static func oracle(_ state: AppState, now: Millis) -> TribeOracle? {
         let thisWeek = DayKeys.weekStart(Store.dayKey(now))
-        let weekKey = DayKeys.shiftWeek(thisWeek, weeks: -1)
+        return oracle(state, weekKey: DayKeys.shiftWeek(thisWeek, weeks: -1))
+    }
+
+    /// 指定那一週的（weekKey 是那週的週一）：週報往回翻也是同一個算法。
+    static func oracle(_ state: AppState, weekKey: String) -> TribeOracle? {
         let all = DayKeys.weekDays(weekKey).flatMap { state.days[$0]?.beans ?? [] }
         let beans = all.stableSorted { $0.keptAt }
         guard !beans.isEmpty else { return nil }

@@ -11,6 +11,17 @@ struct LengthOutcome: Equatable {
     var total: Int {
         onBell + flowed + doneEarly + voidMinutes.count
     }
+
+    /// 收下的一筆算哪一種：先看延長，再看提早做完，都不是就是響了就收。週報的觀察也走這裡。
+    mutating func add(_ bean: Bean) {
+        if bean.flow > 0 {
+            flowed += 1
+        } else if bean.done {
+            doneEarly += 1
+        } else {
+            onBell += 1
+        }
+    }
 }
 
 /// 一個作廢原因幾顆。
@@ -71,13 +82,7 @@ enum Insights {
         var outcome = LengthOutcome()
         for day in state.days.values {
             for bean in day.beans where counts(bean, type: type, since: since) {
-                if bean.flow > 0 {
-                    outcome.flowed += 1
-                } else if bean.done {
-                    outcome.doneEarly += 1
-                } else {
-                    outcome.onBell += 1
-                }
+                outcome.add(bean)
             }
             for entry in day.voids where counts(entry, type: type, since: since) {
                 outcome.voidMinutes.append(entry.minute)
@@ -204,12 +209,19 @@ enum Insights {
         let keys = state.days
             .filter { Receipt.hasRecord($0.value) && $0.key < todayKey }
             .keys.sorted()
-        guard let first = keys.first, let last = keys.last,
-              daysBetween(first, todayKey) >= Params.Insight.backMinUse else { return false }
-        let gap = daysBetween(last, todayKey)
-        let recent = keys.filter { daysBetween($0, last) < Params.Insight.backWindow }
-        let longest = zip(recent, recent.dropFirst()).map { daysBetween($0, $1) }.max() ?? 1
-        return gap > longest * 2 && gap >= Params.Insight.backMinGap
+        guard let first = keys.first else { return false }
+        let marks = keys.map { daysBetween(first, $0) }
+        return cameBack(marks[...], today: daysBetween(first, todayKey))
+    }
+
+    /// 同一個判斷，吃從哪一天數起都可以的第幾天。before 是今天之前有紀錄的日子，由早到晚。
+    /// 只往回看間隔那幾天，週報一次要問好幾十週也不會慢。
+    static func cameBack(_ before: ArraySlice<Int>, today: Int) -> Bool {
+        guard let first = before.first, let last = before.last,
+              today - first >= Params.Insight.backMinUse else { return false }
+        let recent = before.reversed().prefix { last - $0 < Params.Insight.backWindow }
+        let longest = zip(recent, recent.dropFirst()).map { $0 - $1 }.max() ?? 1
+        return today - last > longest * 2 && today - last >= Params.Insight.backMinGap
     }
 
     /// 分析頁「你平常一天」要不要出現：日子夠、不是斷了一陣子回來的第一天、範圍碰到 0 也不放（畫面上不出現 0）。

@@ -25,6 +25,7 @@ enum LaunchOptions {
         case "settings", "settings-data", "full", "theme", "rhythm", "support": .pack
         case "pixel-sample", "widget-sample", "live-sample": .pack
         case "achievements": .diary
+        case "weekly": .store
         default: .home
         }
     }

@@ -278,6 +278,26 @@ shots=(
   "169-live-sample       idle  live-sample  day  light"
   "170-live-sample-dark  idle  live-sample  day  dark"
   "171-live-sample-huge  idle  live-sample  day  light"
+  # 週報月報（12-28）：倉庫的神諭卡點開那一頁。「地窖看什麼」寫哪一張：paid 是買了、free 是沒買；
+  # paid-2 往回翻兩張、paid-month 翻到最近一張有「上個月」的；結尾 -end 停在最下面
+  "250-weekly-paid        week-plain  weekly  paid            light"
+  "251-weekly-free        week-plain  weekly  free            light"
+  "252-weekly-few         week-few    weekly  paid            light"
+  "253-weekly-back        week-back   weekly  paid            light"
+  "254-weekly-month       week-plain  weekly  paid-month      light"
+  "255-weekly-month-end   week-plain  weekly  paid-month-end  light"
+  "256-weekly-dark        week-plain  weekly  paid            dark"
+  "257-weekly-month-dark  week-plain  weekly  paid-month-end  dark"
+  "258-weekly-huge        week-plain  weekly  paid            light"
+  "259-weekly-end-huge    week-plain  weekly  paid-month-end  light"
+  "260-weekly-free-huge   week-plain  weekly  free            light"
+  "261-weekly-plain       week-plain  weekly  paid            light"
+  "262-weekly-parts       week-plain  weekly  paid-2          light"
+  "263-weekly-voids       week-plain  weekly  paid-3          light"
+  "264-weekly-free-dark   week-plain  weekly  free            dark"
+  # 倉庫的入口那張卡，部落開著與關掉（關掉叫「週報」）
+  "265-weekly-door        week-plain  rack    stats-end       light"
+  "266-weekly-door-plain  week-plain  rack    stats-end       light"
 )
 
 for shot in "${shots[@]}"; do
@@ -316,7 +336,7 @@ for shot in "${shots[@]}"; do
     rack | settings | cellar-* | \
       tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support | pixel-sample | \
       widget-sample | live-sample | \
-      home-* | achievements)
+      home-* | achievements | weekly)
       layered=yes
       ;;
     *)

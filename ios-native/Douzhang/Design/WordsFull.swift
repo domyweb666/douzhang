@@ -86,6 +86,8 @@ extension Words {
     static let fullCloudNote = "開著同步，換手機紀錄還在。要登入 iCloud"
     /// 5-4：上面那行是 shieldRow
     static let fullShieldNote = "要允許螢幕使用時間"
+    static let fullWeekly = "週報月報"
+    static let fullWeeklyNote = "一則觀察、部落長了什麼，以前每一週都能翻"
     static let fullThemes = "另外六套主題"
     static let fullThemesNote = "藕紫免費"
     /// 5-2：寫了就不能再向買過的人收這一樣的錢

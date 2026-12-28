@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 地窖的倉庫（GG6，稿子 B-store）：最上面一排換這一段（‹ 這週 ›、週｜月），下面四張面板：
 /// 這週進倉、每一種物資離下一樣多遠、神諭、這兩週記了什麼。
-/// 只陳述，不跟上一段比；0 的都不寫。部落關掉只剩專注那幾樣（第二、三張與精怪不出現）。
+/// 只陳述，不跟上一段比；0 的都不寫。部落關掉只剩專注那幾樣（第二張與精怪不出現，神諭改叫週報）。
 /// 數字都是現成算好的：Stats、PixelRackGot、CellarStock、Tribe.oracle、Insights，這裡只畫。
 struct CellarStore: View {
     /// 紀錄與「換到」的那份資料：地窖外面拿著，進出地窖、換分頁不重算
@@ -42,20 +42,26 @@ struct CellarStore: View {
                         span: reach.span
                     )
                     .modifier(StrataLate(row: 3))
-                    if let oracle = shot.oracle {
-                        StoreOracle(oracle: oracle)
-                            .modifier(StrataLate(row: 4))
-                    }
+                }
+                if let oracle = oracle(shot, state: shown.state) {
+                    StoreOracle(oracle: oracle, seen: seen)
+                        .modifier(StrataLate(row: 4))
                 }
                 StoreJots(state: shown.state, spirits: shot?.spirits ?? [])
                     .modifier(StrataLate(row: 5))
             }
             .padding(.horizontal, Tokens.Cellar.side)
+            .background(PromptTouches())
         }
         .contentMargins(.bottom, Tokens.Layout.bottomClear, for: .scrollContent)
         .scrollIndicators(.hidden)
         // 開發版截圖走查才會捲到最下面；正式 build 一律從上面開始
         .defaultScrollAnchor(LaunchOptions.statsEnd ? .bottom : nil)
+    }
+
+    /// 上週那一張。部落開著照部落算好的；關掉也留著，不然買了週報的人沒有地方進去。
+    private func oracle(_ shot: TribeSnapshot?, state: AppState) -> TribeOracle? {
+        book?.isOn == true ? shot?.oracle : Tribe.oracle(state, now: TimeText.nowMillis())
     }
 
     /// 每種物資那幾列：這一段進的跟第一張的「換到」同一個算法（PixelRackGot），對不上帳就整份不給。
