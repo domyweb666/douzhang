@@ -49,6 +49,6 @@ enum WordsGuidePage {
 
     private static let backup = Part(title: "換手機", lines: [
         "紀錄存在這支手機裡。換手機前先在設定的「資料」匯出一份，到新手機再匯入。",
-        "打開「\(Words.cloudRow)」，同一個 Apple 帳號的手機會一起更新。",
+        "買了完整版，可以打開「\(Words.cloudRow)」，同一個 Apple 帳號的手機會一起更新。",
     ])
 }
