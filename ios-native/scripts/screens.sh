@@ -307,7 +307,7 @@ shots=(
   "223-home-sack-huge       sack-s       tribe-sack-S-end    day  light"
   "224-diary-sack           sack-a       rack                day  light"
   "225-diary-sack-dark      sack-a       rack                day  dark"
-  "226-diary-sack-huge      sack-a       rack                day  light"
+  "226-diary-sack-huge      sack-a       rack                day-0  light"
   "227-store-rares          sack-a       rack                stats-end  light"
   "228-store-rares-huge     sack-a       rack                stats-rares  light"
   "229-home-sack-C-end      sack-c       tribe-sack-C-end    day  light"
