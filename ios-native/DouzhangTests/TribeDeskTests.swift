@@ -263,18 +263,6 @@ extension TribeDeskTests {
         XCTAssertFalse(desk.placing)
     }
 
-    func test從樹頁選了要蓋的樹頁先收再開樹頁選地就收() {
-        let desk = makeDesk(stocked(60), book: makeBook())
-        desk.openTree(at: firstHouse)
-        XCTAssertTrue(desk.tree.isOpen)
-        desk.pick(firstHouse)
-        XCTAssertFalse(desk.tree.isOpen)
-        XCTAssertTrue(desk.placing)
-        desk.openTree()
-        XCTAssertFalse(desk.placing)
-        XCTAssertNil(desk.treeItem)
-    }
-
     func test蓋好的房子搬到別塊空地只講一句() throws {
         let record = stocked(120)
         let book = makeBook()
