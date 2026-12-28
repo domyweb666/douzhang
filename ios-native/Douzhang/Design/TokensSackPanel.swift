@@ -16,6 +16,8 @@ extension Tokens {
         /// 一種物資的色塊、名字、數字中間；面板到下面那塊小牌
         static let shareGap: CGFloat = 5
         static let goalGap: CGFloat = 8
+        /// 字放很大時，物資加稀有的東西超過幾行就不放那塊小牌
+        static let goalRows = 4
         static let gradeGap: CGFloat = 8
         /// 字母的方塊邊長、一格幾點；四格等級多高、字母一格幾點、字母到字
         static let mark: CGFloat = 64

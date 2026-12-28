@@ -150,10 +150,11 @@ private struct GroveScroll<Content: View>: View {
             ScrollView {
                 VStack(spacing: Tokens.GrovePage.rowGap) { content }
                     .padding(.horizontal, Tokens.GrovePage.side)
-                    .padding(.vertical, Tokens.Layout.item)
                     // 手指一碰就到格子，不先等 0.15 秒看是不是要捲；一捲起來系統照樣取消
                     .background(PromptTouches())
             }
+            // 上下的留白給捲動區：捲到選著的那一格時，外面那一圈才不會被說明卡切掉
+            .contentMargins(.vertical, Tokens.Layout.item, for: .scrollContent)
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.height
             } action: { _ in

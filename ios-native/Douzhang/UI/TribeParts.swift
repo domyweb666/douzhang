@@ -202,14 +202,14 @@ struct TribeCardLook: ViewModifier {
 /// 進度條：暗階羊皮紙的底、外面一圈細線，走過的那段是標籤的顏色。沒有圓角。讀屏略過（旁邊有字）。
 struct TribeBar: View {
     var share: Double
-    var color: TomatoColor
+    var color: Color
 
     var body: some View {
         Tokens.Pixel.parchLo
             .frame(height: Tokens.PixelSheet.bar)
             .overlay(alignment: .leading) {
                 GeometryReader { proxy in
-                    Tokens.Tomato.fill(color)
+                    color
                         .frame(width: proxy.size.width * min(max(share, 0), 1))
                 }
             }

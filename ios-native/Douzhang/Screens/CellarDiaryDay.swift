@@ -183,25 +183,34 @@ struct DiaryTripRow: View {
     /// 開出來的那一包；沒有包的趟是 nil
     var sack: SackOpen?
     var onOpen: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let type = Machine.typeOf(state, bean.typeId)
         let time = TimeText.hhmm(bean.keptAt)
+        let words = DiaryRowText(name: type.name, note: bean.doing, isDim: false)
         Button(action: onOpen) {
-            HStack(spacing: Tokens.Diary.laneGap) {
-                PixelSwatch(
-                    color: Tokens.Tomato.fill(state.tint(of: type)),
-                    size: Tokens.Diary.knot
-                )
-                PixelDigits(text: time, color: Tokens.Pixel.inkSub)
-                DiaryRowText(name: type.name, note: bean.doing, isDim: false)
-                if let got {
-                    PixelRackGoods(shares: got)
-                    if let sack {
-                        SackGradeMark(grade: sack.grade)
+            VStack(alignment: .leading, spacing: .zero) {
+                HStack(spacing: Tokens.Diary.laneGap) {
+                    PixelSwatch(
+                        color: Tokens.Tomato.fill(state.tint(of: type)),
+                        size: Tokens.Diary.knot
+                    )
+                    PixelDigits(text: time, color: Tokens.Pixel.inkSub)
+                    if typeSize.isAccessibilitySize {
+                        Spacer(minLength: .zero)
+                    } else {
+                        words
                     }
+                    gained
+                }
+                // 字放很大時標籤與在做什麼換到下一行，不然一個字一行
+                if typeSize.isAccessibilitySize {
+                    words.padding(.leading, Tokens.Diary.knot + Tokens.Diary.laneGap)
                 }
             }
+            // 帶回兩三種時一列很高：上下留一點，才看得出哪幾行是同一趟的
+            .padding(.vertical, Tokens.Layout.tight)
             .frame(minHeight: Tokens.Shape.tapMin)
             .contentShape(Rectangle())
         }
@@ -215,6 +224,15 @@ struct DiaryTripRow: View {
             )
         )
         .accessibilityHint(WordsDiary.receiptHint)
+    }
+
+    @ViewBuilder private var gained: some View {
+        if let got {
+            PixelRackGoods(shares: got)
+            if let sack {
+                SackGradeMark(grade: sack.grade)
+            }
+        }
     }
 }
 

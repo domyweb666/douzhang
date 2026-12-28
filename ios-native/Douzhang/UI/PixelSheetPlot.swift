@@ -21,7 +21,7 @@ struct PixelSheetSiteHead: View {
                     .font(Tokens.PixelSheet.capFont)
                     .foregroundStyle(Tokens.Pixel.inkSub)
                 amount
-                TribeBar(share: built.share, color: built.color)
+                TribeBar(share: built.share, color: Tokens.Goods.fill(built.goods))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -31,7 +31,7 @@ struct PixelSheetSiteHead: View {
     private var amount: some View {
         let text = WordsPixelSheet.ratio(built.paid, of: built.cost)
         return HStack(spacing: Tokens.Layout.item) {
-            PixelSwatch(color: Tokens.Tomato.fill(built.color))
+            PixelSwatch(color: Tokens.Goods.fill(built.goods))
             Text(WordsTribe.goodsName(built.goods))
                 .font(Tokens.Pixel.fontMid)
                 .foregroundStyle(Tokens.Pixel.ink)

@@ -111,9 +111,9 @@ enum WordsTribeUI {
 
     // MARK: 工地與蓋好的
 
-    /// 工地：「工作的石斧」，用那個標籤專注才送得過去。蓋好的一棵樹只有一座：「石斧」。
+    /// 工地與蓋好的都只寫那一樣的名字：一棵樹不分標籤。
     static func thingTitle(_ built: TribeBuilt) -> String {
-        built.isDone ? thing(built) : "\(built.tagName)的\(thing(built))"
+        thing(built)
     }
 
     /// 「石頭 60／100」。
@@ -125,8 +125,12 @@ enum WordsTribeUI {
         "送 \(built.canGive) 份\(goods(built))過去"
     }
 
+    /// 釘住了，包就會先帶它缺的。自訂標籤的舊房子不在樹上，照標籤帶。
     static func giveNone(_ built: TribeBuilt) -> String {
-        "\(goods(built))用完了，用「\(built.tagName)」專注就有"
+        guard TribeRule.presetGods[built.typeId] != nil else {
+            return "\(goods(built))用完了，用「\(built.tagName)」專注就有"
+        }
+        return "\(goods(built))用完了，去科技樹釘這一樣"
     }
 
     /// 還沒送過任何一份的工地，就不寫退回幾份。

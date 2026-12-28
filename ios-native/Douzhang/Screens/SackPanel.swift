@@ -32,11 +32,12 @@ struct SackPanel: View, Equatable {
     }
 
     private static let space = "sack-panel"
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: Art.goalGap) {
             sheet
-            if let goal = look.goal {
+            if let goal = look.goal, hasRoom {
                 GroveGoalPlate(goal: goal, color: look.color)
                     .opacity(look.goalShown)
             }
@@ -44,6 +45,12 @@ struct SackPanel: View, Equatable {
         .frame(width: Art.wide + Tokens.Pixel.unit * 2)
         .coordinateSpace(.named(Self.space))
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    /// 字放很大、又帶回很多種時，小牌會蓋住村民：不放。面板收掉後首頁那一顆就在。
+    private var hasRoom: Bool {
+        let rows = look.sure.count + look.more.count + (look.cue.rare == nil ? 0 : 1)
+        return !typeSize.isAccessibilitySize || rows <= Art.goalRows
     }
 
     private var sheet: some View {

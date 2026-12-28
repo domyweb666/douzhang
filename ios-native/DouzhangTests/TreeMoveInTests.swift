@@ -62,8 +62,8 @@ final class TreeMoveInTests: XCTestCase {
         XCTAssertEqual(TribeSample.built(shot.plots[7])?.cost, 600)
         XCTAssertEqual(TribeSample.built(shot.plots[7])?.isDone, false)
         // 前面的蓋法視為學會，樹上是蓋好的
-        XCTAssertEqual(shot.tree.cell(TreeSample.node("t2", .learn, 4))?.state, .built)
-        XCTAssertEqual(shot.tree.cell(TreeSample.node("t3", .learn, 2))?.state, .site)
+        XCTAssertEqual(shot.grove.cell(GroveItem(god: .forge, tier: 5))?.state, .built)
+        XCTAssertEqual(shot.grove.cell(GroveItem(god: TribeRule.god("t3"), tier: 3))?.state, .site)
     }
 
     func test同一份舊檔清兩次一樣兩台各自清再合併也一樣不蓋新的時刻() {

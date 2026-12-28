@@ -116,10 +116,13 @@ final class TribeUIWordsTests: XCTestCase {
 
     func test工地的字() {
         let site = built()
-        XCTAssertEqual(WordsTribeUI.thingTitle(site), "工作的\(axe)")
+        XCTAssertEqual(WordsTribeUI.thingTitle(site), axe)
         XCTAssertEqual(WordsTribeUI.amount(site), "\(stone) 120／300")
         XCTAssertEqual(WordsTribeUI.give(site), "送 120 份\(stone)過去")
-        XCTAssertEqual(WordsTribeUI.giveNone(site), "\(stone)用完了，用「工作」專注就有")
+        XCTAssertEqual(WordsTribeUI.giveNone(site), "\(stone)用完了，去科技樹釘這一樣")
+        var custom = site
+        custom.typeId = "t1797000000000"
+        XCTAssertEqual(WordsTribeUI.giveNone(custom), "\(stone)用完了，用「工作」專注就有")
         XCTAssertEqual(WordsTribeUI.drop(site), "不蓋了，120 份全部退回")
         XCTAssertEqual(WordsTribeUI.drop(built(paid: 0)), "不蓋了")
     }
