@@ -226,18 +226,19 @@ final class TribeDeskTests: XCTestCase {
 
 /// 科技樹接上部落的那幾件事：從半頁去樹上看、選地模式、搬家。
 extension TribeDeskTests {
-    private var firstHouse: TreeNode {
-        TreeNode(typeId: "t2", branch: .learn, row: 0)
+    private var firstHouse: GroveItem {
+        GroveItem(god: .forge, tier: 1)
     }
 
     func test從半頁去樹上看要等半頁收好才開樹頁() {
         let desk = makeDesk(worked(60), book: makeBook())
         desk.tap(0)
-        desk.seeTree(.node(firstHouse))
+        desk.seeTree(firstHouse)
         XCTAssertNil(desk.picked)
         XCTAssertFalse(desk.tree.isOpen)
         desk.sheetClosed()
         XCTAssertTrue(desk.tree.isOpen)
+        XCTAssertEqual(desk.treeItem, firstHouse)
         // 沒有排著要看的：半頁自己滑掉不會開樹頁
         desk.tree.isOpen = false
         desk.sheetClosed()
@@ -249,17 +250,29 @@ extension TribeDeskTests {
         let book = makeBook()
         let desk = makeDesk(record, book: book)
         XCTAssertNil(desk.placingLine)
-        desk.tree.planting = firstHouse
+        desk.pick(firstHouse)
         XCTAssertEqual(desk.placingLine, WordsTribeUI.plantBar(axe))
         desk.place(at: 0, state: record, book: book, trips: nil, now: now)
-        XCTAssertNil(desk.tree.planting)
+        XCTAssertNil(desk.planting)
         XCTAssertEqual(desk.toast?.text, "\(axe)蓋好了")
         // 那塊地有東西了：再點它不做事，選地模式留著
-        desk.tree.planting = firstHouse
+        desk.pick(firstHouse)
         desk.place(at: 0, state: record, book: book, trips: nil, now: now)
-        XCTAssertEqual(desk.tree.planting, firstHouse)
+        XCTAssertEqual(desk.planting, firstHouse)
         desk.stopPlacing()
         XCTAssertFalse(desk.placing)
+    }
+
+    func test從樹頁選了要蓋的樹頁先收再開樹頁選地就收() {
+        let desk = makeDesk(stocked(60), book: makeBook())
+        desk.openTree(at: firstHouse)
+        XCTAssertTrue(desk.tree.isOpen)
+        desk.pick(firstHouse)
+        XCTAssertFalse(desk.tree.isOpen)
+        XCTAssertTrue(desk.placing)
+        desk.openTree()
+        XCTAssertFalse(desk.placing)
+        XCTAssertNil(desk.treeItem)
     }
 
     func test蓋好的房子搬到別塊空地只講一句() throws {
@@ -284,8 +297,8 @@ extension TribeDeskTests {
 
     func test全部收掉連選地模式與排著要看的那一顆() {
         let desk = makeDesk(worked(60), book: makeBook())
-        desk.tree.planting = firstHouse
-        desk.seeTree(.node(firstHouse))
+        desk.pick(firstHouse)
+        desk.seeTree(firstHouse)
         desk.closeAll()
         XCTAssertFalse(desk.placing)
         desk.sheetClosed()

@@ -22,7 +22,7 @@ struct HomeTopPlates: View {
             ready: shot?.tree.ready ?? 0,
             showsSound: model.phase == .idle,
             onSound: onSound,
-            onTree: { desk.tree.open(at: nil) }
+            onTree: { desk.openTree() }
         )
         .modifier(IdleMark(path: \.plates))
         .modifier(HomePlateSpot())

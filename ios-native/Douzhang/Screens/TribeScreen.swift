@@ -45,7 +45,7 @@ struct TribeScreen: View {
             label: WordsTree.pill(ready: desk.snapshot?.tree.ready ?? 0),
             a11yLabel: WordsTree.pillSpoken(ready: desk.snapshot?.tree.ready ?? 0)
         ) {
-            desk.tree.open(at: nil)
+            desk.openTree()
         }
     }
 
