@@ -19,6 +19,8 @@ shots=(
   "197-watch-locked locked"
   "198-watch-empty empty"
   "199-watch-idle-huge huge"
+  "267-watch-bell-far bellFar"
+  "268-watch-rest-far restFar"
 )
 picked=()
 for shot in "${shots[@]}"; do

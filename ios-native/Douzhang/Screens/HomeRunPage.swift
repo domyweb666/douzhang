@@ -72,7 +72,13 @@ struct HomeRunPage: View {
                 }
         } front: { frame in
             if ringing {
-                HomeBellToday(run: run, draft: draft, frame: frame, onNote: openNote)
+                HomeBellToday(
+                    run: run,
+                    draft: draft,
+                    frame: frame,
+                    hasSack: bringsSack,
+                    onNote: openNote
+                )
             }
         } deck: {
             if ringing {

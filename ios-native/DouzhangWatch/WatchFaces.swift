@@ -3,13 +3,13 @@ import SwiftUI
 /// 待機：營火、選標籤、開始。
 struct WatchIdle: View {
     let face: WristFace
+    @Binding var picking: Bool
 
     @Environment(WristPhone.self) private var phone
-    @State private var picking = WatchShot.current == .tags
 
     var body: some View {
         VStack(spacing: WatchTokens.gap) {
-            WatchSprite(rows: LogoFireGrid.lit, cell: WatchTokens.fire)
+            WatchFire()
             if let tag = phone.tag {
                 Button { picking = true } label: { WatchTagLine(tag: tag, tail: tag.lenText) }
                     .buttonStyle(WatchPlainStyle())
@@ -19,7 +19,6 @@ struct WatchIdle: View {
                 }
             }
         }
-        .sheet(isPresented: $picking) { WatchTags(picking: $picking) }
     }
 }
 

@@ -122,6 +122,11 @@ struct PixelEraPlay {
         plan.cut == nil && paces.isFlagged && !paces.isCalm
     }
 
+    /// 布條正蓋著大時間下面那一行：字放大時那一行比布條寬，兩邊會露出來
+    var coversLine: Bool {
+        showsBanner && !paces.isFolding
+    }
+
     /// 休息那頁「進了◯◯時代」那一行可以出來了
     var showsNote: Bool {
         plan.cut != nil || paces.isFolding

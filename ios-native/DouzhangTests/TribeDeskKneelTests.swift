@@ -139,6 +139,7 @@ final class TribeDeskKneelTests: XCTestCase {
         XCTAssertEqual(desk.feel, TribeRitePulse())
         desk.beginKneel(kept())
         try await Task.sleep(for: .seconds(1.5))
+        await CloudStage.until("落地、換好頁") { desk.feel.landed > 0 && desk.turn == nil }
         XCTAssertNotNil(desk.feel.struck)
         // 第一包那一震剛好一次
         XCTAssertEqual(desk.feel.landed, 1)
@@ -150,7 +151,8 @@ final class TribeDeskKneelTests: XCTestCase {
     private func home() -> TribeKept {
         var given = kept()
         given.isResting = false
-        given.now = November.bean(1, 8, 0, len: 25).keptAt + 1000
+        // 跟 state 那一趟一樣長：差太多分鐘會被當成很久以前的，不講
+        given.now = November.bean(1, 8, 0, len: 9).keptAt + 1000
         return given
     }
 
@@ -190,6 +192,7 @@ final class TribeDeskKneelTests: XCTestCase {
         let desk = makeDesk()
         desk.beginKneel(home())
         try await Task.sleep(for: .seconds(1.5))
+        await CloudStage.until("物資落地") { desk.toast != nil }
         let line = try XCTUnwrap(desk.toast)
         desk.dropKneel(speaks: true)
         XCTAssertEqual(desk.toast, line)

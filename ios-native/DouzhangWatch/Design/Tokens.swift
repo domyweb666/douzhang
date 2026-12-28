@@ -8,6 +8,22 @@ enum WidgetTokens {
     static let digitGap = 2
 }
 
+/// 這一面還有多少空位：放不下就先縮小營火，再不行就收掉（WatchPage 挑）。
+enum WatchRoom {
+    case full, small, bare
+}
+
+private struct WatchRoomKey: EnvironmentKey {
+    static let defaultValue = WatchRoom.full
+}
+
+extension EnvironmentValues {
+    var watchRoom: WatchRoom {
+        get { self[WatchRoomKey.self] }
+        set { self[WatchRoomKey.self] = newValue }
+    }
+}
+
 /// 錶上的設計代號：夜裡的營火那組固定色（Shared/NightInks），字級用系統的樣式、跟著錶的字級走。
 enum WatchTokens {
     // MARK: 顏色
@@ -64,6 +80,9 @@ enum WatchTokens {
     /// 營火、村民一格幾點；三樣中間
     static let fire: CGFloat = 3
     static let folk: CGFloat = 3
+    /// 小錶放不下時的那一號
+    static let fireSmall: CGFloat = 2
+    static let folkSmall: CGFloat = 2
     static let campGap: CGFloat = 5
     static let groundTall: CGFloat = 4
     /// 按不下去的時候多淡

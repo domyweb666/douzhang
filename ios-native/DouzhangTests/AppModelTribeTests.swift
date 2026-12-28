@@ -60,6 +60,22 @@ final class AppModelTribeTests: XCTestCase {
         XCTAssertEqual(SyncSample.beans(state).map(\.id), ["r1"])
     }
 
+    /// 畫面傳進來的時刻帶小數，備份檔裡是整毫秒：不能因此整欄不帶
+    func test真的動工的時刻帶小數匯出照樣有部落() async throws {
+        let stage = CloudStage()
+        defer { stage.clean() }
+        let (shell, book) = try await open(stage)
+        defer { shell.close() }
+        _ = try book.start(house, at: 3, state: rich, now: now + 0.25).get()
+        XCTAssertEqual(book.plots[3]?.startedAt, now + 0.25)
+        let plain = try StateEncoding.text(CloudStage.holding("r1"))
+        let found = try XCTUnwrap(BackupTribe.sheet(in: shell.model.withBooks(plain)))
+        XCTAssertEqual(found.plots.keys.sorted(), [3])
+        XCTAssertEqual(found.plots[3]?.startedAt, now)
+        XCTAssertEqual(found.plots[3]?.doneAt, now)
+        XCTAssertNotNil(try BackupTribe.sheet(in: exported(shell.model)))
+    }
+
     func test沒接小本子匯出照舊() async throws {
         let stage = CloudStage()
         defer { stage.clean() }

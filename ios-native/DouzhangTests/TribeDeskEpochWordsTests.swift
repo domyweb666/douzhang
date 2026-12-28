@@ -93,7 +93,7 @@ extension TribeDeskEpochTests {
         drop(usual)
     }
 
-    func test減少動態沒有震動與聲音那句話一次講完() async throws {
+    func test減少動態沒有震動只有開包一聲咚那句話一次講完() async throws {
         let desk = makeDesk()
         keep(desk, isResting: false, isStill: true)
         XCTAssertEqual(desk.plateEra, .farming)
@@ -102,7 +102,10 @@ extension TribeDeskEpochTests {
         XCTAssertTrue(play.showsBanner)
         XCTAssertEqual(desk.toast?.text.hasSuffix(farming), true)
         XCTAssertNil(desk.epoch.debt)
-        XCTAssertEqual(desk.feel, TribeRitePulse())
+        // 這一趟有包：減少動態只淡入面板、一聲咚（KK 開包規格 5.4），其他都沒有
+        var feel = TribeRitePulse()
+        feel.tone = TribeTone(count: 1, isPop: false, loud: 1)
+        XCTAssertEqual(desk.feel, feel)
         try await Task.sleep(for: .seconds(Tokens.Era.stillTime))
         XCTAssertNil(desk.epoch.play)
         drop(desk)

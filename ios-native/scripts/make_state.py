@@ -530,8 +530,8 @@ if plots is not None:
 
 
 def sack_grade(made):
-    """那一趟查表是哪一級：照 Core/SackDice.swift、SackRule.swift。沒有編號的趟用收下時刻當編號"""
-    key, h = f"sack1:r{made['t']}", 2166136261
+    """那一趟查表是哪一級：照 Core/SackDice.swift、SackRule.swift。舊檔沒有編號，app 打開時拿開始時刻補（StateUpgrade）"""
+    key, h = f"sack1:r{made['start']}", 2166136261
     for byte in key.encode():
         h = ((h ^ byte) * 16777619) & 0xFFFFFFFF
     a = (h + 0x6D2B79F5) & 0xFFFFFFFF

@@ -7,6 +7,8 @@ struct HomeBellToday: View {
     var run: FocusRun
     var draft: String
     var frame: Anchor<CGRect>?
+    /// 這趟有包：下面有村民舉著籃子
+    var hasSack = false
     var onNote: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(TribeDesk.self) private var desk: TribeDesk?
@@ -21,7 +23,7 @@ struct HomeBellToday: View {
                     displayScale: displayScale,
                     shot: desk?.snapshot
                 )
-                strip(PixelBellSpot(grid: grid))
+                strip(PixelBellSpot(grid: grid, hasSack: hasSack))
             }
             .padding(.horizontal, -Tokens.Layout.screenMargin)
             .ignoresSafeArea(edges: .top)

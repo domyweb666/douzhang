@@ -47,13 +47,17 @@ final class TribeDeskRaisingTests: XCTestCase {
         XCTAssertNil(desk.toast)
         XCTAssertEqual(desk.finished, 0)
         try await Task.sleep(for: .seconds(Tokens.Layers.sheetWait + play.layers.done + 0.3))
+        // 雲端機器會整台頓一兩秒，睡醒時還沒輪到疊完那一下
+        await CloudStage.until("疊完") {
+            desk.finished == 1 && desk.raising.play?.isRaised != false
+        }
         XCTAssertEqual(desk.finished, 1)
         XCTAssertEqual(desk.worship, PixelWorship(plot: 0, full: true, seq: 1, cheers: true))
         XCTAssertNotNil(desk.toast)
         XCTAssertTrue(desk.raising.play?.isRaised ?? true)
         XCTAssertEqual(desk.raising.knock?.isDone, true)
         try await Task.sleep(for: .seconds(1))
-        XCTAssertFalse(desk.isRaising)
+        await CloudStage.until("光點散完") { !desk.isRaising }
         XCTAssertEqual(desk.finished, 1)
     }
 
@@ -64,7 +68,7 @@ final class TribeDeskRaisingTests: XCTestCase {
         XCTAssertFalse(play.layers.isWhole)
         XCTAssertGreaterThan(play.layers.into, 0)
         try await Task.sleep(for: .seconds(Tokens.Layers.sheetWait + play.ends + 0.4))
-        XCTAssertFalse(desk.isRaising)
+        await CloudStage.until("疊到那個高度") { !desk.isRaising }
         XCTAssertEqual(desk.finished, 0)
         XCTAssertEqual(desk.worship, PixelWorship(plot: 0, full: false, seq: 1))
     }

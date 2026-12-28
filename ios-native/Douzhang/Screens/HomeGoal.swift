@@ -19,6 +19,9 @@ struct HomeGoalSlot: View {
             let amount = found(book: book)
             if amount > 0, let goal = TribeGoal.find(shot, gain: amount) {
                 HomeGoalChip(goal: goal, color: type.color)
+                    // 正在開包：面板比這顆高一點，會露出一截。位子留著，地平線才不會跳
+                    .opacity(desk?.sack == nil ? 1 : 0)
+                    .animation(Tokens.Motion.transition, value: desk?.sack == nil)
                     .padding(.top, Tokens.Cellar.goalTop)
                     .padding(.bottom, Tokens.Cellar.goalBottom)
                     .background {
