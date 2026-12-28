@@ -30,5 +30,19 @@
   （`TripJoinTests` 答案換到哪個紀念物、兩台合起來的地圖；`TripBuyWireTests` 不認得的不算花掉；`TribeLandTests` 真的人數）。
   其他預期答案沒改。
 
+## 驗到哪裡
+- Linux 綠：run 52271990621（程式在 40aeceb，之後只動這份說明）。
+- 這個分支自己的 macOS（52271956839）與刪之前的對照組（52270171873）都在排隊時取消，沒有跑過，也沒有截圖。
+  改由 `feat-20261228-all` 的 run 52278242217 一起驗。所以畫面編譯、macOS 測試、截圖比對，這個分支都還沒驗到。
+
+## 要比對的截圖（跟刪之前的樣子比，應該都沒變；對照組沒有圖，要另找刪之前的截圖）
+- 舊存檔（最要緊）：60-retire-home、61-retire-diary。打得開、九棟地圖建築不在、那幾塊是空地、日記沒有地圖的紀錄。
+- 首頁：02-home-idle、03-home-focus、04-home-rest、47-home-plain、58-focus-city、62-home-idle-tree、63-home-rest-tree。
+- 整頁部落：35-tribe-built、46-tribe-cover、52-tribe-iron、54-tribe-city；空地與蓋好的半頁 40-tribe-menu、44-tribe-done、56-tribe-city-menu。
+- 樹：64-tree-first、65-tree-mid、68-tree-join、69-tree-card-short、76-swap-sheet。
+- 倉庫：101-rack-day-got、121-store-plain、133-kneel-city-store。
+- 日記：39-tribe-diary、118-month-full、120-diary-plain。
+- 設定：12-settings、31-settings-data。
+
 ## 看起來像舊的、刻意沒動（不是地圖）
 `TribeDiary`、`TribeParts` 裡的舊日記卡、`RackScreen` 與 `Rack*`、`TribeGainCard`、`SettingsAchievements`、`FrameMeter`：沒有畫面在用，但不在這次範圍。
