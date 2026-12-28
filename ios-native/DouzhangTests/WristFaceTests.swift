@@ -19,7 +19,12 @@ final class WristFaceTests: XCTestCase {
     func test沒收到過與沒買完整版各是一頁() {
         XCTAssertEqual(WristFace.now(nil, at: base), .empty)
         XCTAssertEqual(WristFace.now(.locked, at: base), .locked)
-        let locked = WristPlan.card(focusing(), hasFull: false, tint: { _ in 0 }, lenText: { _ in "" })
+        let locked = WristPlan.card(
+            focusing(),
+            hasFull: false,
+            tint: { _ in 0 },
+            lenText: { _ in "" }
+        )
         XCTAssertEqual(locked, .locked)
     }
 

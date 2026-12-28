@@ -1,9 +1,9 @@
 import Foundation
 
-/// 手機與錶互傳的東西（WatchConnectivity）。手機是唯一的帳本：錶只說「想做什麼」（WristWish），
-/// 手機照現有的動作做完，回一份很小的狀態（WristCard）。錶不存紀錄、不自己改狀態。
-/// 這個檔與 WristFace.swift 手機、錶都編，只准用 Foundation；時刻一律是毫秒，不准轉成 Int：
-/// 舊款錶的 Int 只有 32 位元，毫秒時刻一轉就當掉。
+// 手機與錶互傳的東西（WatchConnectivity）。手機是唯一的帳本：錶只說「想做什麼」（WristWish），
+// 手機照現有的動作做完，回一份很小的狀態（WristCard）。錶不存紀錄、不自己改狀態。
+// 這個檔與 WristFace.swift 手機、錶都編，只准用 Foundation；時刻一律是毫秒，不准轉成 Int：
+// 舊款錶的 Int 只有 32 位元，毫秒時刻一轉就當掉。
 
 /// 錶上看得到的一個標籤。長度的字由手機寫好（「25 分」）。
 struct WristTag: Codable, Equatable, Identifiable {
@@ -59,7 +59,7 @@ struct WristWish: Codable, Equatable {
     var id: String
     var move: Move
     /// 按下的時刻
-    var at: Millis
+    var pressedAt: Millis
     /// 按下時錶上看到的是哪一段（WristFace.mark）：手機那邊已經不是這一段就不做
     var seen: String
     /// 開始哪一個標籤，只有 start 有

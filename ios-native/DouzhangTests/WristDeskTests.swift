@@ -22,7 +22,7 @@ final class WristDeskTests: XCTestCase {
         tagId: String? = nil
     ) -> WristWish {
         WristWish(
-            id: "one", move: move, at: time, seen: WristPlan.mark(state, now: time), tagId: tagId
+            id: "one", move: move, pressedAt: time, seen: WristPlan.mark(state, now: time), tagId: tagId
         )
     }
 
@@ -123,7 +123,7 @@ final class WristDeskTests: XCTestCase {
     }
 
     func test看不懂的動作不當成別的() {
-        let odd = Data(#"{"id":"x","move":"void","at":1,"seen":""}"#.utf8)
+        let odd = Data(#"{"id":"x","move":"void","pressedAt":1,"seen":""}"#.utf8)
         let parcel = [WristWire.wish: odd]
         XCTAssertNil(WristWire.open(WristWish.self, from: parcel, key: WristWire.wish))
     }

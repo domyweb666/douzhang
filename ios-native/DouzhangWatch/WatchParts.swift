@@ -172,7 +172,8 @@ struct WatchCamp: View {
     @Environment(\.accessibilityReduceMotion) private var isStill
 
     private var isAlt: Bool {
-        !isStill && (time / WristLimit.msPerSecond).rounded().truncatingRemainder(dividingBy: 2) == 1
+        !isStill && (time / WristLimit.msPerSecond).rounded()
+            .truncatingRemainder(dividingBy: 2) == 1
     }
 
     var body: some View {

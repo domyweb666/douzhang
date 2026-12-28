@@ -23,7 +23,7 @@ final class AppModelWristTests: XCTestCase {
         return WristWish(
             id: id,
             move: move,
-            at: now,
+            pressedAt: now,
             seen: WristPlan.mark(state, now: now),
             tagId: state.settings.typeId
         )

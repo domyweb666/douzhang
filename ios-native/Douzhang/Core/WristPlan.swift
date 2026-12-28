@@ -80,7 +80,7 @@ struct WristDesk {
         if isUnreadable {
             return .refuse(.trouble)
         }
-        if abs(now - wish.at) >= WristLimit.waitMs {
+        if abs(now - wish.pressedAt) >= WristLimit.waitMs {
             return .refuse(.late)
         }
         return WristPlan.mark(state, now: now) == wish.seen ? fits(wish) : .refuse(.changed)
@@ -91,7 +91,8 @@ struct WristDesk {
         switch (wish.move, Machine.phaseOf(state, now: now)) {
         case (.start, .idle):
             guard let tagId = wish.tagId,
-                  state.settings.types.contains(where: { $0.id == tagId }) else {
+                  state.settings.types.contains(where: { $0.id == tagId })
+            else {
                 return .refuse(.changed)
             }
             return .start(tagId: tagId)

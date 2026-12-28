@@ -86,7 +86,7 @@ final class WristPhone {
     /// 打開、抬起手腕時問一次。沒回音不說什麼：畫面照手上那份走。
     func look() {
         guard isNear, doing == nil else { return }
-        send(WristWish(id: UUID().uuidString, move: .look, at: Self.now(), seen: ""))
+        send(WristWish(id: UUID().uuidString, move: .look, pressedAt: Self.now(), seen: ""))
     }
 
     /// 按了一下。face 是按下時看到的那一面。沒回音之前不准再按，也不先假裝做好了。
@@ -97,7 +97,7 @@ final class WristPhone {
         waitingId = id
         problem = nil
         WKInterfaceDevice.current().play(.click)
-        send(WristWish(id: id, move: move, at: Self.now(), seen: face.mark, tagId: tagId))
+        send(WristWish(id: id, move: move, pressedAt: Self.now(), seen: face.mark, tagId: tagId))
         Task {
             try? await Task.sleep(for: .seconds(WristLimit.waitMs / WristLimit.msPerSecond))
             settle(id, refusal: WristWords.silent)
