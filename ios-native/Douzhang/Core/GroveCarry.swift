@@ -103,7 +103,7 @@ enum GroveCarry {
         _ right: [String: [GroveLoad]]
     ) -> [String: [GroveLoad]] {
         let both = settled(left).merging(settled(right)) { mine, theirs in
-            mine != theirs && SyncJoin.precedes(words(theirs), words(mine)) ? theirs : mine
+            mine != theirs && isSmaller(theirs, mine) ? theirs : mine
         }
         return capped(both)
     }
@@ -116,6 +116,15 @@ enum GroveCarry {
             return mine.time < theirs.time ? theirs : mine
         }
         return SyncJoin.precedes(mine.item, theirs.item) ? theirs : mine
+    }
+
+    /// 照 words 的字比。第一段物資不同就已經分出先後（沒有哪個名字是另一個的開頭），
+    /// 不用整筆組成字：兩台五千筆都不同時，時間幾乎都花在組字。
+    private static func isSmaller(_ one: [GroveLoad], _ two: [GroveLoad]) -> Bool {
+        if let first = one.first?.goods, let second = two.first?.goods, first != second {
+            return SyncJoin.precedes(first.rawValue, second.rawValue)
+        }
+        return SyncJoin.precedes(words(one), words(two))
     }
 
     /// 跟參考答案（logic.js 的 deep）同一種寫法，兩邊挑到的才會是同一筆。
