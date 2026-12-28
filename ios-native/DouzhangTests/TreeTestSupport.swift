@@ -104,7 +104,7 @@ struct TreeYardSample {
     }
 
     mutating func swap(from: String, into: String, got: Int) -> Result<TreeDone, TribeFail> {
-        // 標籤編號換成那種物資；不認得的原樣丟進去
+        /// 標籤編號換成那種物資；不認得的原樣丟進去
         func word(_ typeId: String) -> String {
             TribeRule.presetGods[typeId].map { TribeRule.goods($0).rawValue } ?? typeId
         }

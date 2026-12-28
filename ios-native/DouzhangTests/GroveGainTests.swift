@@ -16,9 +16,8 @@ final class GroveGainTests: XCTestCase {
         let made = SackSample.hourly("CBAS", from: 6)
         let state = TribeSample.oneDay(made)
         let last = try XCTUnwrap(made.last)
-        for loads in [[], [GroveSample.load(.wood, 10)], [
-            GroveSample.load(.wood, 20), GroveSample.load(.clay, 9),
-        ]] {
+        let both = [GroveSample.load(.wood, 20), GroveSample.load(.clay, 9)]
+        for loads in [[], [GroveSample.load(.wood, 10)], both] {
             var sheet = TribeSheet()
             if !loads.isEmpty {
                 sheet.carry[Tribe.key(of: last)] = loads
@@ -28,8 +27,8 @@ final class GroveGainTests: XCTestCase {
             XCTAssertEqual(sum(found.sure) + sum(found.more), found.amount)
             let all = Grove.spread(found.amount, typeId: "t1", loads: loads)
             for (goods, amount) in all {
-                let both = (found.sure + found.more).filter { $0.goods == goods }
-                XCTAssertEqual(sum(both), amount)
+                let parts = (found.sure + found.more).filter { $0.goods == goods }
+                XCTAssertEqual(sum(parts), amount)
             }
         }
     }
@@ -44,7 +43,8 @@ final class GroveGainTests: XCTestCase {
         let second = gain(best, TribeSheet(tree: owned))
         XCTAssertNotNil(second?.show)
         XCTAssertNotEqual(second?.show, .flowers)
-        XCTAssertNil(gain(TribeSample.oneDay(SackSample.hourly("CBA", from: 6)), TribeSheet())?.show)
+        let plain = TribeSample.oneDay(SackSample.hourly("CBA", from: 6))
+        XCTAssertNil(gain(plain, TribeSheet())?.show)
     }
 
     /// 節點不管以前付多少、付了沒有，份數都一樣；沒付過的技術也蓋不出房子的折扣

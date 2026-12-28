@@ -109,22 +109,21 @@ final class TreeJoinTests: XCTestCase {
 
     // MARK: 7.2-2
 
-    func test兩台各點同一顆只算一次早的贏另一台的物資回來() throws {
+    func test兩台各點同一顆只留一筆早的贏物資一份都不扣() {
         var phone = TreeYardSample(["t2": 200])
-        _ = try phone.start("t2", tier: 1, at: 0).get()
+        phone.raise("t2", count: 1)
         var tablet = phone
         tablet.now = phone.now + 5
-        _ = try phone.light("t2", .tech, 0).get()
-        _ = try tablet.light("t2", .tech, 0).get()
-        _ = try tablet.light("t2", .rite, 0).get()
+        phone.light("t2", .tech, 0)
+        tablet.light("t2", .tech, 0)
+        tablet.light("t2", .rite, 0)
         let both = merged(phone.tree, tablet.tree)
         XCTAssertEqual(both, merged(tablet.tree, phone.tree))
         XCTAssertEqual(both.nodes.count, 2)
         XCTAssertEqual(both.nodes["tech:0:t2"]?.time, phone.now)
-        // 各付了 40，合起來只扣一次：200 − 100 − 40 − 30
+        // 點過的全退：只剩房子的 100
         phone.tree = both
-        XCTAssertEqual(phone.balance("t2"), 30)
-        XCTAssertEqual(Tree.spent(both), ["t2": 70])
+        XCTAssertEqual(phone.balance("t2"), 100)
     }
 
     func test同一刻點同一顆付的不一樣每台挑到同一筆() {
@@ -147,23 +146,27 @@ final class TreeJoinTests: XCTestCase {
         let kept = both.swaps["5"]
         XCTAssertTrue(kept == one.swaps["5"] || kept == two.swaps["5"])
         // 沒留的那一筆，給的拿的都不算
-        XCTAssertEqual(Tree.spent(both)["t1"], kept?.gave)
-        XCTAssertEqual(Tree.swapped(both).values.reduce(0, +), kept?.got)
+        let flow = GroveTally(Store.blank(), sheet: TribeSheet(tree: both)).flow
+        XCTAssertEqual(flow.out[.grain], kept?.gave)
+        XCTAssertEqual(flow.into.values.reduce(0, +), kept?.got)
     }
 
-    func test合起來餘額不夠顯示零點過的不沒收() {
-        // 兩台離線各花同一批 60 份：一台點技術（40）、一台點祭典（30）
+    func test合起來點過的不沒收也不扣餘額不夠顯示零() {
+        // 以前兩台離線各點一顆：一台技術（40）、一台祭典（30）
         var yard = TreeYardSample(["t2": 160])
         yard.raise("t2", count: 1)
         let one = TreeSample.log([TreeSample.key("t2", .tech, 0)])
         let two = TreeSample.log([TreeSample.key("t2", .rite, 0)])
         yard.tree = merged(one, two)
-        XCTAssertEqual(yard.balance("t2"), 0)
-        XCTAssertEqual(yard.shot.stocks.first { $0.id == "t2" }?.spent, 170)
+        // 點過的還在，付的全退：只剩房子的 100
+        XCTAssertEqual(yard.balance("t2"), 60)
+        XCTAssertEqual(yard.shot.stock("t2")?.spent, 100)
         XCTAssertEqual(yard.cell("t2", .tech, 0)?.state, .done)
         XCTAssertEqual(yard.cell("t2", .rite, 0)?.state, .done)
-        // 之後賺的先補洞
-        yard.state = TreeSample.state(["t2": 175])
+        // 紀錄變少：顯示零，之後賺的先補洞
+        yard.state = TreeSample.state(["t2": 90])
+        XCTAssertEqual(yard.balance("t2"), 0)
+        yard.state = TreeSample.state(["t2": 105])
         XCTAssertEqual(yard.balance("t2"), 5)
     }
 
