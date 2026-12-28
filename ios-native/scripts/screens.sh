@@ -344,3 +344,9 @@ for shot in "${shots[@]}"; do
   echo "截好 $name"
 done
 xcrun simctl ui "$UDID" appearance light
+
+# 錶的截圖（190–199）：錶的 app 嵌在 iPhone app 裡，用錶的模擬器另外拍
+WATCH="$APP/Watch/DouzhangWatch.app"
+if [ -d "$WATCH" ]; then
+  bash "$HERE/watch_screens.sh" "$WATCH" "$OUT"
+fi

@@ -1,8 +1,17 @@
 import CoreMotion
 import UIKit
 
-/// 畫面准不准轉向由這裡說了算：平常只有直向，聚焦模式開著時只有橫向。
+/// 開 app 那一刻接上錶；畫面准不准轉向也由這裡說了算：平常只有直向，聚焦模式開著時只有橫向。
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// 錶可能在背景叫醒 app，那時沒有畫面：接頭要在這裡就接好，等到畫面出來才接會漏掉那一下
+    func application(
+        _: UIApplication,
+        didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        AppModel.main.startWrist()
+        return true
+    }
+
     func application(
         _: UIApplication,
         supportedInterfaceOrientationsFor _: UIWindow?

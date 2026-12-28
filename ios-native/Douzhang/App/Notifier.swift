@@ -68,6 +68,11 @@ final class Notifier {
         }
     }
 
+    /// 等排著的都排進系統。錶在背景叫醒 app 時，要排好才能讓系統收掉。
+    func flush() async {
+        await queue?.value
+    }
+
     /// 收掉通知中心裡已經響過的：人都回到 app 了，舊的「響了」不用一則一則留著。
     /// 還沒到點的不動。
     func clearDelivered() {

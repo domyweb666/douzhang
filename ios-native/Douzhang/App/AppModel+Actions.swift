@@ -14,6 +14,11 @@ extension AppModel {
     func startNow(typeId: String? = nil) async {
         let granted = await notifier.askOnce()
         notif = granted ? .granted : .denied
+        begin(typeId: typeId)
+    }
+
+    /// 當場開始，不問通知權限：錶上按的（AppModel+Wrist），手機在口袋裡，跳出來的框沒有人會按。
+    func begin(typeId: String? = nil) {
         let zone = Store.zoneNow()
         idleLine = nil
         let chosen = typeId ?? state.settings.typeId
@@ -32,6 +37,7 @@ extension AppModel {
     /// 大時間改的長度只記給下一顆；改回跟標籤一樣就當沒改。
     func setOnceLen(_ type: TagType, len: Double) {
         onceLen = len == type.len ? nil : OnceLen(typeId: type.id, len: len)
+        syncWrist()
     }
 
     func keep(text: String) {
