@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>專注部落：一棵樹原型</title>
+<style>
+:root{--ink:#2B2329;--sub:#4A4048;--parch:#F4E9CF;--hi:#FBF4E2;--lo:#E6D6AE;--plum:#49334F;--gold:#FFC72E;--z:1}
+*{box-sizing:border-box}html,body{margin:0;background:#211A24;color:#F4E9CF;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:0 0 32px}
+#phone{width:390px;height:844px;position:relative;overflow:hidden;background:#A9D6EA;color:var(--ink);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+img{image-rendering:pixelated;display:block}
+.fr{background:var(--hi);box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
+.f2{background:var(--hi);box-shadow:0 -2px 0 var(--ink),0 2px 0 var(--ink),-2px 0 0 var(--ink),2px 0 0 var(--ink)}
+.btn{min-height:48px;padding:8px 14px;font-weight:900;font-size:calc(16px*var(--z));background:var(--plum);color:#fff;box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink),0 8px 0 var(--ink)}
+.btn:active{transform:translateY(4px);box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink),0 4px 0 var(--ink)}
+.btn.soft{background:var(--parch);color:var(--ink)}.btn[disabled]{background:var(--lo);color:#5E5445;cursor:default}
+.sw{display:inline-block;flex:none;width:10px;height:10px;box-shadow:0 0 0 2px var(--ink)}
+.row{display:flex;align-items:center;gap:8px}
+#top{position:absolute;left:16px;right:16px;top:52px;display:flex;justify-content:space-between;z-index:3}
+#top>*{min-height:44px;padding:0 12px;font-weight:700;font-size:calc(15px*var(--z))}
+#stock{position:absolute;left:16px;right:16px;top:108px;padding:6px 4px;display:flex;z-index:3;background:var(--parch)}
+#stock>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:calc(11px*var(--z));font-weight:700;color:var(--sub);white-space:nowrap}
+#sky{position:absolute;left:16px;right:16px;top:178px;display:flex;flex-direction:column;align-items:center;gap:10px;z-index:3;text-align:center}
+#sky .say{font-weight:700;font-size:calc(15px*var(--z));line-height:1.4}
+#chip{min-height:44px;padding:6px 10px;font-size:calc(14px*var(--z));font-weight:700;text-align:left;max-width:100%}
+#chip.hot{background:#FFF1C2}
+#land{position:absolute;left:0;right:0;top:428px;height:272px;background:#9CC873;box-shadow:inset 0 3px 0 #7FB05A}
+.plot{position:absolute;display:flex;align-items:flex-end;justify-content:center;width:58px}
+.plot i{position:absolute;bottom:14px;width:9px;height:9px;background:linear-gradient(#7FB05A,#7FB05A) center/3px 9px no-repeat,linear-gradient(#7FB05A,#7FB05A) center/9px 3px no-repeat}
+.plot.shut{background:#8FBC68;outline:2px solid #9CC873}
+.plant .plot.free{background:#FFF1C2AA;outline:2px dashed var(--plum);outline-offset:-3px}
+#deck{position:absolute;left:0;right:0;top:700px;bottom:0;background:#5B4032;box-shadow:0 -3px 0 var(--ink),inset 0 3px 0 #7C5A44;padding:20px 19px;display:flex;gap:16px;align-items:flex-start;z-index:4}
+#deck .btn{min-height:60px}#go{flex:1;font-size:calc(21px*var(--z))}
+.page{position:absolute;inset:0;background:var(--parch);z-index:10;display:flex;flex-direction:column}
+.page>header{display:flex;align-items:center;justify-content:space-between;padding:48px 14px 8px;font-weight:900;font-size:calc(18px*var(--z))}
+.page>header button{min-width:72px;min-height:44px;font-size:calc(15px*var(--z));font-weight:700;text-align:left}
+.scroll{flex:1;overflow:auto;padding:4px 14px 20px;display:flex;flex-direction:column;gap:14px}
+.next{padding:12px;display:flex;flex-direction:column;gap:9px;font-size:calc(14px*var(--z));font-weight:700}
+.lab{font-size:calc(12px*var(--z));font-weight:700;color:var(--sub)}
+.bar{flex:1;min-width:60px;height:12px;background:var(--lo);box-shadow:0 0 0 2px var(--ink)}.bar b{display:block;height:100%}
+.need{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.need span:last-child{white-space:nowrap}
+.rank h3{margin:0 0 8px;font-size:calc(14px*var(--z));display:flex;justify-content:space-between;gap:8px;line-height:1.4}.rank h3 span{font-size:calc(12px*var(--z));color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.big .grid{grid-template-columns:repeat(3,1fr)}
+.cell{min-height:74px;padding:5px 1px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;background:var(--hi);box-shadow:0 0 0 2px var(--ink);font-size:calc(11px*var(--z));font-weight:700;line-height:1.25;position:relative}
+.cell small{font-size:calc(10px*var(--z));color:var(--sub);font-weight:700}
+.cell.done{background:#D5ECB5}.cell.can{background:#FFF1C2;box-shadow:0 0 0 3px #B67A00}.cell.shut{background:var(--lo);box-shadow:0 0 0 2px #B7A987}.cell.shut img{filter:grayscale(1);opacity:.45}
+.cell.on{outline:3px solid var(--plum);outline-offset:3px}
+.cell .pin{position:absolute;left:-3px;top:-6px;background:var(--plum);color:#fff;font-size:calc(10px*var(--z));padding:1px 4px}
+.card{padding:14px 16px 24px;display:flex;flex-direction:column;gap:9px;max-height:56%;overflow:auto;flex:none;box-shadow:0 -3px 0 var(--ink);background:var(--hi);font-size:calc(14px*var(--z))}
+.card h2{margin:0;font-size:calc(18px*var(--z))}.card p{margin:0;line-height:1.5}
+.act{display:flex;gap:16px;padding:6px 3px 8px;flex-wrap:wrap}.act .btn:first-child{flex:1}
+#shade{position:absolute;inset:0 0 144px;background:#1C1722AA;z-index:8;display:flex;align-items:center;justify-content:center}
+#sack{width:334px;padding:16px;display:flex;flex-direction:column;gap:12px;font-size:calc(14px*var(--z));font-weight:700}
+.goods{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center}.goods span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#toast{position:absolute;left:16px;right:16px;top:392px;z-index:12;display:flex;justify-content:center;pointer-events:none}#toast div{padding:8px 12px;font-size:calc(14px*var(--z));font-weight:700}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.15)}100%{transform:scale(1)}}@keyframes rise{0%{transform:translateY(-36px)}55%{transform:translateY(0) scale(1.2,.75)}100%{transform:none}}
+.pop{animation:pop .28s steps(5)}.rise{animation:rise .42s steps(8)}
+@media (prefers-reduced-motion:reduce){.pop,.rise{animation:none}}
+#ctl{width:390px;padding:16px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.6}#ctl button{min-height:44px;padding:4px 12px;background:#3A2E3E;box-shadow:0 0 0 2px #6A4E72;font-weight:700}#ctl .row{flex-wrap:wrap;gap:10px}#ctl [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+</style></head><body><main>
+<div id="phone"></div>
+<section id="ctl" aria-label="試玩的操作">
+<b>試玩用的（app 裡沒有這一區）</b>
+<div class="row" id="tags"></div>
+<div class="row"><button data-x="ten">連做 10 趟</button><button data-x="big">最大字級</button><button data-x="old">載入：以前玩到一半的</button><button data-x="new">從頭來</button></div>
+<div id="log"></div>
+<div>玩法：按「開始」（這裡兩秒就到）→「收下」→ 物資先帶釘住那一樣缺的 → 夠了就去樹上蓋 → 一排蓋好 3 樣開下一排。房子的旗子顏色、村民、祭拜、完整的開包動畫這裡沒做。</div>
+</section></main>
+<script>/*__LOGIC__*/</script>
+<script>
+"use strict";
+const SPR=/*__SPRITES__*/{},DIG=/*__GLYPHS__*/{},OLD=/*__OLD__*/{};
+const GN={grain:"穀子",stone:"石頭",pigment:"顏料",wood:"木頭",hide:"獸皮",clay:"陶土"},GC={grain:"#FFC72E",stone:"#9AA7B4",pigment:"#A98BE0",wood:"#7A5231",hide:"#F2C9A0",clay:"#E8542E"};
+const ART=[["field","axe","mural","sunstone","range","hut"],["well","kiln","knots","abacus","stable","longhouse"],["barn","workshop","tablet","observatory","arena","stonehouse"],["mill","smithy","scriptorium","armillary","armory","tilehouse"],["market","foundry","library","skytower","arch","tower"]];
+const SM=["wheat","rock","totem","woodpile","tent","pot"],SMN=["麥田","石堆","圖騰","柴堆","皮帳","陶罐"];
+const RANK=["起家","站穩","熱鬧","講究","氣派"],TAGS=[["t2","工作"],["t3","閱讀"],["t1","一般"],["t4","學習"],["t5","運動"],["t170","自訂"]];
+const FX=[["麥田","石堆","圖騰","柴堆","皮帳","陶罐"].map(n=>`${n}只要 30 份`),
+["之後的房子，穀子少一成五","之後的房子，石頭少一成五","之後的房子，顏料少一成","之後的房子，木頭少一成。每天第一趟多 10 份","之後的房子，獸皮少一成。多兩個村民","之後的房子，陶土少一成"],
+["每天第一趟多 10 份","之後的房子，兩種都少半成","每天第一趟多 10 份","每天第一趟多 10 份","多一個村民","每天第一趟多 10 份"],
+Array(6).fill("每一趟多 3 份"),["可以換物資：2 份換別種 1 份","之後的房子，兩種都少半成","之後的房子，兩種都少半成","之後的房子，兩種都少半成","多兩個村民","所有小東西只要 30 份"]];
+const ERA=["石器時代","農耕時代","青銅時代","鐵器時代","城邦時代"],HOURS=[0,20,80,200,500];
+const $=(q)=>document.querySelector(q),still=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+let st,ui={view:"home",pick:null,plant:null,toast:"",raised:null,swap:null},big=false,tag="t2",timer=0,left=0;
+function fresh(){return{sheet:L.empty(),trips:[],now:1798500000000,run:0,s:0}}
+function restore(){try{const x=JSON.parse(localStorage.getItem("one-tree-1"));if(x&&x.sheet&&x.sheet.v===4)return x}catch(e){}return fresh()}
+function save(){try{localStorage.setItem("one-tree-1",JSON.stringify(st))}catch(e){}}
+st=restore();
+const img=(k,s=2,c="")=>`<img class="${c}" alt="" src="${SPR[k].src}" width="${SPR[k].w*s}" height="${SPR[k].h*s}">`;
+const art=(it)=>{const{g,tier}=L.split(it);return tier?ART[tier-1][g]:SM[g]},nm=(it)=>{const{g,tier}=L.split(it);return tier?L.nameOf(it):SMN[g]};
+const sw=(g)=>`<span class="sw" style="background:${GC[g]}"></span>`;
+function px(t,c=2,col="#2B2329"){let x=0,r="";for(const ch of String(t)){const m=DIG.glyphs[ch];m.forEach((l,y)=>{for(const u of l.matchAll(/#+/g))r+=`<rect x="${x+u.index}" y="${y}" width="${u[0].length}" height="1"/>`});x+=m[0].length+DIG.gap}const h=DIG.glyphs[0].length;x-=DIG.gap;return`<svg role="img" aria-label="${t}" viewBox="0 0 ${x} ${h}" width="${x*c}" height="${h*c}" shape-rendering="crispEdges" fill="${col}">${r}</svg>`}
+const hours=()=>st.trips.reduce((a,t)=>a+t.base,0)/60,era=()=>HOURS.filter(h=>hours()>=h).length-1;
+const list=(o)=>Object.entries(o).map(([g,n])=>`${GN[g]} ${n}`).join("、");
+const have=()=>L.balance(st.sheet,st.trips);
+function nextTrip(minutes=25){return{key:"r"+st.now,time:st.now,tag,base:minutes,extra:0,long:true,first:st.trips.length%3===0}}
+function preview(){const t=nextTrip();return L.spread(L.tripTotal(st.sheet,t),tag,L.plan(st.sheet,st.trips))}
+// ---- 動作 ----
+const ODDS=[["S",.03,1],["A",.07,.5],["B",.22,.2]];
+function keep(){
+ const t=nextTrip();let r=Math.random(),grade="C",rate=0;for(const[g,p,x]of ODDS){if(r<p){grade=g;rate=x;break}r-=p}
+ if(grade==="C"){st.run++;if(st.run===4){grade="B";rate=.2;st.run=0}}else st.run=0;
+ const base=L.tripTotal(st.sheet,t),carry=L.plan(st.sheet,st.trips);t.extra=Math.ceil(t.base*rate);
+ if(carry)st.sheet.carry[t.key]=carry;
+ const a=L.spread(base,tag,carry),all=L.spread(base+t.extra,tag,carry),b={};for(const g in all)if(all[g]-(a[g]||0)>0)b[g]=all[g]-(a[g]||0);
+ st.trips.push(t);st.now+=3*3600e3;save();return{grade,a,b}}
+function start(){ui.view="run";left=100;draw();const step=()=>{left-=still()?100:4;if(left<=0){ui.view="bell";draw();return}$("#clock").innerHTML=px("25:00".length?mmss(left):"",7);timer=setTimeout(step,70)};timer=setTimeout(step,70)}
+const mmss=(p)=>{const s=Math.round(p*15);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+function say(t){ui.toast=t;draw();clearTimeout(say.t);say.t=setTimeout(()=>{ui.toast="";const e=$("#toast");if(e)e.remove()},2600)}
+function place(i){const it=ui.plant,n=L.build(st.sheet,st.trips,it,i,tag,st.now);if(!n){ui.plant=null;say("物資不夠了");return}
+ const was=L.openRows(st.sheet);st.sheet=n;st.now+=1000;ui.plant=null;ui.raised=i;save();const now=L.openRows(n);
+ say(now>was?`${nm(it)}蓋好了，第 ${now} 排開了`:`${nm(it)}蓋好了`);ui.raised=null}
+// ---- 畫 ----
+function needRows(it){const h=L.raw(st.sheet,st.trips),n=L.needs(st.sheet,it);return Object.entries(n).map(([g,x])=>{const l=Math.max(0,x-h[g]);return`<div class="need">${sw(g)}<span>${GN[g]}</span><span class="bar"><b style="width:${Math.min(100,Math.max(0,h[g])/x*100)}%;background:${GC[g]}"></b></span><span>${l?`還差 ${l}`:`${x} 份，夠了`}</span></div>`}).join("")}
+function home(){const pin=L.pinned(st.sheet,st.trips),h=have(),got=L.GOODS.filter(g=>h[g]>0||st.trips.length&&Object.values(st.sheet.carry).some(c=>c.some(x=>x[0]===g)));
+ const lack=pin.item?L.lacks(st.sheet,st.trips,pin.item):{},hot=pin.item&&!L.total(lack),run=ui.view==="run",bell=ui.view==="bell",pv=preview(),rows=L.landRows(st.sheet,era()+2);
+ const chip=pin.how==="done"?"三十樣都蓋好了":pin.how==="off"?"挑下一樣要蓋的":hot?`蓋得起${nm(pin.item)}了`:`${nm(pin.item)}還差${list(lack)}`;
+ let plots="";for(let i=0;i<36;i++){const r=Math.floor(i/6),c=i%6,p=st.sheet.plots[i];if(r>=rows&&!p){if(r===rows)plots+=`<div class="plot shut" style="left:${17+c*60}px;top:${12+r*43-6}px;height:38px"></div>`;continue}
+  const it=p&&(p.item||(p.tier?L.GODS[["t1","t2","t3","t4","t5"].indexOf(p.typeId)<0?5:["t1","t2","t3","t4","t5"].indexOf(p.typeId)]+":"+p.tier:L.GODS[L.GOODS.indexOf(L.goodOfTag(p.typeId))]+":0"));
+  plots+=`<${ui.plant&&!p?"button":"div"} class="plot ${p?"":"free"}" data-plot="${i}" aria-label="${p?nm(it):"空地"}" style="left:${17+c*60}px;top:${4+r*43}px;height:43px;z-index:${r}">${p?img(art(it),2,ui.raised===i?"rise":""):"<i></i>"}</${ui.plant&&!p?"button":"div"}>`}
+ return`<div id="top"><div class="fr row" style="background:var(--parch)">${ERA[era()]}</div>${run||bell?"":`<button class="fr" style="background:var(--parch)" data-a="tree">科技樹 ▸</button>`}</div>
+ ${got.length&&!run&&!bell?`<div id="stock" class="fr">${got.map(g=>`<div><span class="row" style="gap:5px">${sw(g)}${GN[g]}</span>${h[g]?px(h[g],2):"用完了"}</div>`).join("")}</div>`:""}
+ <div id="sky" style="${ui.plant?"top:250px":big?"top:194px":""}">${ui.plant?`<div class="fr say" style="padding:12px">點一塊空地，蓋${nm(ui.plant)}</div><button class="btn soft" data-a="noplant">先不蓋</button>`:bell?`<div class="say">${TAGS.find(t=>t[0]===tag)[1]} 25 分，到了</div><div style="font-size:26px;font-weight:900">村民扛回一包</div><div class="say">${list(pv)}</div>`:`<div id="clock">${px("25:00",7)}</div><div class="say">${run?"走完帶回":"專注 25 分，帶回"}${list(pv)}</div>`}
+ ${ui.plant?"":`<button id="chip" class="f2 row ${hot?"hot":""}" ${run||bell?"disabled":`data-a="${hot&&!L.siteOf(st.sheet,pin.item)?"plantpin":"treepin"}"`}>${pin.item?img(art(pin.item),1.5):""}<span>${chip}</span></button>`}</div>
+ <div id="land" class="${ui.plant?"plant":""}">${plots}<div style="position:absolute;left:182px;bottom:2px;z-index:9">${img("campfire",2)}</div></div>
+ <div id="deck">${run?`<button class="btn soft" id="go" disabled>專注中</button>`:bell?`<button class="btn" id="go" data-a="keep">收下</button>`:`<button class="btn soft" data-a="store">倉庫</button><button class="btn" id="go" data-a="start">開始</button>`}</div>`}
+function sack(){const s=ui.sack,note={C:"照實",B:"多兩成",A:"多五成",S:"多一倍"},pin=L.pinned(st.sheet,st.trips),lack=pin.item?L.lacks(st.sheet,st.trips,pin.item):{};
+ const g=(o)=>`<div class="goods">${Object.entries(o).map(([k,n])=>`<span>${sw(k)}${GN[k]} ${px("+"+n,2)}</span>`).join("")}</div>`;
+ return`<button id="shade" data-a="shut" aria-label="收起來"><div style="display:flex;flex-direction:column;gap:14px;align-items:center;text-align:left"><div id="sack" class="fr pop"><div class="row" style="gap:14px"><div class="fr" style="width:58px;height:58px;display:grid;place-items:center;font-size:34px;font-weight:900;background:${{C:"#E6D6AE",B:"#D5ECB5",A:"#FFF1C2",S:"#E7D2F7"}[s.grade]}">${s.grade}</div><div>${TAGS.find(t=>t[0]===tag)[1]} 25 分，村民扛回一包</div></div>
+ <div class="lab">這趟</div>${g(s.a)}${Object.keys(s.b).length?`<div class="lab">${s.grade} 級${note[s.grade]}</div>${g(s.b)}`:""}</div>
+ ${pin.item?`<div class="f2 row" style="padding:8px 10px;font-weight:700;font-size:calc(13px*var(--z));background:${L.total(lack)?"var(--hi)":"#FFF1C2"}">${img(art(pin.item),1.5)}<span>${L.total(lack)?`${nm(pin.item)}還差${list(lack)}`:`蓋得起${nm(pin.item)}了`}</span></div>`:""}</div></button>`}
+function tree(){const s=st.sheet,b=L.built(s),top=L.openRows(s),pin=L.pinned(s,st.trips),pick=ui.pick;
+ const head=pin.item?`<div class="fr next"><div class="row" style="justify-content:space-between"><span class="lab">${pin.how==="own"?"你釘的下一樣":"村民挑的下一樣"}</span><button class="lab" style="min-height:32px;text-decoration:underline" data-a="off">不釘</button></div><button class="row" style="text-align:left;font-size:calc(17px*var(--z));font-weight:900" data-item="${pin.item}">${img(art(pin.item),2)}${nm(pin.item)}</button>${needRows(pin.item)}</div>`:pin.how==="off"?`<div class="fr next">沒有釘。物資照標籤帶：${TAGS.find(t=>t[0]===tag)[1]}帶${GN[L.goodOfTag(tag)]}。<button class="lab" style="min-height:44px;text-align:left;text-decoration:underline" data-a="auto">讓村民挑</button></div>`:`<div class="fr next">三十樣都蓋好了</div>`;
+ const ranks=RANK.map((n,r)=>{const cells=L.GODS.map(g=>g+":"+(r+1)),done=cells.filter(c=>b[c]).length,prev=r?L.GODS.filter(g=>b[g+":"+r]).length:0,open=r+1<=top;
+  return`<section class="rank"><h3>第 ${r+1} 排　${n}<span>${open?(done?`蓋好 ${done} 樣`:""):`第 ${r} 排蓋好 3 樣就開`}</span></h3><div class="grid">${cells.map(it=>{const l=L.total(L.lacks(s,st.trips,it)),site=L.siteOf(s,it),c=b[it]?"done":!open?"shut":!l?"can":"";
+   return`<button class="cell ${c} ${pick===it?"on":""}" data-item="${it}">${pin.item===it?`<span class="pin">${pin.how==="own"?"釘":"挑"}</span>`:""}${img(art(it),1.5)}<span>${nm(it)}</span><small>${b[it]?"蓋好了":site?"蓋到一半":!open?L.total(L.price(it,b))+" 份":!l?"蓋得起":"差 "+l}</small></button>`}).join("")}</div></section>`}).join("");
+ let card="";if(pick){const{g,tier}=L.split(pick),open=tier<=top,l=L.total(L.lacks(s,st.trips,pick)),site=L.siteOf(s,pick),mine=pin.item===pick;
+  card=`<div class="card"><div class="row" style="justify-content:space-between"><h2>${nm(pick)}</h2><button data-a="unpick" style="min-width:44px;min-height:32px;font-weight:700">收起</button></div>${b[pick]?"":needRows(pick)}<p>${b[pick]?"有的效果：":"蓋好之後："}${FX[tier-1][g]}。</p>${b[pick]?"":!open?`<div class="act"><button class="btn" disabled>第 ${tier-1} 排蓋好 3 樣就開</button></div>`:`<div class="act">${site?`<button class="btn" data-a="give" ${have()[L.goodOfTag(site.typeId)]?"":"disabled"}>送物資去蓋</button>`:!l?`<button class="btn" data-a="build">去選一塊地蓋</button>`:mine&&pin.how==="own"?`<button class="btn" disabled>釘住了，先帶它缺的</button>`:`<button class="btn" data-a="pin">釘這一樣</button>`}</div>`}</div>`}
+ return`<div class="page"><header><button data-a="home">◂ 部落</button>科技樹<span style="min-width:72px"></span></header><div class="scroll">${head}${ranks}</div>${card}</div>`}
+function store(){const h=have(),b=L.built(st.sheet),pin=L.pinned(st.sheet,st.trips),n=pin.item?L.needs(st.sheet,pin.item):{},can=b["earth:5"]||st.sheet.nodes["tech:4:t1"];
+ const rows=L.GOODS.filter(g=>h[g]||n[g]).map(g=>`<div class="row" style="padding:10px 0;border-bottom:2px solid var(--lo);flex-wrap:wrap">${sw(g)}<b style="flex:1">${GN[g]}</b>${h[g]?px(h[g],3):"用完了"}${n[g]?`<div style="flex-basis:100%" class="lab">${nm(pin.item)}要 ${n[g]} 份</div>`:""}</div>`).join("");
+ const small=L.GODS.map((g,i)=>{const it=g+":0",p=L.price(it,b),ok=!L.total(L.lacks(st.sheet,st.trips,it));return`<button class="cell ${ok?"can":""}" ${ok?`data-small="${it}"`:"disabled"}>${img(SM[i],1.5)}<span>${SMN[i]}</span><small>${list(p)}</small></button>`}).join("");
+ const swap=can?`<div class="fr next"><b>換物資</b><span class="lab">2 份換 1 份。先選要給的，再選要拿的，一次給 20 拿 10。</span><div class="goods">${L.GOODS.map(g=>`<button class="f2" style="min-height:44px;padding:0 10px;${ui.swap===g?"background:var(--gold)":""}" data-swap="${g}" ${!ui.swap&&h[g]<20?"disabled":""}>${GN[g]} ${h[g]||""}</button>`).join("")}</div></div>`:"";
+ return`<div class="page"><header><button data-a="home">◂ 部落</button>倉庫<span style="min-width:72px"></span></header><div class="scroll"><div class="fr next"><b>物資</b>${rows||"走完第一趟，這裡就有東西。"}</div>${swap}<div class="fr next"><b>小東西</b><div class="grid">${small}</div></div></div></div>`}
+function draw(){const top=$(".scroll")?.scrollTop??0,was=draw.v;$("#phone").className=big?"big":"";$("#phone").style.setProperty("--z",big?1.45:1);
+ $("#phone").innerHTML=(ui.view==="tree"?tree():ui.view==="store"?store():home()+(ui.view==="sack"?sack():""))+(ui.toast?`<div id="toast" role="status"><div class="fr">${ui.toast}</div></div>`:"");
+ if($(".scroll")&&was===ui.view)$(".scroll").scrollTop=top;draw.v=ui.view;
+ $("#tags").innerHTML=TAGS.map(t=>`<button data-tag="${t[0]}" aria-pressed="${t[0]===tag}">${t[1]}</button>`).join("");
+ $("#log").textContent=`收下 ${st.trips.length} 趟，${hours().toFixed(1)} 小時，蓋好 ${Object.keys(L.built(st.sheet)).length} 樣，開到第 ${L.openRows(st.sheet)} 排`}
+const act={start,tree(){ui.view="tree";ui.pick=null;draw()},treepin(){ui.view="tree";ui.pick=null;draw()},store(){ui.view="store";ui.swap=null;draw()},home(){ui.view="home";draw()},
+ keep(){ui.sack=keep();ui.view="sack";draw()},shut(){ui.view="home";draw()},unpick(){ui.pick=null;draw()},noplant(){ui.plant=null;draw()},
+ pin(){st.sheet=L.setPin(st.sheet,ui.pick,st.now);save();say(`釘住${nm(ui.pick)}，下一趟先帶它缺的`)},off(){st.sheet=L.setPin(st.sheet,"",st.now);save();draw()},auto(){st.sheet.pin=null;save();draw()},
+ give(){const n=L.give(st.sheet,st.trips,ui.pick,st.now);if(n){st.sheet=n;st.now+=1000;save();say(L.siteOf(n,ui.pick)?"送過去了":`${nm(ui.pick)}蓋好了`)}},
+ build(){ui.plant=ui.pick;ui.view="home";ui.pick=null;draw()},plantpin(){ui.plant=L.pinned(st.sheet,st.trips).item;draw()}};
+document.addEventListener("click",(e)=>{const t=e.target.closest("button");if(!t||t.disabled)return;const d=t.dataset;
+ if(d.a)act[d.a]();else if(d.item){ui.pick=d.item;draw()}else if(d.small){ui.plant=d.small;ui.view="home";draw()}else if(d.plot&&ui.plant)place(+d.plot);
+ else if(d.swap){if(!ui.swap)ui.swap=d.swap;else if(ui.swap!==d.swap){if(have()[ui.swap]>=20){st.sheet.swaps[String(st.now++)]={from:ui.swap,to:d.swap,gave:20,got:10};save();say(`20 份${GN[ui.swap]}換成 10 份${GN[d.swap]}`)}if(have()[ui.swap]<20)ui.swap=null}else ui.swap=null;draw()}
+ else if(d.tag){tag=d.tag;draw()}
+ else if(d.x){clearTimeout(timer);if(d.x==="ten"){for(let i=0;i<10;i++)keep();ui.view="home"}if(d.x==="big")big=!big;if(d.x==="new"){st=fresh();save();ui={view:"home"}}if(d.x==="old"){st=fresh();st.sheet=L.read(OLD.file);st.trips=OLD.trips;save();ui={view:"home"}}draw()}});
+draw();
+</script></body></html>

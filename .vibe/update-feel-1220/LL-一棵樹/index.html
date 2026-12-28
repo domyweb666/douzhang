@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>專注部落：一棵樹原型</title>
+<style>
+:root{--ink:#2B2329;--sub:#4A4048;--parch:#F4E9CF;--hi:#FBF4E2;--lo:#E6D6AE;--plum:#49334F;--gold:#FFC72E;--z:1}
+*{box-sizing:border-box}html,body{margin:0;background:#211A24;color:#F4E9CF;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:0 0 32px}
+#phone{width:390px;height:844px;position:relative;overflow:hidden;background:#A9D6EA;color:var(--ink);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+img{image-rendering:pixelated;display:block}
+.fr{background:var(--hi);box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
+.f2{background:var(--hi);box-shadow:0 -2px 0 var(--ink),0 2px 0 var(--ink),-2px 0 0 var(--ink),2px 0 0 var(--ink)}
+.btn{min-height:48px;padding:8px 14px;font-weight:900;font-size:calc(16px*var(--z));background:var(--plum);color:#fff;box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink),0 8px 0 var(--ink)}
+.btn:active{transform:translateY(4px);box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink),0 4px 0 var(--ink)}
+.btn.soft{background:var(--parch);color:var(--ink)}.btn[disabled]{background:var(--lo);color:#5E5445;cursor:default}
+.sw{display:inline-block;flex:none;width:10px;height:10px;box-shadow:0 0 0 2px var(--ink)}
+.row{display:flex;align-items:center;gap:8px}
+#top{position:absolute;left:16px;right:16px;top:52px;display:flex;justify-content:space-between;z-index:3}
+#top>*{min-height:44px;padding:0 12px;font-weight:700;font-size:calc(15px*var(--z))}
+#stock{position:absolute;left:16px;right:16px;top:108px;padding:6px 4px;display:flex;z-index:3;background:var(--parch)}
+#stock>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:calc(11px*var(--z));font-weight:700;color:var(--sub);white-space:nowrap}
+#sky{position:absolute;left:16px;right:16px;top:178px;display:flex;flex-direction:column;align-items:center;gap:10px;z-index:3;text-align:center}
+#sky .say{font-weight:700;font-size:calc(15px*var(--z));line-height:1.4}
+#chip{min-height:44px;padding:6px 10px;font-size:calc(14px*var(--z));font-weight:700;text-align:left;max-width:100%}
+#chip.hot{background:#FFF1C2}
+#land{position:absolute;left:0;right:0;top:428px;height:272px;background:#9CC873;box-shadow:inset 0 3px 0 #7FB05A}
+.plot{position:absolute;display:flex;align-items:flex-end;justify-content:center;width:58px}
+.plot i{position:absolute;bottom:14px;width:9px;height:9px;background:linear-gradient(#7FB05A,#7FB05A) center/3px 9px no-repeat,linear-gradient(#7FB05A,#7FB05A) center/9px 3px no-repeat}
+.plot.shut{background:#8FBC68;outline:2px solid #9CC873}
+.plant .plot.free{background:#FFF1C2AA;outline:2px dashed var(--plum);outline-offset:-3px}
+#deck{position:absolute;left:0;right:0;top:700px;bottom:0;background:#5B4032;box-shadow:0 -3px 0 var(--ink),inset 0 3px 0 #7C5A44;padding:20px 19px;display:flex;gap:16px;align-items:flex-start;z-index:4}
+#deck .btn{min-height:60px}#go{flex:1;font-size:calc(21px*var(--z))}
+.page{position:absolute;inset:0;background:var(--parch);z-index:10;display:flex;flex-direction:column}
+.page>header{display:flex;align-items:center;justify-content:space-between;padding:48px 14px 8px;font-weight:900;font-size:calc(18px*var(--z))}
+.page>header button{min-width:72px;min-height:44px;font-size:calc(15px*var(--z));font-weight:700;text-align:left}
+.scroll{flex:1;overflow:auto;padding:4px 14px 20px;display:flex;flex-direction:column;gap:14px}
+.next{padding:12px;display:flex;flex-direction:column;gap:9px;font-size:calc(14px*var(--z));font-weight:700}
+.lab{font-size:calc(12px*var(--z));font-weight:700;color:var(--sub)}
+.bar{flex:1;min-width:60px;height:12px;background:var(--lo);box-shadow:0 0 0 2px var(--ink)}.bar b{display:block;height:100%}
+.need{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.need span:last-child{white-space:nowrap}
+.rank h3{margin:0 0 8px;font-size:calc(14px*var(--z));display:flex;justify-content:space-between;gap:8px;line-height:1.4}.rank h3 span{font-size:calc(12px*var(--z));color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.big .grid{grid-template-columns:repeat(3,1fr)}
+.cell{min-height:74px;padding:5px 1px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;background:var(--hi);box-shadow:0 0 0 2px var(--ink);font-size:calc(11px*var(--z));font-weight:700;line-height:1.25;position:relative}
+.cell small{font-size:calc(10px*var(--z));color:var(--sub);font-weight:700}
+.cell.done{background:#D5ECB5}.cell.can{background:#FFF1C2;box-shadow:0 0 0 3px #B67A00}.cell.shut{background:var(--lo);box-shadow:0 0 0 2px #B7A987}.cell.shut img{filter:grayscale(1);opacity:.45}
+.cell.on{outline:3px solid var(--plum);outline-offset:3px}
+.cell .pin{position:absolute;left:-3px;top:-6px;background:var(--plum);color:#fff;font-size:calc(10px*var(--z));padding:1px 4px}
+.card{padding:14px 16px 24px;display:flex;flex-direction:column;gap:9px;max-height:56%;overflow:auto;flex:none;box-shadow:0 -3px 0 var(--ink);background:var(--hi);font-size:calc(14px*var(--z))}
+.card h2{margin:0;font-size:calc(18px*var(--z))}.card p{margin:0;line-height:1.5}
+.act{display:flex;gap:16px;padding:6px 3px 8px;flex-wrap:wrap}.act .btn:first-child{flex:1}
+#shade{position:absolute;inset:0 0 144px;background:#1C1722AA;z-index:8;display:flex;align-items:center;justify-content:center}
+#sack{width:334px;padding:16px;display:flex;flex-direction:column;gap:12px;font-size:calc(14px*var(--z));font-weight:700}
+.goods{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center}.goods span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#toast{position:absolute;left:16px;right:16px;top:392px;z-index:12;display:flex;justify-content:center;pointer-events:none}#toast div{padding:8px 12px;font-size:calc(14px*var(--z));font-weight:700}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.15)}100%{transform:scale(1)}}@keyframes rise{0%{transform:translateY(-36px)}55%{transform:translateY(0) scale(1.2,.75)}100%{transform:none}}
+.pop{animation:pop .28s steps(5)}.rise{animation:rise .42s steps(8)}
+@media (prefers-reduced-motion:reduce){.pop,.rise{animation:none}}
+#ctl{width:390px;padding:16px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.6}#ctl button{min-height:44px;padding:4px 12px;background:#3A2E3E;box-shadow:0 0 0 2px #6A4E72;font-weight:700}#ctl .row{flex-wrap:wrap;gap:10px}#ctl [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+</style></head><body><main>
+<div id="phone"></div>
+<section id="ctl" aria-label="試玩的操作">
+<b>試玩用的（app 裡沒有這一區）</b>
+<div class="row" id="tags"></div>
+<div class="row"><button data-x="ten">連做 10 趟</button><button data-x="big">最大字級</button><button data-x="old">載入：以前玩到一半的</button><button data-x="new">從頭來</button></div>
+<div id="log"></div>
+<div>玩法：按「開始」（這裡兩秒就到）→「收下」→ 物資先帶釘住那一樣缺的 → 夠了就去樹上蓋 → 一排蓋好 3 樣開下一排。房子的旗子顏色、村民、祭拜、完整的開包動畫這裡沒做。</div>
+</section></main>
+<script>// 一棵樹的規則參考答案（LL-一棵樹規格.md）。原型（src.html）與 check.mjs 都用這一份；Swift 的 Core/Grove*.swift 要對得上。
+// 只算、不改傳進來的東西（做動作的回新的一份）。
+(function (root) {
+  "use strict";
+  const GOODS = ["grain", "stone", "pigment", "wood", "hide", "clay"];
+  const GODS = ["earth", "forge", "wisdom", "stars", "strength", "nameless"];
+  const PRESET = { t1: 0, t2: 1, t3: 2, t4: 3, t5: 4 };
+  const MAIN = [60, 240, 600, 1080, 1500], SIDE = [40, 160, 400, 720, 1000];
+  const PAIR = [[5, 3, 1, 2, 0, 4], [3, 5, 4, 1, 0, 2], [3, 4, 5, 2, 0, 1], [1, 3, 4, 5, 2, 0], [4, 5, 3, 1, 2, 0]];
+  const NAMES = [
+    ["農田", "石斧", "壁畫", "曆法石", "狩獵場", "小屋"], ["水井", "窯", "結繩記事", "算數板", "馬廄", "長屋"],
+    ["倉庫", "工坊", "文字石板", "觀星台", "競技場", "石屋"], ["水車磨坊", "鐵匠鋪", "抄書房", "渾天儀", "武器庫", "瓦房"],
+    ["市集", "大熔爐", "圖書館", "天文塔", "凱旋門", "塔樓"]];
+  const OPEN_AT = 3, SMALL = 50, SMALL_CUT = 30, CUT_MOST = 30, OLD_HOUSE = [100, 300, 600, 900, 1200];
+  // 蓋好就有的（鍵 "神:第幾棟"）
+  const DAILY = ["earth:3", "wisdom:3", "stars:3", "nameless:3", "stars:2"], TRIP = GODS.map((g) => g + ":4");
+  const CUT_OWN = { earth: 15, forge: 15, wisdom: 10, stars: 10, strength: 10, nameless: 10 };
+  const CUT_ALL = ["forge:3", "forge:5", "wisdom:5", "stars:5"];
+  // 以前付過的技術裡會多給物資的：節點 → 同一個來源的房子
+  const oldGain = (key) => {
+    if (key === "join:almanac") return { src: "stars:2", daily: 10 };
+    const m = /^tech:([23]):(.+)$/.exec(key);
+    if (!m) return null;
+    const god = GODS[godOf(m[2])];
+    if (m[1] === "3") return { src: god + ":4", trip: 3, tag: m[2] };
+    return ["earth", "wisdom", "stars", "nameless"].includes(god) ? { src: god + ":3", daily: 10 } : null;
+  };
+
+  function godOf(tag) { return tag in PRESET ? PRESET[tag] : 5; }
+  const goodOfTag = (tag) => GOODS[godOf(tag)];
+  const goodOf = (word) => (GOODS.includes(word) ? word : goodOfTag(word));   // 換物資：新的寫物資、舊的寫標籤編號
+  const split = (item) => { const [god, tier] = item.split(":"); return { g: GODS.indexOf(god), tier: +tier }; };
+  const isItem = (item) => typeof item === "string" && /^[a-z]+:[0-5]$/.test(item) && GODS.includes(item.split(":")[0]);
+  const nameOf = (item) => { const { g, tier } = split(item); return NAMES[tier - 1][g]; };
+  const ITEMS = NAMES.flatMap((row, r) => row.map((_, g) => GODS[g] + ":" + (r + 1)));
+
+  // 地上這一樣算 30 樣裡的哪一樣；小東西、自訂標籤的舊房子回 null
+  function itemOf(p) {
+    if (p.item) return split(p.item).tier > 0 ? p.item : null;
+    return p.tier > 0 && p.typeId in PRESET ? GODS[PRESET[p.typeId]] + ":" + p.tier : null;
+  }
+  const oldPrice = (p) => p.cost ?? (p.tier === 0 ? SMALL : OLD_HOUSE[p.tier - 1]);
+  const isDone = (p) => (p.item ? true : p.paid >= oldPrice(p));
+  const paidOf = (p) => (p.item ? p.parts : { [goodOfTag(p.typeId)]: p.paid });
+
+  function built(sheet) {                     // 蓋好的：哪一樣 → 蓋好的時刻
+    const out = {};
+    for (const p of Object.values(sheet.plots)) { const it = itemOf(p); if (it && isDone(p)) out[it] = p.doneAt ?? p.startedAt; }
+    return out;
+  }
+  function basePrice(item) {
+    const { g, tier } = split(item);
+    return tier === 0 ? { [GOODS[g]]: SMALL } : { [GOODS[g]]: MAIN[tier - 1], [GOODS[PAIR[tier - 1][g]]]: SIDE[tier - 1] };
+  }
+  function price(item, have) {
+    const { g, tier } = split(item), out = {};
+    if (tier === 0) return { [GOODS[g]]: have[GODS[g] + ":1"] || have["nameless:5"] ? SMALL_CUT : SMALL };
+    const all = 5 * CUT_ALL.filter((k) => have[k]).length;
+    for (const [good, base] of Object.entries(basePrice(item))) {
+      const god = GODS[GOODS.indexOf(good)];
+      out[good] = Math.ceil((base * (100 - Math.min(CUT_MOST, all + (have[god + ":2"] ? CUT_OWN[god] : 0)))) / 100);
+    }
+    return out;
+  }
+  function siteOf(sheet, item) { return Object.values(sheet.plots).find((p) => itemOf(p) === item && !isDone(p)); }
+  // 這一樣現在還要付什麼：舊的工地照它自己的價錢、只收它自己那一種
+  function needs(sheet, item) {
+    const site = siteOf(sheet, item);
+    return site ? { [goodOfTag(site.typeId)]: oldPrice(site) - site.paid } : price(item, built(sheet));
+  }
+
+  function openRows(sheet) {                  // 開到第幾排（1...5）
+    const have = built(sheet);
+    let top = 1;
+    for (let r = 1; r < 5; r++) if (GODS.filter((g) => have[g + ":" + r]).length >= OPEN_AT) top = Math.max(top, r + 1);
+    for (const p of Object.values(sheet.plots)) if (!p.item) top = Math.max(top, p.tier);
+    for (const key of Object.keys(sheet.nodes)) { const m = /^learn:(\d):/.exec(key); if (m) top = Math.max(top, +m[1] + 1); }
+    return top;
+  }
+  const landRows = (sheet, eraRows) => Math.max(eraRows, Math.min(6, openRows(sheet) + 1));
+
+  // ---------- 物資 ----------
+  // trips：[{ key, time, tag, base, extra, first, long }]，照收下的先後；long＝滿 10 分鐘
+  function bonus(sheet, trip) {
+    if (!trip.long || trip.base <= 0) return 0;
+    const have = built(sheet), daily = {}, per = {};
+    for (const k of DAILY) if (have[k]) daily[k] = have[k];
+    for (const k of TRIP) if (have[k]) per[k] = { time: have[k], tags: null };
+    let sum = 0;
+    const seen = new Set();
+    for (const [key, buy] of Object.entries(sheet.nodes)) {
+      const old = oldGain(key);
+      if (!old) continue;
+      if (old.daily) daily[old.src] = Math.min(daily[old.src] ?? Infinity, buy.time);
+      else if (old.tag === trip.tag && trip.time >= buy.time) seen.add(old.src);
+    }
+    for (const [k, v] of Object.entries(per)) if (trip.time >= v.time) seen.add(k);
+    sum += 3 * seen.size;
+    if (trip.first) sum += 10 * Object.values(daily).filter((t) => trip.time >= t).length;
+    return sum;
+  }
+  // 一趟分成哪幾種：照記的順序裝，裝不完的進標籤原本那種
+  function spread(total, tag, carry) {
+    const out = {};
+    let left = total;
+    for (const [good, upto] of carry || []) { const n = Math.min(left, upto); if (n > 0) { out[good] = (out[good] || 0) + n; left -= n; } }
+    if (left > 0) { const g = goodOfTag(tag); out[g] = (out[g] || 0) + left; }
+    return out;
+  }
+  const tripTotal = (sheet, t) => t.base + bonus(sheet, t) + (t.extra || 0);
+  function raw(sheet, trips) {                // 每種物資：進來的減出去的，可能是負的
+    const sum = Object.fromEntries(GOODS.map((g) => [g, 0]));
+    for (const t of trips) for (const [g, n] of Object.entries(spread(tripTotal(sheet, t), t.tag, sheet.carry[t.key]))) sum[g] += n;
+    for (const p of Object.values(sheet.plots)) for (const [g, n] of Object.entries(paidOf(p))) sum[g] -= n;
+    for (const s of Object.values(sheet.swaps)) { const a = goodOf(s.from), b = goodOf(s.to); if (a !== b) { sum[a] -= s.gave; sum[b] += s.got; } }
+    return sum;                               // nodes 付過的不算：等於全部退回
+  }
+  const balance = (sheet, trips) => Object.fromEntries(Object.entries(raw(sheet, trips)).map(([g, n]) => [g, Math.max(0, n)]));
+
+  // ---------- 釘一樣 ----------
+  function lacks(sheet, trips, item) {
+    const have = raw(sheet, trips), out = {};
+    for (const [g, n] of Object.entries(needs(sheet, item))) if (n > have[g]) out[g] = n - have[g];
+    return out;
+  }
+  const total = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+  function choices(sheet, trips) {            // 還沒蓋的、開了的，差最少的在前
+    const have = built(sheet), top = openRows(sheet);
+    return ITEMS.filter((it) => !have[it] && split(it).tier <= top)
+      .map((it, i) => ({ item: it, lack: lacks(sheet, trips, it), i }))
+      .sort((a, b) => total(a.lack) - total(b.lack) || a.i - b.i);
+  }
+  // { item, how }：how 是 own（自己釘的）、auto（村民挑的）、off（選了不釘）、done（30 樣都蓋好）
+  function pinned(sheet, trips) {
+    const list = choices(sheet, trips);
+    if (!list.length) return { item: null, how: "done" };
+    if (sheet.pin && sheet.pin.item === "") return { item: null, how: "off" };
+    if (sheet.pin && list.some((c) => c.item === sheet.pin.item)) return { item: sheet.pin.item, how: "own" };
+    return { item: list[0].item, how: "auto" };
+  }
+  // 收下那一刻記的：缺多的先裝；不缺、沒釘就不記（undefined）
+  function plan(sheet, trips) {
+    const pin = pinned(sheet, trips);
+    if (!pin.item) return undefined;
+    const list = Object.entries(lacks(sheet, trips, pin.item)).sort((a, b) => b[1] - a[1] || GOODS.indexOf(a[0]) - GOODS.indexOf(b[0]));
+    return list.length ? list : undefined;
+  }
+
+  // ---------- 動作 ----------
+  const copy = (s) => JSON.parse(JSON.stringify(s));
+  const empty = () => ({ v: 4, plots: {}, marks: {}, nodes: {}, swaps: {}, carry: {}, pin: null });
+  function build(sheet, trips, item, plot, tag, now) {
+    if (sheet.plots[plot]) return null;
+    const have = built(sheet), { tier } = split(item);
+    if (tier > 0 && (have[item] || siteOf(sheet, item) || tier > openRows(sheet))) return null;
+    if (total(lacks(sheet, trips, item)) > 0) return null;
+    const parts = price(item, have), next = copy(sheet);
+    next.plots[plot] = { typeId: tag, tier, item, paid: total(parts), parts, startedAt: now, doneAt: now };
+    next.marks[plot] = Math.max(now, (sheet.marks[plot] ?? 0) + 1);
+    return next;
+  }
+  function give(sheet, trips, item, now) {    // 舊的工地：有多少送多少
+    const next = copy(sheet), i = Object.keys(next.plots).find((k) => itemOf(next.plots[k]) === item && !isDone(next.plots[k]));
+    if (i == null) return null;
+    const p = next.plots[i], n = Math.min(oldPrice(p) - p.paid, balance(sheet, trips)[goodOfTag(p.typeId)]);
+    if (n <= 0) return null;
+    p.paid += n;
+    if (isDone(p)) p.doneAt = now;
+    next.marks[i] = Math.max(now, (sheet.marks[i] ?? 0) + 1);
+    return next;
+  }
+  function setPin(sheet, item, now) { const next = copy(sheet); next.pin = { item, time: Math.max(now, (sheet.pin?.time ?? 0) + 1) }; return next; }
+
+  // ---------- 讀舊檔、合併 ----------
+  // 讀：第 3 版沒有的欄位當空的，其他一個字都不動。沒有「換算」這個動作，所以讀幾次都一樣。
+  function read(file) {
+    if (!file || typeof file.v !== "number" || file.v > 4) return null;
+    const s = { ...empty(), plots: file.plots || {}, marks: file.marks || {}, nodes: file.nodes || {}, swaps: file.swaps || {} };
+    if (file.v === 4) { s.carry = file.carry || {}; s.pin = file.pin || null; }
+    return tidy(copy(s));
+  }
+  function tidy(s) {
+    const seen = new Set();
+    for (const i of Object.keys(s.plots).sort((a, b) => a - b)) {
+      const p = s.plots[i];
+      if (p.item && !isItem(p.item)) { delete s.plots[i]; continue; }
+      if (p.item) {
+        const base = basePrice(p.item), parts = {};
+        for (const g of Object.keys(base)) parts[g] = Math.min(base[g], Math.max(0, p.parts?.[g] ?? 0));
+        p.parts = parts; p.paid = total(parts);
+      } else { p.paid = Math.min(p.paid, oldPrice(p)); if (isDone(p)) p.doneAt ??= p.startedAt; }
+      const key = itemOf(p) || (p.tier > 0 ? p.typeId + "/" + p.tier : null);
+      if (key && seen.has(key)) delete s.plots[i]; else if (key) seen.add(key);
+      if (s.plots[i] && s.marks[i] == null) s.marks[i] = p.doneAt ?? p.startedAt;
+    }
+    return s;
+  }
+  function merge(a, b) {
+    const out = copy(a);
+    for (const [i, m] of Object.entries(b.marks)) {
+      const mine = a.marks[i], A = a.plots[i], B = b.plots[i];
+      const lose = mine == null || mine < m || (mine === m && A && (!B || deep(A) < deep(B)));
+      if (lose) { out.marks[i] = m; if (B) out.plots[i] = copy(B); else delete out.plots[i]; }
+    }
+    for (const [k, n] of Object.entries(b.nodes)) if (!out.nodes[k] || n.time < out.nodes[k].time || (n.time === out.nodes[k].time && deep(n) < deep(out.nodes[k]))) out.nodes[k] = n;
+    for (const f of ["swaps", "carry"]) for (const [k, n] of Object.entries(b[f])) if (!out[f][k] || deep(n) < deep(out[f][k])) out[f][k] = n;
+    if (b.pin && (!out.pin || b.pin.time > out.pin.time || (b.pin.time === out.pin.time && b.pin.item > out.pin.item))) out.pin = b.pin;
+    return tidy(copy(out));
+  }
+  const deep = (x) => (Array.isArray(x) ? "[" + x.map(deep) + "]" : x && typeof x === "object" ? "{" + Object.keys(x).sort().map((k) => k + ":" + deep(x[k])) + "}" : String(x));
+
+  const api = { GOODS, GODS, NAMES, ITEMS, OPEN_AT, SMALL, MAIN, SIDE, PAIR, goodOfTag, split, nameOf, itemOf, isDone, built, basePrice, price, needs, siteOf,
+    openRows, landRows, bonus, spread, tripTotal, raw, balance, lacks, total, choices, pinned, plan, empty, build, give, setPin, read, merge, deep };
+  if (typeof module !== "undefined") module.exports = api; else root.L = api;
+})(typeof self !== "undefined" ? self : this);
+</script>
+<script>
+"use strict";
+const SPR={"field": {"w": 16, "h": 13, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAANCAYAAACgu+4kAAAA1UlEQVR42mNkIAFoK2v+h7Gv3r3OyMDAwMBCiua9yxzhfOcohv9X715nZCRF8+2LV+Biqvo6DM5R+0lz/ssbO+AY5h2iXLC1yf+/9aGXGOJH7cQhjJ5DUf+RJXDxP7hY/F9hpP3/g4sFXJ6p51DU/0MnH8AV4eML7DnByBugwiCw5wTc5YzIUUMOYGFgYGDoilcjWePRC48YNl78ATHg6IVHDAwMDAxCBZoM7yZchysixGdgYGBgYmBgYLA2kGMQKtBkOHTyAYNQgSZRfJQwoMQLFAciAAfHeIsK/hYwAAAAAElFTkSuQmCC"}, "well": {"w": 16, "h": 14, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAOCAYAAAAmL5yKAAAA4UlEQVR42mNkQAPaypr/GfCAq3evMyLzGdE1H1Xkx6l5x7vPDM0f/6EYwoRN8453nzE0MjAwMHgI8TLU8jOhuJIRprmWn4mBFABzCSOyC7ri1RjKFt5i8NfnwKpp48UfDP76HAwbL/6Ae4MFm8K2decZGRgYGF6czPovYT6NEV8A43T31ib//+2/8hiqggzxxgpej3P3RxIMC0Zi4h5fmoCHwbGT2xlOHDsGlzx27ASDlZUFVv6xYycY1qzejeqFE8eOMRw7dgKuwcrKAi8fIwwsrKwIasJmCIoLSLGZaoEIADOvbqj9AdrXAAAAAElFTkSuQmCC"}, "barn": {"w": 16, "h": 13, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAANCAYAAACgu+4kAAAAzElEQVR42mNkwAK0lTX/YxO/evc6I7oYIzaNRxX5MTTvePeZofnjPwyDGJE1I2vc8e4zg4cQL06DYIYwYdPMwMDA4CHEyxD17QtD1LcvGIbW8jPBXcuEzQZcAJuLGLWVNf/X8jMxkAOaP/6DhIG2sub/Yye3M/x4c4OBgYGBwcm7EKuGfVv7GRgYGBievfvDEBNbynD17nVGnFZ3xasx+OtzwGlcgDy3k2KArf1/ygw4fBA18f3/uIl8L8A0f7nShZqUcaV9QuDq3euMABDNUKmI8AftAAAAAElFTkSuQmCC"}, "mill": {"w": 18, "h": 17, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAARCAYAAADQWvz5AAABY0lEQVR42pWSv0vDQBTHvxdT/AGlUAQLDiLRYqhD/AsEp6AguCt1cerkoJsgutXBQfIHiIKrDkoGERrobAqGiHCDggWXgHQRWo1DuHCXa9r0Te/uvfvwfd93BBmjoukhyz3qk2SdZIU05wsAADvo4PT7T4Ipo0AAwCzmcVRQBIVDQUklg2DKKEp4YBI2lkXJwuR4XGO5HXRgFvOYDbvwp6aP1TRF/Ch8ntZD0lYMAE/35wMX0Q562N45gEd9ovKAerUsNK5t7EtAdgcA11dn8tbq1TIsm8YFy6YSmMXLw4p0p1Q0PUxCkjBeBQAsrz9LvbHZNVMDAHwu7sFxGqiZ/X3hx2wHPRnEwnEawrnpfvT1J+mRyo8RKYseW60uAMAo5YTHczPR13v/+hU98qhPDi/f4tH4MEo53LV+hn4DYWsMxkZhkKxBVi9uQ8NYAgC47itYfqJPYPPGjc+Pu1upEI/65B/xT5ZvR0tOIQAAAABJRU5ErkJggg=="}, "market": {"w": 18, "h": 20, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAUCAYAAACAl21KAAABUUlEQVR42q2UsUrDYBSFv0hF6GIXURyKtaCEihSXQAvudeicoeILiJuITyDaTXB1aYesLtrBoRWidqhUsBSFiJS6OlQanIxDTElC0j9Kz5TDf/m4955LQKBBo2gNGkVLVCeJCjJp2dJTswAkru9D66eIqNrH5/86yqTlwHE6RleKBHIAt80rACxVtQs1DYCcUggExsL2ESbnPY9suWExN6RaKVPbPQBg9eUJgOff3fh9tVKmtL0/gkn+jk52VjirGZ4utKNl1MPXkc8uTHPx+OUZL1JqbsjY1MISiqqO0ZUk94KdZPxJiXxOKUQ/SJFi7qsVJRXmPTsKSkskd3qTHc3R+aLNjW/FMS9Nqntr3DTf2FSWACjNJIh3HjAzGwCcHt8Fg1rrKfujD/p3j3x9iMwc1Ifo7R6tbBKYh/47ers3/jfiLxD5UFA+m/yTn/hl/wBpcZ2XtBVXUgAAAABJRU5ErkJggg=="}, "axe": {"w": 16, "h": 15, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAPCAYAAADtc08vAAABKElEQVR42qVSv0sDMRh9OQ436b9giQghk+BQzq3gVFARdXBxdjxHR91UcPQ/cLAuFYqK4FBoOKWDCiFTUNwEKZQu4vI56IXr/aLWB4Hkfe97efkI8AvJBUkuCAUorUsuaPDxSjeXZ7kiyQW191dob20+U/clF6TurxApBQBY31gCmhgRdasVoPOOYf8LrZS5D8A1A0AQ1BAENXdWKgJ6D0Uv+zFIQ6kow133h+UGcdNF8zYjCquVwgSetobthgcjpLaGJdfiywDTq7N4npnKT6CtYfHgtDUMf4CfvBUTwMM/4ac/zDhNkguKE/tJ8q594kS981MsbO4AAOqN0PGxpt4ISVvDWNLgcHturNjdxze0nj6hrWFeXrFsn+TcEI87WzTJAJePAvoGEVF+c4/9zxgAAAAASUVORK5CYII="}, "kiln": {"w": 16, "h": 12, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAYAAABr5z2BAAAA+ElEQVR42pWSsYrCQBCGvz0iQsDG0s4cnMjZWNulNC9goQ+Rwuoe4t7CBxD0zkI7BXtDREhKQTjSBIJFINdc1l1d77y/m9n55p+dXXhAi+mkWEwnBf/VI6AwJV+f20YoiELxa4MS3Gw/ADh/7bXiY5IzHI21ZkKFTeAxyWnULS0GGI7GBFEoLNWhGAwAqCq55tXITeAzSWVsqe6ls+v5xoWtZu8AtJIcfq5iXRe5ns+yW8Hu29R6DgDpOiabZ7ieL5uUejI5qTBAredg923jVHKC+LCTy8rmGRBL+JK7lZzAeeloByWQrmNOb7ubV9D+wb2P85eCKBTfy2piwr0AHcQAAAAASUVORK5CYII="}, "workshop": {"w": 16, "h": 15, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAPCAYAAADtc08vAAAA5ElEQVR42mNgQAI7Ny37v3PTsv8M5AByNTIyMDAwaCtrwjVfvXudkRQDmGCMvv5aslzOgi5AqmvgBhw7doKBgYGB4agiP1zSmkETJVywGQg3wMrKgmHN6t1wiR3vPqMYhstADBfAgIcQL4phHkK8WA1k1FbW/F/Lz0RWADZ//IeIxq54NaI1Hr3wiGHjxR+oXmBgYGAoW3gLzoYZiCyGLI6RDmDgyjZDDBuPV/NjFceaDnS8zqM4lYGBgeHbtm8MDAz38KdEmPP89TngzrQ2kGNgYGBg4PLighpCRF4gBVy9e50RAKuwVxU4qNGHAAAAAElFTkSuQmCC"}, "smithy": {"w": 18, "h": 18, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABN0lEQVR42qWUMUvDQBTHfxediiXQxVHUSRxcSxxFUCcH/QauDjoVJFMWJx36HURoh+LQVjp7xKkIlk51dwmUQBZBnS7mksul6n86Xt775f/u3h38QY8Pd1/8VwqSh4nfgrY3tzTAZDYVAM4ihfnim1ufk9N9Lc+pgjytu/iuU3CS13IVBOCgUQdiAgvMqYIMoziF+W55A44N8uMGDXZ5EdhBJidZDaM4hXU7IzOozEkWqGKmNoWC2Pq3KZh/MplNhcg6ks8DQinTJClDPK+pFaqYlCHdzigdSO34QykLG5nfCxXLD6RxjtZWl4xt3J+tkPQT9sYf9oGUMkzXx+fXWmKv3aK+uwG8wXiO5zU1txoo+7HXbtHYOQQgehkA8H71Su2oVvip9a4pSH6d9BNjvih7HhaVOrVvbe2BXeZHIaQAAAAASUVORK5CYII="}, "foundry": {"w": 18, "h": 20, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAUCAYAAACAl21KAAABvklEQVR42p2TMUgbYRTHf7HFTUKzOAgJ1wwlHiR0EI6TOijSQel0LhlK6lgoIa5BKAQcW4rgWDcXnSQGRRAU7jxCISSYIR0SCgaSJVQOMljqOeid+S4Xo3nT+973fb/3vff+H3jMriVtRrAxL8TS6yPBXFBLi9uWXmdi9jWWXqelxZ8Fe+k4C6V/ULoCSqNU9gAC+LksAVButPlR7Y7eo7Lymc1rmbOp+aEXj/Z37IGghLnFl/Eqc82ToZD3H5KBXtiY91C50R76mrVMDjkas9cyOfFFcjTmkhPSpLvZG/eatrLo32yn0Q4szV3DH4P1JhOm9qbaAaAmh9yYLgX9Cb+KZKQghx2L3NWNCAI47FhIhIT1s3UEIL2LCOtXX7OubxgmqqoI+4Zhwu7xA+hOQ6dwfR+YkqGad6fk2N7usQD69n2dvV5QwtwiMS5KoORkBCKTL/rK+dP+7y/I1XyD1XxD+B7eUjZSYTZSYbE0L+g8G+Si8JbzrP+kDrbjFCuXFCuXfYkEULfQxdLrdAv+H3bpU2Xw1ORozNZWFvmrKhQME36D+lGhaZho0/0qjqgKhmEyMwfpex8gMEy5T7Vb/vashSd9uwQAAAAASUVORK5CYII="}, "hut": {"w": 16, "h": 12, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAYAAABr5z2BAAAA1klEQVR42mNgwAO0lTX/aytr/mcgB2gra/5/cTLr/4uTWXgNYcKlee8yRwYGBgaG2xevMOxd5siAyxBGfJph4PbFKwwMDAwMGZ2vGa7evc6I0wXoNsOAqr4Og6q+DsOMclEMlzDhsllVXwfDIAYGBgxDmJA1oytGNwibSxi1lTX/zygXJSumMjpfIwJRW1nzf1e8GgMDAwND2cJbDEcV+eEKd7z7zND88R9DV7waw9ELjxg2XvwBD0wmQrbsePcZrzyGAUcvPELR7CHEi9cAFC+Q4n+YFwA3xmBzAe93SAAAAABJRU5ErkJggg=="}, "longhouse": {"w": 18, "h": 11, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAALCAYAAAByF90EAAAA3ElEQVR42mNgYGBg0FbW/K+trPmfgUSArI8RWZCBDHD17nVGuEHaypr/jyrywyV3vPvM4CHEi6IBl1jzx38MV+9eZ2RGNmTHu88MKpzsDCqc7CiK8YlJ///NcJ1LpIFRW1nzfy0/EwMloPnjP4TXuuLVSDbg6IVHDBsv/mC4evc6I4pTvMK5GbzCueGKGBgYGKbuuMswdcddFDFkdTCA4afPR+8xMDAwMFgbyGG4AFkMpg6rQdtWfmU4/EQcxXZ0r6CrgwEWdEXYNCKzsalDMWjjxR94A/bhy7945QEHv2W7lCrZdwAAAABJRU5ErkJggg=="}, "stonehouse": {"w": 16, "h": 14, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAOCAYAAAAmL5yKAAAA+klEQVR42qWRP0/CQBjGfweupgkLI0EmggtbLXMTwtx+Ab+B7kwd2PRbGBOYHBTCzKVOLDYdTL8CCWEHB9M3d3Boqs9y9ybPn/e5g4pYvDwdzFlVEfc6XRFnRa4Aar8JTBFAFIcW5+KnpFXbA2CAbXLW4FhYYtX2mG92JNv9iYFyCeebHcPGpTPRNMqKXKlep3sYezX+gmS7tzeoiqzIlbyBfn8j1fr7rlOCwBeia55Nl+5fuL9LAJhNl0RxKMTyfHgcW3wpn2qN1ikAH699AEltNeu0mnVJdxr4QSCC69H6bG+zilWh7B/FoZDMtOfJFTe3nycb/PsXvgBxp2JYf6mj0wAAAABJRU5ErkJggg=="}, "tilehouse": {"w": 18, "h": 18, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAA/klEQVR42mNkIAFoK2v+h7Gv3r3OiCzHiEshLpCvzcUw8eo3DMMYkQ2Z56PIwMDAwHDx/ksGfUVxguyJV7/BDWOCGZKvzcVAKpjnowj3BROyS8gB+dpcDNrKmv8ZiQkXYgBKGB07uZ3hx5sbRGl89u4PQ0xsKTyMWLApcvIuhLP3be3HKYYMmLAZdFSRn+HKNkOGo4r8eMUIGkQOwGrQnDolhpfVVxjm1CnhFcMIbG1lzf8wJ+9495nBQ4iXaLb1/Y8MV+9eZ2TUVtb8X8tPmQ+bP/7DH/3IMYUeW+jRT9ApXfFqDP76HOQFNjqoyJeljkEdEx+TlkXICWhYGAEAcZ18fxIDBbMAAAAASUVORK5CYII="}, "tower": {"w": 18, "h": 20, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAUCAYAAACAl21KAAABXUlEQVR42mNkwAG0lTX/H1XkZ2BgYGAQ2HOCkYEAYGIgAqww0v5PSA0LPskd7z4zRJy7ykiMZYzayppw267evc4I8xYxYhheO3ZyO4YNff21GGIhoa7EeQ3ZVnxieA06dnI7w4ljx3C66tixE8QZhGxIUWEzhmFWVhZ4DUOJfmSFV7YZMuCSI2iQlZUFToX45LAmSPNJkxiOKvIzfMy+x3BUkZ/BfNIkDBdpK2v+R48EDK/tePcZnhiRaWQXzfNRZJjno4hiIAuG860sGKyhgd388SM8sNHD6OL9lwzzfBQZLt5/yTCRQfM/RhaBabiyzZBBx+s8iiUwuaQt96FJ/D7uvGZlZcGwZvVuBlwWMDAwMOzb2g9nP3v3hyEmthR79Pf11zLsuumDkiDRY02McRHuLGJlZYGSGJETJXoYvfofRzhByoszwzG+dPTs3R/SEyS2lC0lxIK9PKIEAAB/eZbgSc0ceAAAAABJRU5ErkJggg=="}, "rock": {"w": 14, "h": 9, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAJCAYAAAACTR1pAAAAkElEQVR42mNkwAK0lTX/I/Ov3r3OiK6GBZumvv5aOP/YsRMMDKsZ/qNrZsKmycLKCsWwkFBXDFewYHPaiWPHGPB54erd64ws6E4rKmxm6OuvhTgRCtas3o0qtprhP9ypMOf19dcyFBU2M6xZvRtFk4WVFYOVlQVm4CA7LyTUFUUTNuejhCqy8wiJM6IHDLEAADX6Rc3nVAxnAAAAAElFTkSuQmCC"}, "campfire": {"w": 12, "h": 11, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAALCAYAAABLcGxfAAAAzElEQVR42mNgwAH+34z6j02ciRTFODUwMDAwfD56D6tGJmymfz56j4EoGz7Ns4CbyJt4HEMMRcOLED0MxdjkWJAlvm37xsDAcI+BlyEa7g+IGAIwwhjaypr//fU5GPKY/qIomPSPmWHjxR8MV+9eZ4Rr0FbW/N8Vr8Zw9MIjrB61NpBjKFt4i+Hq3euMTNrKmv/7+msZTn2TZ9h48QeDfUIpA6uaLQOrmi2cf+qbPENIqCuDtrLmf7gNDAwMDFfvXmeEsWEAWezq3euMAMEEWQyY8A+9AAAAAElFTkSuQmCC"}, "wheat": {"w": 16, "h": 9, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAYAAAA7KqwyAAAAgklEQVR42q3Quw2DMBSF4T8WY6RzE8tMxAApWIVM5caiAwmJggVSWUoRuUEyBQ+5wxac7jvVPRe2fNs6ECXVYsfUD0eZY8Fd+ZgqxKelWsRl7hQAoaUKUz8A8DYdAKnWUq0/aH7zMaV9PbNcAJTWo/wf13mcHSnh1M6OADy0VOHK8xf0Zpy1XLFfPwAAAABJRU5ErkJggg=="}, "totem": {"w": 12, "h": 12, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAA10lEQVR42o2QoQrCUBSGv8nqEC1mGQhjYBYFmyCmhVn1LWwmm90HMFtmkb3AxKhBBHEIPsBg3GLyGtwdm07xpHMO/8/5/qORlG1akh91DE8agJ5dBvVyTuRHAoBZ/Eh3eUO3ljMY1Aj2Nzjc013JNi2ZxZkszxT1SqcrjM41BmA+bjCYeonMeV1IcP1IoPuRoF81ciibmfM1vJbF+Su0epdtWvJXaKUrvZ/8FrrwrSr0wg/TXoUuNAjvAsAoMzeB9bvBNi3pDntU2q0PhO12hwuwQh7Dk/YErohX4P8IILAAAAAASUVORK5CYII="}, "woodpile": {"w": 13, "h": 10, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAAKCAYAAABv7tTEAAAAr0lEQVR42mNkQAPaypr/0cWu3r3OiMxnYcAC9i5zZLh98QrDpxeCDGULb2HIY9V0dudTBgYGQYajFx5hk2ZgRHeWvz4HhqKNF3+gOJMJ3VmeHrwM1gZyDAwMDAx55ZYMnh68DF3xaridh+4sXM5kxOcsXM5kFhMSbdi7zJFBiPcjgziPBMPjFx8Z8sotsfLtVGQYdl98C9Gkw8PG8PMLJ9wZLF+ZcPJvvvyDcB4pAAAtkFEcQCaaLgAAAABJRU5ErkJggg=="}, "tent": {"w": 14, "h": 9, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAJCAYAAAACTR1pAAAAhElEQVR42mNgQANVQYb/iRHDCpAVEq0JBrSVNf9rK2uSrunljR3/b66owamZCZumfVv74fx1rcEM2DQz4dLEntPAcL5rPU7NTOiaPlw4gtX56JoZsTmPPaeBgYGBgWHHu88MDAwMDIZlgXC5oOq1DFfvXmdkQtaEbFvUty8MizgYcdoMADjGRQgUHbL5AAAAAElFTkSuQmCC"}, "pot": {"w": 10, "h": 10, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAArElEQVR42o2QMQ6CQBRE30crGhMbStxYGQoOYLwBp7CzkbNgY8cBrC28gAeg2BALsrY0JmpCQ6EFYlwlxEl+ppm8mXzhpWA6e9AhXeQC4LShNFL43sC6OHDfAPkmppEiMyWJrrqJbQggVB5x4FoAaWsnqzXn7cbal5kSgERXTfCoRvRpbq5N9eFyp88BhgBq4XMCFGPLb6ZmRw2Ao4tclnvzU/e5Txe5yL8PfwIanEnAH7L8QQAAAABJRU5ErkJggg=="}, "sunstone": {"w": 16, "h": 12, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAYAAABr5z2BAAAAwklEQVR42p1Ruw3CMBB9ttiEClFRJXLPBtDQZYFskA1QInmBDMAA9BQnp6JCVMxiqjudjeOCV/nu3rvPs0EB++0ulvKvz9vkuU1JTMsdABCIJE8UgBti3sRiBYEIjfdovEcNtiZm1JoUG7TOYel7ifW76AGbxvfx7WtCzbds2jgNUmidSwRE4cdk5ls98XQ+Ju6z0LlWGozTgEAkNVuayDEL9QY5VzbQpNoGOVd+QZN0jigkgpxrro9LnLsn/kE3H/AFSb5qITVyIPIAAAAASUVORK5CYII="}, "abacus": {"w": 16, "h": 14, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAOCAYAAAAmL5yKAAAA80lEQVR42mPUVtb8z0ABYGFgYGDoilcjWePRC48YNl78ATGAgYGBwfrQSwYGBgYGploxBgYGBobv4lkoGthzGlDkj15AcgEDAwPDjnefGRgYGBg+rf7GwMDAwLDhXAmKAXE//qPIMzAwoxrguKwXRYM/AS9MrKpENYDz5TSinP6v+RVEgg/NCytWPyDK6Xzv/kINYEM1wD+niyinM+RAqEvoXsDl1J9TGlD0w7yKkg6wxQLMqYuSUL0UYMSEPRYuKUD8xPAMKqAAUWCA5oMHz1D5jJQmZUYGBgYGbWXN/13xavDkefXudUZsirGpY8LmAlLEAJBvY9V6Ke5YAAAAAElFTkSuQmCC"}, "observatory": {"w": 16, "h": 16, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABCElEQVR42mNgYGBg+H8z6j8DCeDTQT+E+v83o/7/////P7GGXJjlhaKOEWYIo/oyRgYGBgZtZU2cBi0tV2QwSNvGiGEADGgra/4/qsiPoTHq2xeGtgQ5BoVV7xis739kuHr3OsJiQpphBjAwMDAs4+Jh2PHuM0Pzx39wQ5hICbwd7z5jiMH9XctPkllwV2CEwbGT2xlOHDuGVdOxYycY1qzeDXc+Vi/ANB87doIol2AYYGFlxVBU2MywZvVuhqLCZoKG4XTBlW2GcDErKwvSXMDAwMCg43Uew//YAAs2F/T11zIcO3aCwcrKAu4Nkl2A7Gx5cWYGeXFm4sOA2BhAyQv4MhE2AEsLAHyxdnFSc69fAAAAAElFTkSuQmCC"}, "armillary": {"w": 18, "h": 18, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABJUlEQVR42mNkwAG0lTX/YxO/evc6IzZxFlwGHJ+nitUCyySG//gMhBvy6aDf/08H/f7jUnNhltf/C7O8/qO7mAmbYj77TVhtm5Wj998gbRtulyC7Bpf8rBy9/+guQ3YVEwMRYFaO3v+0KZfwugQlsP81v2L44GKBYjP/VCWGzy++MITd4EJ17ap3uA3a8e4zhk1eL74wrFj9gIHv3V8GooC2sub/C7O8/hMKG2RxosOImLAh6CpcLsHmGqwpGxa1uNILLgsYcWWRpeWKDAwMDAynLj1BkZ+4/TfWPMdIrUyLM7BhGpaWKzLke7IyEMqoWL127OR2rIrv3brCwMDAwBATW4rfazBDThw7hjNmjx07wcDAwMCwZvVuFMMwYs3K3JOBHAAA04yNFGsd3qoAAAAASUVORK5CYII="}, "skytower": {"w": 18, "h": 20, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAUCAYAAACAl21KAAABSUlEQVR42sWTv0vDQBiG37OZFVy6WaVgKZ2clC7uIo5SooL/QgsuglNAcNHdycVSTCcHW5rJwY/r5tASTqiKf0BFK45+TtH8uHCtCt52Xy4Pb557AwBgZTMmXK/XG5F3LFY2Y/EcrMCiUBfBg1K+qIX3B764PV3j6dVLEZ6LIFEACQA3CzPaJI+bs9g6ekB/4CdB4RRpAPv9DYe7c5i/GKI9HMF5+fiCsbJ5ahIv+2dPaA9Hibko1IXRiWkFqazwkLqtsQH3dz1s7+ylO/pJmgQoDKRuC5IoMieSaLpe4sYAwCi7VnVQqzrGdJbpQO9qCQDQUb8EddT6WL5SQVypYDk2e9Z0yAgSjQYkEYgkyuUVAIBPEnA97Xmj7Kbr/bPseCl1skv5Ise7ZOmKCACSKPFJxycH3xsXEZjWUbjRuWwGuWzG6OjP/rVP4fyNkvYmdlMAAAAASUVORK5CYII="}, "range": {"w": 16, "h": 14, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAOCAYAAAAmL5yKAAABA0lEQVR42mNgwAG0lTX/I2OYeFWQ4f/////D+SzYNDIwMDAcVeRHEbdm0Pzvr8/B0Lr2HAMjIyMjTgNgmn9OaUAR86+qZNh48QdDG5JmrM7+4GLx/+WNHf9f3tjx/4OLxf8PLhb/q4IM4Xxk7zAwMDAw4TKMPaeBgalWjMH6/keGsk/sOC3FaQAM5Huywtk73n0m3oCfUxoY/jW/YuA79hcjPJABI7ZwQA/E/VHFDAwMDAzNH/8xXL17nZGgAQwMDAy1/KiOa/74j4GBgYGwAegGwQC6RrxhoK2s+b8rXg2RBvQ5MAzEmxa2NvmjxLe2sub/qiDD/wQNwaaZaEPwacZnCAD3LHy5GWfVsgAAAABJRU5ErkJggg=="}, "stable": {"w": 16, "h": 13, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAANCAYAAACgu+4kAAABC0lEQVR42mNkgAJtZc3/DCSAq3evMzIwMDAwwjQfVeQnWvOOd58Zmj/+Y7h69zojE7LmHe8+YyjExvcQ4mWo5Wdi0FbW/M+oraz5v5afiYEc0PzxH8IL5Bhw9e51RhYYpytejYGBgYGhbOEtrIph8gwMDAxHLzxi2HjxBwMDAwMDVrfLizMzyIszMxw7uZ3BQZ0TrytQDDh64RGcvXzTFgYrc0+GlJomuJixuzR+A6wN5OCaGRgYGI6d3I6hGd0QrF54sWcOAwMDA0Oknw9DdUkFXPz2xSsMDAwMDHnllvi9EFS9lsHK3JPh4cu/DA9f/oXLq+rrwA3B64WueDUGf30OOI1sO7ohFKcDAPXmXzbcY2wdAAAAAElFTkSuQmCC"}, "arena": {"w": 16, "h": 15, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAPCAYAAADtc08vAAAAmklEQVR42mNkgAJtZc3/RxX5GRgYGBgE9pxgZMADkNUyoUvuePeZgViAolZbWfM/sRqR1TKSohEbYGFgYGA4dnI7yRrv3brCEBNbCgmDH29uMFiZezJYmXsSzUZxAQMDA4O8ODMDKWwYYGKgEDBqK2v+pyQMWGAcsoG2sub/lzd2/NdW1vxPCvv8sS3/tZU1/w98IFInFigxAACrnFoW35GN6gAAAABJRU5ErkJggg=="}, "armory": {"w": 18, "h": 18, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABKUlEQVR42p2Tv0rDUBTGfwkZ3OoWsgilEikdXMMt4pJd10zubrpn6uaQ7L5AfYAKDl0stPQFQiAQCi7iIg3uxummMf+bbznnnnvOd875LheA5/kipSdkrQqwWr335clqVQDHiNjbVrq3rc6TyXzHiA5EEm/fP0dNk8/XpHO63CqT0TidjMYpQBCHivQl8rHpLiGIQ+X19jwtTQTg+S4AssDz3cpYEVoxYAlRmZiPbTbbdqI8Hh9mtWRFqHUXsut6OGA9HLQKX0skhFV6naqVGolkgee7THcJs+QXz3f/kXfSSAirpI881+mkNu39dGdyc3mS2ab1GonmnyYfup3ZonadNXKMiLOvZWaPfrVi16vr9r+sta2GbnL/AugXwKI2V8n/ob4I4lD5A9mceg6Ay8C/AAAAAElFTkSuQmCC"}, "arch": {"w": 18, "h": 20, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAUCAYAAACAl21KAAAA0klEQVR42mNgwAE+HfT7D6OR2bjUMzHgAcga8RmC1yA++02MK1Y/gPNXrH7AwGe/iRGXekYGBgYGbWVNvLYRAlfvXmdkgXGOndxOsgH3bl1hiIktRbgI5qpjJ7cz/I+IIGjAjnefGdSndDLExJYyXL17nZGBgYGBBZsicsAgDyNyXYMRRqS4Ctk1WAMbGViZezIQaxELPttgzkYy+D8uw5gYqASYsLmGmPAhaJCSmg5Bg7CpGXxegyfGj28eoGBsCRRd3fljW+DqWHClGWLTFgwAAJnEg0FypU5XAAAAAElFTkSuQmCC"}, "mural": {"w": 16, "h": 11, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAALCAYAAAB24g05AAAA/UlEQVR42nVSPYrCQBT+MrGysQwEIYiVCNtGFOxsPIG1BxhIekFJv8IcQA+w2+5aWPvIHGDZSsRGEQXRwk5jNWGSTD54DLz5ft48xoIB7WYrMfX/tv9WvmeZhCRXAICYKEMOg6hgVNHFZUKFTaMGyTnCIEqUia2Lk9EI0nWNYl8IAEBdStwHfVyO9+n5epkxRVCpvhBp6ZCcZ850BypdN5CcwxcCvd0tJX7OJxkhUYzvrzVY/s2ScxDF6O1u8Bw7LbVAojhjxHRHhW63U9iBMsnfMZMoDCJ4jo0y6GHGCXT8LD8KPT3MKvt1nmNj4TJUh1U8fh8YH17Yn54F3ht0pG7lhMENQgAAAABJRU5ErkJggg=="}, "knots": {"w": 18, "h": 15, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAPCAYAAADphp8SAAAAsElEQVR42mNgYGBg0FbW/K+trPmfgUSArI9FW1nzf1e8GsPRC48YGBhIMwxZHwtM0NpAjsHagIFsADcIYjIVDGJgYGDYePEHw9W71xlfnMz6f/viFQbbtEM42ahBgmYQDHBUn2N4+u4z+S6CgR+tRgzSF68wMKQRbygLIQXEGkqS15ANHfxeY8ImyMjvx2CbdogRq6EZwsQbJK7hwUjIUKIMIsdQDIN6DkX9J2QoNjUA5aRtcJ8RldsAAAAASUVORK5CYII="}, "tablet": {"w": 16, "h": 14, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAOCAYAAAAmL5yKAAAAtElEQVR42mNkQAPaypr/GfCAq3evMyLzGdE1H1Xkx6l5x7vPDM0f/6EYwoKuiHHFCoYTx45hNeD6sRMMDKt3o4ixYFN47NgJBgYGBgYrKws4GxfAaoCVlQVWNjbDmHC5AIZxaSTaBdj4RLkAm0tIdgE+m4mKBWQD0cX+34z6z6i+jBHDgBPHjmG1GcMQtaUMDAzLECmRUBLGlaxZYJqPndwOdwE+AHPFGmiKhHvBytyTgRwAAH1GU+Es+4BJAAAAAElFTkSuQmCC"}, "scriptorium": {"w": 18, "h": 17, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAARCAYAAADQWvz5AAABGUlEQVR42mNkwAO0lTX/I/Ov3r3OiEstEwMBcGWbIcPxan5CyhgYiXEJOsDmMhZshhxVRHXBjnefGTyEeOF8awbN/+iGMeEyZMe7z3BxZEN2vPvMcFSRH8PVTLhcAtOMbCBMHJthTPhcgs01yGK1/Exwwxi1lTX/1/ITjDy8oPnjP0isaStr/vfX5yDLkI0XfzBcvXudESXW8tvaGZy8C7Fq2Le1H0MO2XIWXImQgYGB4fPRewwRc74wPHz5Fy4nL87MwMDAgCKGP2WrLWXgtVYi2otYDdq28ivDtuYAhm0rvzJkeyhjyK9ox7QAq9fKFt7Ca3tE5T38Bk2sqmTAFXsTqyrxGo4Ra8ga0fkEcz+h3E4IXL17nREAtkdsc1/91eMAAAAASUVORK5CYII="}, "library": {"w": 18, "h": 20, "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAUCAYAAACAl21KAAABDElEQVR42q2TwWrCQBCGvxWvRZDSe8kpBLwK7QtYCj6BHnwF0aNQyIP4CqVQLD0IChXEW4kIAdO7iJD0nvVgEjDtdtcm/21mdr6Z3ZkFjRzLlo5lS4rIsWwZzdoymrW1MPEXBODjtgbA/VcIwHq7EUagPCAvFVDoAJXRDQCxu8t8b4dv3DA+A1Z1HfymVv2KVj0BJvnCsWw5qlUKDcUN4xOIEiTS91ksJxcnB75Hpztkvd2Iauq8az4U6igDLZYTAt/j+eUdgP6gb2R3usNzUKqn3h6ASFFZFdeOazWfsppPza+WVRxfJ60rOlLEjRboddzQnjECPfY+zUGB7/3YkUvs0hZS/BeSh5X21458xYWZuv3VrQAAAABJRU5ErkJggg=="}},DIG={"gap":2,"glyphs":{"0":[".####.","##..##","##..##","##..##","##..##","##..##","##..##","##..##",".####."],"1":["..##..",".###..","####..","..##..","..##..","..##..","..##..","..##..","######"],"2":[".####.","##..##","....##","....##","...##.","..##..",".##...","##....","######"],"3":[".####.","##..##","....##","....##","..###.","....##","....##","##..##",".####."],"4":["....##","##..##","##..##","##..##","##..##","######","....##","....##","....##"],"5":["######","##....","##....","#####.","....##","....##","....##","##..##",".####."],"6":["..###.",".##...","##....","#####.","##..##","##..##","##..##","##..##",".####."],"7":["######","....##","....##","...##.","...##.","..##..","..##..","..##..","..##.."],"8":[".####.","##..##","##..##","##..##",".####.","##..##","##..##","##..##",".####."],"9":[".####.","##..##","##..##","##..##",".#####","....##","....##","...##.",".###.."],":":["..","..","##","##","..","##","##","..",".."],"+":["......","......","..##..","..##..","######","..##..","..##..","......","......"],"/":["....##","....##","...##.","...##.","..##..","..##..",".##...",".##...","##...."]}},OLD={"file": {"v": 3, "plots": {"0": {"typeId": "t1", "tier": 1, "paid": 100, "startedAt": 1797417190557, "doneAt": 1797417190557}, "1": {"typeId": "t1", "tier": 2, "paid": 300, "startedAt": 1797762790557, "doneAt": 1797762790557}, "2": {"typeId": "t2", "tier": 1, "paid": 100, "startedAt": 1797589990557, "doneAt": 1797589990557}, "6": {"typeId": "t3", "tier": 1, "paid": 100, "startedAt": 1797676390557, "doneAt": 1797676390557}, "7": {"typeId": "t1", "tier": 3, "paid": 200, "startedAt": 1798281190557, "cost": 540}}, "seenCards": [], "seenOracleWeek": "", "marks": {"0": 1797417190557, "1": 1797762790557, "2": 1797589990557, "6": 1797676390557, "7": 1798281190557}, "nodes": {"tech:0:t1": {"parts": {"t1": 40}, "time": 1797503590557}, "rite:0:t1": {"parts": {"t1": 30}, "time": 1797507190557}, "learn:1:t1": {"parts": {"t1": 50}, "time": 1797676390557}, "tech:1:t1": {"parts": {"t1": 120}, "time": 1797849190557}, "learn:2:t1": {"parts": {"t1": 80}, "time": 1798194790557}, "learn:1:t3": {"parts": {"t3": 50}, "time": 1798367590557}}, "swaps": {}}, "trips": [{"key": "r1795910400000", "time": 1795913400000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1795914600000", "time": 1795916100000, "tag": "t2", "base": 25, "extra": 0, "long": true, "first": false}, {"key": "r1795996800000", "time": 1795999800000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1796001000000", "time": 1796002800000, "tag": "t3", "base": 30, "extra": 0, "long": true, "first": false}, {"key": "r1796083200000", "time": 1796086200000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1796087400000", "time": 1796088900000, "tag": "t2", "base": 25, "extra": 0, "long": true, "first": false}, {"key": "r1796169600000", "time": 1796172600000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1796173800000", "time": 1796175600000, "tag": "t3", "base": 30, "extra": 0, "long": true, "first": false}, {"key": "r1796256000000", "time": 1796259000000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1796260200000", "time": 1796261700000, "tag": "t2", "base": 25, "extra": 0, "long": true, "first": false}, {"key": "r1796342400000", "time": 1796345400000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1796346600000", "time": 1796348400000, "tag": "t3", "base": 30, "extra": 0, "long": true, "first": false}, {"key": "r1796428800000", "time": 1796431800000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1796433000000", "time": 1796434500000, "tag": "t2", "base": 25, "extra": 0, "long": true, "first": false}, {"key": "r1796515200000", "time": 1796518200000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1796519400000", "time": 1796521200000, "tag": "t3", "base": 30, "extra": 0, "long": true, "first": false}, {"key": "r1796601600000", "time": 1796604600000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1796605800000", "time": 1796607300000, "tag": "t2", "base": 25, "extra": 0, "long": true, "first": false}, {"key": "r1796688000000", "time": 1796691000000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1796692200000", "time": 1796694000000, "tag": "t3", "base": 30, "extra": 0, "long": true, "first": false}, {"key": "r1796774400000", "time": 1796777400000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1796778600000", "time": 1796780100000, "tag": "t2", "base": 25, "extra": 0, "long": true, "first": false}, {"key": "r1796860800000", "time": 1796863800000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1796865000000", "time": 1796866800000, "tag": "t3", "base": 30, "extra": 0, "long": true, "first": false}, {"key": "r1796947200000", "time": 1796950200000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1796951400000", "time": 1796952900000, "tag": "t2", "base": 25, "extra": 0, "long": true, "first": false}, {"key": "r1797033600000", "time": 1797036600000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1797037800000", "time": 1797039600000, "tag": "t3", "base": 30, "extra": 0, "long": true, "first": false}, {"key": "r1797120000000", "time": 1797123000000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1797124200000", "time": 1797125700000, "tag": "t2", "base": 25, "extra": 0, "long": true, "first": false}, {"key": "r1797206400000", "time": 1797209400000, "tag": "t1", "base": 50, "extra": 0, "long": true, "first": true}, {"key": "r1797210600000", "time": 1797212400000, "tag": "t3", "base": 30, "extra": 0, "long": true, "first": false}, {"key": "r1797395590557", "time": 1797397090557, "tag": "t1", "base": 25, "extra": 0, "long": true, "first": true}, {"key": "r1797399190557", "time": 1797400990557, "tag": "t3", "base": 30, "extra": 0, "long": true, "first": false}, {"key": "r1797654790557", "time": 1797656290557, "tag": "t1", "base": 25, "extra": 0, "long": true, "first": true}, {"key": "r1797658390557", "time": 1797660190557, "tag": "t3", "base": 30, "extra": 0, "long": true, "first": false}, {"key": "r1797741190557", "time": 1797742690557, "tag": "t1", "base": 25, "extra": 0, "long": true, "first": true}, {"key": "r1797744790557", "time": 1797746590557, "tag": "t3", "base": 30, "extra": 0, "long": true, "first": false}, {"key": "r1798176790557", "time": 1798178290557, "tag": "t1", "base": 25, "extra": 0, "long": true, "first": true}, {"key": "r1798180990557", "time": 1798183990557, "tag": "t2", "base": 50, "extra": 0, "long": true, "first": false}, {"key": "r1798185190557", "time": 1798187890557, "tag": "t4", "base": 45, "extra": 0, "long": true, "first": false}, {"key": "r1798189390557", "time": 1798189990557, "tag": "t5", "base": 10, "extra": 0, "long": true, "first": false}, {"key": "r1798349590557", "time": 1798351090557, "tag": "t1", "base": 25, "extra": 0, "long": true, "first": true}, {"key": "r1798353790557", "time": 1798355290557, "tag": "t1", "base": 25, "extra": 0, "long": true, "first": false}, {"key": "r1798439590557", "time": 1798441090557, "tag": "t1", "base": 25, "extra": 0, "long": true, "first": true}, {"key": "r1798443190557", "time": 1798447090557, "tag": "t2", "base": 50, "extra": 0, "long": true, "first": false}, {"key": "r1798447990557", "time": 1798449790557, "tag": "t3", "base": 30, "extra": 0, "long": true, "first": false}]};
+const GN={grain:"穀子",stone:"石頭",pigment:"顏料",wood:"木頭",hide:"獸皮",clay:"陶土"},GC={grain:"#FFC72E",stone:"#9AA7B4",pigment:"#A98BE0",wood:"#7A5231",hide:"#F2C9A0",clay:"#E8542E"};
+const ART=[["field","axe","mural","sunstone","range","hut"],["well","kiln","knots","abacus","stable","longhouse"],["barn","workshop","tablet","observatory","arena","stonehouse"],["mill","smithy","scriptorium","armillary","armory","tilehouse"],["market","foundry","library","skytower","arch","tower"]];
+const SM=["wheat","rock","totem","woodpile","tent","pot"],SMN=["麥田","石堆","圖騰","柴堆","皮帳","陶罐"];
+const RANK=["起家","站穩","熱鬧","講究","氣派"],TAGS=[["t2","工作"],["t3","閱讀"],["t1","一般"],["t4","學習"],["t5","運動"],["t170","自訂"]];
+const FX=[["麥田","石堆","圖騰","柴堆","皮帳","陶罐"].map(n=>`${n}只要 30 份`),
+["之後的房子，穀子少一成五","之後的房子，石頭少一成五","之後的房子，顏料少一成","之後的房子，木頭少一成。每天第一趟多 10 份","之後的房子，獸皮少一成。多兩個村民","之後的房子，陶土少一成"],
+["每天第一趟多 10 份","之後的房子，兩種都少半成","每天第一趟多 10 份","每天第一趟多 10 份","多一個村民","每天第一趟多 10 份"],
+Array(6).fill("每一趟多 3 份"),["可以換物資：2 份換別種 1 份","之後的房子，兩種都少半成","之後的房子，兩種都少半成","之後的房子，兩種都少半成","多兩個村民","所有小東西只要 30 份"]];
+const ERA=["石器時代","農耕時代","青銅時代","鐵器時代","城邦時代"],HOURS=[0,20,80,200,500];
+const $=(q)=>document.querySelector(q),still=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+let st,ui={view:"home",pick:null,plant:null,toast:"",raised:null,swap:null},big=false,tag="t2",timer=0,left=0;
+function fresh(){return{sheet:L.empty(),trips:[],now:1798500000000,run:0,s:0}}
+function restore(){try{const x=JSON.parse(localStorage.getItem("one-tree-1"));if(x&&x.sheet&&x.sheet.v===4)return x}catch(e){}return fresh()}
+function save(){try{localStorage.setItem("one-tree-1",JSON.stringify(st))}catch(e){}}
+st=restore();
+const img=(k,s=2,c="")=>`<img class="${c}" alt="" src="${SPR[k].src}" width="${SPR[k].w*s}" height="${SPR[k].h*s}">`;
+const art=(it)=>{const{g,tier}=L.split(it);return tier?ART[tier-1][g]:SM[g]},nm=(it)=>{const{g,tier}=L.split(it);return tier?L.nameOf(it):SMN[g]};
+const sw=(g)=>`<span class="sw" style="background:${GC[g]}"></span>`;
+function px(t,c=2,col="#2B2329"){let x=0,r="";for(const ch of String(t)){const m=DIG.glyphs[ch];m.forEach((l,y)=>{for(const u of l.matchAll(/#+/g))r+=`<rect x="${x+u.index}" y="${y}" width="${u[0].length}" height="1"/>`});x+=m[0].length+DIG.gap}const h=DIG.glyphs[0].length;x-=DIG.gap;return`<svg role="img" aria-label="${t}" viewBox="0 0 ${x} ${h}" width="${x*c}" height="${h*c}" shape-rendering="crispEdges" fill="${col}">${r}</svg>`}
+const hours=()=>st.trips.reduce((a,t)=>a+t.base,0)/60,era=()=>HOURS.filter(h=>hours()>=h).length-1;
+const list=(o)=>Object.entries(o).map(([g,n])=>`${GN[g]} ${n}`).join("、");
+const have=()=>L.balance(st.sheet,st.trips);
+function nextTrip(minutes=25){return{key:"r"+st.now,time:st.now,tag,base:minutes,extra:0,long:true,first:st.trips.length%3===0}}
+function preview(){const t=nextTrip();return L.spread(L.tripTotal(st.sheet,t),tag,L.plan(st.sheet,st.trips))}
+// ---- 動作 ----
+const ODDS=[["S",.03,1],["A",.07,.5],["B",.22,.2]];
+function keep(){
+ const t=nextTrip();let r=Math.random(),grade="C",rate=0;for(const[g,p,x]of ODDS){if(r<p){grade=g;rate=x;break}r-=p}
+ if(grade==="C"){st.run++;if(st.run===4){grade="B";rate=.2;st.run=0}}else st.run=0;
+ const base=L.tripTotal(st.sheet,t),carry=L.plan(st.sheet,st.trips);t.extra=Math.ceil(t.base*rate);
+ if(carry)st.sheet.carry[t.key]=carry;
+ const a=L.spread(base,tag,carry),all=L.spread(base+t.extra,tag,carry),b={};for(const g in all)if(all[g]-(a[g]||0)>0)b[g]=all[g]-(a[g]||0);
+ st.trips.push(t);st.now+=3*3600e3;save();return{grade,a,b}}
+function start(){ui.view="run";left=100;draw();const step=()=>{left-=still()?100:4;if(left<=0){ui.view="bell";draw();return}$("#clock").innerHTML=px("25:00".length?mmss(left):"",7);timer=setTimeout(step,70)};timer=setTimeout(step,70)}
+const mmss=(p)=>{const s=Math.round(p*15);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+function say(t){ui.toast=t;draw();clearTimeout(say.t);say.t=setTimeout(()=>{ui.toast="";const e=$("#toast");if(e)e.remove()},2600)}
+function place(i){const it=ui.plant,n=L.build(st.sheet,st.trips,it,i,tag,st.now);if(!n){ui.plant=null;say("物資不夠了");return}
+ const was=L.openRows(st.sheet);st.sheet=n;st.now+=1000;ui.plant=null;ui.raised=i;save();const now=L.openRows(n);
+ say(now>was?`${nm(it)}蓋好了，第 ${now} 排開了`:`${nm(it)}蓋好了`);ui.raised=null}
+// ---- 畫 ----
+function needRows(it){const h=L.raw(st.sheet,st.trips),n=L.needs(st.sheet,it);return Object.entries(n).map(([g,x])=>{const l=Math.max(0,x-h[g]);return`<div class="need">${sw(g)}<span>${GN[g]}</span><span class="bar"><b style="width:${Math.min(100,Math.max(0,h[g])/x*100)}%;background:${GC[g]}"></b></span><span>${l?`還差 ${l}`:`${x} 份，夠了`}</span></div>`}).join("")}
+function home(){const pin=L.pinned(st.sheet,st.trips),h=have(),got=L.GOODS.filter(g=>h[g]>0||st.trips.length&&Object.values(st.sheet.carry).some(c=>c.some(x=>x[0]===g)));
+ const lack=pin.item?L.lacks(st.sheet,st.trips,pin.item):{},hot=pin.item&&!L.total(lack),run=ui.view==="run",bell=ui.view==="bell",pv=preview(),rows=L.landRows(st.sheet,era()+2);
+ const chip=pin.how==="done"?"三十樣都蓋好了":pin.how==="off"?"挑下一樣要蓋的":hot?`蓋得起${nm(pin.item)}了`:`${nm(pin.item)}還差${list(lack)}`;
+ let plots="";for(let i=0;i<36;i++){const r=Math.floor(i/6),c=i%6,p=st.sheet.plots[i];if(r>=rows&&!p){if(r===rows)plots+=`<div class="plot shut" style="left:${17+c*60}px;top:${12+r*43-6}px;height:38px"></div>`;continue}
+  const it=p&&(p.item||(p.tier?L.GODS[["t1","t2","t3","t4","t5"].indexOf(p.typeId)<0?5:["t1","t2","t3","t4","t5"].indexOf(p.typeId)]+":"+p.tier:L.GODS[L.GOODS.indexOf(L.goodOfTag(p.typeId))]+":0"));
+  plots+=`<${ui.plant&&!p?"button":"div"} class="plot ${p?"":"free"}" data-plot="${i}" aria-label="${p?nm(it):"空地"}" style="left:${17+c*60}px;top:${4+r*43}px;height:43px;z-index:${r}">${p?img(art(it),2,ui.raised===i?"rise":""):"<i></i>"}</${ui.plant&&!p?"button":"div"}>`}
+ return`<div id="top"><div class="fr row" style="background:var(--parch)">${ERA[era()]}</div>${run||bell?"":`<button class="fr" style="background:var(--parch)" data-a="tree">科技樹 ▸</button>`}</div>
+ ${got.length&&!run&&!bell?`<div id="stock" class="fr">${got.map(g=>`<div><span class="row" style="gap:5px">${sw(g)}${GN[g]}</span>${h[g]?px(h[g],2):"用完了"}</div>`).join("")}</div>`:""}
+ <div id="sky" style="${ui.plant?"top:250px":big?"top:194px":""}">${ui.plant?`<div class="fr say" style="padding:12px">點一塊空地，蓋${nm(ui.plant)}</div><button class="btn soft" data-a="noplant">先不蓋</button>`:bell?`<div class="say">${TAGS.find(t=>t[0]===tag)[1]} 25 分，到了</div><div style="font-size:26px;font-weight:900">村民扛回一包</div><div class="say">${list(pv)}</div>`:`<div id="clock">${px("25:00",7)}</div><div class="say">${run?"走完帶回":"專注 25 分，帶回"}${list(pv)}</div>`}
+ ${ui.plant?"":`<button id="chip" class="f2 row ${hot?"hot":""}" ${run||bell?"disabled":`data-a="${hot&&!L.siteOf(st.sheet,pin.item)?"plantpin":"treepin"}"`}>${pin.item?img(art(pin.item),1.5):""}<span>${chip}</span></button>`}</div>
+ <div id="land" class="${ui.plant?"plant":""}">${plots}<div style="position:absolute;left:182px;bottom:2px;z-index:9">${img("campfire",2)}</div></div>
+ <div id="deck">${run?`<button class="btn soft" id="go" disabled>專注中</button>`:bell?`<button class="btn" id="go" data-a="keep">收下</button>`:`<button class="btn soft" data-a="store">倉庫</button><button class="btn" id="go" data-a="start">開始</button>`}</div>`}
+function sack(){const s=ui.sack,note={C:"照實",B:"多兩成",A:"多五成",S:"多一倍"},pin=L.pinned(st.sheet,st.trips),lack=pin.item?L.lacks(st.sheet,st.trips,pin.item):{};
+ const g=(o)=>`<div class="goods">${Object.entries(o).map(([k,n])=>`<span>${sw(k)}${GN[k]} ${px("+"+n,2)}</span>`).join("")}</div>`;
+ return`<button id="shade" data-a="shut" aria-label="收起來"><div style="display:flex;flex-direction:column;gap:14px;align-items:center;text-align:left"><div id="sack" class="fr pop"><div class="row" style="gap:14px"><div class="fr" style="width:58px;height:58px;display:grid;place-items:center;font-size:34px;font-weight:900;background:${{C:"#E6D6AE",B:"#D5ECB5",A:"#FFF1C2",S:"#E7D2F7"}[s.grade]}">${s.grade}</div><div>${TAGS.find(t=>t[0]===tag)[1]} 25 分，村民扛回一包</div></div>
+ <div class="lab">這趟</div>${g(s.a)}${Object.keys(s.b).length?`<div class="lab">${s.grade} 級${note[s.grade]}</div>${g(s.b)}`:""}</div>
+ ${pin.item?`<div class="f2 row" style="padding:8px 10px;font-weight:700;font-size:calc(13px*var(--z));background:${L.total(lack)?"var(--hi)":"#FFF1C2"}">${img(art(pin.item),1.5)}<span>${L.total(lack)?`${nm(pin.item)}還差${list(lack)}`:`蓋得起${nm(pin.item)}了`}</span></div>`:""}</div></button>`}
+function tree(){const s=st.sheet,b=L.built(s),top=L.openRows(s),pin=L.pinned(s,st.trips),pick=ui.pick;
+ const head=pin.item?`<div class="fr next"><div class="row" style="justify-content:space-between"><span class="lab">${pin.how==="own"?"你釘的下一樣":"村民挑的下一樣"}</span><button class="lab" style="min-height:32px;text-decoration:underline" data-a="off">不釘</button></div><button class="row" style="text-align:left;font-size:calc(17px*var(--z));font-weight:900" data-item="${pin.item}">${img(art(pin.item),2)}${nm(pin.item)}</button>${needRows(pin.item)}</div>`:pin.how==="off"?`<div class="fr next">沒有釘。物資照標籤帶：${TAGS.find(t=>t[0]===tag)[1]}帶${GN[L.goodOfTag(tag)]}。<button class="lab" style="min-height:44px;text-align:left;text-decoration:underline" data-a="auto">讓村民挑</button></div>`:`<div class="fr next">三十樣都蓋好了</div>`;
+ const ranks=RANK.map((n,r)=>{const cells=L.GODS.map(g=>g+":"+(r+1)),done=cells.filter(c=>b[c]).length,prev=r?L.GODS.filter(g=>b[g+":"+r]).length:0,open=r+1<=top;
+  return`<section class="rank"><h3>第 ${r+1} 排　${n}<span>${open?(done?`蓋好 ${done} 樣`:""):`第 ${r} 排蓋好 3 樣就開`}</span></h3><div class="grid">${cells.map(it=>{const l=L.total(L.lacks(s,st.trips,it)),site=L.siteOf(s,it),c=b[it]?"done":!open?"shut":!l?"can":"";
+   return`<button class="cell ${c} ${pick===it?"on":""}" data-item="${it}">${pin.item===it?`<span class="pin">${pin.how==="own"?"釘":"挑"}</span>`:""}${img(art(it),1.5)}<span>${nm(it)}</span><small>${b[it]?"蓋好了":site?"蓋到一半":!open?L.total(L.price(it,b))+" 份":!l?"蓋得起":"差 "+l}</small></button>`}).join("")}</div></section>`}).join("");
+ let card="";if(pick){const{g,tier}=L.split(pick),open=tier<=top,l=L.total(L.lacks(s,st.trips,pick)),site=L.siteOf(s,pick),mine=pin.item===pick;
+  card=`<div class="card"><div class="row" style="justify-content:space-between"><h2>${nm(pick)}</h2><button data-a="unpick" style="min-width:44px;min-height:32px;font-weight:700">收起</button></div>${b[pick]?"":needRows(pick)}<p>${b[pick]?"有的效果：":"蓋好之後："}${FX[tier-1][g]}。</p>${b[pick]?"":!open?`<div class="act"><button class="btn" disabled>第 ${tier-1} 排蓋好 3 樣就開</button></div>`:`<div class="act">${site?`<button class="btn" data-a="give" ${have()[L.goodOfTag(site.typeId)]?"":"disabled"}>送物資去蓋</button>`:!l?`<button class="btn" data-a="build">去選一塊地蓋</button>`:mine&&pin.how==="own"?`<button class="btn" disabled>釘住了，先帶它缺的</button>`:`<button class="btn" data-a="pin">釘這一樣</button>`}</div>`}</div>`}
+ return`<div class="page"><header><button data-a="home">◂ 部落</button>科技樹<span style="min-width:72px"></span></header><div class="scroll">${head}${ranks}</div>${card}</div>`}
+function store(){const h=have(),b=L.built(st.sheet),pin=L.pinned(st.sheet,st.trips),n=pin.item?L.needs(st.sheet,pin.item):{},can=b["earth:5"]||st.sheet.nodes["tech:4:t1"];
+ const rows=L.GOODS.filter(g=>h[g]||n[g]).map(g=>`<div class="row" style="padding:10px 0;border-bottom:2px solid var(--lo);flex-wrap:wrap">${sw(g)}<b style="flex:1">${GN[g]}</b>${h[g]?px(h[g],3):"用完了"}${n[g]?`<div style="flex-basis:100%" class="lab">${nm(pin.item)}要 ${n[g]} 份</div>`:""}</div>`).join("");
+ const small=L.GODS.map((g,i)=>{const it=g+":0",p=L.price(it,b),ok=!L.total(L.lacks(st.sheet,st.trips,it));return`<button class="cell ${ok?"can":""}" ${ok?`data-small="${it}"`:"disabled"}>${img(SM[i],1.5)}<span>${SMN[i]}</span><small>${list(p)}</small></button>`}).join("");
+ const swap=can?`<div class="fr next"><b>換物資</b><span class="lab">2 份換 1 份。先選要給的，再選要拿的，一次給 20 拿 10。</span><div class="goods">${L.GOODS.map(g=>`<button class="f2" style="min-height:44px;padding:0 10px;${ui.swap===g?"background:var(--gold)":""}" data-swap="${g}" ${!ui.swap&&h[g]<20?"disabled":""}>${GN[g]} ${h[g]||""}</button>`).join("")}</div></div>`:"";
+ return`<div class="page"><header><button data-a="home">◂ 部落</button>倉庫<span style="min-width:72px"></span></header><div class="scroll"><div class="fr next"><b>物資</b>${rows||"走完第一趟，這裡就有東西。"}</div>${swap}<div class="fr next"><b>小東西</b><div class="grid">${small}</div></div></div></div>`}
+function draw(){const top=$(".scroll")?.scrollTop??0,was=draw.v;$("#phone").className=big?"big":"";$("#phone").style.setProperty("--z",big?1.45:1);
+ $("#phone").innerHTML=(ui.view==="tree"?tree():ui.view==="store"?store():home()+(ui.view==="sack"?sack():""))+(ui.toast?`<div id="toast" role="status"><div class="fr">${ui.toast}</div></div>`:"");
+ if($(".scroll")&&was===ui.view)$(".scroll").scrollTop=top;draw.v=ui.view;
+ $("#tags").innerHTML=TAGS.map(t=>`<button data-tag="${t[0]}" aria-pressed="${t[0]===tag}">${t[1]}</button>`).join("");
+ $("#log").textContent=`收下 ${st.trips.length} 趟，${hours().toFixed(1)} 小時，蓋好 ${Object.keys(L.built(st.sheet)).length} 樣，開到第 ${L.openRows(st.sheet)} 排`}
+const act={start,tree(){ui.view="tree";ui.pick=null;draw()},treepin(){ui.view="tree";ui.pick=null;draw()},store(){ui.view="store";ui.swap=null;draw()},home(){ui.view="home";draw()},
+ keep(){ui.sack=keep();ui.view="sack";draw()},shut(){ui.view="home";draw()},unpick(){ui.pick=null;draw()},noplant(){ui.plant=null;draw()},
+ pin(){st.sheet=L.setPin(st.sheet,ui.pick,st.now);save();say(`釘住${nm(ui.pick)}，下一趟先帶它缺的`)},off(){st.sheet=L.setPin(st.sheet,"",st.now);save();draw()},auto(){st.sheet.pin=null;save();draw()},
+ give(){const n=L.give(st.sheet,st.trips,ui.pick,st.now);if(n){st.sheet=n;st.now+=1000;save();say(L.siteOf(n,ui.pick)?"送過去了":`${nm(ui.pick)}蓋好了`)}},
+ build(){ui.plant=ui.pick;ui.view="home";ui.pick=null;draw()},plantpin(){ui.plant=L.pinned(st.sheet,st.trips).item;draw()}};
+document.addEventListener("click",(e)=>{const t=e.target.closest("button");if(!t||t.disabled)return;const d=t.dataset;
+ if(d.a)act[d.a]();else if(d.item){ui.pick=d.item;draw()}else if(d.small){ui.plant=d.small;ui.view="home";draw()}else if(d.plot&&ui.plant)place(+d.plot);
+ else if(d.swap){if(!ui.swap)ui.swap=d.swap;else if(ui.swap!==d.swap){if(have()[ui.swap]>=20){st.sheet.swaps[String(st.now++)]={from:ui.swap,to:d.swap,gave:20,got:10};save();say(`20 份${GN[ui.swap]}換成 10 份${GN[d.swap]}`)}if(have()[ui.swap]<20)ui.swap=null}else ui.swap=null;draw()}
+ else if(d.tag){tag=d.tag;draw()}
+ else if(d.x){clearTimeout(timer);if(d.x==="ten"){for(let i=0;i<10;i++)keep();ui.view="home"}if(d.x==="big")big=!big;if(d.x==="new"){st=fresh();save();ui={view:"home"}}if(d.x==="old"){st=fresh();st.sheet=L.read(OLD.file);st.trips=OLD.trips;save();ui={view:"home"}}draw()}});
+draw();
+</script></body></html>
