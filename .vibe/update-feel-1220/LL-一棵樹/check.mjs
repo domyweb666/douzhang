@@ -80,6 +80,10 @@ for (const name of ["tree-mid", "tree-join", "tree-all"]) {
   const one = L.build(L.empty(), all, "earth:1", 0, "t1", NOW), two = L.build(L.empty(), all, "earth:1", 5, "t1", NOW + 10);
   const pad = L.merge(two, one), phone = L.merge(move(one, 0, 7, NOW + 20), two);
   ok("兩台各蓋同一樣、一台搬走、各讀到對方的舊檔：還在", Object.keys(L.merge(phone, pad).plots).join() === "7" && L.deep(L.merge(phone, pad)) === L.deep(L.merge(pad, phone)));
+  const late = { ...L.empty(), plots: { 0: one.plots[0] }, marks: { 0: NOW, 5: NOW + 10 } }, mixed = L.merge(pad, late);
+  ok("還沒更新的那台留的是另一塊：合起來還有一棟", Object.keys(mixed.plots).join() === "5" && L.deep(mixed) === L.deep(L.merge(late, pad)));
+  const gone = JSON.parse(JSON.stringify(two)); delete gone.plots[5]; gone.marks[5]++;
+  ok("真的拆掉的（晚 1 毫秒）不會被舊檔蓋回來", !Object.keys(L.merge(gone, two).plots).length && !Object.keys(L.merge(two, gone).plots).length);
   const site = L.read({ v: 3, plots: { 3: { typeId: "t1", tier: 1, paid: 10, startedAt: NOW + 50 } } });
   ok("編號小、時刻晚的工地壓不掉蓋好的", Object.keys(L.merge(site, two).plots).join() === "5" && L.deep(L.merge(site, two)) === L.deep(L.merge(two, site)));
   const off = L.setPin(L.empty(), "", NOW), auto = L.setPin(off, L.AUTO, NOW - 9);

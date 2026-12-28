@@ -46,6 +46,21 @@ final class GroveVanishTests: XCTestCase {
         }
     }
 
+    /// 甲還沒更新（舊規則：留編號小的、同一刻空的贏），讀到乙更新前的檔，留 0 清 5；
+    /// 乙先更新了，留 5 清 0。合起來要還有一棟。
+    func test一台還沒更新兩台留的不是同一塊合起來還在() {
+        let one = sheet("earth:1", at: 0, now)
+        let two = sheet("earth:1", at: 5, now + 10)
+        let fresh = merged(two, one)
+        let late = OldRule.merged(one, two)
+        XCTAssertEqual(fresh.plots.keys.sorted(), [5])
+        XCTAssertEqual(late.plots.keys.sorted(), [0])
+        for both in [merged(fresh, late), merged(late, fresh)] {
+            XCTAssertEqual(both, fresh)
+            XCTAssertEqual(merged(both, late), both)
+        }
+    }
+
     /// 工地的編號比較小、時刻也比較晚：還是留蓋好的。新舊寫法、自訂標籤都一樣。
     func test工地壓不掉蓋好的() {
         let old = TribeSheet(plots: [8: TribeSample.plot("t1", tier: 1)], marks: [8: now])
@@ -84,6 +99,28 @@ final class GroveVanishTests: XCTestCase {
 
     // MARK: 隨機
 
+    /// 第 3 版的合併規則：同一刻空的贏，重複的留編號小的。混著沒更新的手機時用。
+    private enum OldRule {
+        static func merged(_ mine: TribeSheet, _ theirs: TribeSheet) -> TribeSheet {
+            var next = mine
+            for (index, mark) in theirs.marks {
+                let old = mine.marks[index] ?? -1
+                if old < mark || (old == mark && theirs.plots[index] == nil) {
+                    next.marks[index] = mark
+                    next.plots[index] = theirs.plots[index]
+                }
+            }
+            var seen: Set<GroveItem> = []
+            for index in next.plots.keys.sorted() {
+                if let item = next.plots[index].flatMap({ GroveItem(plot: $0) }),
+                   !seen.insert(item).inserted {
+                    next.plots[index] = nil
+                }
+            }
+            return next
+        }
+    }
+
     private struct Dice {
         var seed: UInt64
 
@@ -96,8 +133,16 @@ final class GroveVanishTests: XCTestCase {
     /// 三台一起走：蓋、搬、傳、拉（可能拉到上上次的舊檔）。每次都挑沒人用過的地，
     /// 所以不含「兩台搬到同一塊地」，那種輸的那一棟照規則會不見。
     private struct Walk {
+        /// 傳上去的一份。isNew：第 4 版的檔，還沒更新的手機讀不懂
+        struct File {
+            var sheet = TribeSheet()
+            var isNew = false
+        }
+
         var phones = [TribeSheet(), TribeSheet(), TribeSheet()]
-        var files: [[TribeSheet]] = [[TribeSheet()], [TribeSheet()], [TribeSheet()]]
+        var files = [[File()], [File()], [File()]]
+        /// 還沒更新的是哪幾台
+        var old: Set<Int> = []
         var cells = Array(0 ..< TribeRule.plotCount)
         var built: Set<GroveItem> = []
         var time: Millis
@@ -111,11 +156,19 @@ final class GroveVanishTests: XCTestCase {
             case 1:
                 move(on: mine, &dice)
             case 2:
-                files[mine].append(phones[mine])
+                files[mine].append(File(sheet: phones[mine], isNew: !old.contains(mine)))
             default:
                 let other = files[(mine + 1 + dice.roll(2)) % 3]
                 let file = other[max(0, other.count - 1 - dice.roll(2))]
-                phones[mine] = TribeJoin.merged(phones[mine], [file])
+                pull(file, on: mine)
+            }
+        }
+
+        private mutating func pull(_ file: File, on phone: Int) {
+            if !old.contains(phone) {
+                phones[phone] = TribeJoin.merged(phones[phone], [file.sheet])
+            } else if !file.isNew {
+                phones[phone] = OldRule.merged(phones[phone], file.sheet)
             }
         }
 
@@ -153,12 +206,25 @@ final class GroveVanishTests: XCTestCase {
     }
 
     func test只蓋和搬讀到舊檔也一樣都不會少最後每台一樣() {
-        var dice = Dice(seed: 31)
-        for round in 0 ..< 3000 {
-            var walk = Walk(time: now)
+        check(rounds: 3000, seed: 31, old: [])
+    }
+
+    /// 兩台還沒更新，走到一半一台一台更新。
+    func test混著還沒更新的手機也一樣都不會少() {
+        check(rounds: 20000, seed: 32, old: [1, 2])
+    }
+
+    private func check(rounds: Int, seed: UInt64, old: Set<Int>) {
+        var dice = Dice(seed: seed)
+        for round in 0 ..< rounds {
+            var walk = Walk(old: old, time: now)
             for _ in 0 ..< 16 {
+                if !old.isEmpty, dice.roll(12) == 0 {
+                    walk.old.remove(dice.roll(3))
+                }
                 walk.step(&dice)
             }
+            walk.old = []
             walk.meet()
             XCTAssertEqual(walk.phones[0], walk.phones[1], "第 \(round) 輪")
             XCTAssertEqual(walk.phones[1], walk.phones[2], "第 \(round) 輪")

@@ -126,6 +126,30 @@ final class TribeBookShareTests: XCTestCase {
         XCTAssertEqual(TribeJoin.merged(first.sheet, [other]).plots.keys.sorted(), [9])
     }
 
+    /// 拆掉、搬走、換掉都比原本的晚至少 1 毫秒（時鐘慢也一樣）：拿到舊檔不會復活。
+    func test拆掉搬走換掉的碰到舊檔不會復活() throws {
+        for time in [now, now - Moment.minute] {
+            let first = book()
+            first.adopt(TribeSheet(plots: [7: small], marks: [7: now]))
+            let stale = first.sheet
+            _ = try first.move(from: 7, to: 9, state: state, now: time).get()
+            first.take([stale])
+            XCTAssertEqual(first.plots.keys.sorted(), [9])
+            let moved = first.sheet
+            _ = try first.clear(at: 9, state: state, now: time).get()
+            first.take([stale, moved])
+            XCTAssertTrue(first.plots.isEmpty)
+            XCTAssertTrue(TribeJoin.merged(stale, [moved, first.sheet]).plots.isEmpty)
+            first.adopt(TribeSheet(plots: [7: small], marks: [7: now + 9]))
+            let before = first.sheet
+            first.hold(TribeSheet(plots: [2: small]))
+            first.adoptHeld(now: time)
+            first.take([before, stale, moved])
+            XCTAssertEqual(first.plots.keys.sorted(), [2])
+            first.reset()
+        }
+    }
+
     // MARK: 匯入檔帶的
 
     func test拿著的按了換掉才換每一塊都記現在的時刻() {

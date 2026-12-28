@@ -184,7 +184,7 @@ final class GroveJoinTests: XCTestCase {
 }
 
 /// 隨機的新舊地塊、carry、pin（2.4 第 3 條）。交換、冪等：隨便什麼資料都成立。
-/// 結合：只在同一樣沒有重複時成立。有重複時清理會丟掉一塊、留下空的記號，先後不同會留在不同的地，
+/// 結合：這裡只在同一樣沒有重複時查。有重複時清理會丟掉一塊、留下空的記號，先後不同會留在不同的地，
 /// 這裡只查再互相合一次就一樣；重複時東西會不會整個不見在 GroveVanishTests。
 final class GroveLawsTests: XCTestCase {
     private struct Dice {

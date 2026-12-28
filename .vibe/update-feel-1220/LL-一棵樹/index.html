@@ -262,23 +262,29 @@ img{image-rendering:pixelated;display:block}
       } else { p.paid = Math.min(p.paid, oldPrice(p)); if (isDone(p)) p.doneAt ??= p.startedAt; }
       if (s.marks[i] == null) s.marks[i] = p.doneAt ?? p.startedAt;
     }
-    // 同一樣重複：蓋好的先於工地，再來時刻晚的，同一刻編號小的。留的那一塊只會越來越新，
-    // 被丟掉的時刻留著（空的），所以搬走之後碰到舊檔也不會兩塊一起不見。
-    const rank = (a, b) => isDone(s.plots[b]) - isDone(s.plots[a]) || s.marks[b] - s.marks[a] || a - b, seen = new Set();
-    for (const i of Object.keys(s.plots).sort(rank)) {
-      const p = s.plots[i], key = itemOf(p) || (p.tier > 0 ? p.typeId + "/" + p.tier : null);
-      if (key && seen.has(key)) delete s.plots[i]; else if (key) seen.add(key);
-    }
+    s.plots = pick(Object.entries(s.plots), s.marks);
     if (s.pin && !isPin(s.pin.item)) s.pin = null;
     return s;
   }
+  // 一塊地只留一樣、同一樣只留一塊：蓋好的先於工地，再來時刻晚的、編號小的、字大的。留的那一塊只會越來越新，
+  // 被丟掉的時刻留著（空的），所以搬走之後碰到舊檔也不會兩塊一起不見。list：[編號, 地塊]，同一個編號可以有好幾樣
+  function pick(list, marks) {
+    const rank = ([i, p], [j, q]) => isDone(q) - isDone(p) || marks[j] - marks[i] || i - j || (deep(p) < deep(q) ? 1 : -1);
+    const seen = new Set(), out = {};
+    for (const [i, p] of [...list].sort(rank)) {
+      const key = itemOf(p) || (p.tier > 0 ? p.typeId + "/" + p.tier : null);
+      if (i in out || (key && seen.has(key))) continue;
+      if (key) seen.add(key);
+      out[i] = p;
+    }
+    return out;
+  }
+  // 每塊地只看時刻最晚的那幾份；同一刻空的沒有意見：真的拆掉、搬走一定比較晚，同一刻的空格只會是清理重複留下的。
+  // 一起挑、不先兩兩分勝負：同一塊地的贏家因為重複被丟掉時，輪到輸的那一樣，再合一次才不會變
   function merge(a, b) {
     const out = copy(a);
-    for (const [i, m] of Object.entries(b.marks)) {
-      const mine = a.marks[i], A = a.plots[i], B = b.plots[i];
-      const lose = mine == null || mine < m || (mine === m && A && (!B || deep(A) < deep(B)));
-      if (lose) { out.marks[i] = m; if (B) out.plots[i] = copy(B); else delete out.plots[i]; }
-    }
+    for (const [i, m] of Object.entries(b.marks)) out.marks[i] = Math.max(m, a.marks[i] ?? m);
+    out.plots = pick([a, b].flatMap((s) => Object.entries(s.plots).filter(([i]) => s.marks[i] === out.marks[i])), out.marks);
     for (const [k, n] of Object.entries(b.nodes)) if (!out.nodes[k] || n.time < out.nodes[k].time || (n.time === out.nodes[k].time && deep(n) < deep(out.nodes[k]))) out.nodes[k] = n;
     for (const f of ["swaps", "carry"]) for (const [k, n] of Object.entries(b[f])) if (!out[f][k] || deep(n) < deep(out[f][k])) out[f][k] = n;
     if (b.pin && (!out.pin || b.pin.time > out.pin.time || (b.pin.time === out.pin.time && b.pin.item > out.pin.item))) out.pin = b.pin;

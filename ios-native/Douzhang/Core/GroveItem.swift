@@ -74,7 +74,15 @@ extension GroveItem {
         _ plots: [Int: TribePlot],
         marks: [Int: Millis] = [:]
     ) -> [Int: TribePlot] {
-        let sound = plots.compactMapValues { $0.item == nil ? TribeLand.tidy($0) : tidy($0) }
+        picked(plots.map { TribeLot(index: $0.key, plot: $0.value) }, marks: marks)
+    }
+
+    /// 同一塊地可以有好幾樣（幾台同一刻各說各的）：一起修、一起挑。
+    static func picked(_ lots: [TribeLot], marks: [Int: Millis]) -> [Int: TribePlot] {
+        let sound = lots.compactMap { lot -> TribeLot? in
+            let plot = lot.plot.item == nil ? TribeLand.tidy(lot.plot) : tidy(lot.plot)
+            return plot.map { TribeLot(index: lot.index, plot: $0) }
+        }
         return TribeLand.unique(sound, marks: marks)
     }
 

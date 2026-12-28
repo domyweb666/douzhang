@@ -78,11 +78,15 @@ final class TribeJoinTests: XCTestCase {
         }
     }
 
-    func test同一刻空的贏() {
+    /// 真的拆掉一定比蓋的晚（stamp），同一刻的空格只會是清理重複時留下的。
+    func test同一刻有東西的贏空的晚一毫秒拆掉的贏() {
         let built = sheet(2, small("t1", at: base), mark: base)
         let cleared = sheet(2, nil, mark: base)
-        XCTAssertEqual(TribeJoin.merged(built, [cleared]), cleared)
-        XCTAssertEqual(TribeJoin.merged(cleared, [built]), cleared)
+        XCTAssertEqual(TribeJoin.merged(built, [cleared]), built)
+        XCTAssertEqual(TribeJoin.merged(cleared, [built]), built)
+        let real = sheet(2, nil, mark: TribeJoin.stamp(base, after: base))
+        XCTAssertEqual(TribeJoin.merged(built, [real]), real)
+        XCTAssertEqual(TribeJoin.merged(real, [built]), real)
     }
 
     func test同一刻兩個不同的東西不看左右順序() {

@@ -19,17 +19,23 @@ enum TribeLand {
     /// 讀進來的地塊先過這一關：手改過或壞掉的檔不能讓畫面當掉，也不能讓一條線多出一棟。
     /// 只給沒有 item 的舊寫法；讀檔與合併一律走 GroveItem.clean。
     static func clean(_ plots: [Int: TribePlot]) -> [Int: TribePlot] {
-        unique(plots.compactMapValues { tidy($0) }, marks: [:])
+        let lots = plots.compactMap { index, raw in
+            tidy(raw).map { TribeLot(index: index, plot: $0) }
+        }
+        return unique(lots, marks: [:])
     }
 
-    /// 修好的地塊裡，同一棟出現兩次、同一條線第二個工地只留一塊：照 ranked 的順序，前面的留。
+    /// 修好的地塊裡，一塊地只留一樣，同一棟、同一條線的工地也只留一塊：照 ranks 的順序，前面的留。
     /// 留的那一塊搬走、送滿之後只會排得更前面，所以拿到誰的舊檔，都不會兩塊一起不見。
-    static func unique(_ plots: [Int: TribePlot], marks: [Int: Millis]) -> [Int: TribePlot] {
+    static func unique(_ lots: [TribeLot], marks: [Int: Millis]) -> [Int: TribePlot] {
         var kept: [Int: TribePlot] = [:]
         var houses: Set<String> = []
         var sites: Set<String> = []
-        for index in ranked(plots, marks: marks) {
-            guard let plot = plots[index] else { continue }
+        let range = 0 ..< TribeRule.plotCount
+        let sorted = lots.filter { range.contains($0.index) }
+            .sorted { ranks($0, before: $1, marks: marks) }
+        for lot in sorted where kept[lot.index] == nil {
+            let plot = lot.plot
             if plot.tier > 0 {
                 let house = GroveItem(plot: plot)?.text ?? "\(plot.typeId)/\(plot.tier)"
                 let isSite = plot.doneAt == nil
@@ -40,27 +46,35 @@ enum TribeLand {
                     sites.insert(plot.typeId)
                 }
             }
-            kept[index] = plot
+            kept[lot.index] = plot
         }
         return kept
     }
 
-    /// 蓋好的先於工地，再來最後一次動的時刻晚的，同一刻編號小的。範圍外的地不列。
-    private static func ranked(_ plots: [Int: TribePlot], marks: [Int: Millis]) -> [Int] {
-        let times = plots.reduce(into: [Int: Millis]()) { found, entry in
-            let mark = marks[entry.key] ?? entry.value.doneAt ?? entry.value.startedAt
-            found[entry.key] = mark.rounded(.down)
+    /// 蓋好的先於工地，再來最後一次動的時刻晚的、編號小的；同一塊地照內容的字比、取大的：
+    /// 誰贏不重要，重要的是每台挑到同一個。
+    private static func ranks(
+        _ one: TribeLot,
+        before two: TribeLot,
+        marks: [Int: Millis]
+    ) -> Bool {
+        let isDone = one.plot.doneAt != nil
+        if isDone != (two.plot.doneAt != nil) {
+            return isDone
         }
-        let range = 0 ..< TribeRule.plotCount
-        return plots.keys.filter { range.contains($0) }.sorted { one, two in
-            let isDone = plots[one]?.doneAt != nil
-            if isDone != (plots[two]?.doneAt != nil) {
-                return isDone
-            }
-            let first = times[one] ?? 0
-            let second = times[two] ?? 0
-            return first == second ? one < two : first > second
+        let first = time(one, marks: marks)
+        let second = time(two, marks: marks)
+        if first != second {
+            return first > second
         }
+        if one.index != two.index {
+            return one.index < two.index
+        }
+        return SyncJoin.precedes(TribeJoin.words(two.plot), TribeJoin.words(one.plot))
+    }
+
+    private static func time(_ lot: TribeLot, marks: [Int: Millis]) -> Millis {
+        (marks[lot.index] ?? lot.plot.doneAt ?? lot.plot.startedAt).rounded(.down)
     }
 
     /// 一塊地自己的數字修好；救不回來的回 nil。前面缺一棟的大房子照留，不沒收。
@@ -212,6 +226,12 @@ enum TribeLand {
         }
         return nodes
     }
+}
+
+/// 哪塊地上的哪一樣。合併時同一塊地可以有好幾樣，還沒挑。
+struct TribeLot {
+    var index: Int
+    var plot: TribePlot
 }
 
 /// 村民。
