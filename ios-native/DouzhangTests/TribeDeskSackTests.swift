@@ -115,7 +115,7 @@ final class TribeDeskSackTests: XCTestCase {
         desk.beginKneel(kept())
         let ends = try XCTUnwrap(desk.sack).plan.baseEnds
         try await Task.sleep(for: .seconds(ends + 0.6))
-        XCTAssertNil(desk.owing)
+        await CloudStage.until("數完") { desk.owing == nil && desk.feel.struck != nil }
         XCTAssertEqual(desk.feel.stamped, 1)
         XCTAssertEqual(desk.feel.shown, 0)
         // 第一包落地不另外震
@@ -142,7 +142,7 @@ final class TribeDeskSackTests: XCTestCase {
         XCTAssertEqual(desk.sack?.closed, start + 0.3)
         // 淡完真的拿掉，跳過之後聲音與震動都不再來
         try await Task.sleep(for: .seconds(1))
-        XCTAssertNil(desk.sack)
+        await CloudStage.until("面板淡完") { desk.sack == nil }
         XCTAssertEqual(desk.feel.stamped, 0)
         desk.dropKneel()
     }
