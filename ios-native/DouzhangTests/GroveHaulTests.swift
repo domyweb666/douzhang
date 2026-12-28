@@ -79,7 +79,7 @@ final class GroveHaulTests: XCTestCase {
     func test不到十分鐘超過每日上限的沒有房子給的() {
         let state = TribeSample.oneDay([
             November.bean(3, 6, 0, len: 9),
-            November.bean(3, 18, 0, len: 600),
+            November.bean(3, 7, 0, len: 600),
             November.bean(3, 20, 0, len: 30),
         ])
         let trips = Grove.trips(state, sacks: SackHauls())

@@ -63,9 +63,10 @@ private struct GroveSources {
     func bonus(_ trip: GroveTrip) -> Int {
         guard trip.isLong else { return 0 }
         var count = perTrip.values.filter { trip.time >= $0 }.count
-        if let line = lines[trip.typeId], trip.time >= line.time,
-           trip.time < perTrip[line.item] ?? .infinity {
-            count += 1
+        if let line = lines[trip.typeId], trip.time >= line.time {
+            // 那一棟已經算過就不再加
+            let isGiven = perTrip[line.item].map { trip.time >= $0 } ?? false
+            count += isGiven ? 0 : 1
         }
         let more = count * GroveTable.perTrip
         guard trip.isFirst else { return more }
