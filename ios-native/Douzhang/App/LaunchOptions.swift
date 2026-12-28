@@ -25,9 +25,13 @@ enum LaunchOptions {
         case "settings", "settings-data", "full", "theme", "rhythm", "support": .pack
         case "pixel-sample", "widget-sample", "live-sample": .pack
         case "achievements": .diary
+        case let name where name.hasPrefix(sackSample): .pack
         default: .home
         }
     }
+
+    /// "sack-sample-A-end" → "A-end"：從設定頁開開包的樣本頁，定格在那一刻（SackSampleShot）
+    static let sackSample = "sack-sample-"
 
     /// 首頁一打開就開哪一張（"home-" 開頭的頁名）。跟用手點同一條路，只開畫面
     enum HomeShot: String {

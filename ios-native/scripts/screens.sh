@@ -278,6 +278,23 @@ shots=(
   "169-live-sample       idle  live-sample  day  light"
   "170-live-sample-dark  idle  live-sample  day  dark"
   "171-live-sample-huge  idle  live-sample  day  light"
+  # 開包（KK，12-28）的樣本頁：真的場景上定格。鈴響時舉著籃子、四級光、字母剛蓋到、面板、
+  # S 的輪著閃、亮相、三行、都拿過了的；深色、最大字級；技術那一行加上後面跪著的村民。215–229 留給首頁接好的
+  "200-sack-bell         tribe-v2    sack-sample-A-bell    day  light"
+  "201-sack-C-tier       tribe-v2    sack-sample-C-tier    day  light"
+  "202-sack-C-hit        tribe-v2    sack-sample-C-hit     day  light"
+  "203-sack-C-end        tribe-v2    sack-sample-C-end     day  light"
+  "204-sack-B-tier       tribe-v2    sack-sample-B-tier    day  light"
+  "205-sack-B-end        tribe-v2    sack-sample-B-end     day  light"
+  "206-sack-A-tier       tribe-v2    sack-sample-A-tier    day  light"
+  "207-sack-S-tier       tribe-city  sack-sample-S-tier    day  light"
+  "208-sack-S-roll       tribe-city  sack-sample-S-roll    day  light"
+  "209-sack-S-rare       tribe-city  sack-sample-S-rare    day  light"
+  "210-sack-S-end        tribe-city  sack-sample-S-end     day  light"
+  "211-sack-S-done       tribe-city  sack-sample-S-done    day  light"
+  "212-sack-A-end-dark   tribe-v2    sack-sample-A-end     day  dark"
+  "213-sack-S-end-huge   tribe-v2    sack-sample-S-tech    day  light"
+  "214-sack-A-kneel      tribe-v2    sack-sample-A-kneel   day  light"
 )
 
 for shot in "${shots[@]}"; do
@@ -316,7 +333,7 @@ for shot in "${shots[@]}"; do
     rack | settings | cellar-* | \
       tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support | pixel-sample | \
       widget-sample | live-sample | \
-      home-* | achievements)
+      home-* | sack-* | achievements)
       layered=yes
       ;;
     *)

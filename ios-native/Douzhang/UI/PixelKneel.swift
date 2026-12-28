@@ -39,7 +39,7 @@ struct PixelKneelPlan: Equatable {
         let cue = given.safe
         let drop = PixelDrop(cue)
         let row = PixelKneelPlan.row(cue, after: drop.burst + Art.turnWait)
-        let bows = drop.parcels.isEmpty ? Art.bowsEmpty : Art.bows
+        let bows = drop.parcels.isEmpty ? Art.bowsEmpty : cue.bows ?? Art.bows
         let begins = PixelKneelPlan.start(row, full: drop.full, bows: bows)
         let rises = begins + Double(bows - 1) * Art.bowBeat + Art.leanEnd
             + Art.downLast + Art.riseWait
@@ -129,9 +129,10 @@ struct PixelKneelPlan: Equatable {
         }
     }
 
-    /// 要震、要響的兩個時刻：第一包落地（沒有物資是 nil）、最後一拜額頭貼地
+    /// 要震、要響的兩個時刻：第一包落地（沒有物資是 nil）、最後一拜額頭貼地。
+    /// 先開包的那一趟，震在字母蓋到那一格（SackPlan.jolt），落地不再震
     var firstLand: Double? {
-        drop.parcels.first?.lands
+        cue.opens == nil ? drop.parcels.first?.lands : nil
     }
 
     var lastDown: Double {

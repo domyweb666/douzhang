@@ -225,7 +225,9 @@ extension TribeDesk {
             if index == 0 {
                 feel.landed += 1
             }
-            land(left: left)
+            if let left {
+                land(left: left)
+            }
         case .bowed:
             feel.bowed += 1
         case let .dip(isDown):

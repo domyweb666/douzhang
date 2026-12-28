@@ -89,6 +89,7 @@ struct PixelField: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.folkCheers) private var folkCheers
+    @Environment(\.folkPorter) private var folkPorter
 
     /// 正在播的那一次崇拜；播完清掉（PixelFieldRite.swift）
     @State var began: PixelBegan?
@@ -195,6 +196,7 @@ struct PixelField: View {
             talk: talk,
             hushed: hushed,
             cheers: folkCheers,
+            porter: folkPorter,
             isSlow: isSlow,
             sunup: sunupPast(date),
             kneel: kneel,

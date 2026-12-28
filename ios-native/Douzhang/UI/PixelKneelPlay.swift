@@ -98,6 +98,9 @@ struct PixelKneelPlay: Equatable {
     /// 幾秒之後不用每一格都畫、幾秒演完。要找走回去的時刻，所以先算好
     let calms: Double
     let ends: Double
+    /// 先開包的那一趟：蓋到、升一級、亮相的那幾格，整個場景跟著震（PixelShake）。
+    /// 跳過、面板收掉就拿掉
+    var sack: SackPlan?
     /// 過了 calms：畫得少一點（TribeDesk 到時候改）
     var isCalm = false
 
