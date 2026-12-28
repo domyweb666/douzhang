@@ -10,7 +10,12 @@ final class WhatsNewHistoryTests: XCTestCase {
     }
 
     func test沒有字或版本號看不懂的不列() {
-        let pages = WhatsNewNotes.history(in: ["1.0.0": [" "], "1.1.0": [], "新版": ["甲"], "1.2.0": ["乙"]])
+        let pages = WhatsNewNotes.history(in: [
+            "1.0.0": [" "],
+            "1.1.0": [],
+            "新版": ["甲"],
+            "1.2.0": ["乙"],
+        ])
         XCTAssertEqual(pages.map(\.version), ["1.2.0"])
     }
 
