@@ -132,7 +132,7 @@ final class BackupTribeTests: XCTestCase {
             "{}",
             #"{"plots":{}}"#,
             #"{"v":9,"plots":{"0":{"typeId":"t1","tier":0,"paid":50,"startedAt":1000}}}"#,
-            #"{"v":4,"plots":{"0":{"typeId":"t1","tier":0,"paid":50,"startedAt":1000}}}"#,
+            #"{"v":5,"plots":{"0":{"typeId":"t1","tier":0,"paid":50,"startedAt":1000}}}"#,
             #"{"v":1,"plots":{}}"#,
             #"{"v":1,"plots":{"0":\#(unpaid)}}"#,
             #"{"v":1,"plots":{"40":{"typeId":"t1","tier":0,"paid":50,"startedAt":1000}}}"#,

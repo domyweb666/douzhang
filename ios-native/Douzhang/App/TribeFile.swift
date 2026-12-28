@@ -6,6 +6,8 @@ struct TribeFile {
     static let name = "tribe.v2.json"
     /// 第一版的檔：只在升級時讀一次，不再寫
     static let oldName = "tribe.v1.json"
+    /// 第一次寫第 4 版之前照抄的原檔。app 自己不讀它，留著萬一要救資料；清除所有資料時刪
+    static let backupName = "tribe.v3-backup.json"
     /// 最多留幾份讀不懂的。滿了就不寫新的：寧可這次的只留在記憶體，也不丟掉舊的
     private static let slots = 1 ... 9
 
@@ -27,6 +29,10 @@ struct TribeFile {
 
     private var oldURL: URL {
         folder.appendingPathComponent(TribeFile.oldName)
+    }
+
+    private var backupURL: URL {
+        folder.appendingPathComponent(TribeFile.backupName)
     }
 
     static func copyName(_ slot: Int) -> String {
@@ -68,6 +74,38 @@ struct TribeFile {
     func removeOld() throws {
         guard FileManager.default.fileExists(atPath: oldURL.path) else { return }
         try FileManager.default.removeItem(at: oldURL)
+    }
+
+    // MARK: 升到第 4 版之前的原檔
+
+    /// 那個位置是個檔才算抄過。
+    private var hasBackup: Bool {
+        var isFolder: ObjCBool = false
+        let path = backupURL.path
+        return FileManager.default.fileExists(atPath: path, isDirectory: &isFolder)
+            && !isFolder.boolValue
+    }
+
+    /// 現在的檔照抄一份，一個字都不改；抄過了就不蓋（那份是最早的）。抄不成丟錯，叫的人就不准寫。
+    func keepOld() throws {
+        guard !hasBackup, FileManager.default.fileExists(atPath: url.path) else { return }
+        try Data(contentsOf: url).write(to: backupURL, options: .atomic)
+    }
+
+    /// 清除所有資料時叫（安全標準 P5）。
+    func removeBackup() throws {
+        guard hasBackup else { return }
+        try FileManager.default.removeItem(at: backupURL)
+    }
+
+    /// 旁邊的那一份用不到了（合回來存成了、或要清除）：刪掉。
+    /// 它是第 3 版以前的、又還沒抄過原檔，就留著當那一份；清除時接著由 removeBackup 刪。
+    func retire(_ copy: URL) throws {
+        if !hasBackup, TribeFile.saved(at: copy)?.isOld == true {
+            try FileManager.default.moveItem(at: copy, to: backupURL)
+        } else {
+            try FileManager.default.removeItem(at: copy)
+        }
     }
 
     // MARK: 讀不懂的原檔
