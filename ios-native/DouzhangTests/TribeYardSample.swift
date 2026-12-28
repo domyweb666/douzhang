@@ -27,7 +27,7 @@ struct TribeYardSample {
     mutating func start(_ typeId: String, tier: Int, at plot: Int) -> Result<TribeDone, TribeFail> {
         let offer = TribeSample.offer(typeId, tier: tier)
         let now = TribeSample.now
-        return keep(TribeLand.start(offer, at: plot, plots: plots, snapshot: shot, now: now))
+        return keep(TribeLand.build(offer.item, at: plot, plots: plots, snapshot: shot, now: now))
     }
 
     mutating func give(at plot: Int) -> Result<TribeDone, TribeFail> {
@@ -38,16 +38,10 @@ struct TribeYardSample {
         keep(TribeLand.clear(at: plot, plots: plots, snapshot: shot))
     }
 
-    /// 到樹上學會這條線的第幾棟：真的走 Tree.light，要上一棟蓋好、付得起，物資照扣。
-    mutating func learn(_ typeId: String, tier: Int) -> Result<TreeDone, TribeFail> {
-        let key = TreeKey.node(TreeNode(typeId: typeId, branch: .learn, row: tier - 1))
-        switch Tree.light(key, tree: tree, snapshot: shot, now: TribeSample.now) {
-        case let .success(moved):
-            tree = moved.tree
-            return .success(moved.done)
-        case let .failure(fail):
-            return .failure(fail)
-        }
+    /// 以前學過這條線第幾棟的蓋法：直接寫進紀錄，那一排就開著。
+    mutating func learn(_ typeId: String, tier: Int) {
+        let key = TreeSample.key(typeId, .learn, tier - 1)
+        tree.nodes[key.text] = TreeSample.log([key], time: TribeSample.now).nodes[key.text]
     }
 
     private mutating func keep(

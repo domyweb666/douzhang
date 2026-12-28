@@ -83,6 +83,7 @@ enum TribeSample {
     static func offer(_ typeId: String, tier: Int) -> TribeOffer {
         let god = TribeRule.god(typeId)
         return TribeOffer(
+            item: GroveItem(god: god, tier: tier),
             typeId: typeId,
             god: god,
             goods: TribeRule.goods(god),

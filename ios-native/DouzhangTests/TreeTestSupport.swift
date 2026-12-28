@@ -90,15 +90,16 @@ struct TreeYardSample {
         }
     }
 
-    mutating func light(_ key: TreeKey) -> Result<TreeDone, TribeFail> {
-        keep(Tree.light(key, tree: tree, snapshot: shot, now: now))
+    /// 以前點過、或別台舊版點的：app 裡已經沒有點亮這個動作，直接寫進紀錄
+    mutating func light(_ key: TreeKey) {
+        tree.nodes[key.text] = TreeSample.log([key], time: now).nodes[key.text]
     }
 
     mutating func light(
         _ typeId: String,
         _ branch: TreeBranch,
         _ row: Int
-    ) -> Result<TreeDone, TribeFail> {
+    ) {
         light(TreeSample.key(typeId, branch, row))
     }
 
@@ -108,8 +109,8 @@ struct TreeYardSample {
     }
 
     mutating func start(_ typeId: String, tier: Int, at plot: Int) -> Result<TribeDone, TribeFail> {
-        let offer = TribeSample.offer(typeId, tier: tier)
-        return keep(TribeLand.start(offer, at: plot, plots: plots, snapshot: shot, now: now))
+        let item = GroveItem(god: TribeRule.god(typeId), tier: tier)
+        return keep(TribeLand.build(item, at: plot, plots: plots, snapshot: shot, now: now))
     }
 
     mutating func give(at plot: Int) -> Result<TribeDone, TribeFail> {
