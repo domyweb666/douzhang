@@ -86,7 +86,7 @@ struct TribeStockCell: View {
         VStack(spacing: Tokens.Pixel.unit) {
             HStack(spacing: Tokens.Layout.tight) {
                 PixelSwatch(
-                    color: Tokens.Tomato.fill(stock.color),
+                    color: Tokens.Goods.fill(stock.goods),
                     size: isBig ? Tokens.Pixel.swatch : Tokens.PixelHome.stockSwatch
                 )
                 Text(WordsTribe.goodsName(stock.goods))
