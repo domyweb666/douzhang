@@ -122,6 +122,23 @@ jobs:
             -derivedDataPath DerivedData \
             CODE_SIGN_IDENTITY=-
 
+      # 錶的 app 有沒有真的嵌進 iPhone app；再照真機編一次（不簽章）：舊款錶是 32 位元，
+      # 裝不下的整數只有這樣編才抓得到，上面那次編的是模擬器版。
+      - name: 檢查並編譯錶的真機版
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          WATCH="$(find DerivedData/Build/Products -path '*Douzhang.app/Watch/DouzhangWatch.app' -maxdepth 5 | head -1)"
+          test -n "$WATCH"
+          plutil -p "$WATCH/Info.plist" | grep -E "WKCompanion|ShortVersion|WKApplication"
+          xcodebuild build \
+            -project Douzhang.xcodeproj \
+            -scheme DouzhangWatch \
+            -configuration Release \
+            -destination "generic/platform=watchOS" \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+          lipo -archs "DerivedData/Build/Products/Release-watchos/DouzhangWatch.app/DouzhangWatch"
+
       # 編譯沒過就不跑測試：測試會再編一次、紅在同一個地方。
       - name: 跑單元測試
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}

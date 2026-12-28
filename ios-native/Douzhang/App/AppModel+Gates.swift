@@ -34,6 +34,7 @@ extension AppModel {
         }
         cloud.setPaid(FullRule.allows(.cloud, status: status))
         syncGates()
+        syncWrist()
     }
 
     // MARK: 白噪音

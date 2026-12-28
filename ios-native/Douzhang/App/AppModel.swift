@@ -82,6 +82,8 @@ final class AppModel {
     @ObservationIgnored let live = LiveIsland()
     /// 桌面與鎖定畫面的小工具：寫給它們的那一包與部落的小圖（App/WidgetShelf）
     @ObservationIgnored let widgets = WidgetShelf()
+    /// Apple Watch（AppModel+Wrist）。沒配對錶、錶上沒裝就什麼都不做
+    @ObservationIgnored let wrist = WristLink()
     @ObservationIgnored let soundscape = Soundscape()
     @ObservationIgnored let shield = AppShield()
     @ObservationIgnored let poseWatch = PoseWatch()
@@ -92,6 +94,8 @@ final class AppModel {
     @ObservationIgnored private var notifWasOff = false
     /// 背景正在讀檔：畫面重掛時 run 會再叫一次，同一份不讀兩次
     @ObservationIgnored private var loading = false
+    /// 在等讀檔讀完的：錶在背景叫醒 app 時，那一下可能比存檔先到
+    @ObservationIgnored private var loadWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(
         file: StateFile = .standard,
@@ -123,6 +127,14 @@ final class AppModel {
         }
     }
 
+    /// 等到狀態真的讀好才回來。跟 loadOnce 不同：別人正在讀的話，會等他讀完。
+    func waitLoaded() async {
+        await loadOnce()
+        if !loaded {
+            await withCheckedContinuation { loadWaiters.append($0) }
+        }
+    }
+
     private func load() async {
         loading = true
         // 讀檔、解析在背景：一年份幾千筆，放主執行緒開機那一下會卡住（效能審查甲4）
@@ -138,6 +150,9 @@ final class AppModel {
         follow(force: true)
         refreshNotif()
         cloud.start(self)
+        let waiters = loadWaiters
+        loadWaiters = []
+        waiters.forEach { $0.resume() }
     }
 
     /// 每一拍：休息到點沒按也回待機（或自動開始下一顆）；到點那一刻換成鈴響。
@@ -178,6 +193,7 @@ final class AppModel {
         syncGates()
         live.sync(state, now: TimeText.nowMillis())
         widgets.sync(state, now: TimeText.nowMillis())
+        syncWrist()
     }
 
     /// 狀態改了之後：算現在哪一態、對齊通知與那幾個跟著狀態走的開關。
@@ -193,6 +209,7 @@ final class AppModel {
         notifier.sync(state, now: time, force: force)
         live.sync(state, now: time, force: force)
         widgets.sync(state, now: time, force: force)
+        syncWrist(force: force)
     }
 
     /// 現在這一態（過期的休息先收掉）。動作都從這份算新狀態。
@@ -262,6 +279,7 @@ final class AppModel {
         if loaded {
             live.sync(state, now: TimeText.nowMillis(), force: true)
             widgets.sync(state, now: TimeText.nowMillis(), force: true)
+            syncWrist()
         }
     }
 

@@ -3,6 +3,7 @@
 ios-native/*.xcodeproj/
 ios-native/Douzhang/Info.plist
 ios-native/DouzhangLive/Info.plist
+ios-native/DouzhangWatch/Info.plist
 ios-native/DerivedData/
 ios-native/Douzhang/Douzhang.entitlements
 ios-native/DouzhangLive/DouzhangLive.entitlements
