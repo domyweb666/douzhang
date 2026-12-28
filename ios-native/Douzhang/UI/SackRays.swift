@@ -116,12 +116,13 @@ extension SackPlan {
         )
         let run = past - rare.shows
         let isShown = run >= 0
+        let grown = Move.rareFrom + (Move.rareInto - Move.rareFrom) * share
         let ringTime = SackPlan.seconds(Move.rareRingMs)
         let wide = Move.rareRingFrom + (Move.rareRingInto - Move.rareRingFrom) * run / ringTime
         return SackRays(
             look: SackRayLook(
                 level: SackGrade.s.rawValue,
-                reach: isShown ? Move.rareReach : Move.rareFrom + (Move.rareInto - Move.rareFrom) * share,
+                reach: isShown ? Move.rareReach : grown,
                 beams: Move.rareBeams,
                 turn: SackPlan.turn(past),
                 isWhite: isShown && run < SackPlan.seconds(Move.whiteMs)
