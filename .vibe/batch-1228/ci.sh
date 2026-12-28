@@ -2,6 +2,7 @@
 # 把現在這個 worktree 的 HEAD 推到暫用分支跑雲端，不動工作樹、不動自己的分支。
 # 用法：bash .vibe/batch-1228/ci.sh linux <名字>            約兩三分鐘：格式、規矩、規則層測試
 #       bash .vibe/batch-1228/ci.sh mac <名字> '<截圖編號正規式>'   約 40 分鐘：編譯、全部測試、截圖
+#       Intel 排不到機器時前面加 MAC=macos-26
 # 印出 run 編號。等結果：gh run watch <編號> --interval 60 --exit-status
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -22,7 +23,7 @@ s=sys.stdin.buffer.read().decode("utf-8").replace("\r\n","\n")
 def sub(a,b):
     global s
     assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
-sub("runs-on: macos-26","runs-on: macos-15-intel")
+sub("runs-on: macos-26","runs-on: "+os.environ.get("MAC","macos-15-intel"))
 sub("timeout-minutes: 75","timeout-minutes: 180")
 sub("      - uses: actions/checkout@v4\n","""      - uses: actions/checkout@v4
 
