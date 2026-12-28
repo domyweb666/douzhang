@@ -44,7 +44,7 @@ private struct TribeLump {
 /// 點房子看是哪幾顆番茄蓋的。物資在同一個標籤裡不分彼此，地塊只記付了幾份，
 /// 所以用先進先出推回去：番茄照收下的先後各佔一段，地塊照動工的先後各佔一段，疊到的就是。
 /// 純函式，只讀不寫。拆掉一塊地之後，別塊的來源會往前遞補，這是預期的。
-/// 有樹之後（2026-12-24）兩邊都多了東西：技術多給的算進那一趟佔的長度；
+/// 有樹之後（2026-12-24）兩邊都多了東西：技術多給的、開包多帶的算進那一趟佔的長度；
 /// 樹上花的（點亮、換出去）照時刻排進花掉的那一邊，只佔位子不列；
 /// 換進來的、以前地圖搬回來的對不到趟，在進來的那一邊佔一段空的。
 /// 對不準的時候寧可少列：空的那一段排得早，地塊只會對到比較早的趟，不會對到蓋好之後才收的。
@@ -142,14 +142,14 @@ extension TribeLand {
     /// 不用 Tribe.sortedBeans：它是全部照時刻排，跨日的邊界（換時區、手改的檔）先後可能跟這裡不同，
     /// 每日上限是照日期鍵那一格算的，順序不一樣累計就對不上。
     /// carried 是以前地圖搬回來的：不知道是哪一刻進來的，整段空在最前面。
-    /// 換進來的在換的那一刻之後收下的第一趟前面空一段。技術多給的加在那一趟自己的長度上。
+    /// 換進來的在換的那一刻之後收下的第一趟前面空一段。技術多給的、開包多帶的加在那一趟自己的長度上。
     private static func shares(
         _ state: AppState,
         typeId: String,
         tree: TreeLog,
         carried: Double
     ) -> [TribeShare] {
-        var bonus = Tribe.bonus(state, tree: tree).byBean
+        var bonus = Tribe.extras(state, tree: tree, sacks: Tribe.sacks(state))
         var gifts = swapsIn(tree, typeId: typeId)[...]
         var found: [TribeShare] = []
         var total = carried

@@ -152,6 +152,21 @@ final class TribeSourceTests: XCTestCase {
         XCTAssertEqual(found.map(\.amount), [30, 20])
     }
 
+    /// 開包多帶的算進那一趟佔的長度：不漏、加起來不超過那一棟付的。
+    func test開包多帶的算進那一趟() {
+        let made = SackSample.hourly("CBAS", from: 6)
+        let state = TribeSample.oneDay(made)
+        // 25、30、38、50：一共 143 份
+        XCTAssertEqual(Tribe.earned(state)["t1"], 143)
+        let plots = [0: plot("t1", tier: 0), 1: plot("t1", tier: 1, paid: 93, order: 1)]
+        let small = TribeLand.sources(state, plots: plots, at: 0)
+        XCTAssertEqual(small.map(\.key), keys([made[1], made[0]]))
+        XCTAssertEqual(small.map(\.amount), [25, 25])
+        let house = TribeLand.sources(state, plots: plots, at: 1)
+        XCTAssertEqual(house.map(\.key), keys([made[3], made[2], made[1]]))
+        XCTAssertEqual(house.map(\.amount), [50, 38, 5])
+    }
+
     func test壞資料不當掉() {
         var made = beans(2, len: 25)
         made[0].len = .nan

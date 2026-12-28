@@ -66,7 +66,7 @@ struct TribeStock: Equatable, Identifiable {
     var goods: TribeGoods
     var tagName: String
     var color: TomatoColor
-    /// 進來的：從番茄算的累計（已套每日上限，取整數）、技術多給的、以前地圖搬回來的、換進來的
+    /// 進來的：從番茄算的累計（已套每日上限，取整數）、技術多給的、開包多帶的、以前地圖搬回來的、換進來的
     var earned: Int
     /// 出去的：投進地塊的、樹上點節點付的、換出去的
     var spent: Int
@@ -105,7 +105,7 @@ struct TribeGain: Equatable {
     var tagName: String
     var color: TomatoColor
     var minutes: Double
-    /// 進倉庫幾份（含技術多給的）；今天超過上限是 0
+    /// 進倉庫幾份（含技術多給的、開包多帶的）；今天超過上限是 0
     var amount: Int
     /// 有史以來第一顆：點起營火
     var isFirst: Bool
@@ -113,6 +113,8 @@ struct TribeGain: Equatable {
     var era: TribeEra?
     /// amount 裡面有幾份是技術多給的
     var bonus = 0
+    /// 這趟的包開出什麼；nil＝沒有包（不到 10 分鐘、今天超過上限）
+    var sack: SackOpen?
 }
 
 enum TribeDeed: Equatable {
