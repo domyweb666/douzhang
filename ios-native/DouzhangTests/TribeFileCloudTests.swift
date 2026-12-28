@@ -6,7 +6,8 @@ import XCTest
 @MainActor
 final class TribeFileCloudTests: XCTestCase {
     private let now = TribeSample.now
-    private let rich = TribeSample.have(["t2": 120, "t3": 50])
+    /// 房子要兩種都夠才蓋得成：石頭 120、顏料 50、木材 40
+    private let rich = TribeSample.have(["t2": 120, "t3": 50, "t4": 40])
     private let house = TribeSample.offer("t2", tier: 1)
     private let charm = TribeSample.offer("t3", tier: 0)
 

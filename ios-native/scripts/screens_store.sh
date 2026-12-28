@@ -13,6 +13,6 @@ store_shots=(
   # 日記一趟兩種
   "298-diary-two         store-short  rack  day        light"
   "298b-diary-two-dark   store-short  rack  day        dark"
-  "298c-diary-two-huge   store-short  rack  day        light"
+  "298c-diary-two-huge   store-short  rack  day-0      light"
   "298d-diary-month      store-short  rack  month      light"
 )
