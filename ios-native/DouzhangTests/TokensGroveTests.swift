@@ -28,6 +28,27 @@ final class TokensGroveTests: XCTestCase {
         }
     }
 
+    /// 格子的名字與小字壓在四種底上
+    func test格子的字壓在每一種底上都過四點五() {
+        let page = Tokens.GrovePage.self
+        let floors = [page.builtTint, page.readyTint, page.shutTint, palette.parchHi]
+        for isDark in [false, true] {
+            for floor in floors {
+                for ink in [Tokens.Pixel.inkTint, Tokens.Pixel.inkSubTint] {
+                    let ratio = ink.rgb(dark: isDark).contrast(floor.rgb(dark: isDark))
+                    XCTAssertGreaterThanOrEqual(ratio, 4.5, "dark=\(isDark) \(ratio)")
+                }
+            }
+        }
+    }
+
+    func test蓋得起的金框壓在整頁的底上都過三() {
+        for isDark in [false, true] {
+            let edge = Tokens.GrovePage.readyEdgeTint.rgb(dark: isDark)
+            XCTAssertGreaterThanOrEqual(edge.contrast(palette.parch.rgb(dark: isDark)), 3)
+        }
+    }
+
     func test六色兩兩分得開() {
         let all = TribeGoods.allCases
         for isDark in [false, true] {

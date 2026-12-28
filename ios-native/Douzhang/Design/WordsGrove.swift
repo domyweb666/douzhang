@@ -7,6 +7,9 @@ enum WordsGrove {
     private static let list = "、"
     private static let stop = "。"
 
+    /// 最上面回部落那顆：箭頭是像素圖（讀屏念 WordsTree.backSpoken）
+    static let back = "部落"
+
     // MARK: 下一樣
 
     static let own = "你釘的下一樣"

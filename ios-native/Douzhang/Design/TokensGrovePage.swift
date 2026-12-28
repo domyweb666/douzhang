@@ -3,6 +3,9 @@ import SwiftUI
 /// 樹頁（一頁五排、一排六格）的尺寸與格子的顏色（LL 規格 4.1，照原型）。物資自己的顏色在 TokensGrove.swift。
 extension Tokens {
     enum GrovePage {
+        /// 回部落那個箭頭多大（8×8 格，一格 2 點）
+        static let backGlyph: CGFloat = 16
+
         // MARK: 格子
 
         /// 一排幾格；字放大到 xxLarge 起改成三格

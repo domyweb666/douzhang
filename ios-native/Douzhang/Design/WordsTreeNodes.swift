@@ -60,47 +60,6 @@ enum WordsTreeNodes {
         return (next.isEmpty ? side : side + ["\(next)的蓋法"]).filter { !$0.isEmpty }
     }
 
-    // MARK: 技術的那一句
-
-    /// 只對自己這條線的四種寫在這裡，對整個部落的在 wide。
-    static func perk(_ perk: TreePerk, god: TribeGod, tagName: String) -> String {
-        let own = WordsTribe.godName(god)
-        return switch perk {
-        case let .small(cost): "\(WordsTribe.smallName(god))只要 \(cost) 份"
-        case let .cut(percent): "\(own)的房子便宜\(share(percent))"
-        case .learnHalf: "\(own)這條線學蓋法半價"
-        case let .perTrip(count): "用「\(tagName)」專注，每趟多 \(count) 份"
-        default: wide(perk)
-        }
-    }
-
-    private static func wide(_ perk: TreePerk) -> String {
-        switch perk {
-        case let .allSmall(cost): "所有小東西只要 \(cost) 份"
-        case let .allCut(percent): "所有線的房子再便宜\(share(percent))"
-        case .allLearnHalf: "所有線學蓋法半價"
-        case let .daily(count): "每天第一趟多 \(count) 份"
-        case let .swap(rate): "物資 \(rate) 份可以換別種 1 份"
-        case let .folk(count): "多\(people(count))個村民"
-        default: ""
-        }
-    }
-
-    /// 百分之幾寫成幾成：10 是一成、5 是半成。
-    static func share(_ percent: Int) -> String {
-        let tens = ["一成", "兩成", "三成"]
-        if percent == 5 {
-            return "半成"
-        }
-        let index = percent / 10 - 1
-        return percent % 10 == 0 && tens.indices.contains(index) ? tens[index] : "\(percent)%"
-    }
-
-    private static func people(_ count: Int) -> String {
-        let few = ["一", "兩", "三"]
-        return few.indices.contains(count - 1) ? few[count - 1] : " \(count) "
-    }
-
     // MARK: 祭典的那一句（部落多一種畫面，不影響數字）
 
     private static let shows: [TreeShow: String] = [
@@ -133,20 +92,6 @@ enum WordsTreeNodes {
         case .smoke: "\(own)的房子冒煙"
         case .glow: "\(own)的房子發亮"
         default: shows[show] ?? ""
-        }
-    }
-
-    // MARK: 「合」的那一句
-
-    static func joinLine(_ kind: TreeJoinKind) -> String {
-        switch kind {
-        case .plow:
-            let pair = "\(WordsTribe.godName(.earth))與\(WordsTribe.godName(.forge))"
-            return "\(pair)的房子再便宜\(share(5))"
-        case .almanac:
-            return "每天第一趟再多 10 份"
-        case .feast:
-            return "多\(people(2))個村民，\(shows[.fireworks] ?? "")"
         }
     }
 }

@@ -30,25 +30,12 @@ extension TribeDesk {
     func openTree(at item: GroveItem? = nil) {
         stopPlacing()
         treeItem = item
-        // 舊的樹頁還看標籤那條線：停在同一棟
-        let old = item.flatMap { item in
-            TreeTable.presetId(item.god).map { id in
-                TreeKey.node(TreeNode(typeId: id, branch: .learn, row: max(0, item.tier - 1)))
-            }
-        }
-        tree.open(at: old)
+        tree.isOpen = true
     }
 
     /// 選地模式開著：要蓋樹上的一樣，或要搬一棟蓋好的。
     var placing: Bool {
-        plantingItem != nil || tree.moving != nil
-    }
-
-    /// 選地模式要蓋的。舊的樹頁給的是節點（TreeDesk.plant），那一頁拿掉之後只剩 planting
-    private var plantingItem: GroveItem? {
-        planting ?? tree.planting.map { node in
-            GroveItem(god: TribeRule.god(node.typeId), tier: node.row + 1)
-        }
+        planting != nil || tree.moving != nil
     }
 
     /// 選地模式最上面那一條字；沒在選是 nil。
@@ -58,14 +45,13 @@ extension TribeDesk {
                   case let .done(built) = plots[from] else { return nil }
             return WordsTribeUI.moveBar(WordsTribe.thingName(built.god, tier: built.tier))
         }
-        guard let item = plantingItem else { return nil }
+        guard let item = planting else { return nil }
         return WordsTribeUI.plantBar(WordsTribe.thingName(item.god, tier: item.tier))
     }
 
     /// 按了「取消」。
     func stopPlacing() {
         planting = nil
-        tree.planting = nil
         tree.moving = nil
     }
 
@@ -88,7 +74,7 @@ extension TribeDesk {
             settle(result, state: state, book: book, trips: trips, now: now)
             return
         }
-        guard let item = plantingItem else { return }
+        guard let item = planting else { return }
         stopPlacing()
         guard let offer = snapshot.offers.first(where: { $0.item == item }) else { return }
         guard offer.canStart else {

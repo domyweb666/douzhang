@@ -143,7 +143,7 @@ struct HomeTribe: ViewModifier {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .fullScreenCover(isPresented: treeOpen, onDismiss: afterTree) {
-                TreeScreen().environment(desk)
+                GroveScreen().environment(desk)
             }
     }
 
@@ -227,7 +227,7 @@ extension HomeTribe {
             // 日記搬進地窖了：跟點時代牌子同一條路
             model.page = .diary
         } else if let page = LaunchOptions.treePage {
-            desk.tree.open(at: page.key(in: desk.snapshot?.tree))
+            desk.openTree(at: page.item(in: desk.snapshot))
         } else if LaunchOptions.tribePlanting {
             await plantForShot()
         } else if asksWhole || desk.opensWhole(model.phase) {

@@ -36,7 +36,7 @@ struct TribeScreen: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .fullScreenCover(isPresented: $tree.isOpen) {
-                TreeScreen().environment(desk)
+                GroveScreen().environment(desk)
             }
     }
 

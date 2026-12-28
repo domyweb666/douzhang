@@ -13,7 +13,7 @@ import Observation
 @Observable
 final class TribeDesk {
     private(set) var snapshot: TribeSnapshot?
-    /// 科技樹那一份：開著沒、停在哪一頁、選地模式（TreeDesk.swift）
+    /// 科技樹那一份：開著沒、搬家的選地模式（TreeDesk.swift）
     let tree = TreeDesk()
 
     /// 半頁開著的那一塊
@@ -86,7 +86,7 @@ final class TribeDesk {
     @ObservationIgnored private var fading: Task<Void, Never>?
     @ObservationIgnored private var calming: Task<Void, Never>?
 
-    /// 紀錄、標籤、地塊、樹變了才叫；不在每次重畫時算。算完把樹那一份交給 TreeDesk。
+    /// 紀錄、標籤、地塊、樹變了才叫；不在每次重畫時算。
     /// trips 是以前的出門紀錄：只拿它算以前搬回來的物資。
     func refresh(_ state: AppState, book: TribeBook, trips: TripBook? = nil, now: Millis) {
         past = trips?.sheet ?? past
@@ -114,7 +114,6 @@ final class TribeDesk {
             checkRaising()
             checkEpoch()
         }
-        tree.refresh(snapshot?.tree)
     }
 
     /// 現在這兩份已經是照這些算的。

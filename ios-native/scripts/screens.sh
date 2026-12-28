@@ -128,15 +128,6 @@ shots=(
   # 首頁兩態右上有「科技樹」
   "62-home-idle-tree    tree-mid    home         day  light"
   "63-home-rest-tree    rest        home         day  light"
-  # 第一棟剛蓋好：兩顆金框、下一棟的蓋法
-  "64-tree-first        tree-first  tree         day  light"
-  # 一條線到第 3 排，有工地、有還不夠的；深色、最大字級
-  "65-tree-mid          tree-mid    tree         day  light"
-  "66-tree-mid-dark     tree-mid    tree         day  dark"
-  "67-tree-mid-huge     tree-mid    tree         day  light"
-  # 「合」那一頁，一顆開了；選一顆還差幾份的
-  "68-tree-join         tree-join   tree-join    day  light"
-  "69-tree-card-short   tree-mid    tree-short   day  light"
   # 空地清單有「要先學會」那一列（第 3 塊是空地）；蓋好的房子寫它開出什麼
   "70-tribe-menu-learn  tree-mid    tribe-plot-3 day  light"
   "71-tribe-done-opened tribe-city  tribe-plot-8 day  light"
@@ -175,8 +166,6 @@ shots=(
   "93-bell-plain        bell        home         day  light"
   # 延長過的一趟：左上那一行多「＋15」、沒有「再做一下」那一排；主按鈕滿寬；部落同 tribe-v2
   "94-bell-flow         bell-flow   home         day  light"
-  # DD5 科技樹：「合」那一頁深色
-  "95-tree-join-dark    tree-join   tree-join    day  dark"
   # DD6 設定：最上面那一頁最大字級；成就卡最下面那一列開的「所有成就」
   "96-settings-huge     idle        settings     day  light"
   "97-achievements      idle        achievements day  light"
@@ -367,6 +356,25 @@ shots=(
   "187-full-end-dark     idle  full-end                   day  dark"
   "188-full-end-huge     idle  full-end                   day  light"
   "189-data-denied-huge  idle  settings-data-denied-rows  day  light"
+  # 一棵樹的樹頁（12-29，LL 規格）：grove-* 是 make_grove.py 造的，276 起是點了一格的說明卡；
+  # 279、297 是很久以前的存檔（第 3 版）升級上來的
+  "270-grove-new          grove-new   tree        day  light"
+  "271-grove-mid          grove-mid   tree        day  light"
+  "272-grove-mid-dark     grove-mid   tree        day  dark"
+  "273-grove-mid-huge     grove-mid   tree        day  light"
+  "274-grove-open         grove-open  tree        day  light"
+  "275-grove-all          grove-all   tree        day  light"
+  "276-card-lack          grove-mid   tree-lack   day  light"
+  "276b-card-lack-dark    grove-mid   tree-lack   day  dark"
+  "276c-card-lack-huge    grove-mid   tree-lack   day  light"
+  "277-card-ready         grove-mid   tree-ready  day  light"
+  "278-card-shut          grove-new   tree-shut   day  light"
+  "278b-card-built        grove-mid   tree-built  day  light"
+  "279-card-site          tree-mid    tree-site   day  light"
+  "280-grove-off          grove-off   tree        day  light"
+  "280b-grove-off-huge    grove-off   tree        day  light"
+  "281-grove-own          grove-own   tree        day  light"
+  "297-grove-old-all      tree-all    tree        day  light"
 )
 
 for shot in "${shots[@]}"; do
@@ -381,6 +389,8 @@ for shot in "${shots[@]}"; do
     # 假使用者：順便把這一份該出現的字（標準答案）跟截圖放在一起
     python3 "$HERE/make_users.py" "${scenario#user-}" "$WORK/$name" >/dev/null
     cp "$WORK/$name/expected.json" "$OUT/$name.expected.json"
+  elif [[ "$scenario" == grove-* ]]; then
+    python3 "$HERE/make_grove.py" "$scenario" "$WORK/$name"
   else
     # 情境還沒寫進 make_state.py 的那一張跳過，不要讓整輪截圖停在這裡
     if ! python3 "$HERE/make_state.py" "$scenario" "$WORK/$name"; then
