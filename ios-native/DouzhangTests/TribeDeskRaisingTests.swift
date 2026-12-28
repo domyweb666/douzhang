@@ -12,7 +12,7 @@ final class TribeDeskRaisingTests: XCTestCase {
     private let state: AppState = {
         var record = Store.blank()
         record.days[Sample.key(3)] = November.day(
-            November.bean(3, 8, 0, len: 60, typeId: "t2")
+            SackSample.quiet(November.bean(3, 8, 0, len: 60, typeId: "t2"))
         )
         return record
     }()

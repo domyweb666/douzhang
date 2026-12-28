@@ -7,7 +7,7 @@ final class PixelRackTests: XCTestCase {
     private let day = Sample.key(3)
 
     private func bean(_ hour: Int, len: Double = 25, _ typeId: String = "t1") -> Bean {
-        November.bean(3, hour, 0, len: len, typeId: typeId)
+        SackSample.quiet(November.bean(3, hour, 0, len: len, typeId: typeId))
     }
 
     /// 這一趟在時間軸上那一格換到幾份
@@ -32,7 +32,7 @@ final class PixelRackTests: XCTestCase {
     }
 
     func test超過每日上限的照減半與零算() {
-        let long = November.bean(3, 0, 0, len: 350)
+        let long = SackSample.quiet(November.bean(3, 0, 0, len: 350))
         let half = bean(6, len: 30)
         let most = bean(7, len: 300)
         let none = bean(13)
@@ -50,7 +50,7 @@ final class PixelRackTests: XCTestCase {
     }
 
     func test半份的在累計上取整數() {
-        let full = November.bean(3, 0, 0, len: 360)
+        let full = SackSample.quiet(November.bean(3, 0, 0, len: 360))
         let first = bean(7)
         let second = bean(8)
         let got = PixelRackGot.find(TribeSample.oneDay([full, first, second]), tree: TreeLog())
@@ -91,7 +91,7 @@ final class PixelRackTests: XCTestCase {
 
     func test作廢的與分不出來的不寫() {
         let void = TimelineItem(kind: .voided, start: 0, end: 0, typeId: "t1")
-        let long = November.bean(3, 0, 0, len: 355)
+        let long = SackSample.quiet(November.bean(3, 0, 0, len: 355))
         let first = bean(8, len: 10)
         var twin = first
         twin.keptAt += Moment.minute
@@ -107,7 +107,7 @@ final class PixelRackTests: XCTestCase {
     }
 
     func test延長的與每天第一趟多給的都算進去() {
-        let first = November.bean(3, 9, 0, len: 25, flow: 5)
+        let first = SackSample.quiet(November.bean(3, 9, 0, len: 25, flow: 5))
         let later = bean(11)
         let learned = Moment.local(2026, 11, 2, 0)
         let tree = TreeSample.log([TreeSample.key("t1", .tech, 2)], time: learned)

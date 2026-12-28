@@ -13,7 +13,7 @@ final class TribeDeskTests: XCTestCase {
     private func worked(_ minutes: Double) -> AppState {
         var record = Store.blank()
         record.days[Sample.key(3)] = November.day(
-            November.bean(3, 8, 0, len: minutes, typeId: "t2")
+            SackSample.quiet(November.bean(3, 8, 0, len: minutes, typeId: "t2"))
         )
         return record
     }
@@ -121,7 +121,7 @@ final class TribeDeskTests: XCTestCase {
 
     func test剛收下的那顆三秒內講一次() throws {
         let record = worked(60)
-        let kept = November.bean(3, 8, 0, len: 60, typeId: "t2").keptAt
+        let kept = SackSample.quiet(November.bean(3, 8, 0, len: 60, typeId: "t2")).keptAt
         let desk = TribeDesk()
         desk.refresh(record, book: makeBook(), now: kept + 1000)
         desk.greet(now: kept + 1000)
@@ -136,7 +136,7 @@ final class TribeDeskTests: XCTestCase {
 
     func test超過三秒不講() {
         let record = worked(60)
-        let kept = November.bean(3, 8, 0, len: 60, typeId: "t2").keptAt
+        let kept = SackSample.quiet(November.bean(3, 8, 0, len: 60, typeId: "t2")).keptAt
         let desk = TribeDesk()
         desk.refresh(record, book: makeBook(), now: kept + 5000)
         desk.greet(now: kept + 5000)
