@@ -46,17 +46,11 @@ final class TreeWordsTests: XCTestCase {
         XCTAssertEqual(WordsTreeNodes.name(custom), "長屋")
     }
 
-    func test房子開出什麼() {
-        XCTAssertEqual(WordsTreeNodes.opened(.earth, row: 1), ["引水", "祈雨", "倉庫的蓋法"])
-        // 最後一棟後面沒有下一棟
-        XCTAssertEqual(WordsTreeNodes.opened(.earth, row: 4), ["以物易物", "趕集"])
-    }
-
     func test每種畫面都有一句而且沒有不准用的詞() {
         var lines = TreeShow.allCases.map { WordsTreeNodes.show($0, god: .stars) }
         lines += houses + sides + joins
         lines += [
-            WordsTree.pillSpoken(ready: 2),
+            WordsPixelHome.treeSpoken(ready: 2),
             WordsTree.swapNote(rate: 2, lot: 10), WordsTree.swapFull(2000),
         ]
         for line in lines {
@@ -70,8 +64,6 @@ final class TreeWordsTests: XCTestCase {
     func test首頁膠囊有蓋得起的才帶幾樣() {
         XCTAssertEqual(WordsTree.pill(ready: 0), "科技樹")
         XCTAssertEqual(WordsTree.pill(ready: 2), "科技樹 2")
-        XCTAssertEqual(WordsTree.pillSpoken(ready: 0), "科技樹")
-        XCTAssertEqual(WordsTree.pillSpoken(ready: 2), "科技樹，蓋得起 2 樣")
     }
 
     func test換物資的字() {

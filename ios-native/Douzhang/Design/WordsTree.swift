@@ -12,10 +12,6 @@ enum WordsTree {
     static func pill(ready: Int) -> String {
         ready >= 1 ? "\(title) \(ready)" : title
     }
-
-    static func pillSpoken(ready: Int) -> String {
-        ready >= 1 ? "\(title)，蓋得起 \(ready) 樣" : title
-    }
 }
 
 /// 換物資的字。

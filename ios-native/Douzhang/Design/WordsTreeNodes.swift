@@ -53,13 +53,6 @@ enum WordsTreeNodes {
         name(node.branch, god: TribeRule.god(node.typeId), row: node.row)
     }
 
-    /// 這一棟蓋好之後開出什麼：同一排的技術、祭典，還有下一棟的蓋法（最後一棟沒有）。
-    static func opened(_ god: TribeGod, row: Int) -> [String] {
-        let next = name(.learn, god: god, row: row + 1)
-        let side = [name(.tech, god: god, row: row), name(.rite, god: god, row: row)]
-        return (next.isEmpty ? side : side + ["\(next)的蓋法"]).filter { !$0.isEmpty }
-    }
-
     // MARK: 祭典的那一句（部落多一種畫面，不影響數字）
 
     private static let shows: [TreeShow: String] = [
