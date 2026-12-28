@@ -150,7 +150,8 @@ final class TribeDeskKneelTests: XCTestCase {
     private func home() -> TribeKept {
         var given = kept()
         given.isResting = false
-        given.now = November.bean(1, 8, 0, len: 25).keptAt + 1000
+        // 跟 state 那一趟一樣長：差太多分鐘會被當成很久以前的，不講
+        given.now = November.bean(1, 8, 0, len: 9).keptAt + 1000
         return given
     }
 

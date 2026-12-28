@@ -70,7 +70,7 @@ enum WordsTrip {
 
     private static let keeps: [String: Entry] = [
         "fire": Entry("營火", "一直都在。"),
-        "keep-blade": Entry("石刀", "磨了兩天，第一刀先切了一顆果子。"),
+        "keep-blade": Entry("石刀", "磨了兩天，第一刀先切開果子。"),
         "keep-jar": Entry("水罐", "捏歪了一邊，倒水剛好順手。"),
         "keep-feather": Entry("鳥羽毛", "蛋放回去的隔天，掉在他們家門口。"),
         "keep-cane": Entry("手杖", "上山用了一次，下山說不用扶了。"),
