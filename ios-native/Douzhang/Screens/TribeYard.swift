@@ -53,6 +53,8 @@ struct TribeYard: View {
     var arc: PixelSunArc?
     /// 首頁待機與休息：太陽與雲放在大時間那一排的左右兩邊（HomeSkyline.clockFoot）
     var clockFoot: CGFloat?
+    /// 首頁四態大時間那一排的腳：極光照它讓開字；整頁部落沒有字，不給
+    var skyFoot: CGFloat?
     /// 首頁那個村民正在講話（泡泡在 HomeTribeScene）：照這個姿勢站在營火左邊不走動
     var talk: PixelPose?
     /// 地塊的半頁由外面掛（首頁的在 HomeTribe）：休息到點換成待機時，開著的半頁不能跟著關掉再開
@@ -115,12 +117,14 @@ struct TribeYard: View {
         scene.dawn = dawn
         scene.arc = arc
         scene.clockFoot = clockFoot
+        scene.skyFoot = skyFoot
+        scene.airHold = LaunchOptions.tribeAir
         scene.spiritLabel = { kind in WordsTribeUI.spiritSpoken(kind) }
         if active {
             scene.onSpirit = { kind in desk.meet(kind) }
         }
         // 點過的祭典開的畫面；計時中後面那一個也畫，動不動由像素圖自己看 paused 與 dawn
-        scene.shows = shot.tree.shows
+        scene.shows = LaunchOptions.shows(shot.tree.shows)
         scene.planting = active && (desk.placing || desk.asksForPlot)
         scene.talk = talk
         // 只有首頁待機、休息、計時中的村民會講話；整頁部落的照平常走

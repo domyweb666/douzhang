@@ -36,6 +36,8 @@ PIXEL = {
 }
 # II 下地窖
 PIXEL |= {"TokensStrata", "StrataGlide", "StrataGlideTests"}
+# 動畫第 3 批：雲與樹
+PIXEL |= {"TokensBreeze", "PixelBreeze", "PixelBreezeTests"}
 # II 換時代
 PIXEL |= {p.stem for p in (ROOT / "Douzhang/UI").glob("PixelArt*.swift")}
 PIXEL |= {"PixelFieldLayout", "PixelRoam", "TokensTribeField"}

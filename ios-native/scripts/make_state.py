@@ -19,7 +19,8 @@ tree-* 科技樹（CC 規格 7.4），不出門；擺法檔寫第 3 版（多 no
   tree-mid 選著的那條線到第 3 排（工地記著打折後的價錢）、有一顆還差幾十份；另一條線第 2 棟還沒學、
     再一條線第 2 棟學會了還沒蓋；第 3 塊是空地，tree-rest 同上在休息，
   tree-join 犁要的兩棟都蓋好、兩邊都付得起；曆書還差一棟、慶典沒有自訂標籤，
-  tree-all 六條線五棟都蓋好、節點全部點過（多一個自訂標籤）、換過一次物資，
+  tree-all 六條線五棟都蓋好、節點全部點過（多一個自訂標籤）、換過一次物資，tree-all-focus 同上在計時、走了一半，
+  tree-low 學會以物易物、物資大多不夠換，
 empty 全新安裝（不寫檔）。
 格式跟 app 存的一樣（Core/StateEncoding.swift）。時刻用現在往回推，所以每次造出來的都是「今天」。
 """
@@ -245,7 +246,7 @@ if scenario in ("rest-first", "rest-built"):
 # nodes 的鍵是 TreeKey.text（「learn／tech／rite:第幾排（0 起）:標籤」與「join:plow／almanac／feast」），
 # 值是 parts（哪個標籤付幾份）與 time；swaps 的鍵是換的那一刻的整毫秒，值是 from、to、gave、got（gave 要是 got 的兩倍）。
 # 價錢是 12-24 的新表（TribeRule.smallCost 與 houseCosts、TreeRule 的三張表），不是上面 COSTS 那一組舊的
-TREES = ("tree-first", "tree-mid", "tree-rest", "tree-join", "tree-all")
+TREES = ("tree-first", "tree-mid", "tree-rest", "tree-join", "tree-all", "tree-all-focus", "tree-low")
 HOUSE_COSTS = [50, 100, 300, 600, 900, 1200]
 NODE_COSTS = {
     "learn": [0, 50, 80, 120, 150], "tech": [40, 120, 220, 320, 400], "rite": [30, 90, 160, 240, 300],
@@ -337,7 +338,7 @@ if scenario == "tree-join":
 ALL_PLOTS = CITY_PLOTS + [
     (5, "t6", 3), (9, "t4", 4), (16, "t5", 5), (19, "t6", 4), (26, "t4", 5), (30, "t6", 5),
 ]
-if scenario == "tree-all":
+if scenario in ("tree-all", "tree-all-focus"):
     # 六條線五棟都蓋好，84 顆節點加三顆「合」全部點過：22 種祭典的畫面都開著，也學了以物易物（換物資半頁）。
     # 100 天每天六個標籤各 60 分，一個標籤 6000 份；一條線全點完 5420 份，加「合」的一邊 100 份。
     # 房子照原價蓋（當成先蓋完才點技術）；只有第 34 塊的小東西記著學過技術的價錢（30 份）。
@@ -358,8 +359,20 @@ if scenario == "tree-all":
     # 換過一次：工作的石頭 20 份換自訂標籤的陶土 10 份
     tree["swaps"][str(now - 20 * HOUR)] = {"from": "t2", "to": "t6", "gave": 20, "got": 10}
 
+if scenario == "tree-low":
+    # 學會以物易物、可是物資大多不夠換：t1 剩 15 份、t3 只有 10 份，只有 t2（45 份）夠換兩次
+    days.clear()
+    feed(range(15, 27), [(60, "t1")] * 6)
+    feed([14], [(60, "t1")] * 4 + [(55, "t1")])
+    feed([13], [(45, "t2"), (10, "t3")])
+    plots = {str(tier - 1): house("t1", tier, ago(12 - tier)) for tier in range(1, 6)}
+    for row in range(5):
+        if row:
+            light("learn", row, "t1", ago(1) + row)
+        light("tech", row, "t1", ago(1) + 10 + row)
+
 # 有幾個標籤（下面的 names 照這個取）。城邦與全部點過的多一個自訂標籤
-SIX = CITY + ("tree-all",)
+SIX = CITY + ("tree-all", "tree-all-focus")
 TYPE_IDS = [f"t{number}" for number in range(1, 7 if scenario in SIX else 6)]
 
 
@@ -396,6 +409,8 @@ if tree is not None:
         "tree-rest": left["t1"] < 90 and left["t3"] > 0,
         "tree-join": min(left["t1"], left["t2"]) >= JOIN_SIDE,
         "tree-all": left["t2"] >= 20,
+        "tree-all-focus": left["t2"] >= 20,
+        "tree-low": left["t1"] < 20 <= left["t2"] and left["t3"] < 20,
     }
     assert wanted[scenario], f"{scenario} 的餘額不是這個情境要的：{left}"
 
@@ -460,7 +475,7 @@ elif scenario in ("tribe-dawn", "tribe-noon"):
         "endAt": int(now - gone) + 25 * MIN, "notes": [], "pings": [], "flowed": False,
         "flowMin": 0, "done": False, "draft": "",
     }
-elif scenario == "tribe-city-focus":
+elif scenario in ("tribe-city-focus", "tree-all-focus"):
     # 城邦的清晨色：25 分走了一半
     current = {
         "phase": "focus", "typeId": "t1", "len": 25, "startedAt": int(now - 12.5 * MIN),

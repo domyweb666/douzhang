@@ -153,7 +153,9 @@ final class TreeWordsTests: XCTestCase {
     }
 
     func test換物資的字() {
-        XCTAssertEqual(WordsTree.swapNote(rate: 2, lot: 10), "2 份換 1 份。先選要給的，再選要拿的，一次換 10 份。")
+        XCTAssertEqual(WordsTree.swapNote(rate: 2, lot: 10), "2 份換 1 份，最少換 10 份。先選要給的，再選要拿的。")
+        XCTAssertEqual(WordsTree.swapGiveNote("一般", amount: 20), "一般，滿 20 份可以換")
+        XCTAssertEqual(WordsTree.swapCount(gave: 100, got: 50), "給 100 份，拿到 50 份")
         XCTAssertEqual(WordsTree.swapGive(.grain), "給穀子")
         XCTAssertEqual(WordsTree.swapTake(.stone), "拿石頭")
         XCTAssertEqual(

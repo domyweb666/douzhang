@@ -28,6 +28,10 @@ extension Tokens {
         static let kiteLift = 30
         static let kiteShareIdle = 0.04
         static let kiteShareFocus = 0.13
+        /// 極光夾在物資條與「在做什麼」中間：下緣比太陽與雲的腳高多少點、上下擺幾格；彩虹的腳比地平線高幾格
+        static let auroraRise: CGFloat = 80
+        static let auroraSway = 1.0
+        static let rainbowLift = 1
         /// 大時間旁邊上下箭頭疊在一起的間距
         static let arrowGap = Pixel.unitSmall
 

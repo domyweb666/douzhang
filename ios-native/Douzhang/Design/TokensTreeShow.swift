@@ -178,11 +178,21 @@ extension Tokens {
         static let smokeInset = 5
         static let smokeLift = 2
         static let smokeSway = 3
-        /// 發亮：幾拍一輪（前半亮）、比圖往外多幾格
-        static let glow = TintPair(0xFFD95A, 0xFFD95A)
-        static let glowOpacity = 0.35
+        /// 發亮：沿著屋頂的輪廓掛一串小燈，門窗透出光。燈隔幾格一顆、三個顏色輪流；
+        /// 一半亮一半暗、幾拍換一次；亮著的往上下左右散一格淡淡的光
+        static let glow = TintPair(0xFFD95A, 0xFFE27A)
+        static let glowHalo = 0.45
         static let glowLoop = 10
-        static let glowEdge = 1
+        static let bulbs = [
+            TintPair(0xFFD95A, 0xFFE27A),
+            TintPair(0xE8542E, 0xF0643E),
+            TintPair(0xFFFFFF, 0xFFF3C4),
+        ]
+        static let bulbFirst = 1
+        static let bulbEvery = 3
+        /// 燈掛在圖最外面那圈墨線上（煙、星光那些飄在外面的不掛）；門窗裡面是這個字
+        static let bulbKey: Character = "k"
+        static let paneKey: Character = "n"
 
         // MARK: 村民
 

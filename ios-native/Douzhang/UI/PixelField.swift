@@ -83,6 +83,10 @@ struct PixelField: View {
     var build: PixelBuildPlay?
     /// 正在演的換時代：畫照它的時間表從舊的演到新的，點擊、讀屏與選著的框一開始就用新的格子
     var epoch: PixelEraPlay?
+    /// 首頁四態大時間那一排的腳在哪：極光照它讓開「在做什麼」那顆鈕；nil＝天空沒有字
+    var skyFoot: CGFloat?
+    /// 截圖走查用：雲與樹定格在這一刻（秒）
+    var airHold: Double?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
@@ -110,7 +114,9 @@ struct PixelField: View {
                     painter: back,
                     epoch: scene?.scenery,
                     sky: sky,
-                    isStopped: stopped
+                    isStopped: stopped,
+                    isCalm: showStill,
+                    airHold: airHold
                 )
                 front(grid, epoch: scene)
                 spoken(grid)
@@ -179,6 +185,7 @@ struct PixelField: View {
         var show = ready.fest
         show.tick = PixelShow.tick(time, still: show.still)
         show.words = words
+        show.skyFoot = skyFoot.map { grid.rows(above: $0) }
         let painter = PixelFolkPainter(
             era: era,
             folk: folk,
