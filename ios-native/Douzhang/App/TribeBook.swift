@@ -23,6 +23,9 @@ final class TribeBook {
     private(set) var marks: [Int: Millis] = [:]
     /// 樹的狀態：點過的節點與換物資的紀錄。整理過的（TreeJoin.settled）
     private(set) var tree = TreeLog()
+    /// 每一趟先裝什麼、釘的下一樣（TribeSheet 的 carry、pin）。要改就改 sheet 再 adopt
+    private(set) var loads: [String: [GroveLoad]] = [:]
+    private(set) var pinned: GrovePin?
     /// 以前地圖多搬回來的物資（Trip.hauled）。小本子自己算不出來，畫面每次重算時放進來：
     /// 動工、送、點亮之前自己驗餘額要用同一個數，不然會比畫面上少
     @ObservationIgnored var hauled: [String: Int] = [:]
@@ -41,6 +44,8 @@ final class TribeBook {
     @ObservationIgnored private var isUnread = false
     /// 旁邊還有讀不懂的原檔：手上這份不完整
     @ObservationIgnored private var hasCopies = false
+    /// 手機上那個檔還是第 3 版以前的：原檔抄好一份之前不准寫
+    @ObservationIgnored private var isOld = false
     @ObservationIgnored private let file: TribeFile?
     @ObservationIgnored private let defaults: UserDefaults?
 
@@ -64,6 +69,7 @@ final class TribeBook {
         switch found {
         case let .saved(read), let .upgraded(read):
             apply(read)
+            isOld = read.isOld
         case .unread:
             isUnread = true
         case .missing:
@@ -123,9 +129,9 @@ final class TribeBook {
 
     // MARK: 帶出門的擺法
 
-    /// 地塊、每塊地最後一次動的時刻、樹的狀態。
+    /// 地塊、每塊地最後一次動的時刻、樹的狀態、每一趟先裝什麼、釘的下一樣。
     var sheet: TribeSheet {
-        TribeSheet(plots: plots, marks: marks, tree: tree)
+        TribeSheet(plots: plots, marks: marks, tree: tree, carry: loads, pin: pinned)
     }
 
     /// 要傳到 iCloud 的那一份。上一次沒存進去、原檔讀不懂時是 nil（不傳）：
@@ -141,10 +147,7 @@ final class TribeBook {
 
     /// 整份擺法換掉並存檔：同步合進來的、匯入的（TribeBook+Share）。
     func adopt(_ next: TribeSheet) {
-        let tidy = TribeJoin.settled(next)
-        plots = tidy.plots
-        marks = tidy.marks
-        tree = tidy.tree
+        put(TribeJoin.settled(next))
         save()
     }
 
@@ -175,7 +178,7 @@ final class TribeBook {
 
     /// 清除所有資料時一起清掉：地塊、動過的時刻、樹上點過的與換過的、等著換上的、看過的都清，
     /// 存一份空的新版。開關不動。
-    /// 第一版的檔與另存的讀不懂原檔也刪：留著的話舊資料還在手機上（安全標準 P5）。
+    /// 第一版的檔、升版前抄的那一份與另存的讀不懂原檔也刪：留著的話舊資料還在手機上（安全標準 P5）。
     func reset() {
         apply(TribeSaved())
         held = nil
@@ -183,8 +186,9 @@ final class TribeBook {
         removeCopies(file?.copies ?? [])
         // 使用者要清的就是它，直接蓋掉
         isUnread = false
+        isOld = false
         save()
-        removeOldFile()
+        removeOldFiles()
     }
 }
 
@@ -192,12 +196,17 @@ final class TribeBook {
 
 extension TribeBook {
     private func apply(_ saved: TribeSaved) {
-        let read = saved.sheet
-        plots = read.plots
-        marks = read.marks
-        tree = read.tree
+        put(saved.sheet)
         seenCards = Set(saved.seenCards.compactMap { TribeSpiritKind(rawValue: $0) })
         seenOracleWeek = saved.seenOracleWeek
+    }
+
+    private func put(_ sheet: TribeSheet) {
+        plots = sheet.plots
+        marks = sheet.marks
+        tree = sheet.tree
+        loads = sheet.carry
+        pinned = sheet.pin
     }
 
     private var saved: TribeSaved {
@@ -206,13 +215,15 @@ extension TribeBook {
         made.marks = marks
         made.nodes = tree.nodes
         made.swaps = tree.swaps
+        made.carry = loads
+        made.pin = pinned
         made.seenCards = seenCards.map(\.rawValue).sorted()
         made.seenOracleWeek = seenOracleWeek
         return made
     }
 
-    /// 以前讀不懂、現在讀得懂的原檔：合進來，存成了才刪。還是讀不懂的繼續留著。
-    /// 只合擺法（地塊、時刻、樹）；看過的建議卡與神諭不合，頂多再看一次。
+    /// 以前讀不懂、現在讀得懂的原檔：合進來，存成了才收掉（TribeFile.retire）。
+    /// 還是讀不懂的繼續留著。只合擺法；看過的建議卡與神諭不合，頂多再看一次。
     private func takeBackCopies() {
         let copies = file?.copies ?? []
         hasCopies = !copies.isEmpty
@@ -234,7 +245,7 @@ extension TribeBook {
     private func removeCopies(_ urls: [URL]) {
         for url in urls {
             do {
-                try FileManager.default.removeItem(at: url)
+                try file?.retire(url)
             } catch {
                 TribeBook.note("unread tribe book not removed", error)
             }
@@ -243,7 +254,7 @@ extension TribeBook {
     }
 
     /// 寫不進去只記一行：這一次蓋的還在記憶體裡，下次再寫。寫完（不管成不成）告訴同步的接頭。
-    /// 原檔讀不懂時先把它搬到旁邊才寫；搬不動（旁邊滿了）就不寫，原檔留著。
+    /// 原檔讀不懂的先搬到旁邊、第 3 版以前的先照抄一份才寫；做不成就不寫也不傳，原檔留著。
     private func save() {
         defer { onChange?() }
         guard let file else { return }
@@ -253,6 +264,10 @@ extension TribeBook {
                 isUnread = false
                 hasCopies = true
             }
+            if isOld {
+                try file.keepOld()
+                isOld = false
+            }
             try file.write(saved)
             isSaved = true
         } catch {
@@ -261,12 +276,19 @@ extension TribeBook {
         }
     }
 
-    /// 刪不掉只記一行：新版的檔已經在了，舊檔留著也不會再被讀。
-    private func removeOldFile() {
-        do {
-            try file?.removeOld()
-        } catch {
-            TribeBook.note("old tribe book not removed", error)
+    /// 刪不掉只記一行，另一個照刪：新版的檔已經在了，舊檔留著也不會再被讀。
+    private func removeOldFiles() {
+        guard let file else { return }
+        let steps: [(TribeFile) throws -> Void] = [
+            { try $0.removeBackup() },
+            { try $0.removeOld() },
+        ]
+        for step in steps {
+            do {
+                try step(file)
+            } catch {
+                TribeBook.note("old tribe book not removed", error)
+            }
         }
     }
 

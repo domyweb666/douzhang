@@ -189,11 +189,11 @@ final class TribeBookTests: XCTestCase {
         book().start(house, at: 7, state: state, now: now)
         let data = try Data(contentsOf: fileURL)
         let saved = try JSONDecoder().decode(TribeSaved.self, from: data)
-        XCTAssertEqual(saved.version, 3)
+        XCTAssertEqual(saved.version, 4)
         XCTAssertEqual(saved.plots.keys.sorted(), [7])
         // 版本欄在檔裡叫 v，地塊的鍵是字串（make_state.py 照這個寫）
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        XCTAssertEqual(object["v"] as? Int, 3)
+        XCTAssertEqual(object["v"] as? Int, 4)
         let plots = try XCTUnwrap(object["plots"] as? [String: Any])
         let plot = try XCTUnwrap(plots["7"] as? [String: Any])
         XCTAssertEqual(plot["typeId"] as? String, "t2")

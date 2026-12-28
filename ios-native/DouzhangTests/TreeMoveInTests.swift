@@ -166,7 +166,7 @@ final class TreeMoveInTests: XCTestCase {
         XCTAssertEqual(book().tree, loaded.tree)
         XCTAssertEqual(book().tree.nodes.keys.sorted(), ["learn:3:t2"])
         let data = try Data(contentsOf: folder.appendingPathComponent(TribeBook.fileName))
-        XCTAssertEqual(try JSONDecoder().decode(TribeSaved.self, from: data).version, 3)
+        XCTAssertEqual(try JSONDecoder().decode(TribeSaved.self, from: data).version, 4)
     }
 
     func test匯入舊備份現有的節點留著沒蓋東西也上傳清除之後全空() {

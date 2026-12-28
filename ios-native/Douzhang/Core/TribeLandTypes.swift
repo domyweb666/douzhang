@@ -1,7 +1,8 @@
 import Foundation
 
 /// 物資。每個標籤一種；自訂標籤都是陶土，但每個標籤各自一份餘額。
-enum TribeGoods: String, CaseIterable {
+/// rawValue 從存檔第 4 版起寫進檔裡（地塊的 parts、carry），定了不能改。
+enum TribeGoods: String, CaseIterable, Codable, Sendable {
     case grain, stone, pigment, wood, hide, clay
 }
 
@@ -15,10 +16,48 @@ struct TribePlot: Equatable, Codable {
     var startedAt: Millis
     /// 付滿那一刻；還在蓋是 nil
     var doneAt: Millis?
-    /// 只有以前地圖的新建築有：哪個標籤付了幾份。那幾種讀進來就丟掉，這一欄留著是格式的一部分
+    /// 有 item 的：哪種物資付了幾份，鍵是 TribeGoods 的 rawValue，paid 是總和。
+    /// 沒有 item 的只有以前地圖的新建築有（哪個標籤付了幾份），讀進來就丟掉
     var parts: [String: Int]?
     /// 動工那一刻的價錢跟原價不一樣（學了折扣）才記；沒有就是原價。之後再學到折扣，這一棟不變
     var cost: Int?
+    /// 一棵樹蓋的（存檔第 4 版起）：GroveItem.text。這時 typeId 只管顏色，tier 跟它一樣。
+    /// 沒有＝第 3 版以前蓋的，照 typeId 與 tier 認
+    var item: String?
+
+    enum CodingKeys: String, CodingKey {
+        case typeId, tier, paid, startedAt, doneAt, parts, cost, item
+    }
+}
+
+extension TribePlot {
+    /// 手機上那個檔用的。item、parts 寫壞不能拖垮整個檔：item 讀不懂留空字串，
+    /// 清理時丟掉那一塊；parts 讀不懂的那幾種當沒付。舊寫法的地塊照舊，一個欄位不對整檔不讀。
+    init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        typeId = try box.decode(String.self, forKey: .typeId)
+        tier = try box.decode(Int.self, forKey: .tier)
+        paid = try box.decode(Int.self, forKey: .paid)
+        startedAt = try box.decode(Millis.self, forKey: .startedAt)
+        doneAt = try box.decodeIfPresent(Millis.self, forKey: .doneAt)
+        cost = try box.decodeIfPresent(Int.self, forKey: .cost)
+        guard box.contains(.item) else {
+            parts = try box.decodeIfPresent([String: Int].self, forKey: .parts)
+            return
+        }
+        item = (try? box.decode(String.self, forKey: .item)) ?? ""
+        let loose = try? box.decode([String: TribeLoose<Int>].self, forKey: .parts)
+        parts = (loose ?? [:]).compactMapValues(\.value)
+    }
+}
+
+/// 字典裡一筆讀不懂只丟那一筆：樹的狀態跟地塊同一個檔，一顆節點寫壞不能讓房子跟著不見。
+struct TribeLoose<Value: Decodable>: Decodable {
+    var value: Value?
+
+    init(from decoder: Decoder) throws {
+        value = try? Value(from: decoder)
+    }
 }
 
 /// 地上的一樣東西（畫面與像素圖看的）。

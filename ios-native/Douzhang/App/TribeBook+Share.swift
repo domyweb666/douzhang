@@ -25,14 +25,17 @@ extension TribeBook {
     /// 按了「換掉」：拿著的那份換上去。匯入動到的每一塊（原本有東西的、新的有東西的、拆過的）
     /// 都蓋上現在的時刻：這一份在每一台都是最後改的。沒有拿著東西就什麼都不動。
     /// 樹的狀態是合進來，不是換掉：點過的節點不會因為匯入舊備份而消失。
+    /// 每一趟先裝什麼、釘的下一樣也是合進來。
     /// 檔裡只有樹的狀態、沒有地塊：現有的地塊留著（跟檔裡沒有擺法那一欄同一個做法）。
     func adoptHeld(now: Millis) {
         guard let incoming = held else { return }
         held = nil
         var next = sheet
         next.tree = TreeJoin.merged(tree, [incoming.tree])
+        next.carry = GroveCarry.joined(next.carry, incoming.carry)
+        next.pin = GroveCarry.joined(next.pin, incoming.pin)
         if !incoming.plots.isEmpty {
-            next.plots = TribeLand.clean(incoming.plots)
+            next.plots = GroveItem.clean(incoming.plots)
             let touched = Set(plots.keys).union(next.plots.keys).union(marks.keys)
             for index in touched {
                 next.marks[index] = TribeJoin.stamp(now, after: marks[index])

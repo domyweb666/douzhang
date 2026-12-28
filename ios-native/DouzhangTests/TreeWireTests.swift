@@ -29,12 +29,12 @@ final class TreeWireTests: XCTestCase {
 
     // MARK: 7.2-3
 
-    func test寫出去再讀回來一樣版本是三() throws {
+    func test寫出去再讀回來一樣版本是四() throws {
         let sheet = sample()
         let text = try XCTUnwrap(TribeWire.text(sheet))
         XCTAssertEqual(read(text), sheet)
-        XCTAssertEqual(TribeWire.formatVersion, 3)
-        for piece in [#""v":3"#, #""cost":540"#, #""to":"t2""#, #""join:plow""#] {
+        XCTAssertEqual(TribeWire.formatVersion, 4)
+        for piece in [#""v":4"#, #""cost":540"#, #""to":"t2""#, #""join:plow""#] {
             XCTAssertTrue(text.contains(piece), piece)
         }
         // 備份那一欄：帶樹、不帶地塊的時刻
@@ -46,17 +46,18 @@ final class TreeWireTests: XCTestCase {
         XCTAssertFalse(plain.contains("swaps"))
     }
 
-    func test第一二版讀得進沒有樹當空的第四版不讀() throws {
+    func test第一二版讀得進沒有樹當空的第五版不讀() throws {
         for version in [1, 2] {
             let old = try XCTUnwrap(read(#"{"v":\#(version),"plots":{"0":\#(house)}}"#))
             XCTAssertEqual(old.plots.keys.sorted(), [0])
             XCTAssertTrue(old.tree.isEmpty)
         }
-        XCTAssertNil(read(file(4)))
+        XCTAssertNil(read(file(5)))
         XCTAssertNil(read(#"{"plots":{},"nodes":{}}"#))
-        let newer: JSONObject = ["v": 4, "plots": JSONObject()]
+        let newer: JSONObject = ["v": 5, "plots": JSONObject()]
         XCTAssertNil(TribeWire.backup(newer))
         XCTAssertNotNil(read(file(3)))
+        XCTAssertNotNil(read(file(4)))
     }
 
     /// 1.1.0 (123) 以前的 app 只認到 2（版本 <= 2 才讀）。新版寫出去的檔它整檔不讀，

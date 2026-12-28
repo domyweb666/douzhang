@@ -31,7 +31,7 @@ final class TribeFileTests: XCTestCase {
     /// 壞掉的、空的、不是物件的、寫到一半斷掉的、比這個 app 新的、欄位型別不對的
     private var odd: [String] {
         let cut = String(good.prefix(good.count / 2))
-        return ["", "這不是 JSON {", "[]", cut, #"{"v":4,"plots":{}}"#, #"{"v":3,"plots":7}"#]
+        return ["", "這不是 JSON {", "[]", cut, #"{"v":5,"plots":{}}"#, #"{"v":3,"plots":7}"#]
     }
 
     override func tearDownWithError() throws {
@@ -145,7 +145,8 @@ final class TribeFileTests: XCTestCase {
         XCTAssertEqual(try text(at: fileURL), mixed)
         loaded.markCardSeen(.chatter)
         XCTAssertTrue(loaded.isSaved)
-        XCTAssertEqual(try names(), [TribeBook.fileName])
+        // 第一次寫成第 4 版：原檔抄了一份，不是另存的讀不懂
+        XCTAssertEqual(try names(), [TribeBook.fileName, TribeFile.backupName].sorted())
         XCTAssertEqual(book().cloudSheet, loaded.sheet)
     }
 
@@ -169,9 +170,10 @@ final class TribeFileTests: XCTestCase {
         XCTAssertEqual(again.marks, [3: 1000])
         XCTAssertEqual(again.tree.nodes.keys.sorted(), ["tech:0:t2"])
         let whole = again.sheet
-        // 好的那份合完就刪，壞的那份搬到旁邊還在：先不傳
+        // 好的那份（第 3 版）合完收成升版前的原檔，壞的那份搬到旁邊還在：先不傳
         XCTAssertNil(again.cloudSheet)
-        XCTAssertEqual(try names(), [TribeBook.fileName, TribeFile.copyName(2)].sorted())
+        let kept = [TribeBook.fileName, TribeFile.copyName(2), TribeFile.backupName]
+        XCTAssertEqual(try names(), kept.sorted())
         XCTAssertEqual(try text(at: aside(2)), "{壞")
         let third = book()
         XCTAssertEqual(third.sheet, whole)
@@ -191,7 +193,7 @@ final class TribeFileTests: XCTestCase {
         let again = book()
         XCTAssertEqual(again.plots.keys.sorted(), [0, 3])
         XCTAssertEqual(again.tree.nodes.keys.sorted(), ["learn:1:t2", "tech:0:t2"])
-        XCTAssertEqual(try names(), [TribeBook.fileName])
+        XCTAssertEqual(try names(), [TribeBook.fileName, TribeFile.backupName].sorted())
         XCTAssertEqual(again.cloudSheet, again.sheet)
         XCTAssertEqual(book().sheet, again.sheet)
     }
