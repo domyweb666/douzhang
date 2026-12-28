@@ -116,6 +116,12 @@ struct StoreNextLine: View {
                 }
                 bar
             }
+            // 最大字級加上三個字的名字：還差幾份也換行，不然兩段字會疊在一起
+            VStack(alignment: .leading, spacing: Tokens.Store.lineGap) {
+                HStack(spacing: Tokens.Store.rowGap) { house }
+                tail
+                bar
+            }
         }
     }
 
