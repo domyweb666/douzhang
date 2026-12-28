@@ -49,6 +49,12 @@ final class TribeDesk {
     /// 收下的 +N 正在往下掉、碎成光點（HomeFeel 畫）；碎完清掉
     var token: PixelTokenFall?
     @ObservationIgnored var tokening: Task<Void, Never>?
+    /// 收下之後正在開的那一包（TribeDesk+Sack.swift）；淡完、收掉是 nil
+    var sack: SackPlay?
+    @ObservationIgnored var opening = TribeOpening()
+    /// 鈴響這一趟扛得回一包（HomeRunPage 給的）；頭上舉著籃子的是第幾個村民，沒有人舉是 nil
+    var bringsSack = false
+    var porter: Int?
     /// 收下之後正從鈴響換成休息的那一秒（HomeTurn.swift）；轉完清掉
     var turn: HomeTurn?
     /// 按開始的日落日出（TribeDesk+Sunup.swift）；演完清掉

@@ -21,6 +21,9 @@ struct BellFaces {
     var late: Int
     var today: BellToday
     var frames: BellFrames
+    /// 有包的趟 +N 不往下掉，跟其他的字一起在原位（拖曳是放手的地方）淡掉；沒有包的是 nil
+    var token: BellToken?
+    var tokenFrame = CGRect.zero
 
     @MainActor
     init(_ state: AppState, run: FocusRun, gain: PixelBellGain?, draft: String, now: Millis) {
@@ -34,7 +37,7 @@ struct BellFaces {
 }
 
 /// 鈴響那一頁的字、「今天」那條、土層的鈕：換頁之後疊在原位淡掉，底下一開始就是新的那一頁。
-/// +N 不在這裡，它往下掉（PixelTokenLayer）。只是畫：不收點擊、讀屏略過（HomeFeel 掛的那一層管）。
+/// +N 平常不在這裡，它往下掉（PixelTokenLayer）；有包的趟才跟著淡掉（faces.token）。只是畫：不收點擊、讀屏略過（HomeFeel 掛的那一層管）。
 struct HomeBellGhost: View {
     var faces: BellFaces
     var turn: HomeTurn
@@ -50,6 +53,10 @@ struct HomeBellGhost: View {
                 .modifier(spot(faces.frames.title, .bell))
             HomeBellLines(gain: faces.gain, late: faces.late)
                 .modifier(spot(faces.frames.lines, .bell))
+            if let token = faces.token {
+                BellTokenView(token: token)
+                    .modifier(spot(faces.tokenFrame, .bell))
+            }
             BellTodayCard(today: faces.today, note: faces.frames.showsNote ? note : "")
                 .modifier(spot(faces.frames.today, .today))
             HomeBellDeckRow(run: faces.run, late: faces.late, onKeep: {}, onFlow: { _ in })

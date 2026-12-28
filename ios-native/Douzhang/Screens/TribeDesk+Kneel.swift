@@ -30,6 +30,7 @@ extension TribeDesk {
     /// 場景還沒量好就不演，那句話照講。
     func beginKneel(_ kept: TribeKept, at start: Double = Date.now.timeIntervalSinceReferenceDate) {
         dropEpoch()
+        dropSack()
         guard let shot = snapshot, let usual = stage else {
             if !kept.isResting {
                 greet(now: kept.now)
@@ -39,22 +40,31 @@ extension TribeDesk {
         // 換時代的這一次，地平線從這一刻起整段用同一條（舊的、新的取低）
         let into = crossing(kept)
         let stage = into.map { usual.lowered(for: $0) } ?? usual
-        let cue = kneelCue(kept, shot: shot, stage: stage, start: start)
+        // 有包的趟先開包：祭拜等字母蓋到才開始，數字跟著面板數，+N 在原位淡掉、不往下掉
+        let sack = openSack(kept, shot: shot, stage: stage, start: start)
+        let plain = kneelCue(kept, shot: shot, stage: stage, start: start)
+        let cue = sack.map { plain.opened(by: $0) } ?? plain
         floor = stage.floor
         kneel = PixelKneelPlay(
             plan: PixelKneelPlan(cue),
             goods: shot.lastGain?.goods ?? .stone,
             isStill: kept.isStill
         )
-        turn = kept.isStill ? nil : HomeTurn(start: start, faces: kept.faces)
-        // 數字從收下前那一份開始，每一包落地加一次；減少動態直接是總數
+        let faces = sack == nil ? kept.faces : kept.facesWithToken
+        turn = kept.isStill ? nil : HomeTurn(start: start, faces: faces)
+        // 數字從收下前那一份開始，每一包落地加一次（開包的照面板加）；減少動態直接是總數
         let owes = !kept.isStill && cue.amount > 0
         owing = shot.lastGain.flatMap {
             owes ? TribeOwing(typeId: $0.typeId, left: cue.amount) : nil
         }
         beginEpoch(kept, into: into, stage: stage)
         followKneel(greets: kept.isResting ? nil : kept.now)
-        dropToken(kept, stage: stage)
+        if let sack {
+            clearToken()
+            beginSack(sack)
+        } else {
+            dropToken(kept, stage: stage)
+        }
     }
 
     /// 這一場祭拜要知道的全部
@@ -105,6 +115,7 @@ extension TribeDesk {
 
     /// 又開始計時：從當下的位置走回去；不用走的直接清掉。
     func cutKneel(at time: Double = Date.now.timeIntervalSinceReferenceDate) {
+        dropSack()
         guard let next = kneel?.cut(at: time) else {
             dropKneel()
             return
@@ -145,6 +156,7 @@ extension TribeDesk {
     /// 換時代先收：這裡補講的那句才會帶到新時代
     func dropKneel(speaks: Bool = false) {
         dropEpoch(speaks: speaks)
+        dropSack()
         let greets = kneeling.greets
         kneeling.task?.cancel()
         kneeling = TribeKneeling()
@@ -222,7 +234,8 @@ extension TribeDesk {
         switch kind {
         case let .land(index, left):
             feel.struck = TribeStrike(start: kneel?.plan.cue.start ?? 0, index: index)
-            if index == 0 {
+            // 先開包的那一趟，這一下已經在字母蓋到時震過了
+            if index == 0, kneel?.plan.cue.opens == nil {
                 feel.landed += 1
             }
             if let left {

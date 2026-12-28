@@ -87,10 +87,11 @@ private struct SackScene: View {
             wash(Tokens.Sack.night, plan.dim(at: past))
             canvas(past)
             panel(past)
-            if let mark = plan.mark(at: past) {
+            // 換頁時這一層會重建，面板還沒量好的那一格先不畫，不然會在角落閃一下
+            if let mark = plan.mark(at: past), mark.share == 0 || slot != .zero {
                 letter(mark)
             }
-            if let prize = plan.prize(at: past) {
+            if let prize = plan.prize(at: past), prize.share == 0 || pocket != .zero {
                 SackPrizeTile(prize: prize)
                     .position(spot(from: rareSpot, into: pocket, share: prize.share))
             }

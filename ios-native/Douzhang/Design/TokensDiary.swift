@@ -82,6 +82,9 @@ extension Tokens {
         static let nameFont = Fonts.chip.weight(.bold)
         static let doingFont = Fonts.caption.weight(.medium)
         static let goodsGap = Space.xs
+        /// 開包的等級那一小塊：線裡面多大、字母一格幾點（固定大小，不跟字級放大）
+        static let gradeSide: CGFloat = 16
+        static let gradeCell: CGFloat = 1.5
 
         // MARK: 部落的事那一條
 

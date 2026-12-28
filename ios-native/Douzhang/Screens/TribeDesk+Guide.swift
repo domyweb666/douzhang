@@ -46,6 +46,8 @@ extension TribeDesk {
         let turned = turn?.past(at: now)
         dropRaising()
         stopBowing()
+        // 祭拜演完了、面板可能還停著：下面不一定會走到 cutKneel
+        dropSack()
         // 沒有演的放開：天色一格就換，看不出地平線動。有演的天色慢慢變，地動一下看得到，
         // 所以留著，照待機最後那一刻的（那時候量的已經含原本的底，不會比原本的高）
         let line = press.flatMap { $0.frames.floor ?? floor }

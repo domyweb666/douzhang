@@ -59,5 +59,13 @@ extension Tokens {
         static let spiritIcon: CGFloat = 28
         static let spiritGap: CGFloat = 10
         static let spiritTall: CGFloat = 36
+
+        // MARK: 村民帶回來的
+
+        /// 稀有的東西一格幾點、每一樣佔多大（最大的那張 16 格乘 12 格）、中間
+        static let rareCell: CGFloat = 2
+        static let rareWide: CGFloat = 32
+        static let rareTall: CGFloat = 28
+        static let rareGap: CGFloat = 12
     }
 }

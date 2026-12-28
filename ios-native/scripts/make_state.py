@@ -20,6 +20,8 @@ tree-* 科技樹（CC 規格 7.4），不出門；擺法檔寫第 3 版（多 no
     再一條線第 2 棟學會了還沒蓋；第 3 塊是空地，tree-rest 同上在休息，
   tree-join 犁要的兩棟都蓋好、兩邊都付得起；曆書還差一棟、慶典沒有自訂標籤，
   tree-all 六條線五棟都蓋好、節點全部點過（多一個自訂標籤）、換過一次物資，
+sack-c、sack-a、sack-s 休息，部落同 tribe-v2，剛收下的那一趟開包是那一級；今天四級都有、多一趟不到十分鐘的，
+  前面幾天有五趟 S（稀有的東西）；sack-a-idle 同 sack-a，待機，
 empty 全新安裝（不寫檔）。
 格式跟 app 存的一樣（Core/StateEncoding.swift）。時刻用現在往回推，所以每次造出來的都是「今天」。
 """
@@ -124,6 +126,9 @@ if scenario == "tribe":
 # tribe-spirits、tribe-dawn、tribe-noon 用同一份部落（紀錄與地塊都一樣），只差精怪與計時中
 # bell-flow（延長過的鈴響頁）也用同一份，上面那一窗才有房子可以看
 TRIBE_V2 = ("tribe-v2", "tribe-spirits", "tribe-dawn", "tribe-noon", "bell-flow", "bell-farm", "bell-late")
+# 開包：最後那一趟是哪一級（SACK 下面）。部落同 tribe-v2
+SACK = {"sack-c": "C", "sack-a": "A", "sack-s": "S", "sack-a-idle": "A"}
+TRIBE_V2 += tuple(SACK)
 # 每塊地上有什麼（字串的編號 → 地塊）。None 是這個情境不寫 tribe.v2.json
 plots = None
 if scenario in TRIBE_V2:
@@ -437,6 +442,44 @@ if plots is not None:
         tribe.update({"v": 3, "marks": marks, **tree})
     (out / "tribe.v2.json").write_text(json.dumps(tribe), encoding="utf-8")
 
+
+
+def sack_grade(made):
+    """那一趟查表是哪一級：照 Core/SackDice.swift、SackRule.swift。沒有編號的趟用收下時刻當編號"""
+    key, h = f"sack1:r{made['t']}", 2166136261
+    for byte in key.encode():
+        h = ((h ^ byte) * 16777619) & 0xFFFFFFFF
+    a = (h + 0x6D2B79F5) & 0xFFFFFFFF
+    t = ((a ^ (a >> 15)) * (a | 1)) & 0xFFFFFFFF
+    t ^= (t + ((t ^ (t >> 7)) * (t | 61))) & 0xFFFFFFFF
+    roll = ((t ^ (t >> 14)) & 0xFFFFFFFF) % 10000
+    odds = [(90, 500, 900, 2400), (60, 450, 850, 2350), (45, 400, 800, 2300), (25, 300, 700, 2200),
+            (15, 200, 500, 2000), (10, 150, 400, 1800)]
+    for minutes, best, good, fair in odds:
+        if made["len"] + made["flow"] >= minutes:
+            return "S" if roll < best else "A" if roll < best + good else "B" if roll < best + good + fair else "C"
+    return None
+
+
+def sack_as(made, wanted):
+    """往前挪幾毫秒，挑到要的那一級"""
+    while sack_grade(made) != wanted:
+        made["t"] -= 1
+        made["start"] -= 1
+
+
+if scenario in SACK:
+    # 今天由舊到新：S、B、C、不到十分鐘的、最後那一趟
+    today = sorted(days.get(day_key(now), {"beans": []})["beans"], key=lambda made: made["t"])
+    for made, wanted in zip(today, "SBC"):
+        sack_as(made, wanted)
+    older = [made for key in sorted(days) if key != day_key(now) for made in days[key]["beans"]]
+    for made in [made for made in older if made["len"] >= 10][:5]:
+        sack_as(made, "S")
+    add_today(now - 50 * MIN, 5, "t5")
+    add(now - 26 * MIN, 25, "t1", doing="寫第四章")
+    sack_as(days[day_key(now - 26 * MIN)]["beans"][-1], SACK[scenario])
+
 current = None
 if scenario == "focus":
     current = {
@@ -480,7 +523,7 @@ elif scenario in ("bell", "bell-flow", "bell-farm", "bell-city", "bell-late"):
         # 多行的專注筆記：「今天」那條只露第一行
         "draft": "第一節改完了。\n開頭那段太長，砍掉一半。\n例子換成上週那個客戶的。\n下次從第二節的圖開始。",
     }
-elif scenario in ("rest", "rest-first", "rest-built", "tree-rest") + tuple(ERAS):
+elif scenario in ("rest", "rest-first", "rest-built", "tree-rest", "sack-c", "sack-a", "sack-s") + tuple(ERAS):
     current = {
         "phase": "rest", "typeId": "t1", "len": 25, "restStart": now - 1 * MIN,
         "endAt": now + 4 * MIN, "long": False, "msg": "收下了，這趟是完整的。",

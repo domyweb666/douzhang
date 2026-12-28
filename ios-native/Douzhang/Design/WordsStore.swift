@@ -21,6 +21,14 @@ enum WordsStore {
 
     /// S-4：第二張的標題
     static let stockTitle = "每一種物資，離下一樣多遠"
+    /// S-11：開包帶回來的稀有東西那一張的標題
+    static let rares = "村民帶回來的"
+
+    /// S-11：讀屏一次念完「村民帶回來的：野莓、蜂蜜」
+    static func raresSpoken(_ found: [SackRare]) -> String {
+        "\(rares)：" + found.map(WordsSack.name).joined(separator: "、")
+    }
+
     /// S-5：每列右邊大數字前面的小字
     static let have = "現有"
     /// S-5、S-7 句子裡隔開兩樣的全形空白

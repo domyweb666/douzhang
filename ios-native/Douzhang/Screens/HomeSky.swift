@@ -137,6 +137,7 @@ enum HomeYield {
     }
 
     /// 假裝這一趟已經收下，看那個標籤的累計多了幾份。今天的物資領完了回 0。
+    /// 不含開包多帶的（sacks: false）：假的這一趟編號不對，擲出來的等級也不對；而且收下之前不能先講。
     static func amount(_ state: AppState, tree: TreeLog, trip: Trip) -> Int {
         guard trip.len.isFinite, trip.len > 0 else { return 0 }
         var next = state
@@ -150,8 +151,8 @@ enum HomeYield {
             flow: 0,
             id: probe
         ))
-        let before = Tribe.earned(state, tree: tree)[trip.typeId] ?? 0
-        let after = Tribe.earned(next, tree: tree)[trip.typeId] ?? 0
+        let before = Tribe.earned(state, tree: tree, sacks: false)[trip.typeId] ?? 0
+        let after = Tribe.earned(next, tree: tree, sacks: false)[trip.typeId] ?? 0
         return max(0, after - before)
     }
 }
@@ -181,6 +182,11 @@ struct HomeStockSlot: View {
                 // 計時中平常看不到；剛按開始時在原位往上收、淡掉
                 .sunup(.stock, isOn: isHidden, usual: PixelTurn.Look(opacity: isHidden ? 0 : 1))
                 .accessibilityHidden(isHidden)
+                // 正在開包：點物資條也算點場景（跳過）
+                .allowsHitTesting(desk?.sack == nil)
+                .background { HomeSackSpot() }
+                // 開包那一層蓋住下面的大時間與字，物資條自己留在上面看得到數字
+                .zIndex(1)
         }
     }
 }

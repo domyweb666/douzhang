@@ -134,6 +134,14 @@ enum LaunchOptions {
         return PixelKneelMoment(rawValue: String(page.dropFirst(head.count)))
     }
 
+    /// "tribe-sack-A-end" → "A-end"：首頁真的那一趟開包定格在那一刻（字同 SackSampleShot）。
+    /// 等級從紀錄算，跟寫的不一樣就不擺（make_state.py 的 sack-*）
+    static var tribeSack: SackSampleShot? {
+        let page = value("DOUZHANG_PAGE")
+        let head = "tribe-sack-"
+        return page.hasPrefix(head) ? SackSampleShot(String(page.dropFirst(head.count))) : nil
+    }
+
     /// "tribe-sunup-fall"、"-rise"：計時中那一頁定格在按開始的那一刻（太陽快沉完、從左邊升起來）
     static var tribeSunup: PixelSunupMoment? {
         let page = value("DOUZHANG_PAGE")

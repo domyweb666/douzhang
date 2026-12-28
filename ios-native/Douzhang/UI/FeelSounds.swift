@@ -110,11 +110,15 @@ final class FeelSounds {
         AudioMode.queue.async { [bank] in bank.playKnock(volume: level) }
     }
 
+    /// 開包的光升一級、稀有的東西亮相：啵一聲。不震，震動由畫面發（TribeRiteFeel）。
+    func pop(volume: Double) {
+        guard volume > 0, loaded else { return }
+        let level = Float(volume)
+        AudioMode.queue.async { [bank] in bank.playPop(volume: level) }
+    }
+
     /// 設定裡拉聲音音量軸放手時：啵一聲給人聽聽看多大聲。不震，只是試聽。
     func sample(volume: Double) {
-        if volume > 0, loaded {
-            let level = Float(volume)
-            AudioMode.queue.async { [bank] in bank.playPop(volume: level) }
-        }
+        pop(volume: volume)
     }
 }

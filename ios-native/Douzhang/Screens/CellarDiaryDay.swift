@@ -118,7 +118,7 @@ struct DiaryKnotRow: View {
     var body: some View {
         switch knot {
         case let .trip(bean):
-            DiaryTripRow(bean: bean, state: state, amount: amount(bean), onOpen: onOpen)
+            trip(bean)
         case let .voided(entry):
             DiaryVoidRow(entry: entry, state: state)
         case let .built(raise):
@@ -131,6 +131,19 @@ struct DiaryKnotRow: View {
             DiaryDeed(text: WordsDiary.learned(key)) { EmptyView() }
         case let .sticker(names, _):
             stickers(names)
+        }
+    }
+
+    /// 收下的一趟；帶回稀有的東西的，下面多一條寫是什麼
+    private func trip(_ bean: Bean) -> some View {
+        let amount = amount(bean)
+        // 對不上帳、沒寫份數的，等級也不寫
+        let sack = amount == nil ? nil : got?.sacks.byBean[Tribe.key(of: bean)]
+        return VStack(alignment: .leading, spacing: .zero) {
+            DiaryTripRow(bean: bean, state: state, amount: amount, sack: sack, onOpen: onOpen)
+            if let rare = sack?.rare {
+                DiaryDeed(text: WordsSack.brought(rare)) { SackRareIcon(rare: rare) }
+            }
         }
     }
 
@@ -161,11 +174,13 @@ struct DiaryKnotRow: View {
     }
 }
 
-/// 收下的一趟：結（標籤色）、收下那一刻、標籤、在做什麼、右邊換到幾份。點了開那天的收據。
+/// 收下的一趟：結（標籤色）、收下那一刻、標籤、在做什麼、右邊換到幾份、開出幾級。點了開那天的收據。
 struct DiaryTripRow: View {
     var bean: Bean
     var state: AppState
     var amount: Int?
+    /// 開出來的那一包；沒有包的趟是 nil
+    var sack: SackOpen?
     var onOpen: () -> Void
 
     var body: some View {
@@ -188,6 +203,9 @@ struct DiaryTripRow: View {
                             .foregroundStyle(Tokens.Pixel.ink)
                     }
                     .fixedSize()
+                    if let sack {
+                        SackGradeMark(grade: sack.grade)
+                    }
                 }
             }
             .frame(minHeight: Tokens.Shape.tapMin)
@@ -199,7 +217,9 @@ struct DiaryTripRow: View {
                 time: time,
                 tag: type.name,
                 doing: bean.doing,
-                got: amount.map { WordsPixelRack.gotSpoken(goods: goods, amount: $0) }
+                got: amount.map {
+                    WordsPixelRack.gotSpoken(goods: goods, amount: $0, sack: sack)
+                }
             )
         )
         .accessibilityHint(WordsDiary.receiptHint)

@@ -71,10 +71,14 @@ extension TribeDesk {
         bow(at: plot, full: true, shakes: false, hold: true)
     }
 
-    /// 截圖走查：直接在首頁定格的那幾種（收下祭拜、換時代、待機時蓋房子）。有指定、擺好了回 true
+    /// 截圖走查：直接在首頁定格的那幾種（收下祭拜、開包、換時代、待機時蓋房子）。有指定、擺好了回 true
     func poseForShot(_ phase: Phase) -> Bool {
         if let moment = LaunchOptions.tribeKneel {
             pose(moment)
+            return true
+        }
+        if let shot = LaunchOptions.tribeSack {
+            pose(sack: shot)
             return true
         }
         if let shot = LaunchOptions.tribeEpoch {

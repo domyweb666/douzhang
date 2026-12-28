@@ -295,6 +295,22 @@ shots=(
   "212-sack-A-end-dark   tribe-v2    sack-sample-A-end     day  dark"
   "213-sack-S-end-huge   tribe-v2    sack-sample-S-tech    day  light"
   "214-sack-A-kneel      tribe-v2    sack-sample-A-kneel   day  light"
+  # 首頁真的收下那一趟（KK 接線）：等級從紀錄算，最後那一趟是哪一級看情境的名字
+  "215-home-sack-bell       bell-farm    home                day  light"
+  "216-home-sack-A-tier     sack-a       tribe-sack-A-tier   day  light"
+  "217-home-sack-A-end      sack-a       tribe-sack-A-end    day  light"
+  "218-home-sack-S-end      sack-s       tribe-sack-S-end    day  light"
+  "219-home-sack-A-kneel    sack-a       tribe-sack-A-kneel  day  light"
+  "220-home-sack-rest       sack-a       home                day  light"
+  "221-home-sack-idle       sack-a-idle  tribe-sack-A-end    day  light"
+  "222-home-sack-dark       sack-a       tribe-sack-A-end    day  dark"
+  "223-home-sack-huge       sack-s       tribe-sack-S-end    day  light"
+  "224-diary-sack           sack-a       rack                day  light"
+  "225-diary-sack-dark      sack-a       rack                day  dark"
+  "226-diary-sack-huge      sack-a       rack                day  light"
+  "227-store-rares          sack-a       rack                stats-end  light"
+  "228-store-rares-huge     sack-a       rack                stats-end  light"
+  "229-home-sack-C-end      sack-c       tribe-sack-C-end    day  light"
 )
 
 for shot in "${shots[@]}"; do

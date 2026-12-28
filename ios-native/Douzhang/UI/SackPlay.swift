@@ -65,7 +65,8 @@ struct SackPlace: Equatable {
 /// 正在演的那一包。TribeDesk 拿著、SackLayer 畫；時間表排好就不再算。
 struct SackPlay: Equatable {
     let plan: SackPlan
-    let place: SackPlace
+    /// 面板的上緣（place.top）由畫的那邊照物資條現在的下緣給（under）
+    var place: SackPlace
     /// 面板第一行寫的：哪個標籤、幾分、換到什麼
     let tagName: String
     let minutes: Double
@@ -103,6 +104,13 @@ struct SackPlay: Equatable {
         minutes = gain.minutes
         goods = gain.goods
         color = gain.color
+    }
+
+    /// 面板放在物資條下面：foot 是它的下緣在螢幕的 y
+    func under(_ foot: Double) -> SackPlay {
+        var next = self
+        next.place.top = foot
+        return next
     }
 
     /// 場景的這個時刻是從按下起算第幾秒。點掉了、減少動態就一直是最後的樣子

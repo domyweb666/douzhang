@@ -5,7 +5,8 @@ import XCTest
 @MainActor
 final class TribeDeskKneelTests: XCTestCase {
     private let now = GuideSample.now
-    private let state = TribeSample.have(["t1": 25])
+    /// 不到十分鐘沒有包：這裡查的是沒有開包的演法（有包的在 TribeDeskSackTests）
+    private let state = TribeSample.have(["t1": 9])
 
     private let face = BellToken(text: "+50", tint: TagTint(color: .red))
 
@@ -139,8 +140,7 @@ final class TribeDeskKneelTests: XCTestCase {
         desk.beginKneel(kept())
         try await Task.sleep(for: .seconds(1.5))
         XCTAssertNotNil(desk.feel.struck)
-        // 後面幾包也落地了，第一包那一震還是剛好一次
-        XCTAssertGreaterThan(desk.feel.struck?.index ?? 0, 0)
+        // 第一包那一震剛好一次
         XCTAssertEqual(desk.feel.landed, 1)
         XCTAssertNil(desk.turn)
         desk.dropKneel()
