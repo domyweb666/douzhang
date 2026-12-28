@@ -71,10 +71,14 @@ struct HomeRest: View {
             if let shot = desk?.snapshot {
                 Button(action: onTribe) {
                     gained(shot.lastGain, showsNote: showsNote)
+                        // 正在開包：這一行寫著等級，等那一層收掉才看得到
+                        .opacity(isOpening ? 0 : 1)
+                        .animation(Tokens.Motion.transition, value: isOpening)
                         .frame(minHeight: Tokens.Shape.tapMin)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(FadeStyle())
+                .modifier(HomeSackSpoken(gain: desk?.shownBuilt == nil ? shot.lastGain : nil))
                 .accessibilityHint(WordsTribeUI.goTribe)
             }
         } else {
@@ -84,6 +88,10 @@ struct HomeRest: View {
                 text: Words.tagLabel(type)
             )
         }
+    }
+
+    private var isOpening: Bool {
+        desk?.sack != nil
     }
 
     /// 最後那趟的標籤被刪掉時沒有換到什麼好講，只剩「去部落」。這趟順便到了新時代，下面多一行；

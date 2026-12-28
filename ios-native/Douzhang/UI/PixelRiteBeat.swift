@@ -4,8 +4,9 @@ import Foundation
 /// 被收掉（又開始計時、看不到了）就換一張或整張不做，還沒到的都不發。
 struct PixelRiteBeat: Equatable {
     enum Kind: Equatable {
-        /// 第幾包落地（從 0 數）、還差幾份沒加到數字上（最後一包是 0）
-        case land(index: Int, left: Int)
+        /// 第幾包落地（從 0 數）、還差幾份沒加到數字上（最後一包是 0）；
+        /// 先開包的那一趟數字照開包的加（SackBeat），這裡是 nil，不再動它
+        case land(index: Int, left: Int?)
         /// 最後一拜額頭貼地：更輕地震一次
         case bowed
         /// 一包跳進地窖：鈕壓下去（true）、彈回來
@@ -61,7 +62,7 @@ struct PixelRiteBeat: Equatable {
     /// 每一包落地，照落地的先後數
     private static func lands(_ drop: PixelDrop) -> [PixelRiteBeat] {
         drop.parcels.map(\.lands).sorted().enumerated().map { index, time in
-            let left = drop.cue.amount - drop.got(at: time)
+            let left = drop.cue.opens == nil ? drop.cue.amount - drop.got(at: time) : nil
             return PixelRiteBeat(time: time, kind: .land(index: index, left: left))
         }
     }

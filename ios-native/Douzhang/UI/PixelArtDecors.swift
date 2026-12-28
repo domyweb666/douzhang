@@ -4,12 +4,20 @@ extension PixelDecor {
         let tallest = far.map(\.sprite.height).max() ?? 0
         return max(0, max(tallest, tile?.height ?? 0) - Tokens.TribeArt.horizonSink)
     }
+
+    /// far 裡第幾個是樹：偶爾晃一下樹梢的
+    var trees: [Int] {
+        far.indices.filter { PixelArtScenery.swaying.contains(far[$0].sprite) }
+    }
 }
 
 /// 五個時代各擺什麼。far 照順序畫，後面的蓋在前面的上面。
 extension PixelArtScenery {
     /// 全部的場景小物（測試逐張查）
     static let all = basics + ironThings + cityThings
+
+    /// 樹梢會晃的
+    static let swaying = [tree, bareTree, pine, cypress]
 
     /// 石器：荒地、枯樹、石頭，右下角一堆營火
     static let stone = PixelDecor(

@@ -33,7 +33,9 @@ extension AppModel {
             }
         }
         cloud.setPaid(FullRule.allows(.cloud, status: status))
+        calendar.setStatus(status)
         syncGates()
+        syncWrist()
     }
 
     // MARK: 白噪音

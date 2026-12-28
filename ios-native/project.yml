@@ -27,6 +27,7 @@ targets:
     dependencies:
       - package: VeggieKit
       - target: DouzhangLive
+      - target: DouzhangWatch # 錶的 app 放在 iPhone app 的 Watch 資料夾裡一起上傳
     # Info.plist 由 XcodeGen 每次產生（不進 repo）。
     info:
       path: Douzhang/Info.plist
@@ -48,6 +49,8 @@ targets:
         UILaunchScreen: {}
         # 沒這行，iPhone 上 app 自己的動畫最快只到 60Hz（Expo 版有，轉 SwiftUI 時漏了）
         CADisableMinimumFrameDurationOnPhone: true
+        # 寫進行事曆（完整版）：只要「只加入」的權限，打開開關才問；讀不到使用者的行程
+        NSCalendarsWriteOnlyAccessUsageDescription: 打開「寫進行事曆」之後，收下的每一趟會加一筆到你的行事曆。只加入，不會讀你的行程。
         # 白噪音：鎖屏、切到別的 app 也繼續播。只有 audio，沒有別的背景模式
         UIBackgroundModes:
           - audio
@@ -121,6 +124,44 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
 
+  # Apple Watch 計時（完整版的功能）。單一 target 的新式錶 app，嵌在 iPhone app 裡，不能自己裝、自己跑：
+  # 手機是唯一的帳本，錶只收狀態、送「想做什麼」。跟手機共用的規則、字、格子圖一個一個列，不整包編。
+  DouzhangWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0" # 跟 iOS 17 同一代
+    sources:
+      - DouzhangWatch
+      - path: Douzhang/Core/WristTypes.swift
+      - path: Douzhang/Core/WristFace.swift
+      - path: Douzhang/Design/WordsWrist.swift
+      - path: Shared/NightInks.swift
+      - path: Shared/PixelCells.swift
+      - path: Shared/PixelDigitArt.swift
+      - path: Shared/LiveCampGrid.swift
+      - path: Shared/LogoFireGrid.swift
+    info:
+      path: DouzhangWatch/Info.plist
+      properties:
+        CFBundleDisplayName: 專注部落
+        CFBundleDevelopmentRegion: zh-Hant
+        CFBundleLocalizations:
+          - zh-Hant
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        # 要跟 iPhone app 的 bundle id 一字不差，不然裝不上去
+        WKCompanionAppBundleIdentifier: org.domyweb.douzhang
+        # 沒有 iPhone 那個 app 就沒有用
+        WKRunsIndependentlyOfCompanionApp: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.domyweb.douzhang.watchkitapp
+        # 版本號要跟 app 一樣，不然上傳會被擋（打包時 build 號由 workflow 從命令列一起蓋掉）
+        MARKETING_VERSION: "1.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
   DouzhangTests:
     type: bundle.unit-test
     platform: iOS
@@ -141,6 +182,11 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:
+  # 只編錶的 app：CI 照真機編一次，抓 32 位元裝不下的整數。平常與打包都走下面的 Douzhang
+  DouzhangWatch:
+    build:
+      targets:
+        DouzhangWatch: all
   Douzhang:
     build:
       targets:

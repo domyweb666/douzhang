@@ -157,6 +157,7 @@ final class TribeCellarStockWordsTests: XCTestCase {
     func test標題() {
         XCTAssertEqual(WordsStore.title(.thisWeek), "這週進倉")
         XCTAssertEqual(WordsStore.title(.thisMonth), "這個月進倉")
+        XCTAssertEqual(WordsStore.raresSpoken([.berries, .honey]), "村民帶回來的：野莓、蜂蜜")
         // 往前翻到以前的那一段，不能還寫「這週」
         XCTAssertEqual(WordsStore.title(.pastWeek), "那週進倉")
         XCTAssertEqual(WordsStore.title(.pastMonth), "那個月進倉")

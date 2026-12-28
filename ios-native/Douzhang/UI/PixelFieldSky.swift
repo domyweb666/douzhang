@@ -2,7 +2,7 @@ import SwiftUI
 
 private typealias Art = Tokens.TribeArt
 
-/// 場景最底下那幾筆：天空 → 太陽與雲（天空那一張）→ 地面（疊在上面那一張）。照這個順序畫，
+/// 場景最底下那幾筆：天空 → 太陽（天空那一張）→ 地面（疊在上面那一張）。照這個順序畫，
 /// 計時中還沒升上來的太陽才會被地面蓋住。平常（dawn 是 1）畫出來跟一次畫完天地一樣。
 extension PixelFieldPainter {
     /// 地平線在第幾點
@@ -42,10 +42,9 @@ extension PixelFieldPainter {
         context.fill(Path(band), with: .color(haze))
     }
 
-    /// 太陽與雲：貼著地平線，再上面留給時間與按鈕的字。雲不動。
+    /// 太陽：貼著地平線，再上面留給時間與按鈕的字。雲自己一層，疊在這一張上面（PixelFieldAir.swift）。
     /// 首頁三態的字排到地平線附近（介面改版 DD2），所以另外擺：
-    /// 計時中太陽沿弧線走，停在走到的那一格，不畫雲（會蓋到弧線與大時間）；
-    /// 待機與休息的太陽在大時間右邊、雲在左邊
+    /// 計時中太陽沿弧線走，停在走到的那一格；待機與休息的太陽在大時間右邊
     func drawSky(_ context: inout GraphicsContext, size: CGSize, stage: PixelStage) {
         if let arc {
             drawArc(arc, &context, size: size, stage: stage)
@@ -58,7 +57,6 @@ extension PixelFieldPainter {
                 at: restSun(clockFoot),
                 inks: stage.inks
             )
-            drawCloud(clockFoot, &context, stage: stage)
             return
         }
         let sun = PixelArtScenery.sun
@@ -69,14 +67,9 @@ extension PixelFieldPainter {
             col: grid.col(Art.sunShare, width: sun.width),
             foot: grid.horizonPx - lift * grid.unit
         )
-        let cloud = PixelArtScenery.cloud
-        let foot = grid.horizonPx - Art.cloudLift * grid.unit
-        for share in PixelArtScenery.decor(era).clouds {
-            stage.stamp(cloud, &context, col: grid.col(share, width: cloud.width), foot: foot)
-        }
     }
 
-    /// 收下之後從弧線接到大時間旁邊：弧線從左邊收掉，太陽從終點升上去，雲淡入。
+    /// 收下之後從弧線接到大時間旁邊：弧線從左邊收掉，太陽從終點升上去。
     /// 太陽的位置對到螢幕像素；past 是收下之後第幾秒
     func drawTurn(
         _ arc: PixelSunArc,
@@ -98,9 +91,6 @@ extension PixelFieldPainter {
             unit: grid.unit
         )
         stage.stamp(PixelArtScenery.sun, &context, at: spot, inks: stage.inks)
-        var faint = context
-        faint.opacity = PixelTurn.cloud(past)
-        drawCloud(clockFoot, &faint, stage: stage)
     }
 
     /// 待機與休息的太陽：大時間那一排靠右
@@ -111,20 +101,6 @@ extension PixelFieldPainter {
             foot: PixelFieldLayout.pixels(clockFoot, scale: grid.scale),
             sprite: sun
         )
-    }
-
-    /// 大時間那一排靠左的雲（這個時代有雲才畫，只畫一朵），中線跟太陽對齊
-    func drawCloud(
-        _ clockFoot: CGFloat,
-        _ context: inout GraphicsContext,
-        stage: PixelStage
-    ) {
-        guard !PixelArtScenery.decor(era).clouds.isEmpty else { return }
-        let foot = PixelFieldLayout.pixels(clockFoot, scale: grid.scale)
-        let cloud = PixelArtScenery.cloud
-        let left = grid.col(Tokens.PixelHome.cloudShare, width: cloud.width)
-        let raise = (PixelArtScenery.sun.height - cloud.height) / 2 * grid.unit
-        stage.stamp(cloud, &context, col: left, foot: foot - raise)
     }
 
     /// 弧線的格子與太陽。不補間：走到下一格就直接換位置

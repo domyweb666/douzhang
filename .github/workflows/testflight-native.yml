@@ -119,6 +119,19 @@ jobs:
             -authenticationKeyID "${ASC_KEY_ID}" \
             -authenticationKeyIssuerID "${ASC_ISSUER_ID}"
 
+      # 錶的 app 沒嵌進去、版本號跟 iPhone app 不一樣，Apple 收了才退；先在這裡看
+      - name: 檢查錶的 app
+        run: |
+          APP="$HOME/build/douzhang.xcarchive/Products/Applications/Douzhang.app"
+          WATCH="$APP/Watch/DouzhangWatch.app"
+          test -d "$WATCH"
+          for key in CFBundleShortVersionString CFBundleVersion; do
+            phone="$(/usr/libexec/PlistBuddy -c "Print :$key" "$APP/Info.plist")"
+            wrist="$(/usr/libexec/PlistBuddy -c "Print :$key" "$WATCH/Info.plist")"
+            echo "$key iPhone $phone 錶 $wrist"
+            test "$phone" = "$wrist"
+          done
+
       - name: 上傳 TestFlight
         run: |
           xcodebuild -exportArchive \

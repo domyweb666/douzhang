@@ -58,6 +58,8 @@ final class AppModel {
     var pendingImport: AppState?
     /// 匯出寫好的暫存檔：有值就開系統的分享選單
     var exportFile: ExportFile?
+    /// 正在背景整理表格（AppModel+Table）：再點一次不重做
+    @ObservationIgnored var makingTable = false
 
     // MARK: 白噪音、擋 app、聚焦模式（AppModel+Gates）
 
@@ -77,11 +79,15 @@ final class AppModel {
     @ObservationIgnored private let writer: StateWriter
     @ObservationIgnored let backups: BackupFiles
     @ObservationIgnored let cloud: CloudLink
+    /// 寫進行事曆（AppModel+Table）
+    @ObservationIgnored let calendar: CalendarLink
     @ObservationIgnored let notifier = Notifier()
     /// 鎖定畫面與動態島那張卡（AppModel+Live）
     @ObservationIgnored let live = LiveIsland()
     /// 桌面與鎖定畫面的小工具：寫給它們的那一包與部落的小圖（App/WidgetShelf）
     @ObservationIgnored let widgets = WidgetShelf()
+    /// Apple Watch（AppModel+Wrist）。沒配對錶、錶上沒裝就什麼都不做
+    @ObservationIgnored let wrist = WristLink()
     @ObservationIgnored let soundscape = Soundscape()
     @ObservationIgnored let shield = AppShield()
     @ObservationIgnored let poseWatch = PoseWatch()
@@ -89,14 +95,17 @@ final class AppModel {
     @ObservationIgnored let achievements: VeggieAchievementBook
     /// 所有成就頁開著：設定頁成就卡最下面那列、一次拿到好幾張時點上面那一條，都打開它
     var allAchievementsOpen = false
-    @ObservationIgnored private var notifWasOff = false
+    @ObservationIgnored var notifWasOff = false
     /// 背景正在讀檔：畫面重掛時 run 會再叫一次，同一份不讀兩次
     @ObservationIgnored private var loading = false
+    /// 在等讀檔讀完的：錶在背景叫醒 app 時，那一下可能比存檔先到
+    @ObservationIgnored private var loadWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(
         file: StateFile = .standard,
         backups: BackupFiles = .standard,
         cloud: CloudLink? = nil,
+        calendar: CalendarLink? = nil,
         achievements: VeggieAchievementBook? = nil
     ) {
         self.file = file
@@ -105,6 +114,7 @@ final class AppModel {
         self.backups = backups
         // 預設參數不准用主執行緒的靜態值（Swift 5 模式），所以在這裡補
         self.cloud = cloud ?? CloudLink.standard
+        self.calendar = calendar ?? CalendarLink.standard
     }
 
     /// 開機讀檔，然後每一拍看一次時鐘，直到畫面收掉。
@@ -123,6 +133,14 @@ final class AppModel {
         }
     }
 
+    /// 等到狀態真的讀好才回來。跟 loadOnce 不同：別人正在讀的話，會等他讀完。
+    func waitLoaded() async {
+        await loadOnce()
+        if !loaded {
+            await withCheckedContinuation { loadWaiters.append($0) }
+        }
+    }
+
     private func load() async {
         loading = true
         // 讀檔、解析在背景：一年份幾千筆，放主執行緒開機那一下會卡住（效能審查甲4）
@@ -138,6 +156,9 @@ final class AppModel {
         follow(force: true)
         refreshNotif()
         cloud.start(self)
+        let waiters = loadWaiters
+        loadWaiters = []
+        waiters.forEach { $0.resume() }
     }
 
     /// 每一拍：休息到點沒按也回待機（或自動開始下一顆）；到點那一刻換成鈴響。
@@ -178,6 +199,7 @@ final class AppModel {
         syncGates()
         live.sync(state, now: TimeText.nowMillis())
         widgets.sync(state, now: TimeText.nowMillis())
+        syncWrist()
     }
 
     /// 狀態改了之後：算現在哪一態、對齊通知與那幾個跟著狀態走的開關。
@@ -193,6 +215,7 @@ final class AppModel {
         notifier.sync(state, now: time, force: force)
         live.sync(state, now: time, force: force)
         widgets.sync(state, now: time, force: force)
+        syncWrist(force: force)
     }
 
     /// 現在這一態（過期的休息先收掉）。動作都從這份算新狀態。
@@ -249,32 +272,6 @@ final class AppModel {
     private func showSaved(_ isSaved: Bool) {
         if saveFailed == isSaved {
             saveFailed = !isSaved
-        }
-    }
-
-    /// 回到前景：時鐘立刻重算（鎖屏放過到點回來不閃計時中）；權限可能剛從系統設定改回來。
-    func becameActive() {
-        tick()
-        notifier.clearDelivered()
-        refreshNotif()
-        cloud.becameActive()
-        // 鎖定畫面的卡片：接回殺掉前那張、收掉待機太久的。還沒讀完檔不對（空狀態會把計時中那張收掉）
-        if loaded {
-            live.sync(state, now: TimeText.nowMillis(), force: true)
-            widgets.sync(state, now: TimeText.nowMillis(), force: true)
-        }
-    }
-
-    /// 權限從沒允許翻成允許時，要重排一次通知。
-    private func refreshNotif() {
-        Task {
-            let status = await notifier.status()
-            notif = status
-            let isOff = status != .granted
-            if !isOff, notifWasOff {
-                notifier.sync(state, now: TimeText.nowMillis(), force: true)
-            }
-            notifWasOff = isOff
         }
     }
 }

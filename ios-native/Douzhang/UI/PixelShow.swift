@@ -60,6 +60,8 @@ struct PixelShowHouse: Equatable {
     var tall: Int
     var smokes: Bool
     var glows: Bool
+    /// 發亮的那幾棟：沿著屋頂掛的燈、透光的門窗（PixelShowGlow.swift）
+    var lights = PixelShowLights()
 }
 
 /// 天空有沒有字：整頁部落沒有；待機與休息、計時中的大時間排在天空裡（介面改版 DD2）。
@@ -81,6 +83,8 @@ struct PixelShowFrame: Equatable {
     var booms = false
     /// 首頁的天空有字：鳥、風箏讓開大時間，多的雲不畫
     var words = PixelShowWords.none
+    /// 大時間那一排的腳比地平線高幾格：極光照它讓開字與鈕；天空沒有字是 nil
+    var skyFoot: Int?
 
     /// 會動的那一層多久重畫一次：有會動的祭典而且沒停著，至少照祭典的拍子
     func gap(_ usual: Double) -> Double {
@@ -141,7 +145,8 @@ enum PixelShow {
     static func houses(
         _ plots: [TribePlotState],
         shows: PixelShows,
-        shown: Int
+        shown: Int,
+        pitch: Int = Tokens.TribeArt.plotTall
     ) -> [PixelShowHouse] {
         guard shows.has(.smoke) || shows.has(.glow) else { return [] }
         return plots.indices.prefix(max(0, shown)).compactMap { index -> PixelShowHouse? in
@@ -155,7 +160,8 @@ enum PixelShow {
                 wide: sprite.width,
                 tall: sprite.height,
                 smokes: smokes,
-                glows: glows
+                glows: glows,
+                lights: glows ? lights(plots, at: index, pitch: pitch) : PixelShowLights()
             )
         }
     }
@@ -165,6 +171,11 @@ extension PixelFieldGrid {
     /// 祭典的畫面要的大小（格）
     var room: PixelShowRoom {
         PixelShowRoom(cols: cols, sky: horizonPx / unit, ground: (heightPx - horizonPx) / unit)
+    }
+
+    /// 這個 y（點）比地平線高幾格
+    func rows(above y: CGFloat) -> Int {
+        (horizonPx - PixelFieldLayout.pixels(y, scale: scale)) / unit
     }
 }
 
@@ -218,7 +229,8 @@ extension PixelField {
             tick: Show.restTick,
             still: showStill,
             // 正在疊的那一棟還沒蓋好，先不冒煙、不發亮
-            houses: PixelShow.houses(plots, shows: list, shown: grid.shown)
+            houses: PixelShow
+                .houses(plots, shows: list, shown: grid.shown, pitch: grid.pitch)
                 .filter { $0.plot != build?.plot || build?.isRaised == true },
             booms: booms(rite)
         )

@@ -36,11 +36,15 @@ PIXEL = {
 }
 # II 下地窖
 PIXEL |= {"TokensStrata", "StrataGlide", "StrataGlideTests"}
+# 動畫第 3 批：雲與樹
+PIXEL |= {"TokensBreeze", "PixelBreeze", "PixelBreezeTests"}
 # II 換時代
 PIXEL |= {p.stem for p in (ROOT / "Douzhang/UI").glob("PixelArt*.swift")}
 PIXEL |= {"PixelFieldLayout", "PixelRoam", "TokensTribeField"}
 PIXEL |= {p.stem for d in ("Douzhang/UI", "DouzhangTests") for p in (ROOT / d).glob("PixelEra*.swift")}
 PIXEL |= {p.stem for p in (ROOT / "Douzhang/Design").glob("TokensEra*.swift")}
+# KK 開包
+PIXEL |= {p.stem for d in ("Douzhang/UI", "Douzhang/Design", "DouzhangTests") for p in (ROOT / d).glob("*Sack*.swift")}
 PIXEL_LIFT = {
     "PixelRun": "Douzhang/UI/PixelSprite.swift",
     "PixelSprite": "Douzhang/UI/PixelSprite.swift",

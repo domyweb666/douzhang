@@ -4,6 +4,7 @@ import SwiftUI
 /// App Store 下載的正式版整區不畫。點了從下面開一張樣本頁。
 struct PixelSampleEntry: View {
     @State private var open = false
+    @State private var opensSack = false
 
     var body: some View {
         if UpdateNoticeConfig.showsTestTools {
@@ -11,6 +12,12 @@ struct PixelSampleEntry: View {
                 SettingsRow(icon: "square.grid.3x3", label: WordsPixelSample.title) {
                     open = true
                 }
+                SettingsRow(icon: "shippingbox", label: WordsPixelSample.sack) {
+                    opensSack = true
+                }
+            }
+            .fullScreenCover(isPresented: $opensSack) {
+                SackSamplePage { opensSack = false }
             }
             .sheet(isPresented: $open) {
                 PixelSamplePage { open = false }
@@ -21,8 +28,15 @@ struct PixelSampleEntry: View {
 
     /// 開發版截圖走查：排版好了再開，跟點那一列同一條路。
     private func openForShot() async {
-        guard LaunchOptions.opensPixelSample || PixelSamplePage.opensAtEnd else { return }
+        let isSack = SackSampleShot.now != nil
+        guard isSack || LaunchOptions.opensPixelSample || PixelSamplePage.opensAtEnd else {
+            return
+        }
         try? await Task.sleep(for: .milliseconds(Params.tickMs))
+        guard !isSack else {
+            opensSack = true
+            return
+        }
         open = true
     }
 }

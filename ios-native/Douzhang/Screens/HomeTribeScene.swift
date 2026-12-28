@@ -112,6 +112,7 @@ struct HomeTribeScene: View {
             }
         }
         .modifier(HomeSunupKeep(phase: rule.phase, away: away))
+        .modifier(HomePorterPick(isRinging: rule.cheers))
         // 停在同一態就講完了（又蓋一樣、搬走第一樣）：走回去，不用跳的。按開始的在 leftHome
         .onChange(of: mark) { old, new in
             if new.hushes(after: old), !covered {
@@ -197,6 +198,7 @@ struct HomeTribeScene: View {
             locked: mode.isLocked,
             arc: dawn?.arc(top: peak),
             clockFoot: dawn == nil ? sunFoot(sky) : nil,
+            skyFoot: sunFoot(sky),
             // 正在疊房子：還站在講話的地方，手先放下來
             talk: talk.map { isRaising ? .walk : $0.pose },
             sheetOutside: true,
@@ -206,6 +208,7 @@ struct HomeTribeScene: View {
             epoch: desk?.epoch.play
         )
         .environment(\.folkCheers, mode.cheers)
+        .environment(\.folkPorter, mode.cheers ? desk?.porter : nil)
     }
 
     /// 天空正在演哪一段。收下之後換頁：太陽從弧線終點升到時間旁邊；按開始：太陽下山再從左邊升起來

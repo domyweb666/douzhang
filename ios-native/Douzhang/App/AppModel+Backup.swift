@@ -108,6 +108,7 @@ extension AppModel {
         }
         let removed = backups.removeAutoBackups()
         forgetShield()
+        calendar.reset()
         lastBackup = backups.lastAutoBackupAt()
         backupProblem = removed ? nil : .backupsLeft
         wiped = true

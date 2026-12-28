@@ -13,42 +13,24 @@ enum LiveTokens {
     // MARK: 顏色（固定）
 
     /// 卡片底：夜色
-    static let night = color(0x1C1722)
+    static let night = color(NightInks.night)
     /// 字、次要的字
-    static let ink = color(0xF2E8DA)
-    static let inkSub = color(0xC4B59C)
+    static let ink = color(NightInks.ink)
+    static let inkSub = color(NightInks.inkSub)
     /// 色塊、進度條、開始鈕外面那圈線（跟 app 深色的 Tokens.Pixel.line 同一個）
-    static let line = color(0xA8946F)
+    static let line = color(NightInks.line)
     /// 金：「到了」、進度條走過的、開始鈕；鈕上緣那條亮邊；金上面的字
-    static let gold = color(0xF2C94C)
-    static let goldLit = color(0xFFE28A)
-    static let onGold = color(0x2B1830)
+    static let gold = color(NightInks.gold)
+    static let goldLit = color(NightInks.goldLit)
+    static let onGold = color(NightInks.onGold)
     /// 進度條還沒走的、地面上緣那條
-    static let track = color(0x3D3149)
+    static let track = color(NightInks.track)
     /// 地面
-    static let ground = color(0x2A2233)
+    static let ground = color(NightInks.ground)
 
     /// 營火與村民每個字的顏色：Tokens.TribeArt.palette 淺色那一組（深底上也看得出來），
     /// 兩邊要一起改（LiveLockTests 會查）。
-    static let campInks: [Character: UInt32] = [
-        "k": 0x2B2329,
-        "w": 0xFFFFFF,
-        "g": 0xB9B2A6,
-        "G": 0x7F786E,
-        "b": 0xB5824F,
-        "B": 0x7A5231,
-        "y": 0xE8C96A,
-        "Y": 0xC39A3E,
-        "l": 0x8CC25A,
-        "L": 0x4E8B3A,
-        "r": 0xE8542E,
-        "o": 0xF29E38,
-        "f": 0xFFD95A,
-        "s": 0xF2C9A0,
-        "S": 0xD9A87C,
-        "n": 0x4A3A2C,
-        "h": 0x6B4A32,
-    ]
+    static let campInks = NightInks.camp
 
     static func color(_ hex: UInt32) -> Color {
         Color(uiColor: UIColor(domyHex: hex))

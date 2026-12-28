@@ -42,6 +42,7 @@ struct HomeRunPage: View {
             .modifier(BellPull(isOn: isRinging, onKeep: keep))
             .sheet(isPresented: $noteOpen) { NotebookSheet(text: $draft, run: run) }
             .onChange(of: gainSource, initial: true) { _, _ in findGain() }
+            .onChange(of: bringsSack, initial: true) { _, brings in desk?.bringsSack = brings }
             .onChange(of: isRinging, initial: true) { _, rings in
                 if rings {
                     shutBriefly()
@@ -125,6 +126,11 @@ struct HomeRunPage: View {
             tree: book.tree,
             stocks: desk?.snapshot?.stocks ?? []
         )
+    }
+
+    /// 這一趟扛得回一包：跟規則層同一個資格（夠長、換得到東西）。幾級要收下才知道
+    private var bringsSack: Bool {
+        gain != nil && run.len + run.flowMin >= SackRule.minMinutes
     }
 
     // MARK: 剛響那一小段

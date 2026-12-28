@@ -24,14 +24,15 @@ enum WordsPixelRack {
         "+\(amount)"
     }
 
-    /// 讀屏念一趟、一個標籤換到什麼：「換到石頭 65 份」
-    static func gotSpoken(goods: TribeGoods, amount: Int) -> String {
-        got + tagGot(goods: goods, amount: amount)
+    /// 讀屏念一趟、一個標籤換到什麼：「換到石頭 65 份」。
+    /// 有包的一趟給 sack，後面多念等級：「換到石頭 68 份，A 級，多帶 23 份」
+    static func gotSpoken(goods: TribeGoods, amount: Int, sack: SackOpen? = nil) -> String {
+        got + tagGot(goods: goods, amount: amount) + (sack.map(WordsSack.tail) ?? "")
     }
 
     /// 接在一趟、一個標籤原本那一句讀屏的字後面：「，換到石頭 65 份」
-    static func gotTail(goods: TribeGoods, amount: Int) -> String {
-        "，" + gotSpoken(goods: goods, amount: amount)
+    static func gotTail(goods: TribeGoods, amount: Int, sack: SackOpen? = nil) -> String {
+        "，" + gotSpoken(goods: goods, amount: amount, sack: sack)
     }
 
     /// 讀屏念「這天換到」那一列：「這天換到石頭 65 份、顏料 30 份」

@@ -122,17 +122,6 @@ extension PixelShow {
             tall: Show.smokeSide
         )
     }
-
-    /// 一棟房子的光：比圖往外多一圈，底下不多。left、row 同上
-    static func glow(house: PixelShowHouse, left: Int) -> PixelDab {
-        let edge = Show.glowEdge
-        return PixelDab(
-            col: left - edge,
-            row: -house.tall - edge,
-            wide: house.wide + edge * 2,
-            tall: house.tall + edge
-        )
-    }
 }
 
 /// 不會動的那一層：小花長在地上，畫在地塊前面，房子蓋到的地方看不到。
@@ -166,17 +155,14 @@ extension PixelFolkPainter {
     /// 房子上的：光先畫，煙在上面
     func drawHouses(_ context: inout GraphicsContext, stage: PixelStage) {
         guard !show.houses.isEmpty else { return }
-        let lit = PixelShow.isEarly(show.tick, loop: Show.glowLoop)
-        let glow = PixelShow.tone(Show.glow, dark: dark, opacity: Show.glowOpacity)
         let smoke = PixelShow.tone(Show.smoke, dark: dark, opacity: Show.smokeOpacity)
         for house in show.houses where grid.shows(house.plot) {
             let left = grid.left(of: house.plot) + (Art.plotWide - house.wide) / 2
             // 換時代時還沒跳到新位置的那一排，煙跟著房子
             let slip = eraSlip(row: house.plot / max(1, TribeRule.gridColumns))
             let foot = grid.foot(of: house.plot) + slip
-            if house.glows, lit {
-                let halo = PixelShow.glow(house: house, left: left)
-                stage.fill([halo], &context, base: foot, tone: glow)
+            if house.glows {
+                drawLights(house.lights, left: left, foot: foot, &context, stage: stage)
             }
             if house.smokes {
                 let puff = PixelShow.smoke(tick: show.tick, house: house, left: left)

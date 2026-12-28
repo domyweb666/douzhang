@@ -26,6 +26,8 @@ struct PixelFolkPainter {
     var hushed: Double?
     /// 鈴響時大家舉著手，照常走動。在拜的那幾秒照拜的走
     var cheers = false
+    /// 鈴響時頭上舉著籃子的是第幾個（SackPlace.porter）；這趟沒有包是 nil
+    var porter: Int?
     /// 計時中畫得少：營火慢慢換、沒有火星
     var isSlow = false
     /// 按開始之後天空還在演：第幾秒。營火先照平常的速度燒、火星跟雲一起淡掉；nil＝沒有在演

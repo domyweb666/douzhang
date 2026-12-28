@@ -46,12 +46,22 @@ extension PixelFolkPainter {
         // 有話要講的是第 0 個，最後畫：別人走過去時蓋不到他與泡泡
         let order = stays ? Array((0 ..< count).reversed()) : Array(0 ..< count)
         for index in order {
-            let gait = eraGait(index) ?? stance(index, count: count)
+            let carries = cheers && porter == index
+            var gait = eraGait(index) ?? stance(index, count: count)
+            if carries {
+                gait.move = .raise
+            }
             let suit = eraSuit(index)
             let sprite = figure(index, gait: gait, looks: suit?.looks ?? looks)
             let col = gait.left(width: sprite.width, cols: grid.cols)
             let brush = suit?.flash ?? stage
-            brush.stamp(sprite, &context, col: col, foot: grid.frontFoot - gait.lift * grid.unit)
+            let foot = grid.frontFoot - gait.lift * grid.unit
+            brush.stamp(sprite, &context, col: col, foot: foot)
+            if carries {
+                let bag = PixelArtSack.bag
+                let side = col + (sprite.width - bag.width) / 2
+                stage.stamp(bag, &context, col: side, foot: foot - sprite.height * grid.unit)
+            }
             if gait.move == .runWide {
                 drawHeel(gait, &context)
             }

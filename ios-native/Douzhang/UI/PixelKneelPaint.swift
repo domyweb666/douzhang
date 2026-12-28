@@ -156,6 +156,7 @@ struct PixelShake: ViewModifier {
     var scene: PixelFieldPainter
     @State private var drop = CGFloat.zero
     @State private var quake = CGFloat.zero
+    @State private var jolt = CGSize.zero
 
     /// 收下的時刻加落地的秒數；提早收掉的不挪
     private var hit: Double? {
@@ -167,9 +168,28 @@ struct PixelShake: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background { edges }
-            .offset(y: drop + quake)
+            .background { sides }
+            .offset(x: jolt.width, y: drop + quake + jolt.height)
             .task(id: hit) { await shake() }
             .task(id: trembles) { await tremble() }
+            .task(id: opens) { await open() }
+    }
+
+    /// 開包的時間表；沒在開、定格的不震
+    private var opens: SackPlan? {
+        play?.hold == nil ? play?.sack : nil
+    }
+
+    /// 開包會左右挪：四邊都多鋪一圈，地平線以上是天、以下是地
+    private var sides: some View {
+        let room = CGFloat(Tokens.Sack.joltMost)
+        let line = CGFloat(scene.grid.horizonPx) / scene.grid.scale
+        return VStack(spacing: .zero) {
+            scene.skyTone.frame(height: line + room)
+            scene.groundTone
+        }
+        .padding(-room)
+        .opacity(jolt == .zero ? 0 : 1)
     }
 
     /// 換時代第 0 秒的時刻；沒在演、截圖定格的不震
@@ -213,6 +233,23 @@ struct PixelShake: ViewModifier {
             // 被換掉的那一次不動：新的那一次一開始就歸零了
             guard !Task.isCancelled else { return }
             drop = CGFloat(next)
+        }
+    }
+
+    /// 開包的那幾下：照時刻醒來問這一格挪幾點，醒晚了直接跳到該在的地方
+    private func open() async {
+        jolt = .zero
+        guard let plan = opens else { return }
+        for moment in plan.joltTimes {
+            let left = plan.cue.start + moment - Date.now.timeIntervalSinceReferenceDate
+            guard left < Tokens.Kneel.backMost else { return }
+            if left > 0 {
+                try? await Task.sleep(for: .seconds(left))
+            }
+            guard !Task.isCancelled else { return }
+            let now = Date.now.timeIntervalSinceReferenceDate - plan.cue.start
+            let shove = plan.jolt(at: max(moment, now))
+            jolt = CGSize(width: shove.x, height: shove.y)
         }
     }
 

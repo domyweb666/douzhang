@@ -278,6 +278,95 @@ shots=(
   "169-live-sample       idle  live-sample  day  light"
   "170-live-sample-dark  idle  live-sample  day  dark"
   "171-live-sample-huge  idle  live-sample  day  light"
+  # 開包（KK，12-28）的樣本頁：真的場景上定格。鈴響時舉著籃子、四級光、字母剛蓋到、面板、
+  # S 的輪著閃、亮相、三行、都拿過了的；深色、最大字級；技術那一行加上後面跪著的村民。215–229 留給首頁接好的
+  "200-sack-bell         tribe-v2    sack-sample-A-bell    day  light"
+  "201-sack-C-tier       tribe-v2    sack-sample-C-tier    day  light"
+  "202-sack-C-hit        tribe-v2    sack-sample-C-hit     day  light"
+  "203-sack-C-end        tribe-v2    sack-sample-C-end     day  light"
+  "204-sack-B-tier       tribe-v2    sack-sample-B-tier    day  light"
+  "205-sack-B-end        tribe-v2    sack-sample-B-end     day  light"
+  "206-sack-A-tier       tribe-v2    sack-sample-A-tier    day  light"
+  "207-sack-S-tier       tribe-city  sack-sample-S-tier    day  light"
+  "208-sack-S-roll       tribe-city  sack-sample-S-roll    day  light"
+  "209-sack-S-rare       tribe-city  sack-sample-S-rare    day  light"
+  "210-sack-S-end        tribe-city  sack-sample-S-end     day  light"
+  "211-sack-S-done       tribe-city  sack-sample-S-done    day  light"
+  "212-sack-A-end-dark   tribe-v2    sack-sample-A-end     day  dark"
+  "213-sack-S-end-huge   tribe-v2    sack-sample-S-tech    day  light"
+  "214-sack-A-kneel      tribe-v2    sack-sample-A-kneel   day  light"
+  # 首頁真的收下那一趟（KK 接線）：等級從紀錄算，最後那一趟是哪一級看情境的名字
+  "215-home-sack-bell       bell-farm    home                day  light"
+  "216-home-sack-A-tier     sack-a       tribe-sack-A-tier   day  light"
+  "217-home-sack-A-end      sack-a       tribe-sack-A-end    day  light"
+  "218-home-sack-S-end      sack-s       tribe-sack-S-end    day  light"
+  "219-home-sack-A-kneel    sack-a       tribe-sack-A-kneel  day  light"
+  "220-home-sack-rest       sack-a       home                day  light"
+  "221-home-sack-idle       sack-a-idle  tribe-sack-A-end    day  light"
+  "222-home-sack-dark       sack-a       tribe-sack-A-end    day  dark"
+  "223-home-sack-huge       sack-s       tribe-sack-S-end    day  light"
+  "224-diary-sack           sack-a       rack                day  light"
+  "225-diary-sack-dark      sack-a       rack                day  dark"
+  "226-diary-sack-huge      sack-a       rack                day  light"
+  "227-store-rares          sack-a       rack                stats-end  light"
+  "228-store-rares-huge     sack-a       rack                stats-end  light"
+  "229-home-sack-C-end      sack-c       tribe-sack-C-end    day  light"
+  # 動畫第 3 批（12-28）：雲與樹梢定格在固定的幾秒（tribe-air-秒數）。三張同一個部落，
+  # 0 秒在原位、樹直的；30.4 秒雲往左飄了 6 格、最左邊那棵樹往右歪一格；31 秒那棵往左歪
+  "230-air-farm-0        tribe-v2   tribe-air-0      day  light"
+  "231-air-farm-30       tribe-v2   tribe-air-30.4   day  light"
+  "232-air-farm-31       tribe-v2   tribe-air-31     day  light"
+  "233-air-city-dark     tribe-city tribe-air-30.4   day  dark"
+  # 整頁部落的雲橫著飄過整個天空；按開始 0.12 秒，雲從飄到的地方淡掉
+  "234-air-cover         tree-rest  tribe-air-90     day  light"
+  "235-air-sunup-fade    tribe-dawn tribe-sunup-fade day  light"
+  # 祭典一種一種看：房子掛燈透光、燈籠、營火與火星與螢火、天上的（極光、彩虹、風箏不壓到字與鈕）
+  "236-show-glow         tree-all   tribe-show-glow  day  light"
+  "237-show-glow-dark    tree-all   tribe-show-glow  day  dark"
+  "238-show-lamps        tree-all   tribe-show-lamps day  light"
+  "239-show-lamps-dark   tree-all   tribe-show-lamps day  dark"
+  "240-show-fire         tree-all   tribe-show-fire  day  light"
+  "241-show-fire-dark    tree-all   tribe-show-fire  day  dark"
+  "242-show-sky          tree-all   tribe-show-sky   day  light"
+  "243-show-sky-dark     tree-all   tribe-show-sky   day  dark"
+  "244-show-sky-focus    tree-all-focus tribe-show-sky day light"
+  # 換物資選份數：10 份、最多、大多不夠換；最大字級兩張
+  "245-swap-ten          tree-all   tribe-swap-ten   day  light"
+  "246-swap-most         tree-all   tribe-swap-most  day  light"
+  "247-swap-short        tree-low   tribe-swap       day  light"
+  "248-swap-most-huge    tree-all   tribe-swap-most  day  light"
+  "249-swap-short-huge   tree-low   tribe-swap       day  light"
+  # 週報月報（12-28）：倉庫的神諭卡點開那一頁。「地窖看什麼」寫哪一張：paid 是買了、free 是沒買；
+  # paid-2 往回翻兩張、paid-month 翻到最近一張有「上個月」的；結尾 -end 停在最下面
+  "250-weekly-paid        week-plain  weekly  paid            light"
+  "251-weekly-free        week-plain  weekly  free            light"
+  "252-weekly-few         week-few    weekly  paid            light"
+  "253-weekly-back        week-back   weekly  paid            light"
+  "254-weekly-month       week-plain  weekly  paid-month      light"
+  "255-weekly-month-end   week-plain  weekly  paid-month-end  light"
+  "256-weekly-dark        week-plain  weekly  paid            dark"
+  "257-weekly-month-dark  week-plain  weekly  paid-month-end  dark"
+  "258-weekly-huge        week-plain  weekly  paid            light"
+  "259-weekly-end-huge    week-plain  weekly  paid-month-end  light"
+  "260-weekly-free-huge   week-plain  weekly  free            light"
+  "261-weekly-plain       week-plain  weekly  paid            light"
+  "262-weekly-parts       week-plain  weekly  paid-2          light"
+  "263-weekly-voids       week-plain  weekly  paid-3          light"
+  "264-weekly-free-dark   week-plain  weekly  free            dark"
+  # 倉庫的入口那張卡，部落開著與關掉（關掉叫「週報」）
+  "265-weekly-door        week-plain  rack    stats-end       light"
+  "266-weekly-door-plain  week-plain  rack    stats-end       light"
+  # 匯出表格與寫進行事曆（12-28）：沒買、買了、權限被關掉（買了的只是畫成那樣）、深色、最大字級；付費頁清單的最下面
+  "180-data-free         idle  settings-data              day  light"
+  "181-data-owned        idle  settings-data-owned        day  light"
+  "182-data-owned-dark   idle  settings-data-owned        day  dark"
+  "183-data-owned-huge   idle  settings-data-owned-rows   day  light"
+  "184-data-free-huge    idle  settings-data-rows         day  light"
+  "185-data-denied       idle  settings-data-denied       day  light"
+  "186-full-end          idle  full-end                   day  light"
+  "187-full-end-dark     idle  full-end                   day  dark"
+  "188-full-end-huge     idle  full-end                   day  light"
+  "189-data-denied-huge  idle  settings-data-denied-rows  day  light"
 )
 
 for shot in "${shots[@]}"; do
@@ -314,9 +403,9 @@ for shot in "${shots[@]}"; do
   case "$page" in
     # rack、settings 也是先在地面排好再換到地窖（GG1），慢的機器 6 秒還停在首頁
     rack | settings | cellar-* | \
-      tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support | pixel-sample | \
+      tribe-* | tree* | theme | rhythm | full* | update-* | settings-data* | support | pixel-sample | \
       widget-sample | live-sample | \
-      home-* | achievements)
+      home-* | sack-* | achievements | weekly)
       layered=yes
       ;;
     *)
@@ -344,3 +433,9 @@ for shot in "${shots[@]}"; do
   echo "截好 $name"
 done
 xcrun simctl ui "$UDID" appearance light
+
+# 錶的截圖（190–199）：錶的 app 嵌在 iPhone app 裡，用錶的模擬器另外拍
+WATCH="$APP/Watch/DouzhangWatch.app"
+if [ -d "$WATCH" ]; then
+  bash "$HERE/watch_screens.sh" "$WATCH" "$OUT"
+fi
