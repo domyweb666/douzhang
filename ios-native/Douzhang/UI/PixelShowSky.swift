@@ -31,14 +31,19 @@ extension PixelShow {
     }
 
     /// 極光：一條橫過整個天空的光，一段一段上下擺
-    static func aurora(tick: Int, room: PixelShowRoom) -> [PixelDab] {
+    static func aurora(
+        tick: Int,
+        room: PixelShowRoom,
+        lift: Int = Show.auroraLift,
+        sway: Double = Show.auroraSwing
+    ) -> [PixelDab] {
         let wide = max(1, Show.auroraWide)
         return stride(from: 0, to: room.cols, by: wide).map { col in
             // sin 在 -1...1，乘出來就那幾格，轉整數不會出界
-            let swing = sin(Double(col + tick) / Show.auroraWave) * Show.auroraSwing
+            let swing = sin(Double(col + tick) / Show.auroraWave) * sway
             return PixelDab(
                 col: col,
-                row: Int(swing.rounded()) - Show.auroraLift,
+                row: Int(swing.rounded()) - lift,
                 wide: wide,
                 tall: Show.auroraTall
             )
@@ -93,8 +98,16 @@ extension PixelShow {
         return [body] + tail
     }
 
+    /// 首頁的極光：夾在物資條與「在做什麼」中間那一條空的地方，擺得小一點。
+    /// foot 是大時間那一排的腳比地平線高幾格、cell 是一格幾點；給的是帶子上緣離地平線幾格
+    static func auroraLift(foot: Int, cell: CGFloat) -> Int {
+        let rise = Tokens.PixelHome.auroraRise / max(1, cell)
+        let sway = Tokens.PixelHome.auroraSway
+        return foot + Int((Double(rise) + sway).rounded(.up)) + Show.auroraTall
+    }
+
     /// 彩虹：一圈比一圈小的半圓，一圈一個顏色（ink 是第幾圈）。貼著地平線左邊，不會動
-    static func rainbow() -> [PixelDab] {
+    static func rainbow(lift: Int = Show.rainbowLift) -> [PixelDab] {
         let reach = Show.rainbowReach
         return Show.rainbow.indices.flatMap { band -> [PixelDab] in
             let radius = reach - band
@@ -104,7 +117,7 @@ extension PixelShow {
                 let rise = TribeRule.whole(Double(side).squareRoot().rounded())
                 return PixelDab(
                     col: Show.rainbowLeft + step,
-                    row: -Show.rainbowLift - rise,
+                    row: -lift - rise,
                     ink: band
                 )
             }
@@ -141,7 +154,10 @@ extension PixelFieldPainter {
         let tones = Show.rainbow.map {
             PixelShow.tone($0, dark: dark, opacity: Show.rainbowOpacity)
         }
-        stage.fill(PixelShow.rainbow(), &context, base: grid.horizonPx, tones: tones)
+        // 首頁最下面那行字就在地平線上面：彩虹放低一點，頂端不碰到字
+        let hasWords = clockFoot != nil || arc != nil
+        let lift = hasWords ? Tokens.PixelHome.rainbowLift : Show.rainbowLift
+        stage.fill(PixelShow.rainbow(lift: lift), &context, base: grid.horizonPx, tones: tones)
     }
 }
 
@@ -169,7 +185,7 @@ extension PixelFolkPainter {
         let room = grid.room
         let base = grid.horizonPx
         if show.shows.has(.aurora) {
-            let dabs = PixelShow.aurora(tick: show.tick, room: room)
+            let dabs = aurora(room, cell: stage.cell)
             let tone = PixelShow.tone(Show.aurora, dark: dark, opacity: Show.auroraOpacity)
             stage.fill(dabs, &context, base: base, tone: tone)
         }
@@ -182,6 +198,16 @@ extension PixelFolkPainter {
             let dabs = PixelShow.meteor(tick: show.tick, room: room)
             stage.fill(dabs, &context, base: base, tone: white)
         }
+    }
+
+    private func aurora(_ room: PixelShowRoom, cell: CGFloat) -> [PixelDab] {
+        guard let foot = show.skyFoot else { return PixelShow.aurora(tick: show.tick, room: room) }
+        return PixelShow.aurora(
+            tick: show.tick,
+            room: room,
+            lift: PixelShow.auroraLift(foot: foot, cell: cell),
+            sway: Tokens.PixelHome.auroraSway
+        )
     }
 
     /// 多的雲、鳥、風箏。首頁的天空有大時間：雲不畫（會飄過數字），

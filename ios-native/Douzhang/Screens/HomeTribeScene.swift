@@ -198,6 +198,7 @@ struct HomeTribeScene: View {
             locked: mode.isLocked,
             arc: dawn?.arc(top: peak),
             clockFoot: dawn == nil ? sunFoot(sky) : nil,
+            skyFoot: sunFoot(sky),
             // 正在疊房子：還站在講話的地方，手先放下來
             talk: talk.map { isRaising ? .walk : $0.pose },
             sheetOutside: true,

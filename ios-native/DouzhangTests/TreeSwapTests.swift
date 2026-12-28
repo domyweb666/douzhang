@@ -26,6 +26,48 @@ final class TreeSwapTests: XCTestCase {
         XCTAssertEqual(TreeRule.swapLot, 10)
     }
 
+    func test一次換五十份跟換五次十份一樣只記一筆() throws {
+        var once = trader(130)
+        var many = trader(130)
+        _ = try once.swap(from: "t1", into: "t2", got: 50).get()
+        for _ in 0 ..< 5 {
+            _ = try many.swap(from: "t1", into: "t2", got: 10).get()
+        }
+        XCTAssertEqual(once.shot.stocks.map(\.balance), many.shot.stocks.map(\.balance))
+        XCTAssertEqual(Tree.spent(once.tree), Tree.spent(many.tree))
+        XCTAssertEqual(Tree.swapped(once.tree), Tree.swapped(many.tree))
+        XCTAssertEqual(once.balance("t1"), 30)
+        XCTAssertEqual(once.tree.swaps.count, 1)
+        XCTAssertEqual(many.tree.swaps.count, 5)
+        // 存得進去、讀得回來、跟別台合起來都還是那一筆
+        var object: JSONObject = [:]
+        TreeWire.write(once.tree, into: &object)
+        let back = TreeWire.read(object)
+        XCTAssertEqual(back.swaps, once.tree.swaps)
+        XCTAssertEqual(TreeJoin.merged(once.tree, [back]).swaps, once.tree.swaps)
+        XCTAssertEqual(TreeJoin.merged(once.tree, [many.tree]).swaps.count, 5)
+    }
+
+    func test份數是十的倍數最多到夠換的量() throws {
+        for (balance, most) in [(0, 0), (19, 0), (20, 10), (39, 10), (40, 20), (2216, 1100)] {
+            XCTAssertEqual(TreeSwapLot.most(balance: balance, rate: 2), most, "\(balance)")
+        }
+        XCTAssertEqual(TreeSwapLot.most(balance: .max, rate: 2), TreeRule.swapGot.upperBound)
+        XCTAssertEqual(TreeSwapLot.most(balance: 100, rate: 0), 0)
+        XCTAssertEqual(TreeSwapLot.most(balance: -5, rate: 2), 0)
+        XCTAssertEqual(TreeSwapLot.fitted(30, most: 50), 30)
+        XCTAssertEqual(TreeSwapLot.fitted(60, most: 50), 50)
+        XCTAssertEqual(TreeSwapLot.fitted(0, most: 50), 10)
+        XCTAssertEqual(TreeSwapLot.fitted(37, most: 50), 30)
+        XCTAssertEqual(TreeSwapLot.fitted(30, most: 0), 10)
+        // 選到最多的那一次一定換得成
+        var yard = trader(129)
+        let most = try TreeSwapLot.most(balance: XCTUnwrap(yard.balance("t1")), rate: 2)
+        XCTAssertEqual(most, 60)
+        XCTAssertNotNil(try? yard.swap(from: "t1", into: "t2", got: most).get())
+        XCTAssertEqual(yard.balance("t1"), 9)
+    }
+
     func test不夠不動() {
         var yard = trader(19)
         XCTAssertEqual(yard.swap(from: "t1", into: "t2", got: 10), .failure(.short(need: 1)))

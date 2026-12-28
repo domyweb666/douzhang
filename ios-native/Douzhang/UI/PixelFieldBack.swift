@@ -39,11 +39,12 @@ enum PixelSkyPlay: Equatable {
     }
 }
 
-/// 場景不會動的那一層，分成天空與地面兩張（HH）：收下之後、按開始之後那一秒多只有天空每格重畫，
-/// 地塊與地平線上的東西不跟著重畫。兩張都是內容變了才畫。
-/// 蓋房子的那一秒多，地面再拆成三張疊著：編號在它之前的、正在蓋的那一塊（只有這一小張 1/30 秒畫一次）、
+/// 場景後面那一層，天空與地面分開（HH）：收下之後、按開始之後那一秒多只有天空每格重畫，
+/// 地塊與地平線上的東西不跟著重畫。每一張都是內容變了才畫；
+/// 雲與地平線那兩張平常幾秒才動一格，也只重畫自己那一條（動畫第 3 批，PixelFieldAir.swift）。
+/// 蓋房子的那一秒多，地塊再拆成三張疊著：編號在它之前的、正在蓋的那一塊（只有這一小張 1/30 秒畫一次）、
 /// 編號在它之後的，先後跟畫成一張時一樣，前排照樣蓋得住後排的下緣。疊完就回到一張。
-/// 換時代的時候這兩張只剩舊時代的天與地，一直停著；新的天地、地平線上的、地塊另外疊在上面，
+/// 換時代的時候這幾張只剩舊時代的天與地，除了雲都停著；新的天地、地平線上的、地塊另外疊在上面，
 /// 演完同一下換回來（PixelEraBack.swift）。
 struct PixelFieldBack: View {
     var painter: PixelFieldPainter
@@ -52,6 +53,10 @@ struct PixelFieldBack: View {
     var sky: PixelSkyPlay?
     /// 這一頁看不到、減少動態、進背景
     var isStopped: Bool
+    /// 樹梢不晃：停著的時候，加上計時中與鈴響（跟祭典的畫面同一條，PixelField.showStill）
+    var isCalm: Bool
+    /// 截圖走查用：雲與樹定格在這一刻（秒）
+    var airHold: Double?
 
     var body: some View {
         let rests = sky == nil || sky?.hold != nil || isStopped
@@ -63,9 +68,22 @@ struct PixelFieldBack: View {
                     base.drawAir(&context, size: size, play: sky, past: past ?? .infinity)
                 }
             }
-            // 這一張一直是同一個：蓋的時候少畫幾塊，疊完同一下補回來
+            PixelCloudLayer(painter: base, sky: sky, isStopped: isStopped, hold: airHold)
             Canvas { context, size in
                 base.drawLand(&context, size: size)
+            }
+            PixelHorizonLayer(
+                era: base.era,
+                grid: base.grid,
+                dark: base.dark,
+                isBare: base.isBare,
+                isCalm: isCalm,
+                hold: airHold
+            )
+            .equatable()
+            // 這一張一直是同一個：蓋的時候少畫幾塊，疊完同一下補回來
+            Canvas { context, _ in
+                base.drawPlots(&context)
             }
             // 多出來的兩張跟上面那一張同一下換，不淡入淡出：半透明的東西疊兩份會閃一下
             if let rising = base.rising {
@@ -77,8 +95,13 @@ struct PixelFieldBack: View {
                 .transition(.identity)
             }
             if let epoch {
-                PixelEraBack(painter: painter, epoch: epoch, isStopped: isStopped)
-                    .transition(.identity)
+                PixelEraBack(
+                    painter: painter,
+                    epoch: epoch,
+                    isStopped: isStopped,
+                    airHold: airHold
+                )
+                .transition(.identity)
             }
         }
         .accessibilityHidden(true)

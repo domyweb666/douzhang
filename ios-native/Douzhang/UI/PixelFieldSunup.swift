@@ -53,7 +53,7 @@ extension PixelFieldPainter {
         return PixelDawn.tone(falling, goal, share: PixelSunup.dawn(past)).color
     }
 
-    /// 雲 → 弧線 → 沉下去的太陽 → 地平線上的暖色 → 升起來的太陽 → 光芒
+    /// 弧線 → 沉下去的太陽 → 地平線上的暖色 → 升起來的太陽 → 光芒
     func drawSunup(
         _ play: PixelSkySunup,
         past: Double,
@@ -65,9 +65,6 @@ extension PixelFieldPainter {
         // 剛開始，一格都還沒走：太陽升到弧線的起點
         arc.done = 0
         let box = arcBox(arc, size: size, stage: stage)
-        var faint = context
-        faint.opacity = PixelSunup.cloud(past) * (play.turned.map(PixelTurn.cloud) ?? 1)
-        drawCloud(play.clockFoot, &faint, stage: stage)
         drawDots(arc, at: past, in: box, &context)
         drawFall(play, past: past, in: box, &context, stage: stage)
         drawBands(past, &context)

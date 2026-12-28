@@ -155,7 +155,7 @@ extension WordsTree {
     static let swapAgain = "重選要給的"
 
     static func swapNote(rate: Int, lot: Int) -> String {
-        "\(rate) 份換 1 份。先選要給的，再選要拿的，一次換 \(lot) 份。"
+        "\(rate) 份換 1 份，最少換 \(lot) 份。先選要給的，再選要拿的。"
     }
 
     static func swapGive(_ goods: TribeGoods) -> String {
@@ -163,8 +163,25 @@ extension WordsTree {
     }
 
     static func swapGiveNote(_ tagName: String, amount: Int) -> String {
-        "\(tagName)，一次 \(amount) 份"
+        "\(tagName)，滿 \(amount) 份可以換"
     }
+
+    /// 選好要給的之後：那個標籤、手上有幾份
+    static func swapHave(_ tagName: String, balance: Int) -> String {
+        "\(tagName)，\(WordsTribeUI.have(balance))"
+    }
+
+    /// 選份數那一排
+    static func swapCount(gave: Int, got: Int) -> String {
+        "給 \(gave) 份，拿到 \(got) 份"
+    }
+
+    static let swapMinus = "－"
+    static let swapPlus = "＋"
+    static let swapMost = "最多"
+    static let swapLess = "少換一點"
+    static let swapMore = "多換一點"
+    static let swapMostSpoken = "換到最多"
 
     static func swapTake(_ goods: TribeGoods) -> String {
         "拿\(WordsTribe.goodsName(goods))"

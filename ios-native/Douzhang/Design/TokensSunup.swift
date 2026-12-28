@@ -84,7 +84,8 @@ extension Tokens {
 
         /// 天空幾秒之後不再變：光芒最後散完
         static let over = riseWait + riseTime * rayFrom + rayTime
-        /// 截圖走查定格的兩個時刻：太陽快沉完、弧線的點快冒完而太陽剛升
+        /// 截圖走查定格的三個時刻：雲淡到一半；太陽快沉完、弧線的點快冒完而太陽剛升
+        static let poseFade = 0.12
         static let poseFall = 0.45
         static let poseRise = 0.95
     }

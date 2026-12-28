@@ -311,6 +311,31 @@ shots=(
   "227-store-rares          sack-a       rack                stats-end  light"
   "228-store-rares-huge     sack-a       rack                stats-end  light"
   "229-home-sack-C-end      sack-c       tribe-sack-C-end    day  light"
+  # 動畫第 3 批（12-28）：雲與樹梢定格在固定的幾秒（tribe-air-秒數）。三張同一個部落，
+  # 0 秒在原位、樹直的；30.4 秒雲往左飄了 6 格、最左邊那棵樹往右歪一格；31 秒那棵往左歪
+  "230-air-farm-0        tribe-v2   tribe-air-0      day  light"
+  "231-air-farm-30       tribe-v2   tribe-air-30.4   day  light"
+  "232-air-farm-31       tribe-v2   tribe-air-31     day  light"
+  "233-air-city-dark     tribe-city tribe-air-30.4   day  dark"
+  # 整頁部落的雲橫著飄過整個天空；按開始 0.12 秒，雲從飄到的地方淡掉
+  "234-air-cover         tree-rest  tribe-air-90     day  light"
+  "235-air-sunup-fade    tribe-dawn tribe-sunup-fade day  light"
+  # 祭典一種一種看：房子掛燈透光、燈籠、營火與火星與螢火、天上的（極光、彩虹、風箏不壓到字與鈕）
+  "236-show-glow         tree-all   tribe-show-glow  day  light"
+  "237-show-glow-dark    tree-all   tribe-show-glow  day  dark"
+  "238-show-lamps        tree-all   tribe-show-lamps day  light"
+  "239-show-lamps-dark   tree-all   tribe-show-lamps day  dark"
+  "240-show-fire         tree-all   tribe-show-fire  day  light"
+  "241-show-fire-dark    tree-all   tribe-show-fire  day  dark"
+  "242-show-sky          tree-all   tribe-show-sky   day  light"
+  "243-show-sky-dark     tree-all   tribe-show-sky   day  dark"
+  "244-show-sky-focus    tree-all-focus tribe-show-sky day light"
+  # 換物資選份數：10 份、最多、大多不夠換；最大字級兩張
+  "245-swap-ten          tree-all   tribe-swap-ten   day  light"
+  "246-swap-most         tree-all   tribe-swap-most  day  light"
+  "247-swap-short        tree-low   tribe-swap       day  light"
+  "248-swap-most-huge    tree-all   tribe-swap-most  day  light"
+  "249-swap-short-huge   tree-low   tribe-swap       day  light"
 )
 
 for shot in "${shots[@]}"; do

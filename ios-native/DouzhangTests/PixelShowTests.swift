@@ -199,8 +199,8 @@ final class PixelShowFolkTests: XCTestCase {
         let high = PixelShow.smoke(tick: show.smokeLap - 1, house: houses[0], left: 10)
         XCTAssertLessThanOrEqual(low.row + low.tall, -houses[0].tall)
         XCTAssertLessThan(high.row, low.row)
-        let halo = PixelShow.glow(house: houses[2], left: 10)
-        XCTAssertEqual(halo.wide, houses[2].wide + show.glowEdge * 2)
+        // 只有發亮的那一棟掛燈
+        XCTAssertEqual(houses.map(\.lights.bulbs.isEmpty), [true, true, false])
     }
 
     func test沒點過的時候跟以前一樣多久畫一次也一樣() {

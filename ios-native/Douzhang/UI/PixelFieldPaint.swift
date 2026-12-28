@@ -36,9 +36,10 @@ struct PixelStage {
     }
 }
 
-/// 場景不會動的那一層，分兩張畫（PixelFieldBack）：天空那張是天、彩虹、太陽與雲；
-/// 地面那張疊在上面，是地 → 地平線上的東西 → 畫面上排到的地 → 選著的那一塊的框。
-/// 正在蓋房子時地面從那一塊切開（rising）：drawLand 畫到它前一塊，drawFront 從它後一塊接著畫。
+/// 場景後面那一層，由下往上分幾張畫（PixelFieldBack）：天、彩虹、太陽 → 雲 → 地與小花 →
+/// 地平線上的東西 → 畫面上排到的地與選著的那一塊的框。雲與地平線那兩張自己偶爾動一格
+/// （PixelFieldAir.swift），別張不跟著重畫。
+/// 正在蓋房子時地塊從那一塊切開（rising）：drawPlots 畫到它前一塊，drawFront 從它後一塊接著畫。
 /// 會動的（精怪、營火、村民、光點）在 PixelFolkPainter，疊在這一層上面，
 /// 這樣村民每走一步只重畫他們那一層。
 struct PixelFieldPainter {
@@ -96,15 +97,19 @@ struct PixelFieldPainter {
         }
     }
 
-    /// 地面那一張，疊在天空上面：還在地平線下面的太陽被地面蓋住。
-    /// 正在蓋房子時只畫到那一塊的前一塊，後面的在 drawFront
+    /// 地面那一張，疊在天空上面：還在地平線下面的太陽被地面蓋住
     func drawLand(_ context: inout GraphicsContext, size: CGSize) {
         guard grid.cols > 0, grid.heightPx > 0 else { return }
         let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
         drawEarth(&context, size: size, stage: stage)
         guard !isBare else { return }
         drawFlowers(&context, stage: stage)
-        drawHorizon(&context, stage: stage)
+    }
+
+    /// 地塊那一張，疊在地平線上的東西前面。正在蓋房子時只畫到那一塊的前一塊，後面的在 drawFront
+    func drawPlots(_ context: inout GraphicsContext) {
+        guard !isBare, grid.cols > 0, grid.heightPx > 0 else { return }
+        let stage = PixelStage(grid: grid, inks: PixelInks.scene(dark: dark))
         guard let rising else {
             drawFront(&context, after: -1)
             return
@@ -123,22 +128,6 @@ struct PixelFieldPainter {
             drawPlot(plots[index], on: grid.usual(index), &context, stage: stage)
         }
         drawPicked(&context)
-    }
-
-    /// 地平線上：鋪滿的柵欄或石牆，再來是遠處的樹、石頭、旗子
-    private func drawHorizon(_ context: inout GraphicsContext, stage: PixelStage) {
-        let decor = PixelArtScenery.decor(era)
-        let foot = grid.horizonPx + Art.horizonSink * grid.unit
-        if let tile = decor.tile, tile.width > 0 {
-            // 多鋪一格：寬不夠整除時右邊會多出不到一格，沒鋪到牆會缺一條
-            for col in stride(from: 0, to: grid.cols + 1, by: tile.width) {
-                stage.stamp(tile, &context, col: col, foot: foot)
-            }
-        }
-        for prop in decor.far {
-            let col = grid.col(prop.share, width: prop.sprite.width)
-            stage.stamp(prop.sprite, &context, col: col, foot: foot)
-        }
     }
 
     /// 一塊地：還沒開墾的一塊淡色、空地一個小「＋」、在蓋的由下往上長、蓋好的整張

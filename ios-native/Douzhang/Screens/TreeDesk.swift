@@ -101,14 +101,14 @@ final class TreeDesk {
         return result
     }
 
-    /// 換物資：拿 swapLot 份。
+    /// 換物資：拿 got 份（TreeSwapLot）。
     func swap(
         from: String,
         to target: String,
+        got: Int,
         at bench: TreeBench,
         now: Millis
     ) -> Result<TreeDone, TribeFail> {
-        let got = TreeFind.swapLot
         let state = bench.state
         let result = bench.book.swap(from: from, to: target, got: got, state: state, now: now)
         bench.refresh(now: now)
@@ -132,9 +132,6 @@ struct TreeBench {
 
 /// 在樹那一份裡找東西。
 enum TreeFind {
-    /// 換物資一次拿幾份（規格 1.7）
-    static let swapLot = 10
-
     static func line(_ shot: TreeShot, _ typeId: String?) -> TreeLine? {
         guard let typeId else { return nil }
         return shot.lines.first { $0.stock.id == typeId }

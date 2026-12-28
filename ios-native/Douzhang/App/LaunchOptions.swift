@@ -142,7 +142,32 @@ enum LaunchOptions {
         return page.hasPrefix(head) ? SackSampleShot(String(page.dropFirst(head.count))) : nil
     }
 
-    /// "tribe-sunup-fall"、"-rise"：計時中那一頁定格在按開始的那一刻（太陽快沉完、從左邊升起來）
+    /// "tribe-air-30.4"：雲與樹定格在第 30.4 秒的樣子（PixelBreeze）。待機在首頁，休息在整頁部落。
+    /// "tribe-sunup-fade" 的雲固定飄開幾格，看是不是從那裡淡掉
+    static var tribeAir: Double? {
+        if tribeSunup == .fade {
+            return 24
+        }
+        let page = value("DOUZHANG_PAGE")
+        let head = "tribe-air-"
+        return page.hasPrefix(head) ? Double(page.dropFirst(head.count)) : nil
+    }
+
+    /// "tribe-show-glow"、"-lamps"、"-fire"、"-sky"：點過的祭典只畫這幾種，一種一種看得清楚
+    static func shows(_ all: [TreeShow: [String]]) -> [TreeShow: [String]] {
+        let picks: [TreeShow]
+        switch value("DOUZHANG_PAGE") {
+        case "tribe-show-glow": picks = [.glow]
+        case "tribe-show-lamps": picks = [.lanterns]
+        case "tribe-show-fire": picks = [.bonfire, .sparks, .fireflies]
+        case "tribe-show-sky": picks = [.aurora, .rainbow, .kite, .stars]
+        default: return all
+        }
+        return all.filter { picks.contains($0.key) }
+    }
+
+    /// "tribe-sunup-fade"、"-fall"、"-rise"：計時中那一頁定格在按開始的那一刻
+    /// （雲淡到一半、太陽快沉完、從左邊升起來）
     static var tribeSunup: PixelSunupMoment? {
         let page = value("DOUZHANG_PAGE")
         let head = "tribe-sunup-"
@@ -169,9 +194,18 @@ enum LaunchOptions {
         value("DOUZHANG_PAGE") == "tribe-planting"
     }
 
-    /// "tribe-swap"：整頁部落一打開就開換物資半頁（要學會以物易物才有）
+    /// "tribe-swap"：整頁部落一打開就開換物資半頁（要學會以物易物才有）。
+    /// "tribe-swap-ten"、"-most"：再選好給第一種，份數停在 10 份、最多
     static var tribeSwap: Bool {
-        value("DOUZHANG_PAGE") == "tribe-swap"
+        value("DOUZHANG_PAGE").hasPrefix("tribe-swap")
+    }
+
+    static var swapPicked: Bool {
+        ["tribe-swap-ten", "tribe-swap-most"].contains(value("DOUZHANG_PAGE"))
+    }
+
+    static var swapMost: Bool {
+        value("DOUZHANG_PAGE") == "tribe-swap-most"
     }
 
     /// 樹頁的截圖走查停在哪裡。跟用手點同一條路

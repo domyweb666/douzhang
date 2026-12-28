@@ -156,9 +156,13 @@ enum PixelSunup {
 
 /// 截圖走查定格在按開始的哪一刻：太陽快沉完、太陽剛從左邊升起來。
 enum PixelSunupMoment: String, CaseIterable {
-    case fall, rise
+    case fade, fall, rise
 
     var past: Double {
-        self == .fall ? Tokens.Sunup.poseFall : Tokens.Sunup.poseRise
+        switch self {
+        case .fade: Tokens.Sunup.poseFade
+        case .fall: Tokens.Sunup.poseFall
+        case .rise: Tokens.Sunup.poseRise
+        }
     }
 }

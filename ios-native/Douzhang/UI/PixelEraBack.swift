@@ -10,10 +10,22 @@ struct PixelEraBack: View {
     let painter: PixelFieldPainter
     let epoch: PixelEraPlay
     let isStopped: Bool
+    let airHold: Double?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            PixelEraTideLayer(epoch: epoch, heaven: heaven, isStopped: isStopped)
+            PixelEraTideLayer(
+                epoch: epoch,
+                heaven: heaven,
+                clouds: PixelCloudDrift(
+                    painter: painter,
+                    isStill: reduceMotion,
+                    isStopped: isStopped,
+                    hold: airHold
+                ),
+                isStopped: isStopped
+            )
             if painter.shows.has(.flowers) {
                 Canvas { context, _ in
                     painter.drawMeadow(&context)
@@ -91,6 +103,8 @@ struct PixelEraRing: Shape {
 private struct PixelEraTideLayer: View {
     let epoch: PixelEraPlay
     let heaven: PixelEraHeaven
+    /// 新時代的雲：自己照時刻飄，跟底下舊時代的同一個位置，演完換回平常那一層也是
+    let clouds: PixelCloudDrift
     let isStopped: Bool
 
     var body: some View {
@@ -107,8 +121,11 @@ private struct PixelEraTideLayer: View {
         return ZStack {
             ring(radii.rim)
                 .fill(Art.rim.rgb(dark: heaven.dark).color, style: sharp)
-            heaven.equatable()
-                .clipShape(ring(radii.shown), style: sharp)
+            ZStack(alignment: .topLeading) {
+                heaven.equatable()
+                clouds.equatable()
+            }
+            .clipShape(ring(radii.shown), style: sharp)
         }
     }
 
