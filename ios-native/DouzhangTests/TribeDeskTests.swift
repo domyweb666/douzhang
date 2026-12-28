@@ -83,7 +83,7 @@ final class TribeDeskTests: XCTestCase {
     func test只送一部分最近的拜不震() {
         let record = worked(60)
         let book = makeBook()
-        // 以前的工地：要 100，送過 10
+        // 以前的工地：要 100，送過 10。那 10 份也是這 60 份裡的，手上剩 50
         book.adopt(TribeSheet(plots: [0: TribeSample.plot("t2", tier: 1, paid: 10)]))
         let desk = makeDesk(record, book: book)
         desk.tap(0)
@@ -91,7 +91,7 @@ final class TribeDeskTests: XCTestCase {
         XCTAssertEqual(desk.finished, 0)
         XCTAssertEqual(desk.worship, PixelWorship(plot: 0, full: false, seq: 1))
         XCTAssertNil(desk.picked)
-        XCTAssertEqual(desk.toast?.text, "送了 60 份，\(axe)又高了一點")
+        XCTAssertEqual(desk.toast?.text, "送了 50 份，\(axe)又高了一點")
         // 手上沒有了再送：什麼都不變，半頁留著
         desk.tap(0)
         desk.give(state: record, book: book, now: now)
