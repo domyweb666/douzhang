@@ -10,8 +10,11 @@ enum SackDice {
     /// 0...9999。key 是 Tribe.key(of:)（那一趟的編號，從開始時刻來，例如 "r1798300800000"）
     static func roll(_ key: String) -> Int {
         var hash = basis
-        for byte in (SackRule.salt + key).utf8 {
-            hash = (hash ^ UInt32(byte)) &* prime
+        // 分開走，不先接成一條新的字串：一萬趟就是一萬條
+        for part in [SackRule.salt.utf8, key.utf8] {
+            for byte in part {
+                hash = (hash ^ UInt32(byte)) &* prime
+            }
         }
         return Int(mixed(hash) % UInt32(SackRule.dice))
     }
