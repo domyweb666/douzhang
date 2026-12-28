@@ -33,6 +33,8 @@ final class TribeDesk {
     /// 選地模式要蓋的那一樣、樹頁要選著的那一樣（pick、openTree，TribeDesk+Pick.swift）
     var planting: GroveItem?
     var treeItem: GroveItem?
+    /// 剛才那一下讓樹開了第幾排；沒有是 nil。房子疊完才講，先記著
+    @ObservationIgnored var openedRow: Int?
     /// 地塊的半頁收好之後要開樹頁（seeTree、sheetClosed）
     @ObservationIgnored var treeNext: TreeStop?
     /// 第一樣蓋好之後開始過下一趟了（TribeDesk+Guide.swift）
@@ -180,7 +182,10 @@ final class TribeDesk {
         trips: TripBook?,
         now: Millis
     ) {
+        let rows = snapshot?.grove.openRows ?? 1
         refresh(state, book: book, trips: trips, now: now)
+        let opened = snapshot?.grove.openRows ?? 1
+        openedRow = opened > rows ? opened : nil
         switch result {
         case let .success(done):
             let hadSheet = picked != nil

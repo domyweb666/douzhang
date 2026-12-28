@@ -94,7 +94,10 @@ extension TribeDesk {
         case .plant?:
             TribeTalk(text: WordsTribeGuide.plant, pose: .raise)
         case .next?:
-            firstBuilt.map { _ in TribeTalk(text: WordsTribeGuide.next, pose: .raise) }
+            firstBuilt.map { _ in
+                let item = snapshot?.grove.next.item
+                return TribeTalk(text: WordsTribeGuide.next(item), pose: .raise)
+            }
         case nil:
             nil
         }

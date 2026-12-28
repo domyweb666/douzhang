@@ -96,18 +96,22 @@ final class TribeUIWordsTests: XCTestCase {
     func test空地選單的字() {
         let house = offer(tier: 1, cost: 300)
         let small = offer(tier: 0, cost: 50)
-        XCTAssertEqual(WordsTribeUI.offerName(house), "工作的\(axe)")
-        XCTAssertEqual(WordsTribeUI.houseCost(house), "\(stone) 300 份，可以先送一部分")
-        XCTAssertEqual(WordsTribeUI.smallCost(small), "\(stone) 50 份")
-        XCTAssertEqual(WordsTribeUI.offerCost(house), WordsTribeUI.houseCost(house))
-        XCTAssertEqual(WordsTribeUI.offerCost(small), WordsTribeUI.smallCost(small))
+        // 一棵樹（LL 規格 1.5、4.2）：不分標籤、兩種一次付清，沒有「先送一部分」
+        var two = house
+        two.need = [.stone: 240, .grain: 160]
+        two.lack = [.grain: 32]
+        XCTAssertEqual(WordsTribeUI.offerName(house), axe)
+        XCTAssertEqual(WordsTribeUI.offerCost(two), "穀子 160 份、\(stone) 240 份")
+        XCTAssertEqual(WordsTribeUI.offerLack(two), "還差穀子 32 份")
+        XCTAssertEqual(WordsTribeUI.nextSpoken(two), "下一樣，\(axe)，還差穀子 32 份，看樹")
+        XCTAssertEqual(WordsTribeUI.offerCost(small), "\(stone) 50 份")
         XCTAssertEqual(WordsTribeUI.have(120), "你有 120")
-        XCTAssertEqual(WordsTribeUI.offerSpoken(small), "工作的\(pile)，\(stone) 50 份，你有 120")
+        XCTAssertEqual(WordsTribeUI.offerSpoken(small), "\(pile)，\(stone) 50 份")
         XCTAssertEqual(
             WordsTribeUI.menuShort,
             "倉庫裡的物資還不夠。小東西要 \(TribeRule.smallCost) 份。"
         )
-        XCTAssertEqual(WordsTribeUI.menuWait(3), "還有 3 樣要等物資。想要哪種物資，就用那個標籤專注。")
+        XCTAssertEqual(WordsTribeUI.menuAll, "去科技樹看全部")
     }
 
     func test工地的字() {
@@ -132,6 +136,10 @@ final class TribeUIWordsTests: XCTestCase {
     func test動作之後的四種說法() {
         let small = built(tier: 0, paid: 50, cost: 50)
         XCTAssertEqual(WordsTribeUI.built(done(.started, small, moved: 50)), "\(pile)蓋好了")
+        XCTAssertEqual(
+            WordsTribeUI.built(done(.started, small, moved: 50), row: 3),
+            "\(pile)蓋好了，第 3 排開了"
+        )
         XCTAssertEqual(
             WordsTribeUI.begun(done(.started, built(), moved: 120)),
             "\(axe)動工了，先送了 120 份"
@@ -173,7 +181,7 @@ final class TribeUIWordsTests: XCTestCase {
             WordsTribeUI.goTribe,
             WordsTribeUI.needFire,
             WordsTribeUI.menuShort,
-            WordsTribeUI.menuWait(2),
+            WordsTribeUI.menuAll,
             WordsTribeUI.historyEmpty,
             WordsTribeUI.gainFull(gain(25, isFirst: true, era: .farming)),
             WordsTribeUI.gain(gain(0)),
@@ -207,15 +215,11 @@ extension TribeUIWordsTests {
     }
 
     func test要先學會選地與搬家的字() {
-        let house = offer(tier: 2, cost: 300)
-        XCTAssertEqual(WordsTribeUI.gateCost(house, learn: 50), "要先學會蓋法，\(stone) 50 份")
-        XCTAssertEqual(
-            WordsTribeUI.gateSpoken(house, learn: 50),
-            "\(WordsTribeUI.offerName(house))，要先學會蓋法，\(stone) 50 份，看樹"
-        )
+        var house = offer(tier: 1, cost: 300)
+        house.lack = [.stone: 40]
         XCTAssertEqual(WordsTribeUI.plantBar(axe), "點一塊空地，蓋\(axe)")
         XCTAssertEqual(WordsTribeUI.moveBar(axe), "點一塊空地，把\(axe)搬過去")
-        XCTAssertEqual(WordsTribeUI.plantShort(house), "\(stone)用完了，用「工作」專注就有")
+        XCTAssertEqual(WordsTribeUI.plantShort(house), "\(axe)還差\(stone) 40 份")
         let house300 = built(paid: 300)
         let moved = TribeDone(deed: .moved, plot: 1, built: house300, moved: 0, finished: false)
         XCTAssertEqual(WordsTribeUI.moved(moved), "\(axe)搬過去了")

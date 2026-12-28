@@ -36,7 +36,7 @@ final class TribeDeskGuideTests: XCTestCase {
         XCTAssertTrue(desk.isTalking)
     }
 
-    func test收下第一趟休息那頁直接點地蓋好才換回開整頁() {
+    func test收下第一趟休息那頁直接點地蓋好才換回開整頁() throws {
         let book = makeBook()
         let desk = makeDesk(state, book: book)
         let ask = TribeTalk(text: WordsTribeGuide.plant, pose: .raise)
@@ -54,7 +54,8 @@ final class TribeDeskGuideTests: XCTestCase {
         XCTAssertFalse(desk.asksForPlot)
         XCTAssertTrue(desk.opensWhole(.rest))
         XCTAssertFalse(desk.opensWhole(.idle))
-        let next = TribeTalk(text: WordsTribeGuide.next, pose: .raise)
+        let item = try XCTUnwrap(desk.snapshot?.grove.next.item)
+        let next = TribeTalk(text: WordsTribeGuide.next(item), pose: .raise)
         XCTAssertEqual(desk.talk(goods: .grain, isResting: true), next)
         // 蓋過的當下已經算過，畫面不用再算一次
         XCTAssertTrue(desk.isFresh(book, sheet: nil))
@@ -232,8 +233,14 @@ final class WordsTribeGuideTests: XCTestCase {
             "村民說：搬回來了！這些夠蓋第一樣，點一塊地。"
         )
         XCTAssertEqual(
-            WordsTribeGuide.spoken(WordsTribeGuide.next),
+            WordsTribeGuide.spoken(WordsTribeGuide.next(nil)),
             "村民說：下一趟搬回來的，再挑一樣蓋。"
+        )
+        // 一棵樹（LL 規格 4.2）：帶下一樣的名字
+        let well = GroveItem(god: .earth, tier: 2)
+        XCTAssertEqual(
+            WordsTribeGuide.spoken(WordsTribeGuide.next(well)),
+            "村民說：下一趟先搬水井缺的，想換就去科技樹釘別的。"
         )
     }
 

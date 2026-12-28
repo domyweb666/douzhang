@@ -69,22 +69,24 @@ enum WordsTribeUI {
 
     // MARK: 空地的選單
 
-    /// 「工作的石斧」：兩個自訂標籤蓋的東西同名，帶著標籤才分得出來。
+    /// 一棵樹只有一座水井，不分標籤（LL 規格 4.2）。
     static func offerName(_ offer: TribeOffer) -> String {
-        "\(offer.tagName)的\(WordsTribe.thingName(offer.god, tier: offer.tier))"
+        WordsTribe.thingName(offer.god, tier: offer.tier)
     }
 
-    static func houseCost(_ offer: TribeOffer) -> String {
-        "\(smallCost(offer))，可以先送一部分"
-    }
-
-    static func smallCost(_ offer: TribeOffer) -> String {
-        "\(WordsTribe.goodsName(offer.goods)) \(offer.cost) 份"
-    }
-
-    /// 小東西要付滿，大房子可以先送一部分。
+    /// 要付什麼：「穀子 240 份、木頭 160 份」。一次付清。
     static func offerCost(_ offer: TribeOffer) -> String {
-        offer.tier == 0 ? smallCost(offer) : houseCost(offer)
+        let need = GroveShare.list(offer.need)
+        return amounts(need.isEmpty ? [GroveShare(goods: offer.goods, amount: offer.cost)] : need)
+    }
+
+    /// 下一樣還不夠：「還差木頭 32 份、穀子 120 份」
+    static func offerLack(_ offer: TribeOffer) -> String {
+        "還差\(amounts(GroveShare.list(offer.lack)))"
+    }
+
+    private static func amounts(_ shares: [GroveShare]) -> String {
+        shares.map { "\(WordsTribe.goodsName($0.goods)) \($0.amount) 份" }.joined(separator: "、")
     }
 
     static func have(_ balance: Int) -> String {
@@ -92,15 +94,19 @@ enum WordsTribeUI {
     }
 
     static func offerSpoken(_ offer: TribeOffer) -> String {
-        "\(offerName(offer))，\(offerCost(offer))，\(have(offer.balance))"
+        "\(offerName(offer))，\(offerCost(offer))"
     }
 
     static var menuShort: String {
         "倉庫裡的物資還不夠。小東西要 \(TribeRule.smallCost) 份。"
     }
 
-    static func menuWait(_ count: Int) -> String {
-        "還有 \(count) 樣要等物資。想要哪種物資，就用那個標籤專注。"
+    /// 最下面那顆：其他的都在樹上看
+    static let menuAll = "去科技樹看全部"
+
+    /// 下一樣那一列讀屏念的
+    static func nextSpoken(_ offer: TribeOffer) -> String {
+        "下一樣，\(offerName(offer))，\(offerLack(offer))，\(seeTree)"
     }
 
     // MARK: 工地與蓋好的
@@ -143,11 +149,10 @@ enum WordsTribeUI {
 
     // MARK: 動作之後那句話
 
-    /// 大房子蓋好會在樹上開出東西，接在後面講。
-    static func built(_ done: TribeDone) -> String {
+    /// 「水井蓋好了」；樹開了下一排就接著講「水井蓋好了，第 3 排開了」。
+    static func built(_ done: TribeDone, row: Int? = nil) -> String {
         let line = "\(thing(done.built))蓋好了"
-        let names = openedNames(done.built)
-        return names.isEmpty ? line : "\(line)，開出：\(names)"
+        return row.map { "\(line)，第 \($0) 排開了" } ?? line
     }
 
     static func begun(_ done: TribeDone) -> String {
@@ -233,15 +238,6 @@ extension WordsTribeUI {
     /// 選地模式「取消」念什麼
     static let plantCancel = "取消，不選地了"
 
-    /// 空地清單：下一棟還不會蓋。「要先學會蓋法，穀子 50 份」。
-    static func gateCost(_ offer: TribeOffer, learn: Int) -> String {
-        "要先學會蓋法，\(WordsTribe.goodsName(offer.goods)) \(learn) 份"
-    }
-
-    static func gateSpoken(_ offer: TribeOffer, learn: Int) -> String {
-        "\(offerName(offer))，\(gateCost(offer, learn: learn))，\(seeTree)"
-    }
-
     /// 這一棟在樹上開出的那幾顆的名字，用頓號接；小東西、沒開出東西的回空字串。
     static func openedNames(_ built: TribeBuilt) -> String {
         guard built.tier >= 1, !built.opens.isEmpty else { return "" }
@@ -261,9 +257,9 @@ extension WordsTribeUI {
         "點一塊空地，把\(name)搬過去"
     }
 
-    /// 選了地才發現那種物資一份都沒有。
+    /// 選了地才發現不夠了（別台剛花掉）。
     static func plantShort(_ offer: TribeOffer) -> String {
-        "\(WordsTribe.goodsName(offer.goods))用完了，用「\(offer.tagName)」專注就有"
+        "\(offerName(offer))\(offerLack(offer))"
     }
 
     static func moved(_ done: TribeDone) -> String {

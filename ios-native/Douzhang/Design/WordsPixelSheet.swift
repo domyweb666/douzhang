@@ -20,23 +20,15 @@ enum WordsPixelSheet {
     /// 最下面那顆。部落關掉用原本的 Words.newTag（「＋ 新標籤」）；加號跟那顆一樣寫在字裡
     static let godsAdd = "＋ 多拜一位神（新增標籤）"
 
-    /// 每列第二行：「一趟 45 分，換穀子 45 份」。
-    /// 部落關掉（goods 是 nil）、這趟換 0 份（今天的物資領完了）只寫「一趟 45 分」：畫面上不寫 0。
-    static func godsTrip(len: Double, goods: TribeGoods?, amount: Int) -> String {
+    /// 每列第二行：「一趟 45 分」；不釘下一樣的人包照標籤帶，寫「一趟 45 分，帶石頭」。
+    static func godsTrip(len: Double, goods: TribeGoods?) -> String {
         let base = "一趟 \(Words.typeLen(len))"
-        guard let goods, amount > 0 else { return base }
-        return "\(base)，換\(WordsTribe.goodsName(goods)) \(amount) 份"
+        return goods.map { "\(base)，帶\(WordsTribe.goodsName($0))" } ?? base
     }
 
-    /// 每列第三行：「下一樣：水井，還差 200 份」。name 是下一棟的名字（WordsTribe.buildingName）。
-    /// 現在就蓋得起（還差 0 份）換成「下一樣：水井，蓋得起了」，不寫 0。
-    static func godsNext(name: String, lack: Int) -> String {
-        lack > 0 ? "下一樣：\(name)，還差 \(lack) 份" : "下一樣：\(name)，蓋得起了"
-    }
-
-    /// 整列讀屏念的一句：名字、神名、一趟幾分換什麼、下一樣，有的才念。
-    static func godsSpoken(name: String, god: String?, trip: String, next: String?) -> String {
-        [name, god, trip, next].compactMap { $0 }.joined(separator: "，")
+    /// 整列讀屏念的一句：名字、神名、一趟幾分，有的才念。
+    static func godsSpoken(name: String, god: String?, trip: String) -> String {
+        [name, god, trip].compactMap { $0 }.joined(separator: "，")
     }
 
     /// 鉛筆讀屏念的：「改工作的名字、顏色、長度」

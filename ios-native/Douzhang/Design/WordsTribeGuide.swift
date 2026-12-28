@@ -4,8 +4,12 @@ import Foundation
 enum WordsTribeGuide {
     /// 收下第一趟之後
     static let plant = "搬回來了！這些夠蓋第一樣，\n點一塊地。"
-    /// 第一樣蓋好之後
-    static let next = "下一趟搬回來的，\n再挑一樣蓋。"
+    /// 第一樣蓋好之後。名字是下一樣的：「下一趟先搬農田缺的，想換就去科技樹釘別的。」
+    static func next(_ item: GroveItem?) -> String {
+        guard let item else { return "下一趟搬回來的，\n再挑一樣蓋。" }
+        let name = WordsTribe.thingName(item.god, tier: item.tier)
+        return "下一趟先搬\(name)缺的，\n想換就去科技樹釘別的。"
+    }
     /// 物資條那一格花光時代替數字
     static let usedUp = "用完了"
 
