@@ -1,7 +1,15 @@
 # tree-b：一棵樹的乙包，規則（2026-12-29，**做到一半**）
 
-規則寫好、對過參考答案，**還沒接上**：`Tribe.snapshot`、倉庫、地塊、樹現在還是舊算法，app 玩起來沒變。丙、丁還不能開工。
-接上會同時改到約 20 個程式檔與 60 個測試檔，那一段要一口氣做完，所以停在這裡交接。
+**現在的狀態（第二位接手後）：app 的程式全部接上了，測試還沒改完，這個分支編不過測試，不能合、不能打包。**
+最後一個全部編得過的 commit 是 `03378b5`（macOS run 52343627764：編譯過，單元測試只紅 `TribeDeskKneelTests`、`TribeDeskEpochTests`、`WordsOldThemeTests` 那三份，別的分支修過了）。
+
+| 查過的 | 結果 |
+|---|---|
+| Linux 編 `Core/` 等規則層（run 52346890417 起） | 過 |
+| SwiftLint、SwiftFormat（run 52348277025） | 過 |
+| `check.mjs` | 34 條 0 紅 |
+| `Screens/`、`UI/`、`App/` 的畫面程式 | **沒編過**，要 macOS |
+| 任何一條 Swift 測試（含新的 `GroveBookTests`） | **沒跑過**，測試那一包編不過 |
 
 ## 寫好的（都是新檔，沒改任何既有檔、沒改任何既有答案）
 
@@ -22,27 +30,49 @@
 - 以前點過技術的人每一趟不變少；一萬趟含五千筆分配 0.2 秒內。
 - 隨機 8 局整局對 `logic.js`：餘額、加成、開包、開排、開地、下一樣、分配、三十格、三十六個價錢。
 
-**還沒有的**：一次付清、不能拆、舊工地照原價蓋完（動作）、面板兩行分法、`TribeBook.build／pin／carry`。
+## 接上了什麼（還沒有測試證明）
+
+- `GroveTally(state, sheet:, hauled:)`：紀錄走一遍、地上看一遍，往下傳。`Tribe.snapshot` 多 `carry`、`pin`，多 `grove`。
+- `TribeStock` 固定六個，id 是物資 rawValue；`earned − spent` 就是 `Grove.raw`。
+- `TribeOffer` 多 `item`、`need`、`lack`；`TribeLand.start(offer)` 換成 `build(item)`，一次付清。`give` 只剩舊工地用。
+- 三十樣 `isRooted`；`gate`、`opens`、`laterFirst` 欄位還在、永遠是空的，丁清掉。
+- `Tree.light`、`TribeBook.light`、`TreeDesk.light` 整個刪掉，不是擋掉。舊樹頁「學會」「點亮」是灰的（`TreeAsk.isActive`）。
+- `TribeBook+Grove.swift`：`pin(_:now:)`（回 Bool，沒開的、蓋好的不收）、`carry(tripKey:state:)`（給收下**之後**的 state）。
+- 換物資寫物資的 rawValue；能不能換看 `GroveLand.swapRate`。
+- 祭典 `Grove.shows`、`Grove.lastGift`；`TribeGain.show`、`sure`、`more`（面板兩行）。
+- `PixelRackGot.find(_, sheet:)` 按物資對帳，多 `goodsByDay`、`total(_, goods:)`；`RackSeen` 看整份 `sheet`。
+- `shownRows(era:plots:tree:)`：樹開的排另外傳。`PixelEraCue.land`：樹已經開的排，換時代時不會先蓋起來再翻開（動畫本身沒動）。
+- `TribeOwing`、`TribeBump` 改成按物資；`TribeLand.sources` 一種物資一條線各推一次。
 
 ## 還要做的（照這個順序）
 
-1. `TribeStock` 一種物資一個：`id` 是物資的 rawValue，照 `TribeGoods.allCases` 固定六個；`earned − spent` 要等於 `Grove.raw`（負數留給差額用，`balance` 照舊夾 0）。`hauled` 併進來。
-2. `Tribe.snapshot` 加 `carry`、`pin`（預設空的），裡面組的 `TribeSheet` 也要帶；`TribeSnapshot.grove`；`openRows` 改用 `landRows`。`Grove.plan(_ shot:)` 就是 `shot.grove.next.loads`。`Tribe.sacks`、`Grove.trips` 一次算好往下傳，`lastGain` 現在會自己再走三遍。
-3. `Tribe.earned`、`Tribe.bonus` 要看房子：加 `plots`。`HomeYield.amount` 也要傳，不然預告的 +N 會少房子那一份。
-4. `TribeOffer` 加 `item`、`need`、`lack`；清單排法：蓋得起的 → 下一樣 → 其他開了的 → 六種小東西。蓋的時候照 `item` 找，新房子一次付清，地塊寫 `item`、`parts`；有 `item` 的 `TribeLand.price` 就是它的 `paid`。
-5. 三十樣蓋好一律不能拆（`isRooted`），自訂標籤的舊房子可以；`laterFirst`、`gate`、`opens` 沒有用了。
-6. **`Tree.light` 一定要關掉**：節點付的已經全退，還能點就等於白拿。
-7. `TribeLand.shownRows` 要連樹開的那幾排一起算，不然開了看不到。`TribeDesk+Epoch` 用新的地塊配舊時代算「換前幾排」，直接看地塊開沒開會讓換時代前後一樣高，要另外傳樹開到第幾排。
-8. `PixelRackGot` 按物資對帳；`RackSeen`（分工表沒列）只看樹變了才重算，要加看地塊與分配。
-9. `TribeBook.carry(tripKey:state:)`：建議 `state` 給收下之後的，裡面把那一趟拿掉再算；已經記過、紀錄裡沒有那一趟就不寫。
-10. 新手帶路 `lead` 改看物資：第一趟會先帶農田的穀子，不是標籤那種。
+1. 把測試編過。編譯器一次只報幾份，`ci.sh linux` 要跑好幾輪。確定要改的寫法：
+   - `Tribe.lastGain(state, tree:)` 沒有了，用 `Tribe.snapshot(...).lastGain`。
+   - `stocks.first { $0.id == "t1" }` 改成物資名（"grain"）；`TribeLand.stocks`、`offers`、`spent`、`Tree.spent`、`swapped`、`TribeLand.opens`、`hasLater` 沒有了。
+   - `book.start(offer, ...)` 改 `book.build(item, ...)`；`TreeDone` 只剩 `paid`；`TribeGoal` 沒有 `typeId`，`find` 不收標籤。
+   - `PixelRackGot.find(state, tree:)` 改 `sheet:`；`sources` 改 `sheet:`；`TribeBump(typeId:)`、`TribeOwing(typeId:)` 換了。
+   - `TreeYardSample.light`、`TribeYardSample.learn` 已改成直接寫紀錄（當作別台舊版點的），不回結果。
+2. 改答案，逐條把理由寫進這份檔。`TreePriceTests`、`TreeAnswers*`、`TreeRuleTests` 對的是舊的價錢與點亮規則，整組換掉了：新的由 `GroveAnswers` 守，可以刪，刪之前確認每一條在 Grove 那邊有對應。
+3. 跑 `GroveBookTests`（新的，沒跑過）：每個動作後總數守恆、兩台各蓋同一樣、節點同步與匯入不重複扣也不重複退、一次付清、不能拆、舊工地照原價、`carry` 只寫一次、釘、換時代前後排數。
+4. `MAC=macos-26 ci.sh mac`，截圖 60、61、64，並看圖。
+5. 還缺的測試：祭典 `lastGift`、`sure`＋`more` 等於 `amount`、`TribeOwing.left`、`RackSeen` 只改釘或地塊時會重算、`PixelEraCue.land`。
 
-會跟著改答案的測試：`TreeRuleTests`、`TreeMoveTests`、`TreePriceTests`、`TreeSwapTests`、`TribeLandTests`、`TribeMoveTests`、`TribeGoalTests`、`TribeGuideTests`、`TribeSourceTests`、`TribeCellarStockTests`、`TribeStoryTests`；只在 macOS 跑的有 `TreeDesk*`、`TribeDesk*`、`PixelRackTests`、`AppModelTribeTests`、`TribeGodsWordsTests`。逐條寫理由。
+## 給丙、丁的接法
+
+- 丙：樹頁只看 `desk.snapshot.grove`（`cells`、`openRows`、`next`、`ready`）。釘：`book.pin(item.text／""／GrovePin.auto, now:)`。蓋：`desk.tree` 的選地模式還拿 `TreeNode`，換成 `GroveItem`，`TribeDesk.place` 裡那一行跟著改。舊的 `Tree.shot`、`TreeEffects` 的價錢、`TreeHouses` 跟舊樹頁一起刪，只留 `TreeEffects.shows`。換物資那張還寫標籤名。
+- 丁：`HomeRunPage.keep` 收下之後、`refresh` 之前叫 `book.carry(tripKey:state:)`。**沒接以前每一趟都照標籤帶**，首頁「走完還差」已經照新的算（當作會先帶缺的），兩邊要一起上。
+- 丁：首頁與鈴響的物資名還是標籤那種，用 `Grove.spread(數量, typeId:, loads: shot.grove.next.loads)` 分。標籤選單的下一樣已經拿掉（`goal: nil`）。
+- 丁：倉庫每列的「這週幾分鐘」暫時是給這種物資的那些標籤加起來，動 M9 到 M12 前先走 `domi-analytics-control`。
+- 物資的顏色與 `tagName` 暫時是設定裡第一個給那種物資的標籤。
 
 ## 代決
 
 1. 刪掉的標籤賺的也算進物資：它蓋的房子照樣扣，不算會變負的。比現在多，不會少。
 2. 以前地圖搬回來的照標籤換成物資，算進餘額（`logic.js` 沒寫這一項）。
 3. 「讓村民挑」不挑還沒開的；工地也在能挑的裡面，跟 `logic.js` 一樣。
+4. 節點帶來的村民不再算，只看房子（規格「其他舊技術只看房子」）。
+5. 小東西的顏色也用最後收下那一趟的標籤，跟 `logic.js` 一樣。
+6. 舊標籤刪掉的工地可以繼續送：物資不分標籤了。
+7. 有工地的那一樣不列在空地選單；蓋不起的大房子照列，按不下去。
 
 已知：拆掉以前沒學蓋法就蓋成的自訂標籤舊房子，那一排可能關回去（`logic.js` 也是）；蓋好的不受影響。
