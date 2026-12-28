@@ -101,7 +101,7 @@ enum WeekNotes {
     /// 每個標籤看它那時候的長度（四週裡最後一趟用的），滿 5 趟才算；好幾個都滿就取趟數最多的。
     /// 不用設定裡現在的長度：改了長度，以前那幾週的句子會跟著變。
     private static func length(_ trips: ArraySlice<WeekTrip>) -> WeekLength? {
-        let known = trips.filter { $0.isLengthKnown }
+        let known = trips.filter(\.isLengthKnown)
         var best: WeekLength?
         var bestLast = 0.0
         // 編號先排過：一樣多又同一刻的，每次挑到的才是同一個

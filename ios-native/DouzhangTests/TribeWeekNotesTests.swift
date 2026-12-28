@@ -131,10 +131,11 @@ final class TribeWeekNotesTests: XCTestCase {
     func test時段差剛好三成才寫照一天的先後() {
         let morning = block(.morning, kept: 7, voided: 3, last: 13)
         let night = block(.night, kept: 10, voided: 0, last: 13)
-        XCTAssertEqual(find(night + morning), [.parts(
+        let two = WeekFinding.parts(
             WeekPart(part: .morning, kept: 7, voided: 3),
             WeekPart(part: .night, kept: 10)
-        )])
+        )
+        XCTAssertEqual(find(night + morning), [two])
         let close = block(.morning, kept: 8, voided: 2, last: 13)
         XCTAssertEqual(find(night + close), [])
     }
@@ -151,13 +152,14 @@ final class TribeWeekNotesTests: XCTestCase {
         let trips = block(.dawn, kept: 5, voided: 5, last: 14)
             + block(.afternoon, kept: 9, voided: 1, last: 14)
             + block(.evening, kept: 2, voided: 8, last: 14)
-        XCTAssertEqual(find(trips), [.parts(
+        let two = WeekFinding.parts(
             WeekPart(part: .afternoon, kept: 9, voided: 1),
             WeekPart(part: .evening, kept: 2, voided: 8)
-        )])
+        )
+        XCTAssertEqual(find(trips), [two])
     }
 
-    func test時段照紀錄存的時區沒存的不猜() throws {
+    func test時段照紀錄存的時區沒存的不猜() {
         // 2026-11-02 01:00 UTC：台北是上午九點，紐約是前一天晚上八點
         let start = 1_793_581_200_000.0
         func part(_ zone: String?) -> DayPart? {

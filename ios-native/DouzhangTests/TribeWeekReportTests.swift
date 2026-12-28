@@ -121,8 +121,11 @@ final class TribeWeekReportTests: XCTestCase {
             return XCTFail("第一條要是蓋好的")
         }
         XCTAssertEqual(raise.typeId, "t1")
-        XCTAssertEqual(extra?.deeds.dropFirst().map { $0 }, ["tech:0:t1", "rite:0:t1"]
-            .compactMap { TreeKey($0) }.map { WeekDeed.learned($0) })
+        XCTAssertEqual(
+            extra?.deeds.dropFirst().map { $0 },
+            ["tech:0:t1", "rite:0:t1"]
+                .compactMap { TreeKey($0) }.map { WeekDeed.learned($0) }
+        )
         let before = book.report(WeekSample.key(0))?.extra
         XCTAssertEqual(before?.deeds.count, 1)
         XCTAssertEqual(before?.moreDeeds, 0)

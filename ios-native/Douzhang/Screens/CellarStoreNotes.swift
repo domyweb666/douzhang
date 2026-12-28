@@ -26,15 +26,15 @@ struct StoreOracle: View {
             }
             .task { await openForShot() }
             .onAppear { isNew = isTribeOn && book?.isOracleNew(oracle) == true }
-        // 倉庫是一整條一起排版的，這張還在螢幕外面也會 onAppear：要看它的下緣捲進來了沒
-        .onGeometryChange(for: Bool.self) { proxy in
-            let room = proxy.bounds(of: .scrollView(axis: .vertical))
-            return room.map { $0.maxY >= proxy.size.height } ?? false
-        } action: { inSight in
-            if inSight, isTribeOn, let book, book.isOracleNew(oracle) {
-                book.markOracleSeen(oracle.weekKey)
+            // 倉庫是一整條一起排版的，這張還在螢幕外面也會 onAppear：要看它的下緣捲進來了沒
+            .onGeometryChange(for: Bool.self) { proxy in
+                let room = proxy.bounds(of: .scrollView(axis: .vertical))
+                return room.map { $0.maxY >= proxy.size.height } ?? false
+            } action: { inSight in
+                if inSight, isTribeOn, let book, book.isOracleNew(oracle) {
+                    book.markOracleSeen(oracle.weekKey)
+                }
             }
-        }
     }
 
     private var card: some View {
