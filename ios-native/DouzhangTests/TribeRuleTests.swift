@@ -41,7 +41,8 @@ enum TribeSample {
             while left > 0 {
                 let len = min(left, dayLen)
                 let whole = November.bean(day, 8, 0, len: Double(len), typeId: typeId)
-                let beans = day > SackRule.pityRun ? SackSample.crumbs(whole) : [SackSample.quiet(whole)]
+                let isCrumbs = day > SackRule.pityRun
+                let beans = isCrumbs ? SackSample.crumbs(whole) : [SackSample.quiet(whole)]
                 state.days[Sample.key(day)] = DayRecord(beans: beans, voids: [])
                 left -= len
                 day += 1

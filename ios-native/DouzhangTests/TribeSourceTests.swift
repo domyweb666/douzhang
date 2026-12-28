@@ -119,7 +119,7 @@ final class TribeSourceTests: XCTestCase {
     func test交集不到半份的不列剛好半份的列一份() {
         // 當天滿 360 分之後每分鐘半份：99.5 分是 49.75 份，99 分是 49.5 份
         let full = November.bean(3, 0, 0, len: 360)
-        let half = November.bean(3, 12, 0, len: 99.5, typeId: "t2")
+        let half = SackSample.quiet(November.bean(3, 12, 0, len: 99.5, typeId: "t2"))
         var state = TribeSample.oneDay([full, half])
         state.days[Sample.key(4)] = November.day(November.bean(4, 9, 0, len: 25, typeId: "t2"))
         let plots = [0: plot("t2", tier: 0)]
