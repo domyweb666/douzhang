@@ -22,7 +22,7 @@ extension Tokens {
         static let treeLeans = [1, 0, -1, 0, 1]
         static let treeBeat = 0.32
         /// 樹梢是整棵的上面幾成
-        static let treeTop = 0.3
+        static let treeTop = 0.2
 
         /// 時刻剛好落在兩拍中間那條線上時，浮點數會差一點點
         static let slack = 0.001

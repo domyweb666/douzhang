@@ -122,7 +122,6 @@ extension PixelShow {
             tall: Show.smokeSide
         )
     }
-
 }
 
 /// 不會動的那一層：小花長在地上，畫在地塊前面，房子蓋到的地方看不到。

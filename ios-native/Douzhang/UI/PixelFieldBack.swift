@@ -101,7 +101,7 @@ struct PixelFieldBack: View {
                     isStopped: isStopped,
                     airHold: airHold
                 )
-                    .transition(.identity)
+                .transition(.identity)
             }
         }
         .accessibilityHidden(true)

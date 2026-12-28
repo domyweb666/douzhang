@@ -48,7 +48,7 @@ final class TreeSwapTests: XCTestCase {
         XCTAssertEqual(TreeJoin.merged(once.tree, [many.tree]).swaps.count, 5)
     }
 
-    func test份數是十的倍數最多到夠換的量() {
+    func test份數是十的倍數最多到夠換的量() throws {
         for (balance, most) in [(0, 0), (19, 0), (20, 10), (39, 10), (40, 20), (2216, 1100)] {
             XCTAssertEqual(TreeSwapLot.most(balance: balance, rate: 2), most, "\(balance)")
         }
@@ -62,7 +62,7 @@ final class TreeSwapTests: XCTestCase {
         XCTAssertEqual(TreeSwapLot.fitted(30, most: 0), 10)
         // 選到最多的那一次一定換得成
         var yard = trader(129)
-        let most = TreeSwapLot.most(balance: yard.balance("t1"), rate: 2)
+        let most = try TreeSwapLot.most(balance: XCTUnwrap(yard.balance("t1")), rate: 2)
         XCTAssertEqual(most, 60)
         XCTAssertNotNil(try? yard.swap(from: "t1", into: "t2", got: most).get())
         XCTAssertEqual(yard.balance("t1"), 9)
