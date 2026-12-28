@@ -35,8 +35,10 @@ extension AppModel {
     }
 
     func keep(text: String) {
-        commit(Machine.keep(settled(), now: TimeText.nowMillis(), text: text))
+        let before = settled()
+        commit(Machine.keep(before, now: TimeText.nowMillis(), text: text))
         pulses.kept += 1
+        noteCalendar(before.focusRun)
     }
 
     func backFromRest() {

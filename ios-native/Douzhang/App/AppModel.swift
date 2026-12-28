@@ -58,6 +58,8 @@ final class AppModel {
     var pendingImport: AppState?
     /// 匯出寫好的暫存檔：有值就開系統的分享選單
     var exportFile: ExportFile?
+    /// 正在背景整理表格（AppModel+Table）：再點一次不重做
+    @ObservationIgnored var makingTable = false
 
     // MARK: 白噪音、擋 app、聚焦模式（AppModel+Gates）
 
@@ -77,6 +79,8 @@ final class AppModel {
     @ObservationIgnored private let writer: StateWriter
     @ObservationIgnored let backups: BackupFiles
     @ObservationIgnored let cloud: CloudLink
+    /// 寫進行事曆（AppModel+Table）
+    @ObservationIgnored let calendar: CalendarLink
     @ObservationIgnored let notifier = Notifier()
     /// 鎖定畫面與動態島那張卡（AppModel+Live）
     @ObservationIgnored let live = LiveIsland()
@@ -97,6 +101,7 @@ final class AppModel {
         file: StateFile = .standard,
         backups: BackupFiles = .standard,
         cloud: CloudLink? = nil,
+        calendar: CalendarLink? = nil,
         achievements: VeggieAchievementBook? = nil
     ) {
         self.file = file
@@ -105,6 +110,7 @@ final class AppModel {
         self.backups = backups
         // 預設參數不准用主執行緒的靜態值（Swift 5 模式），所以在這裡補
         self.cloud = cloud ?? CloudLink.standard
+        self.calendar = calendar ?? CalendarLink.standard
     }
 
     /// 開機讀檔，然後每一拍看一次時鐘，直到畫面收掉。
@@ -258,6 +264,7 @@ final class AppModel {
         notifier.clearDelivered()
         refreshNotif()
         cloud.becameActive()
+        Task { await calendar.look() }
         // 鎖定畫面的卡片：接回殺掉前那張、收掉待機太久的。還沒讀完檔不對（空狀態會把計時中那張收掉）
         if loaded {
             live.sync(state, now: TimeText.nowMillis(), force: true)

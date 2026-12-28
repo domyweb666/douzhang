@@ -5,6 +5,7 @@ import VeggieKit
 /// 這裡不讀價格、不連線。還不知道買了沒照沒買的畫；知道了只換這一列右邊，列不增不減。
 struct SettingsPurchase: View {
     @Environment(Purchases.self) private var shop
+    @Environment(PackRoute.self) private var route
     @State private var isOpen = false
     /// 付費頁蓋著，含收起來的那段動畫
     @State private var isCovered = false
@@ -25,6 +26,11 @@ struct SettingsPurchase: View {
             FullScreen(note: $shop.lastNote) { isOpen = false }
         }
         .onChange(of: shop.status, initial: true) { _, status in forget(status) }
+        .onChange(of: route.fullAsked) { _, isAsked in
+            guard isAsked else { return }
+            route.fullAsked = false
+            openFull()
+        }
         .task { await openForShot() }
     }
 

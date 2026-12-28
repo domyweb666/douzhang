@@ -5,7 +5,7 @@ import SwiftUI
 /// 顏色跟著外面的 foregroundStyle。大小只給 8 的整數倍，邊才不糊。
 struct PixelSettingsGlyph: Shape {
     enum Kind {
-        /// 選中的那一個、完整版五樣前面；要完整版才有的；跳出 app（瀏覽器、App Store、系統設定）
+        /// 選中的那一個、完整版七樣前面；要完整版才有的；跳出 app（瀏覽器、App Store、系統設定）
         case check, lock, outward
     }
 

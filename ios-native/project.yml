@@ -48,6 +48,8 @@ targets:
         UILaunchScreen: {}
         # 沒這行，iPhone 上 app 自己的動畫最快只到 60Hz（Expo 版有，轉 SwiftUI 時漏了）
         CADisableMinimumFrameDurationOnPhone: true
+        # 寫進行事曆（完整版）：只要「只加入」的權限，打開開關才問；讀不到使用者的行程
+        NSCalendarsWriteOnlyAccessUsageDescription: 打開「寫進行事曆」之後，收下的每一趟會加一筆到你的行事曆。只加入，不會讀你的行程。
         # 白噪音：鎖屏、切到別的 app 也繼續播。只有 audio，沒有別的背景模式
         UIBackgroundModes:
           - audio

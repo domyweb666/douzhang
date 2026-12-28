@@ -22,7 +22,8 @@ enum LaunchOptions {
     static var page: Page {
         switch value("DOUZHANG_PAGE") {
         case "rack": rackMode == .stats ? .store : .diary
-        case "settings", "settings-data", "full", "theme", "rhythm", "support": .pack
+        case let page where page.hasPrefix("settings") || page.hasPrefix("full"): .pack
+        case "theme", "rhythm", "support": .pack
         case "pixel-sample", "widget-sample", "live-sample": .pack
         case "achievements": .diary
         default: .home
@@ -57,11 +58,6 @@ enum LaunchOptions {
     /// 打開就從日記開「所有成就」那張半頁（日記最上面的貼紙）。只開畫面
     static var opensAchievements: Bool {
         value("DOUZHANG_PAGE") == "achievements"
-    }
-
-    /// 打開就停在付費頁。只開畫面，不碰買了沒。
-    static var opensFull: Bool {
-        value("DOUZHANG_PAGE") == "full"
     }
 
     /// 打開就停在主題頁（設定→主題卡上面那一列）。只開畫面，不換主題
@@ -216,11 +212,6 @@ enum LaunchOptions {
         let page = value("DOUZHANG_PAGE")
         let head = "trip-"
         return page.hasPrefix(head) ? TripShot(rawValue: String(page.dropFirst(head.count))) : nil
-    }
-
-    /// 設定頁一打開就捲到「資料」那區（匯出、匯入、清除；上架截圖用）。只捲畫面，不碰資料與買了沒
-    static var opensData: Bool {
-        value("DOUZHANG_PAGE") == "settings-data"
     }
 
     /// 有指定存檔資料夾（截圖走查）或正在跑單元測試：畫面要每次都一樣，不查 App Store 有沒有新版本

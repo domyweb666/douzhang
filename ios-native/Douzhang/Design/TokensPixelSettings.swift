@@ -25,7 +25,7 @@ extension Tokens {
         /// 列尾的箭頭、勾、鎖；選中那一列的勾
         static let glyph: CGFloat = 16
         static let glyphBig: CGFloat = 24
-        /// 完整版五樣前面那個勾的小框、主題色塊右下角的鎖：線裡面的邊長
+        /// 完整版七樣前面那個勾的小框、主題色塊右下角的鎖：線裡面的邊長
         static let checkBox: CGFloat = 20
         static let lockBox: CGFloat = 16
         /// 鎖往色塊外面凸出多少
