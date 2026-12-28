@@ -22,6 +22,10 @@ struct PixelKneelCue: Equatable {
     var cellar = 0.0
     /// 有值＝第一個村民等一下有話要講（TribeTalk）：拜完走去第幾格站著，不照平常走
     var asker: Double?
+    /// 有值＝先開包（SackPlan）：幾秒蓋到。小包從那一刻、從包的中心（from）落下來，沒有 +N 往下掉
+    var opens: Double?
+    /// 拜幾下（照開包的等級）；nil＝照平常的
+    var bows: Int?
 
     /// 壞掉的數字換成有定義的：時刻、位置不是數字當 0，人數夾在 0 到上限
     var safe: PixelKneelCue {
@@ -35,6 +39,8 @@ struct PixelKneelCue: Equatable {
         cue.speed = speed.isFinite ? min(Art.fastest, max(0, speed)) : 0
         cue.cellar = cellar.isFinite ? cellar : 0
         cue.asker = asker.flatMap { $0.isFinite ? $0 : nil }
+        cue.opens = opens.flatMap { $0.isFinite ? max(0, $0) : nil }
+        cue.bows = bows.map { min(Art.bows, max(1, $0)) }
         return cue
     }
 }
@@ -74,15 +80,18 @@ struct PixelDrop: Equatable {
         let tall = rise + Art.parcelTall + Art.pileGap
         let usual = max(cue.from + Art.splitDrop, Double(cue.horizon) - Art.splitLift)
         // 放手的地方已經比整堆還低：就在手邊碎開，不往上飛
-        let split = max(cue.from, min(usual, pile - Double(tall)))
+        let burstRow = max(cue.from, min(usual, pile - Double(tall)))
+        // 開包的就在包的中心散開；包比整堆還低就往上讓一點，每一包都還是往下掉
+        let split = cue.opens == nil ? burstRow : min(cue.from, pile - Double(tall))
         // 比最上面那一包還低：整堆一起往下挪，疊法不變，每一包都還是往下掉
         let base = max(pile, split + Double(rise))
         let wait = cue.tapped ? Art.tapWait : 0
-        let burst = seats.isEmpty ? Art.emptyWait : wait + PixelDrop.time(
+        let usualBurst = seats.isEmpty ? Art.emptyWait : wait + PixelDrop.time(
             falling: split - cue.from,
             speed: cue.speed,
             gravity: gravity
         )
+        let burst = cue.opens ?? usualBurst
         self.cue = cue
         self.gravity = gravity
         self.split = split
@@ -119,8 +128,9 @@ struct PixelDrop: Equatable {
         return (last.squareRoot() - speed) / gravity
     }
 
-    /// +N 這一格在哪；碎開了、淡掉了是 nil
+    /// +N 這一格在哪；碎開了、淡掉了、開包的那一趟是 nil
     func token(at past: Double) -> PixelTokenSpot? {
+        guard cue.opens == nil else { return nil }
         guard past.isFinite, past >= 0 else { return PixelTokenSpot(row: cue.from) }
         guard !parcels.isEmpty else {
             let left = 1 - past / Art.fadeTime

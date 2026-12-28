@@ -5,6 +5,9 @@ import Foundation
 enum WordsPixelSample {
     static let title = "像素樣本"
     static let dark = "深色"
+    /// 開包的樣本頁（KK）：四個等級各按一次看整段
+    static let sack = "開包"
+    static let sackTag = "工作"
 
     // MARK: 框與面板
 

@@ -34,7 +34,7 @@ final class PixelRiteBeatTests: XCTestCase {
             var count = 0
             var before = amount
             for beat in PixelRiteBeat.list(show) {
-                guard case let .land(index, left) = beat.kind else { continue }
+                guard case let .land(index, left?) = beat.kind else { continue }
                 XCTAssertEqual(index, count)
                 XCTAssertLessThanOrEqual(left, before)
                 XCTAssertEqual(amount - left, show.plan.got(at: beat.time))

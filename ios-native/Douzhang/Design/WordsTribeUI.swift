@@ -32,6 +32,10 @@ enum WordsTribeUI {
             let spent = "\(got.tagName) \(Words.duration(got.minutes))，今天的物資領完了"
             return got.isFirst ? fireLit + stop + spent : spent
         }
+        // 有包的趟寫等級與多帶幾份（KK-開包規格 7.1）
+        if got.sack != nil {
+            return (got.isFirst ? fireLit + stop : "") + WordsSack.line(got)
+        }
         let plus = "\(WordsTribe.goodsName(got.goods)) +\(got.amount)"
         guard !got.isFirst else { return fireLit + stop + plus }
         // 技術多給的講清楚是哪來的，不然會以為算錯
