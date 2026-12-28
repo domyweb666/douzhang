@@ -7,8 +7,8 @@ import XCTest
 final class TribeBookShareTests: XCTestCase {
     private let suite = "TribeBookShareTests-" + UUID().uuidString
     private let now = TribeSample.now
-    /// 工作 60 份（夠動工第一棟）、閱讀 50 份（夠一個小東西）
-    private let state = TribeSample.have(["t2": 60, "t3": 50])
+    /// 石頭 60、木材 40（剛好蓋第一棟）、顏料 50（夠一個小東西）
+    private let state = TribeSample.have(["t2": 60, "t3": 50, "t4": 40])
     private let house = TribeSample.offer("t2", tier: 1)
 
     private var folder: URL {
@@ -43,19 +43,22 @@ final class TribeBookShareTests: XCTestCase {
 
     func test三個動作各記一次時刻失敗不記() {
         let first = book()
-        first.start(house, at: 3, state: state, now: now)
-        XCTAssertEqual(first.marks, [3: now])
+        let site = TribeSample.plot("t2", tier: 1, paid: 60)
+        first.adopt(TribeSheet(plots: [4: site], marks: [4: now]))
+        let more = TribeSample.have(["t2": 320, "t3": 50])
+        first.start(TribeSample.offer("t3", tier: 0), at: 3, state: more, now: now)
+        XCTAssertEqual(first.marks, [3: now, 4: now])
         // 同一毫秒再動一次：時刻還是往前走
-        let more = TribeSample.have(["t2": 320])
-        first.give(at: 3, state: more, now: now)
-        XCTAssertEqual(first.marks, [3: now + 1])
+        first.give(at: 4, state: more, now: now)
+        XCTAssertEqual(first.marks, [3: now, 4: now + 1])
         // 手機時鐘往回調過
         first.clear(at: 3, state: more, now: now - Moment.minute)
-        XCTAssertTrue(first.plots.isEmpty)
-        XCTAssertEqual(first.marks, [3: now + 2])
+        XCTAssertEqual(first.plots.keys.sorted(), [4])
+        XCTAssertEqual(first.marks, [3: now + 1, 4: now + 1])
         XCTAssertEqual(first.give(at: 5, state: more, now: now), .failure(.nothingHere))
+        XCTAssertEqual(first.clear(at: 4, state: more, now: now), .failure(.rooted))
         XCTAssertEqual(first.clear(at: 40, state: more, now: now), .failure(.outOfRange))
-        XCTAssertEqual(first.marks, [3: now + 2])
+        XCTAssertEqual(first.marks, [3: now + 1, 4: now + 1])
         // 存進檔、讀得回來：拆掉的那一塊時刻還在
         XCTAssertEqual(book().sheet, first.sheet)
         XCTAssertFalse(first.sheet.isEmpty)
@@ -169,8 +172,9 @@ final class TribeBookShareTests: XCTestCase {
 
     func test清除連時刻與拿著的一起清() {
         let first = book()
-        first.start(house, at: 3, state: state, now: now)
+        first.start(TribeSample.offer("t3", tier: 0), at: 3, state: state, now: now)
         first.clear(at: 3, state: state, now: now)
+        XCTAssertEqual(first.marks.keys.sorted(), [3])
         first.hold(TribeSheet(plots: [7: small]))
         first.keep(tree: lit)
         XCTAssertFalse(first.sheet.isEmpty)
@@ -187,7 +191,7 @@ final class TribeBookShareTests: XCTestCase {
         let stuck = book()
         XCTAssertEqual(stuck.cloudSheet, TribeSheet())
         stuck.start(house, at: 0, state: state, now: now)
-        XCTAssertEqual(stuck.plots[0]?.paid, 60)
+        XCTAssertEqual(stuck.plots[0]?.paid, 100)
         XCTAssertFalse(stuck.isSaved)
         XCTAssertNil(stuck.cloudSheet)
         // 好了之後下一次存檔就交得出來

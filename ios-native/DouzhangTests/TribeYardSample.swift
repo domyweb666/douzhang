@@ -2,7 +2,7 @@
 import Foundation
 
 /// 測試用的一塊部落：紀錄加地塊，三個動作照 TribeLand 走，成功才換掉地塊。
-/// tree 是樹上點過的；第 2 棟起要先學會（learn）才動得了工。
+/// tree 是樹上點過的；learn 是以前學過那一排的蓋法，那一排就開著。
 struct TribeYardSample {
     var state: AppState
     var plots: [Int: TribePlot] = [:]

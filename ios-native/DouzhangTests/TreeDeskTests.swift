@@ -80,7 +80,9 @@ final class TreeDeskTests: XCTestCase {
         let well = TreeNode(typeId: "t1", branch: .learn, row: 1)
         XCTAssertEqual(TreeAsk.make(row.trunk[2], in: row), .wait([well]))
         XCTAssertEqual(TreeAsk.make(row.tech[1], in: row), .wait([well]))
-        XCTAssertTrue(TreeAsk.learn(50).isActive)
+        // 點亮拿掉了：舊樹頁那兩種鈕按不動
+        XCTAssertFalse(TreeAsk.learn(50).isActive)
+        XCTAssertFalse(TreeAsk.light(40).isActive)
         XCTAssertFalse(TreeAsk.short(30).isActive)
     }
 

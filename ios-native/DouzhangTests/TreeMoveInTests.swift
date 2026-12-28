@@ -54,8 +54,11 @@ final class TreeMoveInTests: XCTestCase {
         // 當初剛好付完的人：鍛造回 600＋1800＋3900＋8400，智慧回 600，星辰回 600＋100
         let amounts = ["t1": 50, "t2": 17800, "t3": 1500, "t4": 1700]
         let shot = Tribe.snapshot(TreeSample.state(amounts), plots: cleaned, now: now)
-        let balances = shot.stocks.prefix(4).map(\.balance)
-        XCTAssertEqual(balances, [0, 14700, 600, 700])
+        // 物資的順序：糧食、石頭、顏料、木材。花掉的照現在的價錢；
+        // 蓋好的房子每一趟會多給，餘額只會比退回的更多
+        XCTAssertEqual(shot.stocks.prefix(4).map(\.spent), [50, 3100, 900, 1000])
+        let least = zip(shot.stocks, [0, 14700, 600, 700])
+        XCTAssertTrue(least.allSatisfy { $0.balance >= $1 })
         XCTAssertEqual(TribeSample.built(shot.plots[7])?.cost, 600)
         XCTAssertEqual(TribeSample.built(shot.plots[7])?.isDone, false)
         // 前面的蓋法視為學會，樹上是蓋好的
@@ -94,7 +97,7 @@ final class TreeMoveInTests: XCTestCase {
         let settled = TribeJoin.settled(sheet)
         XCTAssertEqual(settled.plots.keys.sorted(), [0])
         XCTAssertEqual(settled.marks, [0: 5000, 20: 6000])
-        XCTAssertEqual(TribeLand.spent(settled.plots), ["t1": 100])
+        XCTAssertEqual(settled.plots.values.map { Grove.paid($0) }, [[.grain: 100]])
         let state = TreeSample.state(["t1": 300, "t2": 50])
         let stocks = TribeLand.stocks(state, plots: settled.plots)
         XCTAssertEqual(stocks.prefix(2).map(\.balance), [200, 50])
@@ -128,8 +131,8 @@ final class TreeMoveInTests: XCTestCase {
         XCTAssertEqual(desk.snapshot?.stocks.first?.balance, 30)
         XCTAssertEqual(book.hauled, ["t1": 5])
         XCTAssertEqual(book.shot(trail.state, now: trail.now).stocks.first?.balance, 30)
-        // 30 份全送進第一棟：小本子自己驗的餘額含搬回來的 5 份
-        let offer = TribeSample.offer("t1", tier: 1)
+        // 30 份全拿去蓋第一樣：小本子自己驗的餘額含搬回來的 5 份
+        let offer = TribeSample.offer("t1", tier: 0)
         let begun = try book.start(offer, at: 0, state: trail.state, now: trail.now).get()
         XCTAssertEqual(begun.moved, 30)
     }
@@ -158,13 +161,12 @@ final class TreeMoveInTests: XCTestCase {
         XCTAssertTrue(loaded.hasSeenCard(.chatter))
         // 當初付了 3400＋建築：現在只算 1000，其他都回來
         let state = TreeSample.state(["t2": 3400 + cart.cost])
-        let stock = try XCTUnwrap(loaded.shot(state, now: now).stocks.first { $0.id == "t2" })
+        let stock = try XCTUnwrap(loaded.shot(state, now: now).stock("t2"))
         XCTAssertEqual(stock.balance, 2400 + cart.cost)
-        // 第四棟的蓋法可以學，點了存成新版，再讀回來還在
-        let key = TreeSample.key("t2", .learn, 3)
-        XCTAssertEqual(try loaded.light(key, state: state, now: now).get().paid, ["t2": 120])
-        XCTAssertEqual(book().tree, loaded.tree)
-        XCTAssertEqual(book().tree.nodes.keys.sorted(), ["learn:3:t2"])
+        // 蓋到第三棟的人第三排開著，第四排還沒；釘了存成新版，再讀回來還在
+        XCTAssertFalse(loaded.pin("stars:4", now: now))
+        XCTAssertTrue(loaded.pin("stars:3", now: now))
+        XCTAssertEqual(book().pinned?.item, "stars:3")
         let data = try Data(contentsOf: folder.appendingPathComponent(TribeBook.fileName))
         XCTAssertEqual(try JSONDecoder().decode(TribeSaved.self, from: data).version, 4)
     }
@@ -195,7 +197,7 @@ final class TreeMoveInTests: XCTestCase {
     }
 
     func test搬家兩塊地都蓋時刻換物資也存起來() throws {
-        let state = TreeSample.state(["t1": 200])
+        let state = TreeSample.state(["t1": 200, TreeSample.custom: 40])
         let first = book()
         _ = try first.start(TribeSample.offer("t1", tier: 1), at: 0, state: state, now: now).get()
         let moved = try first.move(from: 0, to: 5, state: state, now: now + 10).get()
@@ -205,14 +207,15 @@ final class TreeMoveInTests: XCTestCase {
         XCTAssertNil(first.plots[0])
         XCTAssertEqual(book().plots.keys.sorted(), [5])
         // 還沒學會以物易物：換不了，什麼都不存
-        let none = first.swap(from: "t1", to: "t2", got: 10, state: state, now: now)
+        let none = first.swap(from: "grain", to: "stone", got: 10, state: state, now: now)
         XCTAssertEqual(none, .failure(.notOpen))
         var learned = first.sheet
         learned.tree.nodes[TreeSample.key("t1", .tech, 4).text] = TreeBuy(parts: [:], time: now)
         first.adopt(learned)
-        let done = try first.swap(from: "t1", to: "t2", got: 10, state: state, now: now).get()
-        XCTAssertEqual(done.paid, ["t1": 20])
+        let done = try first.swap(from: "grain", to: "stone", got: 10, state: state, now: now).get()
+        XCTAssertEqual(done.paid, ["grain": 20])
         XCTAssertEqual(book().tree.swaps.count, 1)
-        XCTAssertEqual(first.shot(state, now: now).stocks.prefix(2).map(\.balance), [80, 10])
+        // 200 − 蓋農田的 60 − 換出去的 20
+        XCTAssertEqual(first.shot(state, now: now).stocks.prefix(2).map(\.balance), [120, 10])
     }
 }

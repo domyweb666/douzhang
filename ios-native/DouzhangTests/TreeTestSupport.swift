@@ -50,6 +50,13 @@ enum TreeSample {
     }
 }
 
+extension TreeShot {
+    /// 舊樹頁上的一格。
+    func cell(_ node: TreeNode) -> TreeCell? {
+        lines.flatMap { $0.trunk + $0.tech + $0.rite }.first { $0.node == node }
+    }
+}
+
 /// 測試用的一塊部落加一棵樹：動作照 TribeLand 與 Tree 走，成功才換掉地塊或樹。
 struct TreeYardSample {
     var state: AppState

@@ -7,10 +7,10 @@ import XCTest
 final class TribeFileTests: XCTestCase {
     private let suite = "TribeFileTests-" + UUID().uuidString
     private let now = TribeSample.now
-    /// 工作 500 份：夠蓋好第一棟、再學第二棟的蓋法
-    private let rich = TribeSample.have(["t2": 500])
+    /// 石頭 500、木材 40：夠蓋好鍛造那條線的第一棟
+    private let rich = TribeSample.have(["t2": 500, "t4": 40])
     private let house = TribeSample.offer("t2", tier: 1)
-    private let learn = TreeKey.node(TreeNode(typeId: "t2", branch: .learn, row: 1))
+    private let learn = TreeNode(typeId: "t2", branch: .learn, row: 1)
     private let good = """
     {"v":3,"plots":{"3":{"typeId":"t3","tier":1,"paid":60,"startedAt":1000}},
     "marks":{"3":1000},"nodes":{"tech:0:t2":{"parts":{"t2":40},"time":1000}}}
@@ -43,6 +43,13 @@ final class TribeFileTests: XCTestCase {
 
     private func book() -> TribeBook {
         TribeBook(folder: folder, defaults: UserDefaults(suiteName: suite))
+    }
+
+    /// 別台帶來的一顆：以前學過第二棟的蓋法。
+    private func teach(_ book: TribeBook) {
+        var next = book.sheet
+        next.tree = TreeSample.log([TreeKey.node(learn)])
+        book.adopt(next)
     }
 
     private func aside(_ slot: Int) -> URL {
@@ -79,7 +86,7 @@ final class TribeFileTests: XCTestCase {
         }
     }
 
-    func test讀不懂之後蓋了點亮了原檔先搬到旁邊還是不傳() throws {
+    func test讀不懂之後蓋了樹也變了原檔先搬到旁邊還是不傳() throws {
         for bad in odd {
             try write(bad, to: fileURL)
             let loaded = book()
@@ -87,7 +94,7 @@ final class TribeFileTests: XCTestCase {
             XCTAssertTrue(loaded.isSaved, bad)
             XCTAssertEqual(try text(at: copyURL), bad)
             XCTAssertNil(loaded.cloudSheet, bad)
-            _ = try loaded.light(learn, state: rich, now: now).get()
+            teach(loaded)
             XCTAssertNil(loaded.cloudSheet, bad)
             // 重開之後新檔讀得懂、動過的都在，但手上還是不完整的：一樣不傳
             let again = book()
@@ -121,7 +128,7 @@ final class TribeFileTests: XCTestCase {
         XCTAssertEqual(fresh.cloudSheet, TribeSheet())
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
         _ = try fresh.start(house, at: 0, state: rich, now: now).get()
-        _ = try fresh.light(learn, state: rich, now: now).get()
+        teach(fresh)
         XCTAssertTrue(fresh.isSaved)
         XCTAssertEqual(fresh.cloudSheet, fresh.sheet)
         XCTAssertEqual(try names(), [TribeBook.fileName])
@@ -188,7 +195,7 @@ final class TribeFileTests: XCTestCase {
         try write("{壞", to: fileURL)
         let first = book()
         _ = try first.start(house, at: 0, state: rich, now: now).get()
-        _ = try first.light(learn, state: rich, now: now).get()
+        teach(first)
         // 另存的那份其實是好的（那時候手機還鎖著）
         try write(good, to: copyURL)
         let again = book()

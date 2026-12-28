@@ -37,7 +37,7 @@ final class TribeCleanTests: XCTestCase {
         let cleaned = TribeLand.clean([0: raw("t2", 1, 300, done: 2000)])
         XCTAssertEqual(cleaned, [0: raw("t2", 1, 100, done: 2000)])
         let shot = TribeSample.shot(TribeSample.have(["t2": 300]), plots: cleaned)
-        XCTAssertEqual(shot.stocks.first { $0.id == "t2" }?.balance, 200)
+        XCTAssertEqual(shot.stock("t2")?.balance, 200)
         XCTAssertEqual(TribeSample.built(shot.plots[0])?.isDone, true)
         // 蓋到一半、已經超過新價錢的：直接算蓋好，時刻用動工那一刻
         let site = TribeLand.clean([0: raw("t2", 1, 220)])
@@ -66,10 +66,11 @@ final class TribeCleanTests: XCTestCase {
         XCTAssertEqual(TribeLand.clean(cleaned), cleaned)
         // 多付的自己回到餘額：第 2 棟回 600、第 3 棟回 1800、超過的工地回 100
         let state = TribeSample.have(["t2": 1000, "t3": 2400, "t5": 700])
-        let stocks = TribeSample.shot(state, plots: cleaned).stocks
-        XCTAssertEqual(stocks.first { $0.id == "t2" }?.balance, 600)
-        XCTAssertEqual(stocks.first { $0.id == "t3" }?.balance, 1800)
-        XCTAssertEqual(stocks.first { $0.id == "t5" }?.balance, 100)
+        // 倉庫只扣現在的價錢（蓋好的房子每一趟會多給，餘額只會更多）
+        let shot = TribeSample.shot(state, plots: cleaned)
+        XCTAssertEqual(["t2", "t3", "t5"].map { shot.stock($0)?.spent }, [400, 600, 600])
+        let least = ["t2": 600, "t3": 1800, "t5": 100]
+        XCTAssertTrue(least.allSatisfy { (shot.stock($0.key)?.balance ?? 0) >= $0.value })
     }
 
     /// 地圖收起來了（12-24）：九種新建築讀進來一律丟掉，付的明細跟著不見，物資回到各自的標籤。
@@ -115,10 +116,9 @@ final class TribeCleanTests: XCTestCase {
             11: raw("t4", 2, 900),
         ])
         XCTAssertEqual(cleaned.keys.sorted(), [2, 7, 10, 11])
-        // 之後動工先補缺的那一棟
-        let stocks = TribeLand.stocks(TribeSample.have(["t4": 10]), plots: cleaned)
-        let offers = TribeLand.offers(stocks: stocks, plots: cleaned)
-        XCTAssertEqual(offers.filter { $0.typeId == "t4" }.map(\.tier), [1, 0])
+        // 缺的那一棟還能蓋
+        let offers = TribeSample.shot(TribeSample.have(["t4": 10]), plots: cleaned).offers
+        XCTAssertEqual(offers.filter { $0.god == .stars }.map(\.tier), [1, 0])
         // 再清一次不會變
         XCTAssertEqual(TribeLand.clean(cleaned), cleaned)
     }

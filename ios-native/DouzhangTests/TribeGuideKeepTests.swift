@@ -37,7 +37,7 @@ final class TribeGuideKeepTests: XCTestCase {
     private func check(_ book: TribeBook, at plot: Int = 3, line: UInt = #line) {
         XCTAssertEqual(book.plots.keys.sorted(), [plot], line: line)
         XCTAssertEqual(book.plots[plot]?.paid, 25, line: line)
-        XCTAssertEqual(book.plots[plot]?.cost, 25, line: line)
+        XCTAssertEqual(book.plots[plot].flatMap { TribeLand.price($0) }, 25, line: line)
         let shot = book.shot(state, now: now)
         XCTAssertEqual(GuideSample.balance(shot), 0, line: line)
         XCTAssertEqual(TribeSample.built(shot.plots[plot])?.isDone, true, line: line)
@@ -62,8 +62,9 @@ final class TribeGuideKeepTests: XCTestCase {
             XCTAssertEqual(try first.start(offer, at: 0, state: rich, now: now).get().moved, paid)
             let again = book()
             XCTAssertEqual(again.plots[0]?.paid, paid)
-            // 跟原價一樣的不記
-            XCTAssertEqual(again.plots[0]?.cost, paid == 50 ? nil : paid)
+            // 付多少寫在 parts，價錢那一欄不用了
+            XCTAssertEqual(again.plots[0]?.parts, ["grain": paid])
+            XCTAssertNil(again.plots[0]?.cost)
             XCTAssertEqual(GuideSample.balance(again.shot(rich, now: now)), minutes - paid)
             try FileManager.default.removeItem(at: folder)
         }
@@ -152,7 +153,8 @@ final class TribeGuideKeepTests: XCTestCase {
         XCTAssertNil(shot.step)
         XCTAssertEqual(TribeSample.built(shot.plots[0])?.paid, 100)
         XCTAssertEqual(GuideSample.balance(shot), 25)
-        XCTAssertEqual(GuideSample.small(shot)?.cost, 50)
+        // 農田蓋好了：麥田 30 份，不是新手的價錢
+        XCTAssertEqual(GuideSample.small(shot)?.cost, 30)
     }
 
     func test原檔讀不懂的手機不當成新手() throws {

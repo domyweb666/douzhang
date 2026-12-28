@@ -14,6 +14,13 @@ extension TribeSnapshot {
     }
 }
 
+extension Grove {
+    /// 這一份擺法沒有花掉任何物資。
+    static func paidNothing(_ sheet: TribeSheet) -> Bool {
+        GroveTally(Store.blank(), sheet: sheet).flow.out.values.allSatisfy { $0 == 0 }
+    }
+}
+
 extension Tribe {
     static func lastGain(_ state: AppState, tree: TreeLog = TreeLog()) -> TribeGain? {
         let sheet = TribeSheet(tree: tree)

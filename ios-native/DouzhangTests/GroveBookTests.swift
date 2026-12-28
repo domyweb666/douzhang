@@ -99,12 +99,6 @@ final class GroveBookTests: XCTestCase {
         XCTAssertEqual(mine.tree.nodes.count, 2)
     }
 
-    /// 舊樹頁那兩種鈕按不動
-    func testOldTreeButtonsAreOff() {
-        XCTAssertFalse(TreeAsk.learn(50).isActive)
-        XCTAssertFalse(TreeAsk.light(40).isActive)
-    }
-
     // MARK: 蓋、拆
 
     func testHousePaysBothAtOnce() throws {

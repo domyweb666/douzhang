@@ -16,11 +16,11 @@ enum GuideSample {
     }
 
     static func small(_ shot: TribeSnapshot, _ typeId: String = "t1") -> TribeOffer? {
-        shot.offers.first { $0.typeId == typeId && $0.tier == 0 }
+        shot.offer(GroveItem(god: TribeRule.god(typeId), tier: 0).text)
     }
 
     static func balance(_ shot: TribeSnapshot, _ typeId: String = "t1") -> Int? {
-        shot.stocks.first { $0.id == typeId }?.balance
+        shot.stock(typeId)?.balance
     }
 
     /// 第一樣付這麼多份蓋好的小東西；跟原價一樣就不記價錢，跟動工寫的一樣。
@@ -66,7 +66,7 @@ final class TribeGuideTests: XCTestCase {
             XCTAssertEqual(GuideSample.small(shot), offer)
             XCTAssertEqual(GuideSample.small(shot, "t2")?.cost, 50)
             XCTAssertEqual(GuideSample.small(shot, "t2")?.canStart, false)
-            XCTAssertEqual(shot.offers.first { $0.typeId == "t1" && $0.tier == 1 }?.cost, 100)
+            XCTAssertEqual(shot.offer("earth:1")?.cost, 100)
         }
     }
 
@@ -88,12 +88,13 @@ final class TribeGuideTests: XCTestCase {
         var state = TribeSample.have(["t1": 25])
         state.days[Sample.key(2)] = November.day(November.bean(2, 8, 0, len: 0.5, typeId: "t2"))
         let short = GuideSample.shot(state)
-        XCTAssertEqual(planted(short)?.typeId, "t1")
+        XCTAssertEqual(planted(short)?.goods, .grain)
         XCTAssertEqual(planted(short)?.cost, 25)
-        // 唯一有存貨的標籤刪掉了：沒有東西可以蓋
+        // 唯一有存貨的標籤刪掉了：物資還在，照樣蓋得成
         var gone = TribeSample.have(["t1": 25])
         TreeSample.remove("t1", from: &gone)
-        XCTAssertEqual(GuideSample.shot(gone).step, .focus)
+        XCTAssertEqual(planted(GuideSample.shot(gone))?.goods, .grain)
+        XCTAssertEqual(planted(GuideSample.shot(gone))?.cost, 25)
     }
 
     func test拆過樹點過原檔讀不懂都不帶價錢照舊() {
@@ -108,7 +109,8 @@ final class TribeGuideTests: XCTestCase {
             XCTAssertNil(shot.step)
             XCTAssertEqual(GuideSample.small(shot)?.cost, 50)
         }
-        XCTAssertEqual(GuideSample.small(shots[1])?.canStart, false)
+        // 以前點過付的 30 份退回來了：60 份都在
+        XCTAssertEqual(GuideSample.small(shots[1])?.canStart, true)
     }
 
     func test舊使用者地上有東西不帶() {

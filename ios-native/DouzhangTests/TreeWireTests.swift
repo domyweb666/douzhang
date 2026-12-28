@@ -126,7 +126,7 @@ final class TreeWireTests: XCTestCase {
         let sheet = try XCTUnwrap(read(file(nodes: nodes.joined(separator: ","))))
         XCTAssertEqual(sheet.tree.nodes.count, 3)
         XCTAssertEqual(sheet.tree.nodes["spell:3:t1"]?.parts, ["t1": 99999])
-        XCTAssertTrue(Tree.spent(sheet.tree).isEmpty)
+        XCTAssertTrue(Grove.paidNothing(sheet))
         XCTAssertTrue(TreeEffects(sheet.tree).shows.isEmpty)
         let text = try XCTUnwrap(TribeWire.text(sheet))
         XCTAssertTrue(text.contains("spell:3:t1"))
@@ -142,7 +142,9 @@ final class TreeWireTests: XCTestCase {
         let tree = try XCTUnwrap(read(file(nodes: nodes.joined(separator: ",")))).tree
         XCTAssertEqual(tree.nodes["learn:1:t1"]?.parts, [:])
         XCTAssertEqual(tree.nodes["join:plow"]?.parts, [:])
-        XCTAssertEqual(Tree.spent(tree), ["t1": 80])
+        XCTAssertEqual(tree.nodes["learn:2:t1"]?.parts, ["t1": 80])
+        // 以前點亮付的都退了：記多少都不扣
+        XCTAssertTrue(Grove.paidNothing(TribeSheet(tree: tree)))
         // 照算點過：犁的折扣還在
         XCTAssertEqual(TreeEffects(tree).cut("t1"), 5)
     }

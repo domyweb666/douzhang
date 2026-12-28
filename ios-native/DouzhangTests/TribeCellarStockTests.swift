@@ -2,7 +2,7 @@
 import XCTest
 
 /// 倉庫每一種物資那一列（CellarStock，GG 規格 4.3、.analytics/05 的 M10、M11、M12）。
-/// 價錢表：房子 100、300、600、900、1200；學蓋法 0、50、80、120、150。測試的紀錄一分鐘換一份。
+/// 一種物資一列，標籤只是這種物資的來源。第 1 排每一樣都是自己那種 60、另一種 40。
 final class TribeCellarStockTests: XCTestCase {
     /// t1 第 1 棟蓋好（100）、第 2 棟送了 120。
     private func site() -> [Int: TribePlot] {
@@ -14,20 +14,37 @@ final class TribeCellarStockTests: XCTestCase {
         _ amounts: [String: Int],
         plots: [Int: TribePlot] = [:],
         gains: [String: Int]? = [:],
-        minutes: [String: Double] = [:]
+        minutes: [String: Double] = [:],
+        pin: String? = nil
     ) -> [CellarStock] {
-        let shot = TribeSample.shot(TribeSample.have(amounts), plots: plots)
-        return CellarStock.rows(shot, gains: gains, minutes: minutes)
+        CellarStock.rows(
+            shot(TribeSample.have(amounts), plots: plots, pin: pin),
+            gains: gains,
+            minutes: minutes
+        )
+    }
+
+    private func shot(
+        _ state: AppState,
+        plots: [Int: TribePlot] = [:],
+        pin: String? = nil
+    ) -> TribeSnapshot {
+        Tribe.snapshot(
+            state,
+            plots: plots,
+            pin: pin.map { GrovePin(item: $0, time: TribeSample.now) },
+            now: TribeSample.now
+        )
     }
 
     func test每一列的欄位() throws {
         // 累計 300：第 1 棟 100、第 2 棟送了 120，倉庫剩 80；工地還要 180
-        let shot = TribeSample.shot(TribeSample.have(["t1": 300]), plots: site())
-        let list = CellarStock.rows(shot, gains: ["t1": 45], minutes: ["t1": 89.6])
+        let shot = shot(TribeSample.have(["t1": 300]), plots: site(), pin: "earth:2")
+        let list = CellarStock.rows(shot, gains: ["grain": 45], minutes: ["t1": 89.6])
         XCTAssertEqual(list.count, 1)
         let row = try XCTUnwrap(list.first)
-        let stock = try XCTUnwrap(shot.stocks.first { $0.id == "t1" })
-        XCTAssertEqual(row.id, "t1")
+        let stock = try XCTUnwrap(shot.stock("t1"))
+        XCTAssertEqual(row.id, "grain")
         XCTAssertEqual(row.god, .earth)
         XCTAssertEqual(row.goods, .grain)
         XCTAssertEqual(row.tagName, stock.tagName)
@@ -46,61 +63,68 @@ final class TribeCellarStockTests: XCTestCase {
         XCTAssertEqual(share, 80.0 / 180.0, accuracy: 0.0001)
     }
 
-    func test沒拿過的不列照設定裡的順序() {
+    func test沒拿過的不列照物資的順序() {
         let amounts = ["t3": 40, "t1": 30]
-        XCTAssertEqual(rows(amounts).map(\.id), ["t1", "t3"])
+        XCTAssertEqual(rows(amounts).map(\.id), ["grain", "pigment"])
         XCTAssertTrue(rows([:]).isEmpty)
         // 這週有時間、這週有進：有一樣就列
-        XCTAssertEqual(rows(amounts, minutes: ["t5": 25]).map(\.id), ["t1", "t3", "t5"])
-        let gained = rows(amounts, gains: ["t4": 3, "t2": 1])
-        XCTAssertEqual(gained.map(\.id), ["t1", "t2", "t3", "t4"])
+        XCTAssertEqual(rows(amounts, minutes: ["t5": 25]).map(\.id), ["grain", "pigment", "hide"])
+        let gained = rows(amounts, gains: ["wood": 3, "stone": 1])
+        XCTAssertEqual(gained.map(\.id), ["grain", "stone", "pigment", "wood"])
         XCTAssertEqual(gained.map(\.gained), [0, 1, 0, 3])
         // 字典裡是 0、負的、不到半分鐘：當沒有
-        let none = rows(amounts, gains: ["t2": 0, "t4": -3], minutes: ["t5": 0.4])
-        XCTAssertEqual(none.map(\.id), ["t1", "t3"])
+        let none = rows(amounts, gains: ["stone": 0, "wood": -3], minutes: ["t5": 0.4])
+        XCTAssertEqual(none.map(\.id), ["grain", "pigment"])
     }
 
     func test花光了還是列進度是零() throws {
-        // 累計 100 都拿去蓋第 1 棟；第 2 棟還沒學：要 50 + 300
+        // 累計 100 都拿去蓋第 1 棟；下一樣是力量那條線的第 1 棟，要糧食 40
         let plots = [0: TribeSample.plot("t1", tier: 1)]
-        let row = try XCTUnwrap(rows(["t1": 100], plots: plots).first)
+        let row = try XCTUnwrap(rows(["t1": 100], plots: plots, pin: "strength:1").first)
         XCTAssertEqual(row.balance, 0)
         XCTAssertEqual(row.spent, 100)
-        XCTAssertEqual(row.goal?.want, 350)
-        XCTAssertEqual(row.goal?.lack, 350)
+        XCTAssertEqual(row.goal?.want, 40)
+        XCTAssertEqual(row.goal?.lack, 40)
         XCTAssertEqual(row.share, 0)
     }
 
-    func test刪掉的標籤不列自訂標籤照列() throws {
+    func test刪掉的標籤賺的照列自訂標籤是陶土() throws {
         var state = TreeSample.state(["t1": 30, TreeSample.custom: 40])
-        let both = CellarStock.rows(TribeSample.shot(state), gains: [:], minutes: [:])
-        XCTAssertEqual(both.map(\.id), ["t1", TreeSample.custom])
+        let both = CellarStock.rows(shot(state), gains: [:], minutes: [:])
+        XCTAssertEqual(both.map(\.id), ["grain", "clay"])
         let own = try XCTUnwrap(both.last)
         XCTAssertEqual(own.god, .nameless)
         XCTAssertEqual(own.goods, .clay)
         XCTAssertEqual(own.balance, 40)
-        XCTAssertEqual(own.goal?.lack, 60)
+        // 下一樣是農田：陶土 40 夠了
+        XCTAssertEqual(own.goal?.lack, 0)
         TreeSample.remove("t1", from: &state)
-        // 刪掉的標籤這週有時間也不列
-        let left = CellarStock.rows(TribeSample.shot(state), gains: [:], minutes: ["t1": 30])
-        XCTAssertEqual(left.map(\.id), [TreeSample.custom])
+        let left = CellarStock.rows(shot(state), gains: [:], minutes: ["t1": 30])
+        XCTAssertEqual(left.map(\.id), ["grain", "clay"])
+        XCTAssertEqual(left.first?.minutes, 30)
+    }
+
+    func test同一種物資的幾個標籤時間加起來() {
+        let minutes = [TreeSample.custom: 25.0, TreeSample.other: 35.4]
+        XCTAssertEqual(rows([:], minutes: minutes).map(\.id), ["clay"])
+        XCTAssertEqual(rows([:], minutes: minutes).first?.minutes, 60)
     }
 
     func test進度最多滿格() {
-        XCTAssertEqual(rows(["t1": 50]).first?.share, 0.5)
-        XCTAssertEqual(rows(["t1": 100]).first?.share, 1)
+        XCTAssertEqual(rows(["t1": 30]).first?.share, 0.5)
+        XCTAssertEqual(rows(["t1": 60]).first?.share, 1)
         XCTAssertEqual(rows(["t1": 500]).first?.share, 1)
         XCTAssertEqual(rows(["t1": 500]).first?.goal?.lack, 0)
         XCTAssertEqual(rows(["t1": 500]).first?.balance, 500)
     }
 
-    func test五棟都蓋好沒有下一樣也沒有進度() throws {
+    func test下一樣不用這一種就沒有進度() throws {
         var plots: [Int: TribePlot] = [:]
         for tier in 1 ... 5 {
             plots[tier - 1] = TribeSample.plot("t1", tier: tier)
         }
         // 五棟一共 3100，累計 3200：倉庫剩 100
-        let row = try XCTUnwrap(rows(["t1": 3200], plots: plots).first)
+        let row = try XCTUnwrap(rows(["t1": 3200], plots: plots, pin: "forge:1").first)
         XCTAssertEqual(row.balance, 100)
         XCTAssertEqual(row.spent, 3100)
         XCTAssertNil(row.goal)
@@ -109,7 +133,7 @@ final class TribeCellarStockTests: XCTestCase {
 
     func test份數對不上帳整份是空的() throws {
         let found = rows(["t1": 300], plots: site(), gains: nil, minutes: ["t1": 90, "t2": 25])
-        XCTAssertEqual(found.map(\.id), ["t1", "t2"])
+        XCTAssertEqual(found.map(\.id), ["grain", "stone"])
         XCTAssertEqual(found.map(\.gained), [nil, nil])
         XCTAssertEqual(found.map(\.minutes), [90, 25])
         let row = try XCTUnwrap(found.first)
@@ -119,36 +143,17 @@ final class TribeCellarStockTests: XCTestCase {
         )
     }
 
-    /// 文件第 7 節：還差幾份，倉庫跟首頁那一顆、這趟為誰專注都從 TribeGoal 來。
+    /// 文件第 7 節：還差幾份，倉庫跟首頁那一顆都從 TribeGoal 來。
     func test還差幾份跟下一樣是同一個數字() {
-        // t1 有工地、t2 會蓋第 2 棟了、t3 第 1 棟還不夠、t4 蓋得起、自訂標籤照算、t5 沒拿過
-        let amounts = ["t1": 300, "t2": 250, "t3": 30, "t4": 500, TreeSample.custom: 40]
-        var plots = site()
-        plots[2] = TribeSample.plot("t2", tier: 1)
-        let tree = TreeSample.log([TreeSample.key("t2", .learn, 1)])
-        let shot = TribeSample.shot(TreeSample.state(amounts), plots: plots, tree: tree)
+        // 農田（糧食 60、陶土 40）：糧食有 30、陶土夠；石頭用不到
+        let shot = shot(TreeSample.state(["t1": 30, "t2": 10, TreeSample.custom: 40]))
         let list = CellarStock.rows(shot, gains: [:], minutes: [:])
-        XCTAssertEqual(list.map(\.id), ["t1", "t2", "t3", "t4", TreeSample.custom])
+        XCTAssertEqual(list.map(\.id), ["grain", "stone", "clay"])
         for row in list {
-            let found = TribeGoal.find(shot, typeId: row.id)
-            let stock = shot.stocks.first { $0.id == row.id }
-            XCTAssertNotNil(found)
-            XCTAssertEqual(row.goal, found)
-            XCTAssertEqual(row.balance, stock?.balance)
+            XCTAssertEqual(row.goal, TribeGoal.find(shot, goods: row.goods))
         }
-        XCTAssertEqual(list.compactMap(\.goal).map(\.lack), [100, 200, 70, 0, 60])
-        let lines = list.compactMap(\.goal).map { WordsStore.next($0) }
-        let wanted = [
-            "水井　還差 100 份",
-            "窯　還差 200 份",
-            "壁畫　還差 70 份",
-            "蓋得起曆法石了",
-            "小屋　還差 60 份",
-        ]
-        XCTAssertEqual(lines, wanted)
-        // 這趟為誰專注那一行寫的是同一個數字
-        let lack = list.first { $0.id == "t2" }?.goal?.lack ?? 0
-        XCTAssertEqual(WordsPixelSheet.godsNext(name: "窯", lack: lack), "下一樣：窯，還差 200 份")
+        XCTAssertEqual(list.map { $0.goal?.lack }, [30, nil, 0])
+        XCTAssertEqual(TribeGoal.find(shot)?.lack, 30)
     }
 }
 

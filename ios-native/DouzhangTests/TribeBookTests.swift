@@ -8,8 +8,8 @@ final class TribeBookTests: XCTestCase {
     /// 每條測試自己的暫存資料夾與 UserDefaults（一條測試一個新的 XCTestCase）
     private let suite = "TribeBookTests-" + UUID().uuidString
     private let now = Moment.local(2026, 11, 18, 12)
-    /// 工作 60 份：夠動工第一棟，不夠蓋好
-    private let state = TribeSample.have(["t2": 60])
+    /// 石頭 60、木材 40：剛好蓋得起鍛造那條線的第一棟
+    private let state = TribeSample.have(["t2": 60, "t4": 40])
     private let house = TribeSample.offer("t2", tier: 1)
     private let oldText = """
     {"builtAt":{"t2":[1000,2000],"t1":[3000]},
@@ -69,35 +69,43 @@ final class TribeBookTests: XCTestCase {
     func test動工送拆都存起來再讀回來() throws {
         let first = book()
         let begun = try first.start(house, at: 3, state: state, now: now).get()
-        XCTAssertEqual(begun.moved, 60)
+        XCTAssertEqual(begun.moved, 100)
         XCTAssertEqual(book().plots, first.plots)
-        XCTAssertEqual(book().plots[3]?.paid, 60)
-        // 又專注了 260 分：送到蓋好
-        let more = TribeSample.have(["t2": 320])
-        let given = try first.give(at: 3, state: more, now: now + Moment.minute).get()
+        XCTAssertEqual(book().plots[3]?.paid, 100)
+        // 以前的工地：又專注了，送到蓋好
+        var old = first.sheet
+        old.plots[4] = TribeSample.plot("t3", tier: 1, paid: 60)
+        first.adopt(old)
+        let more = TribeSample.have(["t2": 110, "t3": 100, "t4": 40])
+        let given = try first.give(at: 4, state: more, now: now + Moment.minute).get()
         XCTAssertTrue(given.finished)
-        XCTAssertEqual(book().plots[3]?.doneAt, now + Moment.minute)
-        let cleared = try first.clear(at: 3, state: more, now: now).get()
-        XCTAssertEqual(cleared.moved, 100)
-        XCTAssertTrue(book().plots.isEmpty)
+        XCTAssertEqual(book().plots[4]?.doneAt, now + Moment.minute)
+        // 大房子不能拆；小東西拆了全退（第一棟蓋好之後石堆 30 份）
+        XCTAssertEqual(first.clear(at: 3, state: more, now: now), .failure(.rooted))
+        let small = TribeSample.offer("t2", tier: 0)
+        XCTAssertEqual(try first.start(small, at: 5, state: more, now: now).get().moved, 30)
+        XCTAssertEqual(book().plots[5]?.paid, 30)
+        XCTAssertEqual(try first.clear(at: 5, state: more, now: now).get().moved, 30)
+        XCTAssertEqual(book().plots.keys.sorted(), [3, 4])
     }
 
-    func test第二棟要先在樹上學會學了蓋了都存起來() throws {
-        let rich = TribeSample.have(["t2": 500])
+    func test第二排沒開蓋不了以前學過的蓋了都存起來() throws {
+        let rich = TribeSample.have(["t2": 400, "t4": 40, TreeSample.custom: 160])
         let first = book()
         _ = try first.start(house, at: 0, state: rich, now: now).get()
         let second = TribeSample.offer("t2", tier: 2)
         XCTAssertEqual(first.start(second, at: 1, state: rich, now: now), .failure(.notOffered))
-        let key = TreeKey.node(TreeNode(typeId: "t2", branch: .learn, row: 1))
-        XCTAssertEqual(try first.light(key, state: rich, now: now).get().paid, ["t2": 50])
-        XCTAssertEqual(first.light(key, state: rich, now: now), .failure(.alreadyDone))
-        XCTAssertEqual(try first.start(second, at: 1, state: rich, now: now).get().moved, 300)
-        // 重開讀回來：地塊與點過的那一顆都在，餘額是 500 − 100 − 50 − 300
+        // 別台帶來的「學過第二棟」：那一排就開著，學的 50 份不扣
+        var learned = first.sheet
+        learned.tree = TreeSample.log([TreeSample.key("t2", .learn, 1)])
+        first.adopt(learned)
+        XCTAssertEqual(try first.start(second, at: 1, state: rich, now: now).get().moved, 400)
+        // 重開讀回來：地塊與點過的那一顆都在，石頭是 400 − 60 − 240
         let again = book()
         XCTAssertEqual(again.plots, first.plots)
         XCTAssertEqual(again.tree, first.tree)
         XCTAssertFalse(again.tree.isEmpty)
-        XCTAssertEqual(again.shot(rich, now: now).stocks.first { $0.id == "t2" }?.balance, 50)
+        XCTAssertEqual(again.shot(rich, now: now).stock("t2")?.balance, 100)
     }
 
     func test動作失敗時地塊不變也不寫檔() {
@@ -147,12 +155,8 @@ final class TribeBookTests: XCTestCase {
         let upgraded = book().plots
         try write(#"{"builtAt":{"t5":[5000,6000,7000]}}"#, to: oldURL)
         XCTAssertEqual(book().plots, upgraded)
-        // 新版是空的也一樣：拆光之後不會又升級出舊的
-        let first = book()
-        for plot in [2, 1, 0] {
-            first.clear(at: plot, state: state, now: now)
-        }
-        XCTAssertTrue(first.plots.isEmpty)
+        // 新版是空的也一樣：不會又升級出舊的
+        try write(#"{"v":4,"plots":{}}"#, to: fileURL)
         XCTAssertTrue(book().plots.isEmpty)
     }
 
@@ -164,7 +168,7 @@ final class TribeBookTests: XCTestCase {
         XCTAssertTrue(broken.plots.isEmpty)
         XCTAssertFalse(broken.hasSeenCard(.chatter))
         broken.start(house, at: 0, state: state, now: now)
-        XCTAssertEqual(book().plots[0]?.paid, 60)
+        XCTAssertEqual(book().plots[0]?.paid, 100)
     }
 
     func test少了欄位或多了不認得的欄位照樣讀讀進來先清理() throws {
@@ -196,9 +200,12 @@ final class TribeBookTests: XCTestCase {
         XCTAssertEqual(object["v"] as? Int, 4)
         let plots = try XCTUnwrap(object["plots"] as? [String: Any])
         let plot = try XCTUnwrap(plots["7"] as? [String: Any])
-        XCTAssertEqual(plot["typeId"] as? String, "t2")
-        XCTAssertEqual(plot["paid"] as? Int, 60)
-        XCTAssertNil(plot["doneAt"])
+        // 一次付清：哪一樣、哪種物資各付幾份；typeId 只管顏色，是最後收下那一趟的
+        XCTAssertEqual(plot["item"] as? String, "forge:1")
+        XCTAssertEqual(plot["parts"] as? [String: Int], ["stone": 60, "wood": 40])
+        XCTAssertEqual(plot["typeId"] as? String, "t4")
+        XCTAssertEqual(plot["paid"] as? Int, 100)
+        XCTAssertNotNil(plot["doneAt"])
     }
 
     func test清除之後是空的開關不動第一版的檔也刪掉() throws {
@@ -224,7 +231,7 @@ final class TribeBookTests: XCTestCase {
         XCTAssertTrue(loose.plots.isEmpty)
         loose.start(house, at: 0, state: state, now: now)
         loose.isOn = false
-        XCTAssertEqual(loose.plots[0]?.paid, 60)
+        XCTAssertEqual(loose.plots[0]?.paid, 100)
         XCTAssertFalse(loose.isOn)
         loose.reset()
         XCTAssertTrue(loose.plots.isEmpty)

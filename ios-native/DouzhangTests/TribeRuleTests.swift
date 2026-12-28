@@ -51,7 +51,7 @@ enum TribeSample {
         return state
     }
 
-    /// tree 是樹上點過的：第 2 棟起要先學會才動得了工，要蓋的測試自己帶。
+    /// tree 是樹上點過的：以前點過的，第 2 排起要那一排開了才蓋得了。
     static func shot(
         _ state: AppState,
         plots: [Int: TribePlot] = [:],
@@ -231,7 +231,7 @@ final class TribeEraTests: XCTestCase {
         let shot = TribeSample.shot(Store.blank())
         XCTAssertEqual(shot.era, .stone)
         XCTAssertEqual(shot.totalHours, 0)
-        XCTAssertEqual(shot.stocks.map(\.id), ["t1", "t2", "t3", "t4", "t5"])
+        XCTAssertEqual(shot.stocks.map(\.goods), TribeGoods.allCases)
         XCTAssertTrue(shot.history.isEmpty)
         XCTAssertNil(shot.oracle)
     }
