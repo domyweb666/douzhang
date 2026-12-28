@@ -18,7 +18,13 @@ enum Tribe {
         marks: [Int: Millis]? = nil,
         now: Millis
     ) -> TribeSnapshot {
-        let sheet = TribeSheet(plots: plots, marks: marks ?? [:], tree: tree, carry: carry, pin: pin)
+        let sheet = TribeSheet(
+            plots: plots,
+            marks: marks ?? [:],
+            tree: tree,
+            carry: carry,
+            pin: pin
+        )
         let known = marks == nil ? nil : sheet
         let tally = GroveTally(state, sheet: sheet, hauled: hauled)
         let grove = tally.shot(pin: pin)

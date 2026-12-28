@@ -95,8 +95,7 @@ final class TribeBook {
     func shot(_ state: AppState, now: Millis) -> TribeSnapshot {
         Tribe.snapshot(
             state,
-            plots: plots,
-            tree: tree,
+            plots: plots, tree: tree,
             carry: loads,
             pin: pinned,
             hauled: hauled,
