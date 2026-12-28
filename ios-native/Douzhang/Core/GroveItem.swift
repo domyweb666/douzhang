@@ -68,20 +68,14 @@ extension GroveItem {
 
 /// 地塊讀進來先過這一關。舊的照 TribeLand.clean，一個數字都不變；有 item 的在這裡修。
 extension GroveItem {
-    /// 照 index 由小到大：三十樣裡同一樣出現兩次（不管新舊寫法）留前面那一塊。
-    static func clean(_ plots: [Int: TribePlot]) -> [Int: TribePlot] {
-        let old = TribeLand.clean(plots.filter { $0.value.item == nil })
-        var kept: [Int: TribePlot] = [:]
-        var seen: Set<GroveItem> = []
-        for index in plots.keys.sorted() where (0 ..< TribeRule.plotCount).contains(index) {
-            guard let raw = plots[index],
-                  let plot = raw.item == nil ? old[index] : tidy(raw) else { continue }
-            if let item = GroveItem(plot: plot), !seen.insert(item).inserted {
-                continue
-            }
-            kept[index] = plot
-        }
-        return kept
+    /// 三十樣裡同一樣出現兩次（不管新舊寫法）只留一塊，留哪一塊看 TribeLand.unique。
+    /// marks 是每塊地最後一次動的時刻；沒有的照蓋好或動工那一刻。
+    static func clean(
+        _ plots: [Int: TribePlot],
+        marks: [Int: Millis] = [:]
+    ) -> [Int: TribePlot] {
+        let sound = plots.compactMapValues { $0.item == nil ? TribeLand.tidy($0) : tidy($0) }
+        return TribeLand.unique(sound, marks: marks)
     }
 
     /// item 不認得、標籤編號不對：這一塊不收（nil）。一次付清才蓋得成，所以在地上就是蓋好的；

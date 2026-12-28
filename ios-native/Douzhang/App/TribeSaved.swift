@@ -22,6 +22,8 @@ struct TribeSaved: Codable, Equatable {
     var carry: [String: [GroveLoad]] = [:]
     /// 釘的下一樣；沒有是村民挑（2026-12-28 加）
     var pin: GrovePin?
+    /// 讀不懂、丟掉的那幾塊地（不寫進檔）
+    var broken: Set<Int> = []
     var seenCards: [String] = []
     var seenOracleWeek = ""
 
@@ -32,6 +34,16 @@ struct TribeSaved: Codable, Equatable {
 }
 
 extension TribeSaved {
+    /// 要存的擺法；看過的卡與神諭另外填。
+    init(_ sheet: TribeSheet) {
+        plots = sheet.plots
+        marks = sheet.marks
+        nodes = sheet.tree.nodes
+        swaps = sheet.tree.swaps
+        carry = sheet.carry
+        pin = sheet.pin
+    }
+
     init(from decoder: Decoder) throws {
         let box = try decoder.container(keyedBy: CodingKeys.self)
         version = try box.decodeIfPresent(Int.self, forKey: .version) ?? 2
@@ -43,7 +55,10 @@ extension TribeSaved {
                 debugDescription: "newer"
             )
         }
-        plots = try box.decodeIfPresent([Int: TribePlot].self, forKey: .plots) ?? [:]
+        // 一塊地寫壞只丟那一塊，不拖垮整個檔
+        let found = try box.decodeIfPresent([Int: TribeLoose<TribePlot>].self, forKey: .plots)
+        plots = (found ?? [:]).compactMapValues(\.value)
+        broken = Set((found ?? [:]).filter { $0.value.value == nil }.keys)
         marks = try box.decodeIfPresent([Int: Millis].self, forKey: .marks) ?? [:]
         // 這兩欄整個不是字典也只當空的，不拖垮地塊
         let nodes = try? box.decodeIfPresent([String: TribeLoose<TreeBuy>].self, forKey: .nodes)
@@ -68,10 +83,11 @@ extension TribeSaved {
     /// 加時刻這一欄之前存的檔，地塊沒有時刻：補上（只在記憶體，不因此寫檔）。
     var sheet: TribeSheet {
         let range = 0 ..< TribeRule.plotCount
-        var read = TribeSheet(plots: GroveItem.clean(plots))
-        // item 寫壞的那一塊連時刻都不留：留著等於拆掉了，別台好的那一份也會跟著不見
-        let broken = plots.filter { $0.value.item.map { GroveItem($0) == nil } ?? false }
-        read.marks = marks.filter { range.contains($0.key) && broken[$0.key] == nil }
+        var read = TribeSheet(plots: GroveItem.clean(plots, marks: marks))
+        // 寫壞的那一塊連時刻都不留：留著等於拆掉了，別台好的那一份也會跟著不見
+        let odd = plots.filter { $0.value.item.map { GroveItem($0) == nil } ?? false }
+        let lost = broken.union(odd.keys)
+        read.marks = marks.filter { range.contains($0.key) && !lost.contains($0.key) }
         read.marks = TribeJoin.filled(read).marks
         read.tree = TreeJoin.settled(TreeLog(nodes: nodes, swaps: swaps))
         read.carry = GroveCarry.settled(carry)

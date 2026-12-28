@@ -49,11 +49,13 @@ final class GroveKeepOldTests: XCTestCase {
 
     // MARK: 原檔抄一份
 
-    func test第一次要寫才抄一個字都不改之後不蓋() throws {
+    func test打開就抄一個字都不改之後不蓋() throws {
         try write(GroveSaves.all87, to: fileURL)
         let first = book()
-        // 只是打開不寫也不抄
-        XCTAssertEqual(try names(), [TribeBook.fileName])
+        // 抄好了才傳得出去（傳出去的就是第 4 版）；現在的檔還沒動
+        XCTAssertEqual(try names(), [TribeBook.fileName, TribeFile.backupName].sorted())
+        XCTAssertEqual(try text(at: backupURL), GroveSaves.all87)
+        XCTAssertEqual(try text(at: fileURL), GroveSaves.all87)
         XCTAssertNotNil(first.cloudSheet)
         first.markCardSeen(.chatter)
         XCTAssertTrue(first.isSaved)
@@ -76,6 +78,8 @@ final class GroveKeepOldTests: XCTestCase {
         try FileManager.default.createDirectory(at: backupURL, withIntermediateDirectories: true)
         try Data("x".utf8).write(to: backupURL.appendingPathComponent("x"))
         let stuck = book()
+        // 什麼都還沒動也不傳：雲端那份會先變成第 4 版
+        XCTAssertNil(stuck.cloudSheet)
         for kind in [TribeSpiritKind.chatter, .knocker] {
             stuck.markCardSeen(kind)
             XCTAssertFalse(stuck.isSaved)

@@ -11,13 +11,10 @@ enum BackupTribe {
     /// 在原文最後一個 } 前插入 ,"tribe":{…}。什麼都沒有才不插：沒蓋東西但點過節點、收過一趟的也要帶。
     /// 任何一步不對就回原文：原文不是物件、是空物件、已經有這一欄、插完解析出來跟原本的不一樣。
     static func spliced(_ text: String, sheet: TribeSheet) -> String {
-        // 地塊的時刻不進備份（匯入那一刻全部重新蓋），所以不看時刻
-        let wanted = TribeSheet(
-            plots: GroveItem.clean(sheet.plots),
-            tree: TreeJoin.settled(sheet.tree),
-            carry: GroveCarry.settled(sheet.carry),
-            pin: GroveCarry.settled(sheet.pin)
-        )
+        // 手機上動工、蓋好的時刻帶小數，寫出去的是整毫秒：先取整再比，不然會以為插壞了、整欄不帶
+        var wanted = TribeJoin.settled(sheet)
+        // 每塊地最後動的時刻不進備份（匯入那一刻全部重新蓋），所以不比
+        wanted.marks = [:]
         guard !wanted.isEmpty, let before = parsed(text), !before.isEmpty, before[key] == nil,
               let end = text.lastIndex(of: "}"),
               let piece = TribeWire.json(TribeWire.object(wanted)) else { return text }

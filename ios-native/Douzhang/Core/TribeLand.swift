@@ -17,19 +17,25 @@ enum TribeLand {
     }
 
     /// 讀進來的地塊先過這一關：手改過或壞掉的檔不能讓畫面當掉，也不能讓一條線多出一棟。
-    /// 照 index 由小到大處理，重複的留前面那一塊。
+    /// 只給沒有 item 的舊寫法；讀檔與合併一律走 GroveItem.clean。
     static func clean(_ plots: [Int: TribePlot]) -> [Int: TribePlot] {
+        unique(plots.compactMapValues { tidy($0) }, marks: [:])
+    }
+
+    /// 修好的地塊裡，同一棟出現兩次、同一條線第二個工地只留一塊：照 ranked 的順序，前面的留。
+    /// 留的那一塊搬走、送滿之後只會排得更前面，所以拿到誰的舊檔，都不會兩塊一起不見。
+    static func unique(_ plots: [Int: TribePlot], marks: [Int: Millis]) -> [Int: TribePlot] {
         var kept: [Int: TribePlot] = [:]
-        var tiers: [String: Set<Int>] = [:]
+        var houses: Set<String> = []
         var sites: Set<String> = []
-        for index in plots.keys.sorted() where (0 ..< TribeRule.plotCount).contains(index) {
-            guard let raw = plots[index], let plot = tidy(raw) else { continue }
+        for index in ranked(plots, marks: marks) {
+            guard let plot = plots[index] else { continue }
             if plot.tier > 0 {
+                let house = GroveItem(plot: plot)?.text ?? "\(plot.typeId)/\(plot.tier)"
                 let isSite = plot.doneAt == nil
-                let isRepeat = tiers[plot.typeId]?.contains(plot.tier) ?? false
-                // 同一棟出現兩次、同一條線第二個工地：都丟後面的
-                guard !isRepeat, !(isSite && sites.contains(plot.typeId)) else { continue }
-                tiers[plot.typeId, default: []].insert(plot.tier)
+                guard !houses.contains(house),
+                      !(isSite && sites.contains(plot.typeId)) else { continue }
+                houses.insert(house)
                 if isSite {
                     sites.insert(plot.typeId)
                 }
@@ -39,10 +45,28 @@ enum TribeLand {
         return kept
     }
 
+    /// 蓋好的先於工地，再來最後一次動的時刻晚的，同一刻編號小的。範圍外的地不列。
+    private static func ranked(_ plots: [Int: TribePlot], marks: [Int: Millis]) -> [Int] {
+        let times = plots.reduce(into: [Int: Millis]()) { found, entry in
+            let mark = marks[entry.key] ?? entry.value.doneAt ?? entry.value.startedAt
+            found[entry.key] = mark.rounded(.down)
+        }
+        let range = 0 ..< TribeRule.plotCount
+        return plots.keys.filter { range.contains($0) }.sorted { one, two in
+            let isDone = plots[one]?.doneAt != nil
+            if isDone != (plots[two]?.doneAt != nil) {
+                return isDone
+            }
+            let first = times[one] ?? 0
+            let second = times[two] ?? 0
+            return first == second ? one < two : first > second
+        }
+    }
+
     /// 一塊地自己的數字修好；救不回來的回 nil。前面缺一棟的大房子照留，不沒收。
     /// 價錢降過（12-23、12-24）：付的夾到現在的價錢，多付的自己回到餘額；
     /// 付滿而沒有蓋好時刻的補動工那一刻。不因此寫檔，每台讀到同一份都算出同一個結果。
-    private static func tidy(_ raw: TribePlot) -> TribePlot? {
+    static func tidy(_ raw: TribePlot) -> TribePlot? {
         guard !raw.typeId.isEmpty, let base = cost(raw.typeId, tier: raw.tier),
               let cost = price(raw) else { return nil }
         var plot = raw

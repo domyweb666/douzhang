@@ -1,7 +1,7 @@
 @testable import Douzhang
 import XCTest
 
-/// 讀進來的地塊先清理：壞掉的丟掉或修好，重複的留前面那一塊。
+/// 讀進來的地塊先清理：壞掉的丟掉或修好，重複的只留一塊（這裡都是同一刻，留前面的）。
 final class TribeCleanTests: XCTestCase {
     private func raw(_ typeId: String, _ tier: Int, _ paid: Int, done: Millis? = nil) -> TribePlot {
         TribePlot(typeId: typeId, tier: tier, paid: paid, startedAt: 1000, doneAt: done)

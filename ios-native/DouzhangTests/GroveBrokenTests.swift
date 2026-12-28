@@ -23,6 +23,39 @@ final class GroveBrokenTests: XCTestCase {
         }
     }
 
+    /// 舊寫法的一塊哪一欄型別不對，只丟那一塊（連時刻），別塊照收。
+    func test舊寫法型別寫壞只丟那一塊() {
+        let bad = [
+            #"{"typeId":"t2","tier":"1","paid":100,"startedAt":1000}"#,
+            #"{"typeId":"t2","tier":1,"paid":"100","startedAt":1000}"#,
+            #"{"typeId":"t2","tier":1,"paid":null,"startedAt":1000}"#,
+            #"{"typeId":"t2","tier":1,"paid":1.5,"startedAt":1000}"#,
+            #"{"typeId":"t2","tier":[],"paid":{},"startedAt":1000}"#,
+            #"{"typeId":"t2","tier":1,"paid":100,"startedAt":"x"}"#,
+            #"{"typeId":"t2","tier":1,"paid":100}"#,
+            #"{"typeId":7,"tier":1,"paid":100,"startedAt":1000}"#,
+            "7", "null", "[]", "{}",
+        ]
+        for plot in bad {
+            for sheet in GroveSample.both(file(plot: plot)) {
+                XCTAssertEqual(sheet?.plots.keys.sorted(), [0], plot)
+                XCTAssertEqual(sheet?.marks, [0: 1000], plot)
+            }
+        }
+    }
+
+    /// 有 item 的，第幾棟與付的總和本來就照 item、明細重算：那兩欄寫壞房子還在。
+    func test有item的第幾棟與付的總和寫壞房子還在() {
+        let more = #""startedAt":1000,"doneAt":1000,"item":"earth:1","#
+            + #""parts":{"grain":60,"clay":40}}"#
+        for odd in [#""tier":"x","paid":100,"#, #""tier":1,"paid":null,"#, ""] {
+            for sheet in GroveSample.both(file(plot: #"{"typeId":"t2",\#(odd)\#(more)"#)) {
+                XCTAssertEqual(sheet?.plots[3], GroveSample.plot("earth:1", at: 1000), odd)
+                XCTAssertEqual(sheet?.plots.count, 2, odd)
+            }
+        }
+    }
+
     func test付的明細只留那兩種夾在原價內總和重算房子都在() {
         let cases: [(String, [Int])] = [
             (#"{"grain":240,"wood":160}"#, [240, 160]),

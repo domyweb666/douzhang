@@ -182,6 +182,33 @@ final class GroveWireTests: XCTestCase {
         XCTAssertFalse(GroveSample.sheet().isUntouched)
     }
 
+    /// 畫面傳進來的時刻帶小數，存進手機、重開也還是小數；備份裡是整毫秒，不能因此整欄不帶。
+    func test時刻帶小數照樣插得進備份() throws {
+        let text = #"{"days":{},"lastLine":-1}"#
+        var want = GroveSample.sheet()
+        want.marks = [:]
+        var sheet = GroveSample.sheet()
+        for index in sheet.plots.keys {
+            sheet.plots[index]?.startedAt += 0.25
+            sheet.plots[index]?.doneAt? += 0.75
+        }
+        for key in sheet.tree.nodes.keys {
+            sheet.tree.nodes[key]?.time += 0.5
+        }
+        sheet.pin?.time += 0.5
+        let data = try JSONEncoder().encode(TribeSaved(sheet))
+        let again = try JSONDecoder().decode(TribeSaved.self, from: data).sheet
+        XCTAssertEqual(again.plots[3]?.startedAt, now + 0.25)
+        for one in [sheet, again] {
+            XCTAssertEqual(BackupTribe.sheet(in: BackupTribe.spliced(text, sheet: one)), want)
+        }
+        // 只有一個工地的也一樣
+        var site = TribeSample.plot("t2", tier: 1, paid: 60)
+        site.startedAt += 0.25
+        let made = BackupTribe.spliced(text, sheet: TribeSheet(plots: [5: site], marks: [5: now]))
+        XCTAssertEqual(BackupTribe.sheet(in: made)?.plots[5]?.startedAt, now)
+    }
+
     // MARK: 整檔不讀、更早的檔
 
     func test比自己新的第五版整檔不讀() {

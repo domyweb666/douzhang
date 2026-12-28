@@ -5,7 +5,7 @@ struct TreeHouses {
     let typeId: String
     private var byTier: [Int: TribePlot] = [:]
 
-    /// 照地塊編號由小到大，同一棟出現兩次留前面那一塊（跟 TribeLand.clean 同一個挑法）。
+    /// 照地塊編號由小到大，同一棟出現兩次看前面那一塊（清理過的地塊不會有兩次）。
     init(_ typeId: String, plots: [Int: TribePlot]) {
         self.typeId = typeId
         for index in plots.keys.sorted() {

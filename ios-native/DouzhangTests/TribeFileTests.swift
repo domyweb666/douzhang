@@ -156,7 +156,8 @@ final class TribeFileTests: XCTestCase {
             let loaded = book()
             XCTAssertTrue(loaded.plots.isEmpty, old)
             XCTAssertNotNil(loaded.cloudSheet, old)
-            XCTAssertEqual(try names(), [TribeBook.fileName], old)
+            // 第 4 版以前的檔打開就抄一份（那一份是最早的，之後不蓋）
+            XCTAssertEqual(try names(), [TribeBook.fileName, TribeFile.backupName].sorted(), old)
         }
     }
 

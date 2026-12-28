@@ -40,10 +40,16 @@ final class GroveJoinTests: XCTestCase {
         XCTAssertEqual(both, merged(pad, phone))
     }
 
-    func test兩台各蓋同一樣留編號小的那塊() throws {
+    func test兩台各蓋同一樣留時刻晚的同一刻才看編號() throws {
         let base = try old(GroveSaves.join)
         let phone = built(base, "earth:4", at: 31, now)
         let pad = built(base, "earth:4", at: 30, now + 1)
+        let late = built(base, "earth:4", at: 31, now + 2)
+        XCTAssertNil(merged(late, pad).plots[30])
+        XCTAssertEqual(merged(late, pad).plots[31], late.plots[31])
+        let same = built(base, "earth:4", at: 30, now)
+        XCTAssertEqual(merged(phone, same).plots[30], same.plots[30])
+        XCTAssertNil(merged(phone, same).plots[31])
         let both = merged(phone, pad)
         XCTAssertEqual(both.plots.count, base.plots.count + 1)
         XCTAssertEqual(both.plots[30], pad.plots[30])
@@ -68,7 +74,7 @@ final class GroveJoinTests: XCTestCase {
         XCTAssertEqual(merged(phone, cheap), merged(cheap, phone))
     }
 
-    /// 舊的那台蓋了同一樣（舊寫法）：算同一棟，留編號小的。
+    /// 舊的那台蓋了同一樣（舊寫法）：算同一棟，留晚蓋的。
     func test新舊寫法的同一樣只留一棟自訂標籤的舊房子不算() {
         let made = GroveSample.plot("earth:1", at: now)
         let stood = TribeSample.plot("t1", tier: 1)
@@ -77,7 +83,8 @@ final class GroveJoinTests: XCTestCase {
         let first = GroveItem.clean([2: made, 5: stood, 6: custom, 7: nameless])
         XCTAssertEqual(first, [2: made, 6: custom, 7: nameless])
         let second = GroveItem.clean([2: stood, 5: made])
-        XCTAssertEqual(second, [2: stood])
+        XCTAssertEqual(second, [5: made])
+        XCTAssertEqual(GroveItem.clean([2: stood, 5: made], marks: [2: now + 1]), [2: stood])
         // 小東西蓋幾個都行
         let small = GroveSample.plot("earth:0", at: now)
         XCTAssertEqual(GroveItem.clean([1: small, 2: small]).count, 2)
@@ -156,9 +163,29 @@ final class GroveJoinTests: XCTestCase {
         let same = GrovePin(item: "", time: now)
         XCTAssertEqual(GroveCarry.joined(same, first), first)
     }
+
+    /// 不釘之後按「讓村民挑」：帶著時刻，別台舊的「不釘」蓋不回來；時鐘往回調過也一樣。
+    func test讓村民挑帶著時刻舊的不釘蓋不回來() {
+        let off = GrovePin(item: "", time: now)
+        let auto = GroveCarry.pinned(GrovePin.auto, now: now - 9, after: off)
+        XCTAssertEqual(auto, GrovePin(item: "auto", time: now + 1))
+        XCTAssertEqual(GroveCarry.joined(auto, off), auto)
+        XCTAssertEqual(GroveCarry.joined(off, auto), auto)
+        XCTAssertEqual(GroveCarry.pinned("", now: now + 5.5, after: auto).time, now + 5)
+        XCTAssertEqual(GroveCarry.pinned("earth:2", now: now, after: nil).time, now)
+        let sheet = TribeSheet(pin: auto)
+        XCTAssertFalse(sheet.isEmpty)
+        XCTAssertEqual(TribeWire.text(sheet).flatMap { GroveSample.wire($0) }, sheet)
+        let text = #"{"v":4,"pin":{"item":"auto","time":1000}}"#
+        for read in GroveSample.both(text) {
+            XCTAssertEqual(read?.pin, GrovePin(item: "auto", time: 1000))
+        }
+    }
 }
 
-/// 隨機的新舊地塊、carry、pin：交換、冪等、結合（2.4 第 3 條）。
+/// 隨機的新舊地塊、carry、pin（2.4 第 3 條）。交換、冪等：隨便什麼資料都成立。
+/// 結合：只在同一樣沒有重複時成立。有重複時清理會丟掉一塊、留下空的記號，先後不同會留在不同的地，
+/// 這裡只查再互相合一次就一樣；重複時東西會不會整個不見在 GroveVanishTests。
 final class GroveLawsTests: XCTestCase {
     private struct Dice {
         var seed: UInt64
@@ -171,18 +198,21 @@ final class GroveLawsTests: XCTestCase {
 
     private let now = GroveSample.now
 
-    /// 每塊地只會蓋自己那一樣：清理不會丟，結合才一定成立（跟 TribeJoinLawsTests 同一個前提）。
+    /// isLoose 是 false：每塊地只會蓋自己那一樣，不會重複（跟 TribeJoinLawsTests 同一個前提）。
+    /// true：不同的地會蓋到同一樣，也有同一樣的工地。
     private func sheet(_ dice: inout Dice, isLoose: Bool) -> TribeSheet {
         var sheet = TribeSheet()
         for (index, god) in TribeGod.allCases.enumerated() where dice.pick([true, true, false]) {
             sheet.marks[index] = now + dice.pick([0, 1, 2])
             let time = now + dice.pick([0, 1])
-            let kind = dice.pick([0, 1, 2])
+            let kind = dice.pick(isLoose ? [0, 1, 2, 3] : [0, 1, 2])
             let item = isLoose ? dice.pick(["earth:1", "forge:1"]) : "\(god.rawValue):1"
             if kind == 1 {
                 sheet.plots[index] = GroveSample.plot(item, tag: dice.pick(["t1", "c1"]), at: time)
             } else if kind == 2 {
                 sheet.plots[index] = TribeSample.plot("p\(index)", tier: dice.pick([0, 1]))
+            } else if kind == 3 {
+                sheet.plots[index] = TribeSample.plot(dice.pick(["t1", "t2"]), tier: 1, paid: 10)
             }
         }
         for id in ["r1", "r2", "r3"] where dice.pick([true, false]) {
@@ -213,7 +243,27 @@ final class GroveLawsTests: XCTestCase {
         }
     }
 
-    func test結合寫成字再讀也一樣() throws {
+    func test會重複的怎麼括再互相合一次都一樣() {
+        var dice = Dice(seed: 23)
+        for round in 0 ..< 400 {
+            let one = sheet(&dice, isLoose: true)
+            let two = sheet(&dice, isLoose: true)
+            let three = sheet(&dice, isLoose: true)
+            let left = merged(merged(one, two), three)
+            let right = merged(one, merged(two, three))
+            let both = merged(left, right)
+            XCTAssertEqual(both, merged(right, left), "第 \(round) 輪")
+            XCTAssertEqual(merged(both, left), both, "第 \(round) 輪")
+            XCTAssertEqual(merged(both, right), both, "第 \(round) 輪")
+            // 三十樣裡同一樣只剩一塊；每一趟先裝什麼與釘的不受重複影響
+            let items = both.plots.values.compactMap { GroveItem(plot: $0) }
+            XCTAssertEqual(Set(items).count, items.count, "第 \(round) 輪")
+            XCTAssertEqual(left.carry, right.carry, "第 \(round) 輪")
+            XCTAssertEqual(left.pin, right.pin, "第 \(round) 輪")
+        }
+    }
+
+    func test沒有重複時怎麼括都一樣寫成字再讀也一樣() throws {
         var dice = Dice(seed: 22)
         for round in 0 ..< 400 {
             let one = sheet(&dice, isLoose: false)

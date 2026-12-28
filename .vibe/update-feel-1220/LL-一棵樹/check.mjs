@@ -73,6 +73,19 @@ for (const name of ["tree-mid", "tree-join", "tree-all"]) {
   ok("三台：怎麼括都一樣", L.deep(one) === L.deep(two));
   ok("比自己新的第 5 版整檔不讀", L.read({ v: 5, plots: {} }) === null);
 }
+// 同一樣重複：搬走之後碰到舊檔不會兩棟都不見、蓋好的先於工地
+{
+  const all = [{ key: "x", time: NOW, tag: "t1", base: 5000, long: true }, { key: "y", time: NOW, tag: "t99", base: 5000, long: true }];
+  const move = (s, from, to, now) => { const n = JSON.parse(JSON.stringify(s)); n.plots[to] = n.plots[from]; delete n.plots[from]; n.marks[from] = n.marks[to] = now; return n; };
+  const one = L.build(L.empty(), all, "earth:1", 0, "t1", NOW), two = L.build(L.empty(), all, "earth:1", 5, "t1", NOW + 10);
+  const pad = L.merge(two, one), phone = L.merge(move(one, 0, 7, NOW + 20), two);
+  ok("兩台各蓋同一樣、一台搬走、各讀到對方的舊檔：還在", Object.keys(L.merge(phone, pad).plots).join() === "7" && L.deep(L.merge(phone, pad)) === L.deep(L.merge(pad, phone)));
+  const site = L.read({ v: 3, plots: { 3: { typeId: "t1", tier: 1, paid: 10, startedAt: NOW + 50 } } });
+  ok("編號小、時刻晚的工地壓不掉蓋好的", Object.keys(L.merge(site, two).plots).join() === "5" && L.deep(L.merge(site, two)) === L.deep(L.merge(two, site)));
+  const off = L.setPin(L.empty(), "", NOW), auto = L.setPin(off, L.AUTO, NOW - 9);
+  ok("讓村民挑之後，別台舊的「不釘」蓋不回來", auto.pin.time === NOW + 1 && L.pinned(L.merge(off, auto), []).how === "auto" && L.pinned(off, []).how === "off");
+  ok("寫壞的 pin 當沒有", L.read({ v: 4, pin: { item: "earth:0", time: NOW } }).pin === null && L.read({ v: 4, pin: { item: "auto", time: NOW } }).pin.item === "auto");
+}
 // 一個一個標籤玩到蓋完：總份數不多不少，只用一個標籤也蓋得完
 for (const tags of [["t2"], ["t2", "t3"], ["t1", "t2", "t3", "t4", "t5"], ["t170"]]) {
   let s = L.empty(), list = [], spot = 0, n = 0, worst = 0;

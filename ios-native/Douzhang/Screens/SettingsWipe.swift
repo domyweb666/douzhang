@@ -30,8 +30,10 @@ struct WipeAsk: ViewModifier {
             .alert(Words.wipeAgainTitle, isPresented: $askingAgain) {
                 Button(Words.wipeAgainOk, role: .destructive) {
                     model.wipeAll(erasingCloud: erasesCloud)
-                    // 部落蓋過的、看過的也一起清（開關不動）
-                    tribe?.reset()
+                    // 部落蓋過的、看過的也一起清（開關不動）；沒清乾淨要說
+                    if tribe?.reset() == false {
+                        model.backupProblem = .backupsLeft
+                    }
                     // 以前的出門紀錄也清
                     trips?.reset()
                 }

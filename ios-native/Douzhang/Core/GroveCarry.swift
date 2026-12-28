@@ -23,8 +23,11 @@ extension GroveLoad {
     }
 }
 
-/// 釘的下一樣。item 是空字串＝選了不釘；整個沒有（nil）＝村民挑。
+/// 釘的下一樣。item 是空字串＝選了不釘，auto＝按了「讓村民挑」；整個沒有（nil）＝沒意見，也是村民挑。
+/// 按了讓村民挑要帶時刻，不能清成 nil：清掉的話，別台舊的「不釘」同步時會蓋回來。
 struct GrovePin: Equatable, Codable, Sendable {
+    static let auto = "auto"
+
     var item: String
     var time: Millis
 }
@@ -64,9 +67,17 @@ enum GroveCarry {
 
     /// 時刻取整毫秒。不認得的東西、小東西、時刻不在範圍內：當沒有釘過。
     static func settled(_ pin: GrovePin?) -> GrovePin? {
-        guard let pin, Params.cloudTimes.contains(pin.time),
-              pin.item.isEmpty || (GroveItem(pin.item)?.tier ?? 0) > 0 else { return nil }
+        guard let pin, Params.cloudTimes.contains(pin.time), isPin(pin.item) else { return nil }
         return GrovePin(item: pin.item, time: pin.time.rounded(.down))
+    }
+
+    private static func isPin(_ item: String) -> Bool {
+        item.isEmpty || item == GrovePin.auto || (GroveItem(item)?.tier ?? 0) > 0
+    }
+
+    /// 改釘的（釘一樣、不釘、讓村民挑）：時刻一定比上一次的大，手機時鐘往回調過也贏得過舊的。
+    static func pinned(_ item: String, now: Millis, after old: GrovePin?) -> GrovePin {
+        GrovePin(item: item, time: TribeJoin.stamp(now, after: old?.time))
     }
 
     private static func isKey(_ text: String) -> Bool {

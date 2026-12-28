@@ -115,6 +115,17 @@ final class TribeBookShareTests: XCTestCase {
         XCTAssertEqual(first.plots[3]?.startedAt, now + 0.25)
     }
 
+    /// 這支手機的時鐘比較慢：搬過去的那一塊也要比搬走前的晚，別台留著的舊檔才壓不掉它。
+    func test時鐘慢的手機搬家搬過去的時刻比原地的晚() throws {
+        let first = book()
+        first.start(house, at: 3, state: state, now: now)
+        let stale = first.sheet
+        _ = try first.move(from: 3, to: 9, state: state, now: now - Moment.minute).get()
+        XCTAssertEqual(first.marks, [3: now + 1, 9: now + 1])
+        let other = TribeJoin.merged(stale, [TribeSheet(plots: first.plots, marks: [9: now + 1])])
+        XCTAssertEqual(TribeJoin.merged(first.sheet, [other]).plots.keys.sorted(), [9])
+    }
+
     // MARK: 匯入檔帶的
 
     func test拿著的按了換掉才換每一塊都記現在的時刻() {

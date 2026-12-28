@@ -108,15 +108,18 @@ final class TribeJoinTests: XCTestCase {
         XCTAssertEqual(merged, TribeJoin.merged(old, [fresh]))
     }
 
-    func test同一棟兩台各蓋留前面那塊另一塊變成拆掉() {
+    func test同一棟兩台各蓋留時刻晚的另一塊變成拆掉() {
         let mine = sheet(5, house("t2", at: base + 9), mark: base + 9)
         let theirs = sheet(2, house("t2", at: base), mark: base)
         let merged = TribeJoin.merged(mine, [theirs])
-        XCTAssertEqual(merged.plots.keys.sorted(), [2])
+        XCTAssertEqual(merged.plots.keys.sorted(), [5])
         XCTAssertEqual(merged.marks, [2: base, 5: base + 9])
         XCTAssertEqual(merged, TribeJoin.merged(theirs, [mine]))
         // 合完的再傳給還有那一塊的那台：那一塊也跟著沒了
-        XCTAssertEqual(TribeJoin.merged(mine, [merged]), merged)
+        XCTAssertEqual(TribeJoin.merged(theirs, [merged]), merged)
+        // 同一刻才看編號：留前面的
+        let same = TribeJoin.merged(mine, [sheet(2, house("t2", at: base), mark: base + 9)])
+        XCTAssertEqual(same.plots.keys.sorted(), [2])
     }
 
     func test兩台各送同一個工地取晚的() {

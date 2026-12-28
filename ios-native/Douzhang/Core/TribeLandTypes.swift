@@ -32,19 +32,22 @@ struct TribePlot: Equatable, Codable {
 
 extension TribePlot {
     /// 手機上那個檔用的。item、parts 寫壞不能拖垮整個檔：item 讀不懂留空字串，
-    /// 清理時丟掉那一塊；parts 讀不懂的那幾種當沒付。舊寫法的地塊照舊，一個欄位不對整檔不讀。
+    /// 清理時丟掉那一塊；parts 讀不懂的那幾種當沒付；tier、paid 不看（清理時照 item 與 parts 重算，
+    /// 跟雲端檔的讀法一樣）。沒有 item 的有一欄不對就丟錯，TribeSaved 只丟那一塊。
     init(from decoder: Decoder) throws {
         let box = try decoder.container(keyedBy: CodingKeys.self)
         typeId = try box.decode(String.self, forKey: .typeId)
-        tier = try box.decode(Int.self, forKey: .tier)
-        paid = try box.decode(Int.self, forKey: .paid)
         startedAt = try box.decode(Millis.self, forKey: .startedAt)
         doneAt = try box.decodeIfPresent(Millis.self, forKey: .doneAt)
-        cost = try box.decodeIfPresent(Int.self, forKey: .cost)
         guard box.contains(.item) else {
+            tier = try box.decode(Int.self, forKey: .tier)
+            paid = try box.decode(Int.self, forKey: .paid)
+            cost = try box.decodeIfPresent(Int.self, forKey: .cost)
             parts = try box.decodeIfPresent([String: Int].self, forKey: .parts)
             return
         }
+        tier = 0
+        paid = 0
         item = (try? box.decode(String.self, forKey: .item)) ?? ""
         let loose = try? box.decode([String: TribeLoose<Int>].self, forKey: .parts)
         parts = (loose ?? [:]).compactMapValues(\.value)

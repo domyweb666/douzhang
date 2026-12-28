@@ -150,7 +150,7 @@ function draw(){const top=$(".scroll")?.scrollTop??0,was=draw.v;$("#phone").clas
  $("#log").textContent=`收下 ${st.trips.length} 趟，${hours().toFixed(1)} 小時，蓋好 ${Object.keys(L.built(st.sheet)).length} 樣，開到第 ${L.openRows(st.sheet)} 排`}
 const act={start,tree(){ui.view="tree";ui.pick=null;draw()},treepin(){ui.view="tree";ui.pick=null;draw()},store(){ui.view="store";ui.swap=null;draw()},home(){ui.view="home";draw()},
  keep(){ui.sack=keep();ui.view="sack";draw()},shut(){ui.view="home";draw()},unpick(){ui.pick=null;draw()},noplant(){ui.plant=null;draw()},
- pin(){st.sheet=L.setPin(st.sheet,ui.pick,st.now);save();say(`釘住${nm(ui.pick)}，下一趟先帶它缺的`)},off(){st.sheet=L.setPin(st.sheet,"",st.now);save();draw()},auto(){st.sheet.pin=null;save();draw()},
+ pin(){st.sheet=L.setPin(st.sheet,ui.pick,st.now);save();say(`釘住${nm(ui.pick)}，下一趟先帶它缺的`)},off(){st.sheet=L.setPin(st.sheet,"",st.now);save();draw()},auto(){st.sheet=L.setPin(st.sheet,L.AUTO,st.now);save();draw()},
  give(){const n=L.give(st.sheet,st.trips,ui.pick,st.now);if(n){st.sheet=n;st.now+=1000;save();say(L.siteOf(n,ui.pick)?"送過去了":`${nm(ui.pick)}蓋好了`)}},
  build(){ui.plant=ui.pick;ui.view="home";ui.pick=null;draw()},plantpin(){ui.plant=L.pinned(st.sheet,st.trips).item;draw()}};
 document.addEventListener("click",(e)=>{const t=e.target.closest("button");if(!t||t.disabled)return;const d=t.dataset;

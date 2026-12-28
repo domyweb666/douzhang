@@ -22,10 +22,11 @@ enum TribeJoin {
 
     /// 整理成可以存、可以傳的樣子：時刻取整毫秒、範圍外的時刻丟掉、地塊過一次清理。
     /// 被清理丟掉的那幾塊留著原本的時刻、變成空的：別台才會跟著拿掉，不會又傳回來。
+    /// 同一樣重複時丟的一定是比較舊的（TribeLand.unique），所以空的記號壓不到留下來的那一塊。
     static func settled(_ sheet: TribeSheet) -> TribeSheet {
         let range = 0 ..< TribeRule.plotCount
         var tidy = whole(sheet)
-        tidy.plots = GroveItem.clean(tidy.plots)
+        tidy.plots = GroveItem.clean(tidy.plots, marks: tidy.marks)
         tidy.marks = tidy.marks.filter { range.contains($0.key) }
         tidy.tree = TreeJoin.settled(tidy.tree)
         tidy.carry = GroveCarry.settled(tidy.carry)

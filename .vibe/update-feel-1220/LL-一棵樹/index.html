@@ -81,7 +81,7 @@ img{image-rendering:pixelated;display:block}
     ["農田", "石斧", "壁畫", "曆法石", "狩獵場", "小屋"], ["水井", "窯", "結繩記事", "算數板", "馬廄", "長屋"],
     ["倉庫", "工坊", "文字石板", "觀星台", "競技場", "石屋"], ["水車磨坊", "鐵匠鋪", "抄書房", "渾天儀", "武器庫", "瓦房"],
     ["市集", "大熔爐", "圖書館", "天文塔", "凱旋門", "塔樓"]];
-  const OPEN_AT = 3, SMALL = 50, SMALL_CUT = 30, CUT_MOST = 30, OLD_HOUSE = [100, 300, 600, 900, 1200];
+  const AUTO = "auto", OPEN_AT = 3, SMALL = 50, SMALL_CUT = 30, CUT_MOST = 30, OLD_HOUSE = [100, 300, 600, 900, 1200];
   // 蓋好就有的（鍵 "神:第幾棟"）
   const DAILY = ["earth:3", "wisdom:3", "stars:3", "nameless:3", "stars:2"], TRIP = GODS.map((g) => g + ":4");
   const CUT_OWN = { earth: 15, forge: 15, wisdom: 10, stars: 10, strength: 10, nameless: 10 };
@@ -239,6 +239,8 @@ img{image-rendering:pixelated;display:block}
     next.marks[i] = Math.max(now, (sheet.marks[i] ?? 0) + 1);
     return next;
   }
+  // item：三十樣之一、""＝不釘、"auto"＝讓村民挑。村民挑也要記時刻，別台舊的「不釘」才蓋不回來
+  const isPin = (item) => item === "" || item === AUTO || (isItem(item) && split(item).tier > 0);
   function setPin(sheet, item, now) { const next = copy(sheet); next.pin = { item, time: Math.max(now, (sheet.pin?.time ?? 0) + 1) }; return next; }
 
   // ---------- 讀舊檔、合併 ----------
@@ -250,8 +252,7 @@ img{image-rendering:pixelated;display:block}
     return tidy(copy(s));
   }
   function tidy(s) {
-    const seen = new Set();
-    for (const i of Object.keys(s.plots).sort((a, b) => a - b)) {
+    for (const i of Object.keys(s.plots)) {
       const p = s.plots[i];
       if (p.item && !isItem(p.item)) { delete s.plots[i]; continue; }
       if (p.item) {
@@ -259,10 +260,16 @@ img{image-rendering:pixelated;display:block}
         for (const g of Object.keys(base)) parts[g] = Math.min(base[g], Math.max(0, p.parts?.[g] ?? 0));
         p.parts = parts; p.paid = total(parts);
       } else { p.paid = Math.min(p.paid, oldPrice(p)); if (isDone(p)) p.doneAt ??= p.startedAt; }
-      const key = itemOf(p) || (p.tier > 0 ? p.typeId + "/" + p.tier : null);
-      if (key && seen.has(key)) delete s.plots[i]; else if (key) seen.add(key);
-      if (s.plots[i] && s.marks[i] == null) s.marks[i] = p.doneAt ?? p.startedAt;
+      if (s.marks[i] == null) s.marks[i] = p.doneAt ?? p.startedAt;
     }
+    // 同一樣重複：蓋好的先於工地，再來時刻晚的，同一刻編號小的。留的那一塊只會越來越新，
+    // 被丟掉的時刻留著（空的），所以搬走之後碰到舊檔也不會兩塊一起不見。
+    const rank = (a, b) => isDone(s.plots[b]) - isDone(s.plots[a]) || s.marks[b] - s.marks[a] || a - b, seen = new Set();
+    for (const i of Object.keys(s.plots).sort(rank)) {
+      const p = s.plots[i], key = itemOf(p) || (p.tier > 0 ? p.typeId + "/" + p.tier : null);
+      if (key && seen.has(key)) delete s.plots[i]; else if (key) seen.add(key);
+    }
+    if (s.pin && !isPin(s.pin.item)) s.pin = null;
     return s;
   }
   function merge(a, b) {
@@ -279,7 +286,7 @@ img{image-rendering:pixelated;display:block}
   }
   const deep = (x) => (Array.isArray(x) ? "[" + x.map(deep) + "]" : x && typeof x === "object" ? "{" + Object.keys(x).sort().map((k) => k + ":" + deep(x[k])) + "}" : String(x));
 
-  const api = { GOODS, GODS, NAMES, ITEMS, OPEN_AT, SMALL, MAIN, SIDE, PAIR, goodOfTag, split, nameOf, itemOf, isDone, built, basePrice, price, needs, siteOf,
+  const api = { GOODS, GODS, NAMES, ITEMS, AUTO, OPEN_AT, SMALL, MAIN, SIDE, PAIR, goodOfTag, split, nameOf, itemOf, isDone, built, basePrice, price, needs, siteOf,
     openRows, landRows, bonus, spread, tripTotal, raw, balance, lacks, total, choices, pinned, plan, empty, build, give, setPin, read, merge, deep };
   if (typeof module !== "undefined") module.exports = api; else root.L = api;
 })(typeof self !== "undefined" ? self : this);
@@ -365,7 +372,7 @@ function draw(){const top=$(".scroll")?.scrollTop??0,was=draw.v;$("#phone").clas
  $("#log").textContent=`收下 ${st.trips.length} 趟，${hours().toFixed(1)} 小時，蓋好 ${Object.keys(L.built(st.sheet)).length} 樣，開到第 ${L.openRows(st.sheet)} 排`}
 const act={start,tree(){ui.view="tree";ui.pick=null;draw()},treepin(){ui.view="tree";ui.pick=null;draw()},store(){ui.view="store";ui.swap=null;draw()},home(){ui.view="home";draw()},
  keep(){ui.sack=keep();ui.view="sack";draw()},shut(){ui.view="home";draw()},unpick(){ui.pick=null;draw()},noplant(){ui.plant=null;draw()},
- pin(){st.sheet=L.setPin(st.sheet,ui.pick,st.now);save();say(`釘住${nm(ui.pick)}，下一趟先帶它缺的`)},off(){st.sheet=L.setPin(st.sheet,"",st.now);save();draw()},auto(){st.sheet.pin=null;save();draw()},
+ pin(){st.sheet=L.setPin(st.sheet,ui.pick,st.now);save();say(`釘住${nm(ui.pick)}，下一趟先帶它缺的`)},off(){st.sheet=L.setPin(st.sheet,"",st.now);save();draw()},auto(){st.sheet=L.setPin(st.sheet,L.AUTO,st.now);save();draw()},
  give(){const n=L.give(st.sheet,st.trips,ui.pick,st.now);if(n){st.sheet=n;st.now+=1000;save();say(L.siteOf(n,ui.pick)?"送過去了":`${nm(ui.pick)}蓋好了`)}},
  build(){ui.plant=ui.pick;ui.view="home";ui.pick=null;draw()},plantpin(){ui.plant=L.pinned(st.sheet,st.trips).item;draw()}};
 document.addEventListener("click",(e)=>{const t=e.target.closest("button");if(!t||t.disabled)return;const d=t.dataset;

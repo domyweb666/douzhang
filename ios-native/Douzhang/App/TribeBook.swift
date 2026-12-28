@@ -61,15 +61,17 @@ final class TribeBook {
     }
 
     init(folder: URL?, defaults: UserDefaults? = .standard) {
-        let file = folder.map { TribeFile(folder: $0) }
+        let file = folder.map { TribeFile(folder: $0, defaults: defaults) }
         self.file = file
         self.defaults = defaults
         storedOn = defaults?.object(forKey: TribeBook.onKey) as? Bool ?? true
+        file?.finishWipe()
         let found = file?.read() ?? .missing
         switch found {
         case let .saved(read), let .upgraded(read):
             apply(read)
             isOld = read.isOld
+            keepOldNow()
         case .unread:
             isUnread = true
         case .missing:
@@ -103,6 +105,7 @@ final class TribeBook {
 
     /// 成功才換掉地塊、記下動過的那幾塊地的時刻並存檔；失敗什麼都不動。
     /// also 是這次另外動到的地（搬家搬走的那一塊）：別台才知道那裡空了。
+    /// 動到的幾塊蓋同一個時刻，比每一塊舊的都晚：手機時鐘慢的時候搬家，搬過去的才不會比原地的舊檔舊。
     func keep(
         _ result: Result<(plots: [Int: TribePlot], done: TribeDone), TribeFail>,
         also: [Int] = [],
@@ -111,8 +114,10 @@ final class TribeBook {
         switch result {
         case let .success(moved):
             plots = moved.plots
-            for plot in [moved.done.plot] + also {
-                marks[plot] = TribeJoin.stamp(now, after: marks[plot])
+            let touched = [moved.done.plot] + also
+            let mark = TribeJoin.stamp(now, after: touched.compactMap { marks[$0] }.max())
+            for plot in touched {
+                marks[plot] = mark
             }
             save()
             return .success(moved.done)
@@ -136,8 +141,9 @@ final class TribeBook {
 
     /// 要傳到 iCloud 的那一份。上一次沒存進去、原檔讀不懂時是 nil（不傳）：
     /// 手上這份少了以前的，傳了會蓋掉自己在雲端完整的那一份。
+    /// 第 3 版的原檔還沒抄好也不傳：雲端那份會先變成第 4 版，原來的就只剩手機上這個檔。
     var cloudSheet: TribeSheet? {
-        isSaved && !isUnread && !hasCopies ? sheet : nil
+        isSaved && !isUnread && !hasCopies && !isOld ? sheet : nil
     }
 
     /// 新手帶路看的「地上動沒動過」。原檔讀不懂時是 nil：不知道動過沒有，當動過，舊使用者才不會被重教一次。
@@ -178,17 +184,21 @@ final class TribeBook {
 
     /// 清除所有資料時一起清掉：地塊、動過的時刻、樹上點過的與換過的、等著換上的、看過的都清，
     /// 存一份空的新版。開關不動。
-    /// 第一版的檔、升版前抄的那一份與另存的讀不懂原檔也刪：留著的話舊資料還在手機上（安全標準 P5）。
-    func reset() {
+    /// 第一版的檔、升版前抄的那一份與另存的原檔也刪：留著的話舊資料還在手機上（安全標準 P5）。
+    /// 先刪它們、最後才存空的：中途被關掉的話部落還在，看得出沒清完、可以再清一次。
+    /// 有檔沒刪掉、空的沒存進去都回 false，畫面要說沒清乾淨。
+    @discardableResult
+    func reset() -> Bool {
+        let isWiped = file?.wipe() ?? true
         apply(TribeSaved())
         held = nil
         hauled = [:]
-        removeCopies(file?.copies ?? [])
         // 使用者要清的就是它，直接蓋掉
         isUnread = false
+        hasCopies = false
         isOld = false
         save()
-        removeOldFiles()
+        return isSaved && isWiped
     }
 }
 
@@ -210,13 +220,7 @@ extension TribeBook {
     }
 
     private var saved: TribeSaved {
-        var made = TribeSaved()
-        made.plots = plots
-        made.marks = marks
-        made.nodes = tree.nodes
-        made.swaps = tree.swaps
-        made.carry = loads
-        made.pin = pinned
+        var made = TribeSaved(sheet)
         made.seenCards = seenCards.map(\.rawValue).sorted()
         made.seenOracleWeek = seenOracleWeek
         return made
@@ -253,6 +257,17 @@ extension TribeBook {
         hasCopies = file?.copies.isEmpty == false
     }
 
+    /// 打開第 3 版以前的檔當場照抄一份，抄好了才傳得出去；抄不成的存檔前再試（save）。
+    private func keepOldNow() {
+        guard isOld else { return }
+        do {
+            try file?.keepOld()
+            isOld = false
+        } catch {
+            TribeBook.note("old tribe book not kept", error)
+        }
+    }
+
     /// 寫不進去只記一行：這一次蓋的還在記憶體裡，下次再寫。寫完（不管成不成）告訴同步的接頭。
     /// 原檔讀不懂的先搬到旁邊、第 3 版以前的先照抄一份才寫；做不成就不寫也不傳，原檔留著。
     private func save() {
@@ -273,22 +288,6 @@ extension TribeBook {
         } catch {
             isSaved = false
             TribeBook.note("tribe book not saved", error)
-        }
-    }
-
-    /// 刪不掉只記一行，另一個照刪：新版的檔已經在了，舊檔留著也不會再被讀。
-    private func removeOldFiles() {
-        guard let file else { return }
-        let steps: [(TribeFile) throws -> Void] = [
-            { try $0.removeBackup() },
-            { try $0.removeOld() },
-        ]
-        for step in steps {
-            do {
-                try step(file)
-            } catch {
-                TribeBook.note("old tribe book not removed", error)
-            }
         }
     }
 

@@ -8,6 +8,8 @@ struct TribeFile {
     static let oldName = "tribe.v1.json"
     /// 第一次寫第 4 版之前照抄的原檔。app 自己不讀它，留著萬一要救資料；清除所有資料時刪
     static let backupName = "tribe.v3-backup.json"
+    /// 清除時沒刪掉的檔名記在 UserDefaults 的這一格：資料夾寫不進去時也記得住
+    static let leftKey = "tribe.leftovers"
     /// 最多留幾份讀不懂的。滿了就不寫新的：寧可這次的只留在記憶體，也不丟掉舊的
     private static let slots = 1 ... 9
 
@@ -22,6 +24,8 @@ struct TribeFile {
     }
 
     let folder: URL
+    /// nil 就不記沒刪掉的（測試用）
+    var defaults: UserDefaults?
 
     private var url: URL {
         folder.appendingPathComponent(TribeFile.name)
@@ -70,10 +74,38 @@ struct TribeFile {
         try JSONEncoder().encode(saved).write(to: url, options: .atomic)
     }
 
-    /// 清除所有資料時叫：第一版的檔留著的話舊資料還在手機上（安全標準 P5）。
-    func removeOld() throws {
-        guard FileManager.default.fileExists(atPath: oldURL.path) else { return }
-        try FileManager.default.removeItem(at: oldURL)
+    // MARK: 清除所有資料
+
+    /// 清除時要刪的：第一版的檔、升版前抄的那一份、旁邊那幾份原檔（安全標準 P5）。
+    /// 現在的檔不在裡面，它由小本子存一份空的蓋掉。都刪掉了才回 true。
+    func wipe() -> Bool {
+        remove([TribeFile.backupName, TribeFile.oldName] + asides.map(\.lastPathComponent))
+    }
+
+    /// 打開時叫：上次清除沒刪掉的再刪一次。
+    func finishWipe() {
+        let names = leftovers
+        guard !names.isEmpty else { return }
+        _ = remove(names)
+    }
+
+    private var leftovers: [String] {
+        defaults?.stringArray(forKey: TribeFile.leftKey) ?? []
+    }
+
+    /// 一個一個刪，刪不掉的不擋別的、記下來；本來就沒有的不算。
+    private func remove(_ names: [String]) -> Bool {
+        let left = names.filter { name in
+            let place = folder.appendingPathComponent(name)
+            guard FileManager.default.fileExists(atPath: place.path) else { return false }
+            return (try? FileManager.default.removeItem(at: place)) == nil
+        }
+        if left.isEmpty {
+            defaults?.removeObject(forKey: TribeFile.leftKey)
+        } else {
+            defaults?.set(left, forKey: TribeFile.leftKey)
+        }
+        return left.isEmpty
     }
 
     // MARK: 升到第 4 版之前的原檔
@@ -92,14 +124,8 @@ struct TribeFile {
         try Data(contentsOf: url).write(to: backupURL, options: .atomic)
     }
 
-    /// 清除所有資料時叫（安全標準 P5）。
-    func removeBackup() throws {
-        guard hasBackup else { return }
-        try FileManager.default.removeItem(at: backupURL)
-    }
-
-    /// 旁邊的那一份用不到了（合回來存成了、或要清除）：刪掉。
-    /// 它是第 3 版以前的、又還沒抄過原檔，就留著當那一份；清除時接著由 removeBackup 刪。
+    /// 旁邊的那一份用不到了（合回來存成了）：刪掉。
+    /// 它是第 3 版以前的、又還沒抄過原檔，就留著當那一份。清除不走這裡（wipe）。
     func retire(_ copy: URL) throws {
         if !hasBackup, TribeFile.saved(at: copy)?.isOld == true {
             try FileManager.default.moveItem(at: copy, to: backupURL)
@@ -114,15 +140,20 @@ struct TribeFile {
         TribeFile.slots.map { folder.appendingPathComponent(TribeFile.copyName($0)) }
     }
 
-    /// 留在旁邊的那幾份。
-    var copies: [URL] {
+    private var asides: [URL] {
         places.filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    /// 留在旁邊的那幾份。清除過、只是還沒刪掉的不算：合回來等於沒清。
+    var copies: [URL] {
+        let left = leftovers
+        return asides.filter { !left.contains($0.lastPathComponent) }
     }
 
     /// 用搬的：讀不到內容也搬得動，中途被收掉也不會少一份。
     func setAside() throws {
         guard FileManager.default.fileExists(atPath: url.path) else { return }
-        let taken = copies
+        let taken = asides
         guard let free = places.first(where: { !taken.contains($0) }) else {
             throw CocoaError(.fileWriteFileExists)
         }
