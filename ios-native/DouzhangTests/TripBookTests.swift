@@ -93,6 +93,8 @@ final class TripBookTests: XCTestCase {
 
 /// 出門測試共用：一趟排好的。
 enum TripBookSample {
+    static let now = Moment.local(2026, 11, 18, 12)
+
     /// 往北走一格，抽到河邊的第幾樣。number 不一樣，兩趟就不一樣。
     static func order(_ number: Int) -> TripOrder {
         TripOrder(
