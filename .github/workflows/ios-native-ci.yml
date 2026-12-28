@@ -28,13 +28,19 @@ env:
 
 jobs:
   build-and-test:
-    runs-on: macos-26
-    timeout-minutes: 75
+    runs-on: macos-15-intel
+    timeout-minutes: 180
     defaults:
       run:
         working-directory: ios-native
     steps:
       - uses: actions/checkout@v4
+
+      - name: 指到 Xcode 26
+        working-directory: .
+        run: |
+          app="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
 
       - name: 安裝 XcodeGen（釘版本、驗 SHA-256）
         run: |
@@ -139,7 +145,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           APP="$(find DerivedData/Build/Products -maxdepth 2 -name Douzhang.app | head -1)"
-          bash scripts/screens.sh "$APP" "$RUNNER_TEMP/screens"
+          SHOTS_ONLY="^(02|04|51|58|74|75|136|143|144|15[0-9]|23[0-9]|24[0-9])-" bash scripts/screens.sh "$APP" "$RUNNER_TEMP/screens"
 
       - name: 上傳截圖
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
