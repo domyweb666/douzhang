@@ -41,8 +41,7 @@ struct CellarMonth: View {
                     title: WordsDiary.monthSumTitle(month, isNow: atToday),
                     sum: DiaryMonth.sum(shown.state, days: days, month: month),
                     got: got,
-                    state: shown.state,
-                    isTribeOn: isTribeOn
+                    state: shown.state
                 )
                 .modifier(StrataLate(row: 3))
             }
@@ -143,7 +142,6 @@ struct DiaryMonthFacts: View {
     var sum: DiaryMonthSum
     var got: Int?
     var state: AppState
-    var isTribeOn: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -190,7 +188,7 @@ struct DiaryMonthFacts: View {
 
     @ViewBuilder private var items: some View {
         ForEach(sum.tags, id: \.id) { tag in
-            item(WordsDiary.legend(tag: tag.name, goods: goods(tag))) {
+            item(tag.name) {
                 PixelSwatch(
                     color: Tokens.Tomato.fill(state.tint(of: tag)),
                     size: Tokens.Diary.legendSwatch
@@ -202,10 +200,6 @@ struct DiaryMonthFacts: View {
                 DiaryMark(raise: house, state: state, cell: Tokens.Diary.markCellSmall)
             }
         }
-    }
-
-    private func goods(_ tag: TagType) -> TribeGoods? {
-        isTribeOn ? TribeRule.goods(TribeRule.god(tag.id)) : nil
     }
 
     private func item(_ text: String, @ViewBuilder icon: () -> some View) -> some View {

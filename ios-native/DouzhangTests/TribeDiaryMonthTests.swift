@@ -159,10 +159,8 @@ final class TribeDiaryMonthWordsTests: XCTestCase {
         )
     }
 
-    func test標題與圖例() {
+    func test標題() {
         XCTAssertEqual(WordsDiary.monthSumTitle(Sample.key(1), isNow: true), "這個月")
         XCTAssertEqual(WordsDiary.monthSumTitle(Sample.key(1), isNow: false), "11 月")
-        XCTAssertEqual(WordsDiary.legend(tag: "工作", goods: .grain), "工作換穀子")
-        XCTAssertEqual(WordsDiary.legend(tag: "工作", goods: nil), "工作")
     }
 }

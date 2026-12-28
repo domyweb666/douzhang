@@ -14,9 +14,15 @@ enum WordsPixelRack {
         "\(amount) 份"
     }
 
-    /// 每個標籤那一列右邊、「這天換到」後面的每一樣：「石頭 65 份」
-    static func tagGot(goods: TribeGoods, amount: Int) -> String {
-        "\(WordsTribe.goodsName(goods)) \(amount) 份"
+    /// 每個標籤那一列右邊：「換到 65 份」。一個標籤可以帶回好幾種，所以只寫一共幾份
+    static func tagGot(_ amount: Int) -> String {
+        "\(got) \(gotCount(amount))"
+    }
+
+    /// 帶回哪幾種、各幾份：「木頭 15 份、石頭 10 份」
+    static func goods(_ shares: [GroveShare]) -> String {
+        shares.map { "\(WordsTribe.goodsName($0.goods)) \(gotCount($0.amount))" }
+            .joined(separator: "、")
     }
 
     /// 一趟旁邊的點陣數字：「+65」
@@ -24,19 +30,19 @@ enum WordsPixelRack {
         "+\(amount)"
     }
 
-    /// 讀屏念一趟、一個標籤換到什麼：「換到石頭 65 份」。
+    /// 讀屏念一趟換到什麼：「換到石頭 65 份」「換到木頭 15 份、石頭 10 份」。
     /// 有包的一趟給 sack，後面多念等級：「換到石頭 68 份，A 級，多帶 23 份」
-    static func gotSpoken(goods: TribeGoods, amount: Int, sack: SackOpen? = nil) -> String {
-        got + tagGot(goods: goods, amount: amount) + (sack.map(WordsSack.tail) ?? "")
+    static func gotSpoken(_ shares: [GroveShare], sack: SackOpen? = nil) -> String {
+        got + goods(shares) + (sack.map(WordsSack.tail) ?? "")
     }
 
-    /// 接在一趟、一個標籤原本那一句讀屏的字後面：「，換到石頭 65 份」
-    static func gotTail(goods: TribeGoods, amount: Int, sack: SackOpen? = nil) -> String {
-        "，" + gotSpoken(goods: goods, amount: amount, sack: sack)
+    /// 接在一趟原本那一句讀屏的字後面：「，換到石頭 65 份」
+    static func gotTail(_ shares: [GroveShare]) -> String {
+        "，" + gotSpoken(shares)
     }
 
     /// 讀屏念「這天換到」那一列：「這天換到石頭 65 份、顏料 30 份」
-    static func dayGotSpoken(_ parts: [String]) -> String {
-        dayGot + parts.joined(separator: "、")
+    static func dayGotSpoken(_ shares: [GroveShare]) -> String {
+        dayGot + goods(shares)
     }
 }

@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// 最新一趟下面那一行現況：接在第幾條後面、下一棟的小圖、那一句。
+/// 最新一趟下面那一行現況：接在第幾條後面、下一樣的小圖、那一句。
 struct DiaryStatus {
     var index: Int
-    var goal: TribeGoal
+    var item: GroveItem
     var color: TomatoColor
     var text: String
 }
@@ -35,8 +35,8 @@ struct CellarDiaryDay: View {
                         if let status, status.index == item.offset {
                             DiaryDeed(text: status.text) {
                                 DiaryHouse(
-                                    god: status.goal.god,
-                                    tier: status.goal.tier,
+                                    god: status.item.god,
+                                    tier: status.item.tier,
                                     color: status.color
                                 )
                             }
@@ -136,21 +136,21 @@ struct DiaryKnotRow: View {
 
     /// 收下的一趟；帶回稀有的東西的，下面多一條寫是什麼
     private func trip(_ bean: Bean) -> some View {
-        let gained = amount(bean)
+        let gained = shares(bean)
         // 對不上帳、沒寫份數的，等級也不寫
         let sack = gained == nil ? nil : got?.sacks.byBean[Tribe.key(of: bean)]
         return VStack(alignment: .leading, spacing: .zero) {
-            DiaryTripRow(bean: bean, state: state, amount: gained, sack: sack, onOpen: onOpen)
+            DiaryTripRow(bean: bean, state: state, got: gained, sack: sack, onOpen: onOpen)
             if let rare = sack?.rare {
                 DiaryDeed(text: WordsSack.brought(rare)) { SackRareIcon(rare: rare) }
             }
         }
     }
 
-    /// 這一趟換到幾份。時間軸上的那一格由 Receipt.timeline 自己做，對帳認的就是它。
-    private func amount(_ bean: Bean) -> Int? {
+    /// 這一趟帶回哪幾種、各幾份。時間軸上的那一格由 Receipt.timeline 自己做，對帳認的就是它。
+    private func shares(_ bean: Bean) -> [GroveShare]? {
         guard let item = Receipt.timeline(DayRecord(beans: [bean])).first else { return nil }
-        return got?.amount(item, dayKey: dayKey)
+        return got?.shares(item, dayKey: dayKey)
     }
 
     private func house(_ raise: TribeRaise, text: String) -> some View {
@@ -174,18 +174,18 @@ struct DiaryKnotRow: View {
     }
 }
 
-/// 收下的一趟：結（標籤色）、收下那一刻、標籤、在做什麼、右邊換到幾份、開出幾級。點了開那天的收據。
+/// 收下的一趟：結（標籤色）、收下那一刻、標籤、在做什麼、右邊帶回什麼、開出幾級。點了開那天的收據。
 struct DiaryTripRow: View {
     var bean: Bean
     var state: AppState
-    var amount: Int?
+    /// 帶回哪幾種、各幾份；對不上帳是 nil
+    var got: [GroveShare]?
     /// 開出來的那一包；沒有包的趟是 nil
     var sack: SackOpen?
     var onOpen: () -> Void
 
     var body: some View {
         let type = Machine.typeOf(state, bean.typeId)
-        let goods = TribeRule.goods(TribeRule.god(Tribe.owner(state, bean).id))
         let time = TimeText.hhmm(bean.keptAt)
         Button(action: onOpen) {
             HStack(spacing: Tokens.Diary.laneGap) {
@@ -195,14 +195,8 @@ struct DiaryTripRow: View {
                 )
                 PixelDigits(text: time, color: Tokens.Pixel.inkSub)
                 DiaryRowText(name: type.name, note: bean.doing, isDim: false)
-                if let amount {
-                    HStack(alignment: .lastTextBaseline, spacing: Tokens.Diary.goodsGap) {
-                        PixelDigits(text: WordsDiary.more(amount))
-                        Text(WordsTribe.goodsName(goods))
-                            .font(Tokens.Diary.noteFont)
-                            .foregroundStyle(Tokens.Pixel.ink)
-                    }
-                    .fixedSize()
+                if let got {
+                    PixelRackGoods(shares: got)
                     if let sack {
                         SackGradeMark(grade: sack.grade)
                     }
@@ -217,9 +211,7 @@ struct DiaryTripRow: View {
                 time: time,
                 tag: type.name,
                 doing: bean.doing,
-                got: amount.map {
-                    WordsPixelRack.gotSpoken(goods: goods, amount: $0, sack: sack)
-                }
+                got: got.map { WordsPixelRack.gotSpoken($0, sack: sack) }
             )
         )
         .accessibilityHint(WordsDiary.receiptHint)

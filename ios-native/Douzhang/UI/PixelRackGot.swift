@@ -17,16 +17,6 @@ struct PixelRackTrip: Hashable {
     }
 }
 
-/// 「這天換到」的一樣：哪個標籤、幾份。
-struct PixelRackShare: Equatable, Identifiable {
-    var type: TagType
-    var amount: Int
-
-    var id: String {
-        type.id
-    }
-}
-
 /// 紀錄頁的「換到」：每一趟專注換到幾份物資（介面改版 DD7）。純算，只讀不寫。
 /// 存檔裡沒有記每一趟換到幾份：倉庫的累計本來就是每次從紀錄與樹重新算的（Tribe.earned）。
 /// 這裡用同一個走法把那個累計拆回每一趟：每分鐘 1 份、照每日上限（Tribe.dayPower），
@@ -38,8 +28,8 @@ struct PixelRackGot: Equatable {
     fileprivate(set) var byDay: [String: [String: Int]] = [:]
     /// 日期鍵 → 哪種物資 → 那天進幾份。同一批份數換一個分法，加起來跟 byDay 一樣
     fileprivate(set) var goodsByDay: [String: [TribeGoods: Int]] = [:]
-    /// 認得出來的每一趟換到幾份
-    fileprivate(set) var byTrip: [PixelRackTrip: Int] = [:]
+    /// 認得出來的每一趟帶回哪幾種、各幾份：照裝的先後，跟收下那一刻記的（carry）同一個分法
+    fileprivate(set) var byTrip: [PixelRackTrip: [GroveShare]] = [:]
     /// 每一趟開出什麼、拿到哪幾樣。跟著這一份一起留著（RackSeen），日記與倉庫不用再走一遍紀錄
     fileprivate(set) var sacks = SackHauls()
 
@@ -76,11 +66,12 @@ struct PixelRackGot: Equatable {
         ).into)
     }
 
-    /// 這一趟換到幾份。作廢的、認不出來的、0 份的都回 nil：畫面就不寫。
-    func amount(_ item: TimelineItem, dayKey: String) -> Int? {
-        guard item.kind == .bean, let amount = byTrip[PixelRackTrip(item, dayKey: dayKey)],
-              amount > 0 else { return nil }
-        return amount
+    /// 這一趟帶回哪幾種、各幾份，加起來就是這一趟的總份數。
+    /// 作廢的、認不出來的、0 份的都回 nil：畫面就不寫。
+    func shares(_ item: TimelineItem, dayKey: String) -> [GroveShare]? {
+        guard item.kind == .bean, let shares = byTrip[PixelRackTrip(item, dayKey: dayKey)],
+              !shares.isEmpty else { return nil }
+        return shares
     }
 
     /// 這幾天一共換到幾份；typeId 有給就只算那個標籤。
@@ -92,21 +83,18 @@ struct PixelRackGot: Equatable {
         }
     }
 
-    /// 這幾天那種物資一共進幾份。
-    func total(_ keys: [String], goods: TribeGoods) -> Int {
-        keys.reduce(0) { $0 + (goodsByDay[$1]?[goods] ?? 0) }
+    /// 這幾天每種物資各進幾份，沒進的不在裡面。
+    func gains(_ keys: [String]) -> [TribeGoods: Int] {
+        keys.reduce(into: [:]) { sums, key in
+            for (goods, amount) in goodsByDay[key] ?? [:] {
+                sums[goods, default: 0] += amount
+            }
+        }
     }
 
-    /// 這天每個標籤換到幾份：多的在前，一樣多照設定裡的順序。沒有就是空的。
-    func shares(_ dayKey: String, state: AppState) -> [PixelRackShare] {
-        let day = byDay[dayKey] ?? [:]
-        let found = day.keys.sorted().compactMap { typeId -> PixelRackShare? in
-            guard let amount = day[typeId], amount > 0 else { return nil }
-            return PixelRackShare(type: Machine.typeOf(state, typeId), amount: amount)
-        }
-        let order = state.settings.types.map(\.id)
-        let placed = found.stableSorted { Double(order.firstIndex(of: $0.type.id) ?? order.count) }
-        return placed.stableSorted { -Double($0.amount) }
+    /// 這天每種物資換到幾份：多的在前，一樣多照物資的順序。沒有就是空的。
+    func shares(_ dayKey: String) -> [GroveShare] {
+        GroveShare.list(goodsByDay[dayKey] ?? [:]).stableSorted { -Double($0.amount) }
     }
 }
 
@@ -131,9 +119,10 @@ private struct PixelRackWalk {
         let key = Tribe.key(of: bean)
         let extra = bonus.removeValue(forKey: key) ?? 0
         let amount = base + extra
-        for (goods, count) in Grove.spread(amount, typeId: typeId, loads: carry[key] ?? []) {
-            sums[goods, default: 0] += count
-            found.goodsByDay[dayKey, default: [:]][goods, default: 0] += count
+        let shares = Grove.shares(amount, typeId: typeId, loads: carry[key] ?? [])
+        for share in shares {
+            sums[share.goods, default: 0] += share.amount
+            found.goodsByDay[dayKey, default: [:]][share.goods, default: 0] += share.amount
         }
         if amount > 0 {
             found.byDay[dayKey, default: [:]][typeId, default: 0] += amount
@@ -151,11 +140,11 @@ private struct PixelRackWalk {
         } else if extra > 0 {
             bonused[key] = trip
         }
-        // 兩趟在時間軸上長得一模一樣、份數卻不同：分不出哪一格是哪一趟
-        if let known = found.byTrip[trip], known != amount {
+        // 兩趟在時間軸上長得一模一樣、帶回的卻不同：分不出哪一格是哪一趟
+        if let known = found.byTrip[trip], known != shares {
             unsure.insert(trip)
         }
-        found.byTrip[trip] = amount
+        found.byTrip[trip] = shares
     }
 
     /// 每種物資的加總都跟倉庫的累計一樣才給；有一個對不上就整份不給。

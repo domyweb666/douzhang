@@ -135,19 +135,18 @@ struct CellarDiary: View {
         )
     }
 
-    /// 最新那一趟下面的現況：那個標籤的物資現在幾份、離下一樣還差幾份。
-    /// 部落關掉、五棟都蓋好、新手村民還在帶路時沒有（跟首頁那一顆同一個規矩）。
+    /// 最新那一趟下面的現況：下一樣還差哪幾種、各幾份，跟首頁那一顆同一句。
+    /// 部落關掉、選了不釘、三十樣都蓋好、新手村民還在帶路時沒有。
     private func status(_ latest: DiaryLatest?, state: AppState) -> DiaryStatus? {
         guard let latest, let shot, shot.step == nil else { return nil }
-        let type = Tribe.owner(state, latest.bean)
-        guard let goal = TribeGoal.find(shot) else { return nil }
-        let text = WordsDiary.status(
-            goods: TribeRule.goods(goal.god),
-            balance: shot.stocks.first { $0.god == goal.god }?.balance ?? 0,
-            name: WordsTribe.buildingName(goal.god, tier: goal.tier),
-            lack: goal.lack
+        let goal = GroveGoal(shot.grove.next)
+        guard let item = goal.item else { return nil }
+        return DiaryStatus(
+            index: latest.index,
+            item: item,
+            color: Tribe.owner(state, latest.bean).color,
+            text: WordsPixelHome.goal(goal)
         )
-        return DiaryStatus(index: latest.index, goal: goal, color: type.color, text: text)
     }
 
     /// 從整個月回來。key 是點的那一天；空的就停在最上面。

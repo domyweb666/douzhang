@@ -13,8 +13,8 @@ struct TimelineBlock: View {
     var tint: TagTint
     /// 畫多高（點）
     var height: Double
-    /// 這一趟換到幾份；nil 就不寫
-    var got: Int?
+    /// 這一趟帶回哪幾種、各幾份；nil 就不寫
+    var got: [GroveShare]?
     var action: () -> Void
 
     @ScaledMetric(relativeTo: .caption) private var weekLine = Tokens.Rack.timelineLineWeek
@@ -128,11 +128,18 @@ struct TimelineBlock: View {
                     Text(head).fontWeight(.semibold).lineLimit(1)
                     if let got {
                         Spacer(minLength: .zero)
-                        PixelRackPlus(amount: got)
+                        PixelRackPlus(amount: got.reduce(0) { $0 + $1.amount })
                     }
                 }
                 if fit > 1 {
-                    Text(length).lineLimit(1)
+                    HStack(spacing: Tokens.Layout.item) {
+                        Text(length).lineLimit(1)
+                        // 第一行右邊是一共幾份，各是哪一種寫在它下面
+                        if let got {
+                            Spacer(minLength: .zero)
+                            Text(WordsPixelHome.list(got)).lineLimit(1)
+                        }
+                    }
                 }
                 if hasDoing {
                     Text(item.doing).lineLimit(1)
@@ -210,7 +217,6 @@ struct TimelineBlock: View {
         guard !isVoid else { return voidLine }
         let line = Words.blockA11y(block.item, name: name)
         guard let got else { return line }
-        let goods = TribeRule.goods(TribeRule.god(type.id))
-        return line + WordsPixelRack.gotTail(goods: goods, amount: got)
+        return line + WordsPixelRack.gotTail(got)
     }
 }

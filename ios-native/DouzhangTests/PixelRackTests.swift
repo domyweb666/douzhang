@@ -15,7 +15,7 @@ final class PixelRackTests: XCTestCase {
         guard let got, let item = Receipt.timeline(DayRecord(beans: [bean], voids: [])).first else {
             return nil
         }
-        return got.amount(item, dayKey: day)
+        return got.shares(item, dayKey: day).map { $0.reduce(0) { $0 + $1.amount } }
     }
 
     // MARK: 每一趟換到幾份
@@ -97,7 +97,7 @@ final class PixelRackTests: XCTestCase {
         twin.keptAt += Moment.minute
         let state = TribeSample.oneDay([long, first, twin])
         let got = PixelRackGot.find(state, tree: TreeLog())
-        XCTAssertNil(got?.amount(void, dayKey: day))
+        XCTAssertNil(got?.shares(void, dayKey: day))
         // 兩趟在時間軸上一模一樣，一趟 7 份、一趟 5 份：哪一格是哪一趟分不出來，都不寫
         XCTAssertNil(amount(got, first))
         XCTAssertNil(amount(got, twin))
@@ -137,10 +137,10 @@ final class PixelRackTests: XCTestCase {
 
     func test這天換到的排法多的在前() {
         let state = TribeSample.oneDay([bean(9), bean(10, len: 50, "t2"), bean(12, "t3")])
-        let shares = PixelRackGot.find(state, tree: TreeLog())?.shares(day, state: state) ?? []
-        XCTAssertEqual(shares.map(\.type.id), ["t2", "t1", "t3"])
+        let shares = PixelRackGot.find(state, tree: TreeLog())?.shares(day) ?? []
+        XCTAssertEqual(shares.map(\.goods), [.stone, .grain, .pigment])
         XCTAssertEqual(shares.map(\.amount), [50, 25, 25])
-        XCTAssertEqual(PixelRackGot().shares(day, state: state), [])
+        XCTAssertEqual(PixelRackGot().shares(day), [])
     }
 
     // MARK: 現成的字拆給點陣數字
@@ -194,12 +194,12 @@ final class PixelRackTests: XCTestCase {
     func test換到的字() {
         XCTAssertEqual(WordsPixelRack.got, "換到")
         XCTAssertEqual(WordsPixelRack.gotCount(145), "145 份")
-        XCTAssertEqual(WordsPixelRack.tagGot(goods: .stone, amount: 65), "石頭 65 份")
+        XCTAssertEqual(WordsPixelRack.tagGot(65), "換到 65 份")
         XCTAssertEqual(WordsPixelRack.plus(65), "+65")
-        XCTAssertEqual(WordsPixelRack.gotSpoken(goods: .grain, amount: 25), "換到穀子 25 份")
-        XCTAssertEqual(WordsPixelRack.gotTail(goods: .clay, amount: 8), "，換到陶土 8 份")
-        XCTAssertEqual(
-            WordsPixelRack.dayGotSpoken(["石頭 65 份", "顏料 30 份"]), "這天換到石頭 65 份、顏料 30 份"
-        )
+        let two = [GroveShare(goods: .wood, amount: 15), GroveShare(goods: .stone, amount: 10)]
+        let one = [GroveShare(goods: .clay, amount: 8)]
+        XCTAssertEqual(WordsPixelRack.gotSpoken(two), "換到木頭 15 份、石頭 10 份")
+        XCTAssertEqual(WordsPixelRack.gotTail(one), "，換到陶土 8 份")
+        XCTAssertEqual(WordsPixelRack.dayGotSpoken(two), "這天換到木頭 15 份、石頭 10 份")
     }
 }

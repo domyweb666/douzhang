@@ -37,8 +37,8 @@ struct CellarStore: View {
                 .modifier(StrataLate(row: 2))
                 if let shot {
                     StoreStocks(
-                        rows: rows(shot, got: shown.got, keys: keys, result: result),
-                        state: shown.state,
+                        rows: CellarStock.rows(shot, gains: shown.got?.gains(keys)),
+                        color: color(shown.state),
                         span: reach.span
                     )
                     .modifier(StrataLate(row: 3))
@@ -70,23 +70,9 @@ struct CellarStore: View {
         book?.isOn == true ? shot?.oracle : Tribe.oracle(state, now: TimeText.nowMillis())
     }
 
-    /// 每種物資那幾列：這一段進的跟第一張的「換到」同一個算法（PixelRackGot），對不上帳就整份不給。
-    private func rows(
-        _ shot: TribeSnapshot,
-        got: PixelRackGot?,
-        keys: [String],
-        result: StatsResult
-    ) -> [CellarStock] {
-        var gains: [String: Int]?
-        if let got {
-            gains = shot.stocks.reduce(into: [String: Int]()) { sums, stock in
-                sums[stock.id] = got.total(keys, goods: stock.goods)
-            }
-        }
-        let minutes = result.tags.reduce(into: [String: Double]()) { sums, tag in
-            sums[tag.type.id, default: 0] += tag.minutes
-        }
-        return CellarStock.rows(shot, gains: gains, minutes: minutes)
+    /// 下一樣的小圖畫成現在選著的標籤色，跟首頁那一顆一樣
+    private func color(_ state: AppState) -> TomatoColor {
+        Machine.typeOf(state, state.settings.typeId).color
     }
 
     private func shift(_ step: Int, _ selected: String) {
@@ -216,7 +202,8 @@ struct StoreCard<Content: View>: View {
     }
 }
 
-/// 第一張「這週進倉」：專注、收下、換到三格與長條（原本分析的那兩塊），最下面一格「你平常一天」。
+/// 第一張「這週進倉」：專注、收下、換到三格與長條（原本分析的那兩塊）、每個標籤專注多久，
+/// 最下面一格「你平常一天」。
 /// 這一段沒有紀錄就只寫一句。換到對不上帳、0 份、部落關掉時那一格不出現（StatsPanel.numbers）。
 struct StoreIncome: View {
     var state: AppState
@@ -237,6 +224,8 @@ struct StoreIncome: View {
                     .padding(.top, Tokens.Store.titleGap)
                 panel.chart(result)
                     .padding(.top, Tokens.Store.chartTop)
+                StoreTimes(tags: result.tags, state: state)
+                    .padding(.top, Tokens.Store.titleGap)
                 if let usual = Insights.usualShown(state, todayKey: reach.todayKey) {
                     StoreUsual(text: Words.usual(usual))
                 }

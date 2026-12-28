@@ -115,14 +115,4 @@ enum WordsDiary {
     static func sticker(_ titles: [String]) -> String {
         "拿到貼紙：\(titles.joined(separator: "、"))"
     }
-
-    /// 最新一趟下面那一行現況：「穀子 145 份，水井還差 155 份」。
-    /// 已經夠了換「蓋得起水井了」；物資用完了（0 份）前半不寫。
-    static func status(goods: TribeGoods, balance: Int, name: String, lack: Int) -> String {
-        let ahead = lack > 0
-            ? WordsPixelHome.bellGoalLack(name: name, lack: lack)
-            : WordsPixelHome.bellGoalReady(name: name)
-        guard balance > 0 else { return ahead }
-        return "\(WordsTribe.goodsName(goods)) \(balance) 份，\(ahead)"
-    }
 }

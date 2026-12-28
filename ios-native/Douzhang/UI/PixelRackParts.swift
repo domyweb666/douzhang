@@ -109,21 +109,40 @@ struct PixelRackPlus: View {
     }
 }
 
-/// 「這天換到」那一列：開頭的小字，後面每個標籤一個色塊、物資名、點陣數字的份數。放不下會換行。
+/// 一趟帶回什麼：「+15 木頭」，兩種就上下兩行，照裝的先後。讀屏由外面那一列一起念，這裡略過。
+struct PixelRackGoods: View {
+    var shares: [GroveShare]
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: Tokens.Layout.tight) {
+            ForEach(shares, id: \.goods) { share in
+                HStack(alignment: .lastTextBaseline, spacing: Tokens.Diary.goodsGap) {
+                    PixelRackPlus(amount: share.amount)
+                    Text(WordsTribe.goodsName(share.goods))
+                        .font(Tokens.Diary.noteFont)
+                        .foregroundStyle(Tokens.Pixel.ink)
+                }
+            }
+        }
+        .fixedSize()
+        .accessibilityHidden(true)
+    }
+}
+
+/// 「這天換到」那一列：開頭的小字，後面每種物資一個色塊、名字、點陣數字的份數。放不下會換行。
 /// 整列當成一個讀屏元件念一句。
 struct PixelRackDayGot: View {
-    var shares: [PixelRackShare]
-    var state: AppState
+    var shares: [GroveShare]
 
     var body: some View {
         FlowRow(spacing: Tokens.Layout.group) {
             Text(WordsPixelRack.dayGot)
                 .font(Tokens.PixelRack.unitFont)
                 .foregroundStyle(Tokens.Pixel.inkSub)
-            ForEach(shares) { share in
+            ForEach(shares, id: \.goods) { share in
                 HStack(spacing: Tokens.Layout.tight) {
-                    PixelSwatch(color: Tokens.Tomato.fill(state.tint(of: share.type)))
-                    Text(WordsTribe.goodsName(goods(share)))
+                    PixelSwatch(color: Tokens.Goods.fill(share.goods))
+                    Text(WordsTribe.goodsName(share.goods))
                         .font(Tokens.PixelRack.unitFont)
                         .foregroundStyle(Tokens.Pixel.ink)
                     PixelDigits(text: String(share.amount))
@@ -132,15 +151,7 @@ struct PixelRackDayGot: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(WordsPixelRack.dayGotSpoken(shares.map(spoken)))
-    }
-
-    private func goods(_ share: PixelRackShare) -> TribeGoods {
-        TribeRule.goods(TribeRule.god(share.type.id))
-    }
-
-    private func spoken(_ share: PixelRackShare) -> String {
-        WordsPixelRack.tagGot(goods: goods(share), amount: share.amount)
+        .accessibilityLabel(WordsPixelRack.dayGotSpoken(shares))
     }
 }
 
