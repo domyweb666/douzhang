@@ -30,8 +30,11 @@ final class TribeDesk {
     @ObservationIgnored var bumping: Task<Void, Never>?
     /// 收下的物資還有幾份沒落地：物資條先不算進去。落完是 nil，數字一定是真的
     var owing: TribeOwing?
-    /// 地塊的半頁收好之後要開樹頁、停在這一顆（seeTree、sheetClosed）
-    @ObservationIgnored var treeNext: TreeKey?
+    /// 選地模式要蓋的那一樣、樹頁要選著的那一樣（pick、openTree，TribeDesk+Pick.swift）
+    var planting: GroveItem?
+    var treeItem: GroveItem?
+    /// 地塊的半頁收好之後要開樹頁（seeTree、sheetClosed）
+    @ObservationIgnored var treeNext: TreeStop?
     /// 第一樣蓋好之後開始過下一趟了（TribeDesk+Guide.swift）
     var hasMovedOn = false
     /// 村民講完話的那一刻（秒）：從營火旁邊走回去，走完清掉；nil＝沒有在走回去（TribeDesk+Guide.swift）
@@ -150,6 +153,9 @@ final class TribeDesk {
             met = nil
         }
         treeNext = nil
+        if planting != nil {
+            planting = nil
+        }
         tree.closeAll()
         fading?.cancel()
         fading = nil

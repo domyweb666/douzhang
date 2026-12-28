@@ -225,6 +225,8 @@ enum WordsTribeUI {
 extension WordsTribeUI {
     static let seeTree = "看樹"
     static let toTree = "去樹上看"
+    /// 要選地蓋、可是一塊空地都沒有
+    static let landFull = "地滿了，先拆一樣小東西"
     static let moveHouse = "搬到別塊地"
     /// 開出的技術、祭典或蓋法學過了，按拆只出這一句
     static let rooted = "它開出的東西學會了，拆不掉，可以搬到別塊地"

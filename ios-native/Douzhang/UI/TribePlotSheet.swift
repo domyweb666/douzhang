@@ -111,7 +111,7 @@ struct TribeMenu: View {
             tail: WordsTribeUI.seeTree,
             built: false
         ) {
-            desk.seeTree(.node(node))
+            desk.seeTree(offer.item)
         }
         .accessibilityLabel(WordsTribeUI.gateSpoken(offer, learn: learn))
     }
@@ -231,7 +231,7 @@ struct TribeDoneBody: View {
                 .foregroundStyle(Tokens.Pixel.ink)
                 .fixedSize(horizontal: false, vertical: true)
             BigButton(label: WordsTribeUI.toTree) {
-                desk.seeTree(.node(node))
+                desk.seeTree(GroveItem(god: built.god, tier: node.row + 1))
             }
         }
     }
