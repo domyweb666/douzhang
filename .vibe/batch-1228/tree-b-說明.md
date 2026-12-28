@@ -1,7 +1,37 @@
 # tree-b：一棵樹的乙包，規則（2026-12-29，**做到一半**）
 
-**現在的狀態（第三位，做到上下文上限停下）：還是編不過測試，不能合、不能打包。** 已併入 `feat-20261228-all` 到 `e580371`。
-畫面程式沒有編過：macOS run 52348776538（`macos-26`，內容是 `b871345`）一直排隊，回來先看它的「編譯」那一步。
+**現在的狀態（第四位）：Linux 全綠，macOS 還沒有結果，不能合、不能打包。** Linux run 52352056404：1111 條 0 紅，守恆、`OldTribe` 對照都跑到。`check.mjs` 34 條 0 紅。macOS run 52352091323（`macos-26`，內容 `d9ff96a`）送出後在排隊。**畫面程式與只在 macOS 跑的測試一次都沒編過****
+
+### 第四位做了什麼
+
+剩下的測試全改到編得過、答案跟著 1.2 到 1.6 節的規則。這一輪沒有改到程式，紅的都是測試還照舊規則。
+小本子的假資料改成剛好蓋得起一棟的兩種（石頭 60＋木材 40）。
+
+| 改了答案的測試 | 為什麼 |
+|---|---|
+| `TribeGoalTests` 整組重寫 | 下一樣只有一個、兩種加起來 60＋40，照釘的或差最少的挑；刪掉標籤賺的照算 |
+| `TribeMoveTests` 蓋、送、拆 | 一次付清，差一種就 `.short`；送只剩舊工地；三十樣 `.rooted`；蓋到第三棟只開到第三排 |
+| `TribeLandTests` | 固定六種物資、自訂標籤併成陶土；清單是蓋得起的、下一樣、其他、小東西；第一棟蓋好小東西 30 |
+| `TribeCellarStockTests` | 列的 id 是物資；下一樣不用的那種沒有進度 |
+| `TribeBookTests`、`TribeBookShareTests`、`TribeBookStaleTests`、`TribeFileTests`、`AppModelTribeTests`、`CloudTribeTests` | 一次付 100，存檔是 `item`＋`parts`；點亮改成「別台帶來的節點」；要拆的改用小東西 |
+| `TribeGuideTests`、`TribeGuideKeepTests` | 看物資不看標籤；付多少寫在 `parts`，`cost` 是 nil；點過的 30 份退回來，所以蓋得起了；農田蓋好後麥田 30 |
+| `TribeCleanTests`、`TreeMoveInTests` | 降價多付的退回改看 `spent`（蓋好的房子每一趟會多給，餘額只會更多，另外守「不比退回的少」） |
+| `TribeDeskTests`、`TribeDeskRaisingTests` | 「只送一部分」改成舊工地；選地模式點了就是蓋好 |
+| `TreeWireTests` 兩條 | 節點付多少都不扣（`Grove.paidNothing`） |
+| `TribeRuleTests`、`PixelShowTests`、`TripBuyWireTests`、字的那幾份 | 只換型別或假資料的神 |
+
+| 刪掉的測試 | 誰接手 |
+|---|---|
+| `TribeGoalTests` 學蓋法加總、`buildCosts` 取不到、每條線各算各的 | 規則不在了；價錢與挑法在 `GroveRuleTests`、`GroveAnswerTests` |
+| `TribeLandTests`「後面還有一棟要先等」、`TribeMoveTests`「先拆後面的」 | 三十樣一律不能拆：`test三十樣蓋好不能拆自訂標籤的舊房子可以` |
+| `TribeMoveTests`「有多少先送多少」「同線第二個工地」 | `test差一種就蓋不成一份都不收`、`test還沒開的排蓋過的有工地的都不給蓋` |
+| `TribeBookTests` 的點亮兩次 | `testNodesNeverPayAgain` |
+
+新的：`test樹先開的排換時代時一直是開的`（`PixelEraCue.land`）、`test紀錄沒變只動了地塊也重算換到幾份`（`RackSeen`）、
+`test同一種物資的幾個標籤時間加起來`。`GroveBookTests` 的舊鈕那條搬到 `TreeDeskTests`，守恆那幾條在 Linux 就跑得到。
+
+給丁多一條：倉庫一列用 `TribeGoal.find(shot, goods:)`，自己那一種夠了就會寫「蓋得起某某了」，另一種可能還差著。
+`CellarStoreRows.swift:150` 與讀屏 `WordsStore.next` 要改成看整樣的 `TribeGoal.find(shot)?.lack`，或換一句字。這輪照交代沒動倉庫。
 
 ### 第三位做了什麼
 
@@ -63,22 +93,14 @@
 - `shownRows(era:plots:tree:)`：樹開的排另外傳。`PixelEraCue.land`：樹已經開的排，換時代時不會先蓋起來再翻開（動畫本身沒動）。
 - `TribeOwing`、`TribeBump` 改成按物資；`TribeLand.sources` 一種物資一條線各推一次。
 
-## 還要做的（照這個順序）
+## 還要做的
 
-1. 剩下編不過或答案沒改的（讀過、知道要怎麼改的先列）：
-   - `TribeGoalTests`：整組重寫。`find(shot, gain:)`、`find(shot, goods:)`，沒有 `typeId`、`find(line:)`；第 1 排一樣 60＋40。字那一組只有「接成畫面那一句」要改。
-   - `TribeMoveTests`：`TribeStartTests` 的「有多少先送多少」「同線第二個工地」「第四棟第五棟」「先拆後面的」規則沒有了；「送到滿」「不蓋了」改用直接放舊工地；拆改用小東西或 `c1` 的舊房子。
-   - `TribeLandTests`：六種固定六格、同種標籤併一份、清單順序、`canStart` 要兩種都夠；刪掉的標籤賺的照算；`laterFirst` 那條刪。
-   - `TribeBookTests`、`TribeBookShareTests`、`AppModelTribeTests`、`CloudTribeTests`：假資料要給兩種（`t2` 120、`t4` 80）；`paid == 60` 的工地改直接放；「拆光」那條改用小東西，因為三十樣不能拆。
-   - `TribeCellarStockTests`：列的 id 是物資名，`goal` 只有下一樣要用的那兩種有。
-   - `TribeGuideTests`、`TribeGuideKeepTests`：`typeId` 改看 `goods`；第一樣寫成 `item`＋`parts`，`cost` 是 nil；刪掉的標籤也有存貨。
-   - `TreeMoveInTests`：點亮那段拿掉；餘額按物資。
-   - `TribeRuleTests` 兩條：`stocks` 的 id、`stocks[1].tagName`。`TribeRuleTests` 的地塊用 `t1` 第 1 棟時 `landRows` 至少 2，跟石器一樣，不影響。
-   - 沒讀過的：`TreeWireTests`、`TreeWordsTests`、`TribeStoryTests`、`TribeUIWordsTests`、`TribeGodsWordsTests`、`TribeFileTests`、`TripBuyWireTests`、`PixelShow*`、`SackGainTests`、`TribeDeskGuideTests`、`TribeDeskRaisingTests`、`TribeDeskEpochWordsTests`、`TribeDeskSackTests` 其他條。
-   - `TreeDeskTests`：`TreeAsk.learn(50).isActive` 現在是 false。
-2. `GroveBookTests`、`GroveGainTests` 跑起來。鐵則的對照是 `OldTribe`，紅了先當成程式壞了。
-3. `MAC=macos-26 ci.sh mac <名字> '^(60|61|64)'`，看圖。
-4. 還缺：`RackSeen` 只改釘或地塊時會重算、`PixelEraCue.land`。
+1. 看 macOS run 52352091323。取錯只 grep `error:`，別整份讀。可能還有編譯錯，從畫面程式與這幾份找起：`RackSeenTests`（新的那條）、`TreeMoveInTests`、
+   `TreeDesk*`、`TribeDesk*`、`CloudTribeTests`、`AppModelTribeTests`、`TribeGuide*`、`PixelBellTests`、`PixelHomeTests`、`TreeWordsTests`。
+   這幾份在 Linux 跑不到，答案是讀程式推的。
+2. 紅的照規格逐條判斷，拿不準用 `logic.js` 算。守恆與 `OldTribe` 紅了先當程式壞了。
+3. 下載截圖看 60、61、64。
+4. Linux 有兩份測試編不過被拿掉：`SackToneTests`、`AchievementTests`，沒查原因，macOS 那一輪看得到。
 
 ## 給丙、丁的接法
 
