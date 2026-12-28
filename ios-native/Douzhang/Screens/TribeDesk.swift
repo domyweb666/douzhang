@@ -126,6 +126,12 @@ final class TribeDesk {
             && seenPin == book.pinned && seenMarks == book.guideMarks
     }
 
+    /// 收下那一趟的包先裝什麼，就是畫面上正寫著的那一份。這一份是舊的（別台剛合進來）回 nil，當場重算。
+    func plan(_ book: TribeBook, sheet: TripSheet?) -> [GroveLoad]? {
+        guard isFresh(book, sheet: sheet) else { return nil }
+        return snapshot.map(Grove.plan)
+    }
+
     /// 點了一塊地：沒有火、還沒開 → 只出那句話；其他 → 開那塊地的半頁。
     func tap(_ plot: Int) {
         guard let snapshot, snapshot.plots.indices.contains(plot) else { return }

@@ -108,6 +108,7 @@ struct HomeRunPage: View {
         var typeId: String
         var minutes: Double
         var stocks: [TribeStock]
+        var loads: [GroveLoad]
         var tree: TreeLog?
     }
 
@@ -117,6 +118,7 @@ struct HomeRunPage: View {
             typeId: run.typeId,
             minutes: run.len + run.flowMin,
             stocks: desk?.snapshot?.stocks ?? [],
+            loads: desk?.snapshot.map(Grove.plan) ?? [],
             tree: book?.tree
         )
     }
@@ -131,7 +133,8 @@ struct HomeRunPage: View {
             run: run,
             plots: book.plots,
             tree: book.tree,
-            stocks: desk?.snapshot?.stocks ?? []
+            stocks: desk?.snapshot?.stocks ?? [],
+            loads: desk?.snapshot.map(Grove.plan) ?? []
         )
     }
 
@@ -185,7 +188,9 @@ struct HomeRunPage: View {
         // 收下後再拿，「今天」那條會多一趟
         let now = TimeText.nowMillis()
         let faces = BellFaces(before, run: run, gain: gain, draft: draft, now: now)
-        model.keep(text: draft)
+        // 鈴響頁上寫的就是這一份：照它記，帶回來的才跟看到的一樣
+        let plan = book.flatMap { desk?.plan($0, sheet: trips?.sheet) }
+        model.keep(text: draft, plan: plan)
         if model.state.days != before.days {
             kneel(toss, faces: faces)
         }

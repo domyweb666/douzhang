@@ -4,14 +4,24 @@ import Foundation
 /// 一樣只講看得到的事：份數從規則算出來帶進來，算出來是 0（今天的物資領完了）就整行不顯示，不寫在字裡。
 /// 其他的字照舊在 Words、WordsTribeUI、WordsTree。
 enum WordsPixelHome {
-    /// 待機，大時間下面那一行：「專注 25 分，換穀子 25 份」
-    static func idleYield(tag: String, len: Double, goods: TribeGoods, amount: Int) -> String {
-        "\(tag) \(Words.typeLen(len))，換\(WordsTribe.goodsName(goods)) \(amount) 份"
+    /// 待機，大時間下面那一行：「專注 25 分，帶回木頭 15、石頭 10」
+    static func idleYield(tag: String, len: Double, shares: [GroveShare]) -> String {
+        "\(tag) \(Words.typeLen(len))，\(bring(shares))"
     }
 
-    /// 專注中，大時間下面那一行：「走完換穀子 25 份」
-    static func focusYield(goods: TribeGoods, amount: Int) -> String {
-        "走完換\(WordsTribe.goodsName(goods)) \(amount) 份"
+    /// 專注中，大時間下面那一行：「走完帶回木頭 15、石頭 10」
+    static func focusYield(_ shares: [GroveShare]) -> String {
+        "走完\(bring(shares))"
+    }
+
+    /// 「帶回木頭 15、石頭 10」。鈴響大數字讀屏也念這一句
+    static func bring(_ shares: [GroveShare]) -> String {
+        "帶回\(list(shares))"
+    }
+
+    /// 「木頭 15、石頭 10」
+    static func list(_ shares: [GroveShare]) -> String {
+        shares.map { "\(WordsTribe.goodsName($0.goods)) \($0.amount)" }.joined(separator: "、")
     }
 
     // MARK: 下一樣（GG2，詞彙表 2026-12-25 那一節；數字是 TribeGoal 算的）

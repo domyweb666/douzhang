@@ -60,6 +60,21 @@ final class PixelBellTests: XCTestCase {
         XCTAssertEqual(found?.stock, 150)
     }
 
+    func test先裝缺的剩的照標籤加起來一樣多() {
+        let found = PixelBellGain.find(
+            Store.blank(),
+            run: ringing(len: 25),
+            tree: TreeLog(),
+            stocks: [],
+            loads: [GroveLoad(goods: .wood, upto: 15)]
+        )
+        XCTAssertEqual(found?.shares, [
+            GroveShare(goods: .wood, amount: 15), GroveShare(goods: .stone, amount: 10),
+        ])
+        XCTAssertEqual(found?.amount, 25)
+        XCTAssertNil(found?.stock)
+    }
+
     func test今天的物資領完了就沒有這一塊() {
         var record = Store.blank()
         record.days[Machine.dayKey(of: ringing(len: 25))] = November.day(
@@ -81,11 +96,6 @@ final class PixelBellTests: XCTestCase {
         XCTAssertEqual(
             WordsPixelBell.tripLabel(tag: "專注", len: 25, flow: 15),
             "專注・\(Words.lenWithFlow(25, flow: 15))"
-        )
-        let goods = TribeRule.goods(TribeRule.god("t2"))
-        XCTAssertEqual(
-            WordsPixelBell.yieldSpoken(goods: goods, amount: 25),
-            "換\(WordsTribe.goodsName(goods)) 25 份"
         )
     }
 }

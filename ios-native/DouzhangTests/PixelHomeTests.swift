@@ -248,18 +248,28 @@ final class PixelHomeGainTests: XCTestCase {
 
     func test待機那一行講這一趟多長換什麼幾份() {
         XCTAssertEqual(
-            WordsPixelHome.idleYield(tag: "專注", len: 25, goods: .grain, amount: 25),
-            "專注 25 分，換穀子 25 份"
+            WordsPixelHome.idleYield(
+                tag: "專注",
+                len: 25,
+                shares: [
+                    GroveShare(goods: .wood, amount: 15), GroveShare(goods: .stone, amount: 10),
+                ]
+            ),
+            "專注 25 分，帶回木頭 15、石頭 10"
         )
         XCTAssertEqual(
-            WordsPixelHome.idleYield(tag: "工作", len: 50, goods: .stone, amount: 20),
-            "工作 50 分，換石頭 20 份"
+            WordsPixelHome.idleYield(
+                tag: "工作",
+                len: 50,
+                shares: [GroveShare(goods: .stone, amount: 20)]
+            ),
+            "工作 50 分，帶回石頭 20"
         )
     }
 
     func test專注中那一行講走完換什麼幾份() {
         XCTAssertEqual(
-            WordsPixelHome.focusYield(goods: .grain, amount: 25), "走完換穀子 25 份"
+            WordsPixelHome.focusYield([GroveShare(goods: .grain, amount: 25)]), "走完帶回穀子 25"
         )
     }
 }

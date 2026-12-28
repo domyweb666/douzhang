@@ -36,7 +36,7 @@ struct HomeBellSky: View {
         let minutes = run.len + run.flowMin
         let text = gain.map { WordsPixelBell.plus($0.amount) }
             ?? TimeText.mmss(minutes * Params.msPerMinute)
-        let spoken = gain.map { WordsPixelBell.yieldSpoken(goods: $0.goods, amount: $0.amount) }
+        let spoken = gain.map { WordsPixelHome.bring($0.shares) }
             ?? Words.lenWithFlow(run.len, flow: run.flowMin)
         let token = BellToken(text: text, tint: tint)
         return BellTokenView(token: token)
