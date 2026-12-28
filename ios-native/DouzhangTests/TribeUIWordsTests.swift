@@ -201,7 +201,7 @@ extension TribeUIWordsTests {
     func test技術多給的寫在括號裡() {
         var got = gain(38)
         got.bonus = 13
-        XCTAssertEqual(WordsTribeUI.gain(got), "\(stone) +38（多的 13 份是技術給的）")
+        XCTAssertEqual(WordsTribeUI.gain(got), "\(stone) +38（多的 13 份是房子給的）")
         got.isFirst = true
         XCTAssertEqual(WordsTribeUI.gain(got), "部落點起了營火。\(stone) +38")
     }

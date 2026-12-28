@@ -19,7 +19,7 @@ struct HomeTopPlates: View {
             era: shot == nil ? nil : desk.plateEra,
             spoken: shot?.era,
             epoch: desk.epoch.play,
-            ready: shot?.tree.ready ?? 0,
+            ready: shot?.grove.ready ?? 0,
             showsSound: model.phase == .idle,
             onSound: onSound,
             onTree: { desk.openTree() }
@@ -100,7 +100,7 @@ struct HomeSoundPlate: View {
     }
 }
 
-/// 右上的「科技樹」牌子：有點得起的節點時後面帶一個點陣數字。不是紅色、不閃、不震。
+/// 右上的「科技樹」牌子：蓋得起幾樣後面帶一個點陣數字，沒有就不寫。不是紅色、不閃、不震。
 struct HomeTreePlate: View {
     var ready: Int
     var action: () -> Void
@@ -114,7 +114,7 @@ struct HomeTreePlate: View {
             }
         })
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(WordsTree.pillSpoken(ready: ready))
+        .accessibilityLabel(WordsPixelHome.treeSpoken(ready: ready))
         .accessibilityAddTraits(.isButton)
     }
 }

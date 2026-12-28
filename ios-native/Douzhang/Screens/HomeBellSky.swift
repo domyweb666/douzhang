@@ -29,6 +29,8 @@ struct HomeBellSky: View {
                 .frame(maxWidth: .infinity, minHeight: Tokens.Shape.tapMin)
                 .modifier(BellMark(path: \.lines))
                 .padding(.top, Tokens.PixelHome.clockGap)
+            // 跟計時中同一個位置、同一句，不收點擊
+            HomeGoalSlot(type: type)
         }
     }
 

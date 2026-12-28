@@ -33,8 +33,8 @@ struct HomeFocus: View {
             .padding(.top, Tokens.PixelHome.clockGap)
             .sunup(.run)
             // 鈴響時這一塊還在原位撐高度（HomeRunPage 把整塊藏起來）：那一顆照樣佔著位子，
-            // 響的那一刻地平線才不會跳。鈴響頁自己那一顆（還差幾份）之後就放在這個空位
-            HomeGoalSlot(type: type, len: run.len, run: run)
+            // 響的那一刻地平線才不會跳。鈴響頁在同一個位置放一樣的（HomeBellSky）
+            HomeGoalSlot(type: type)
         }
     }
 

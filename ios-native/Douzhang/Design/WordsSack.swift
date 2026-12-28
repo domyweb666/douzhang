@@ -6,16 +6,16 @@ enum WordsSack {
     // MARK: 面板
 
     static let rare = "稀有的東西"
-    static let tech = "技術給的"
 
     /// 第一行：「工作 45 分，村民扛回一包」
     static func title(tag: String, minutes: Double) -> String {
         "\(tag) \(Words.duration(minutes))，村民扛回一包"
     }
 
-    /// 保底那一行後面的字：「這趟 45 分」
-    static func base(minutes: Double) -> String {
-        "這趟 \(Words.duration(minutes))"
+    /// 保底那一行後面的字：「這趟 45 分」；裡面有房子給的就寫「這趟 45 分，房子給 13」
+    static func base(minutes: Double, given: Int = 0) -> String {
+        let trip = "這趟 \(Words.duration(minutes))"
+        return given > 0 ? "\(trip)，房子給 \(given)" : trip
     }
 
     /// 多帶那一行後面的字：「B 級多帶的」
@@ -39,33 +39,51 @@ enum WordsSack {
 
     // MARK: 休息那一行、讀屏
 
-    /// 「A 級　石頭 +81（多帶 23 份、技術給 13 份）」。沒有包的趟是空的（WordsTribeUI.gain 不會問到）
+    /// 「A 級　石頭 +81（多帶 23 份、房子給 13 份）」；兩種以上只寫各幾份，一行才放得下：
+    /// 「A 級　木頭 +43、石頭 +38」。沒有包的趟是空的（WordsTribeUI.gain 不會問到）
     static func line(_ gain: TribeGain) -> String {
         guard let sack = gain.sack else { return "" }
         var parts: [String] = []
-        if sack.extra > 0 {
+        let shares = gain.shares
+        if sack.extra > 0, shares.count == 1 {
             parts.append("多帶 \(sack.extra) 份")
         }
-        if gain.bonus > 0 {
-            parts.append("技術給 \(gain.bonus) 份")
+        if gain.bonus > 0, shares.count == 1 {
+            parts.append("房子給 \(gain.bonus) 份")
         }
         let more = parts.isEmpty ? "" : "（\(parts.joined(separator: "、"))）"
-        let got = "\(WordsTribe.goodsName(gain.goods)) \(plus(gain.amount))"
+        let got = list(shares)
         let found = sack.rare.map { "，還帶回\(name($0))" } ?? ""
         return "\(level(sack.grade))　\(got)\(more)\(found)"
     }
 
-    /// 念的那一句：「A 級，石頭 45 份，技術給 13 份，多帶 23 份。」
+    /// 「木頭 +43、石頭 +38」
+    static func list(_ shares: [GroveShare]) -> String {
+        shares.map { "\(WordsTribe.goodsName($0.goods)) \(plus($0.amount))" }
+            .joined(separator: "、")
+    }
+
+    /// 念的那一句：「A 級，石頭 45 份，房子給 13 份，多帶 23 份。」
+    /// 兩種以上先念一共各幾份：「A 級，木頭 43 份、石頭 38 份，其中房子給 13 份，多帶 23 份。」
     static func spoken(_ gain: TribeGain) -> String {
         guard let sack = gain.sack else { return "" }
+        let shares = gain.shares
+        let isOne = shares.count == 1
         let base = max(0, gain.amount - gain.bonus - sack.extra)
-        var parts = [level(sack.grade), "\(WordsTribe.goodsName(gain.goods)) \(base) 份"]
+        let got = isOne ? [GroveShare(goods: gain.goods, amount: base)] : shares
+        let names = got.map { "\(WordsTribe.goodsName($0.goods)) \($0.amount) 份" }
+        var parts = [level(sack.grade), names.joined(separator: "、")]
+        var given: [String] = []
         if gain.bonus > 0 {
-            parts.append("技術給 \(gain.bonus) 份")
+            given.append("房子給 \(gain.bonus) 份")
         }
         if sack.extra > 0 {
-            parts.append("多帶 \(sack.extra) 份")
+            given.append("多帶 \(sack.extra) 份")
         }
+        if !isOne, let first = given.first {
+            given[0] = "其中" + first
+        }
+        parts += given
         if let rare = sack.rare {
             parts.append("還帶回\(name(rare))")
         }

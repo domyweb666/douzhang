@@ -154,13 +154,16 @@ private struct SackScene: View {
         let look = SackPanelLook(
             title: WordsSack.title(tag: play.tagName, minutes: play.minutes),
             minutes: play.minutes,
-            goods: play.goods,
             color: play.color,
             cue: plan.cue,
+            sure: play.sure,
+            more: play.more,
             counts: plan.counts(at: past),
+            goal: play.goal,
             baseShown: plan.baseShown(at: past),
             extraShown: plan.extraShown(at: past),
-            rareShown: plan.rareShown(at: past)
+            rareShown: plan.rareShown(at: past),
+            goalShown: plan.goalShown(at: past)
         )
         return SackPanel(look: look, slot: $slot, pocket: $pocket)
             .equatable()

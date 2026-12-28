@@ -7,7 +7,7 @@ struct SackSampleShot: Equatable {
         case bell, tier, hit, end
         /// 只有 S：輪著閃、亮相、都拿過了的演完
         case roll, rare, done
-        /// 演完而且有技術給的；再加上後面第一拜額頭貼地
+        /// 演完而且有房子給的；再加上後面第一拜額頭貼地
         case tech, kneel
     }
 

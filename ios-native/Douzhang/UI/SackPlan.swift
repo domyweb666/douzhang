@@ -7,7 +7,7 @@ struct SackCue: Equatable {
     /// 按下「收下」的時刻（秒，跟 PixelKneelCue.start 同一個）
     var start: Double
     var grade: SackGrade
-    /// 這趟自己換到的、技術給的、多帶的，各幾份
+    /// 這趟自己換到的、房子給的、多帶的，各幾份
     var base: Int
     var tech: Int
     var extra: Int

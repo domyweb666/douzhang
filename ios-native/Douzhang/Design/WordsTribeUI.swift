@@ -36,10 +36,10 @@ enum WordsTribeUI {
         if got.sack != nil {
             return (got.isFirst ? fireLit + stop : "") + WordsSack.line(got)
         }
-        let plus = "\(WordsTribe.goodsName(got.goods)) +\(got.amount)"
+        let plus = WordsSack.list(got.shares)
         guard !got.isFirst else { return fireLit + stop + plus }
-        // 技術多給的講清楚是哪來的，不然會以為算錯
-        return got.bonus > 0 ? "\(plus)（多的 \(got.bonus) 份是技術給的）" : "\(plus)，進倉庫了"
+        // 房子多給的講清楚是哪來的，不然會以為算錯
+        return got.bonus > 0 ? "\(plus)（多的 \(got.bonus) 份是房子給的）" : "\(plus)，進倉庫了"
     }
 
     static func eraOpened(_ era: TribeEra) -> String {

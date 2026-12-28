@@ -143,7 +143,7 @@ extension SackPlan {
         return SackPlan.stepped(past, from: from, ms: Move.panelMs, steps: Move.panelSteps)
     }
 
-    /// 保底、技術那兩行淡入幾成
+    /// 保底那一行淡入幾成
     func baseShown(at past: Double) -> Double {
         SackPlan.stepped(past, from: panel, ms: Move.rowMs, steps: Move.rowSteps)
     }
@@ -152,6 +152,12 @@ extension SackPlan {
     func extraShown(at past: Double) -> Double {
         guard let extra else { return 0 }
         return SackPlan.stepped(past, from: extra, ms: Move.rowMs, steps: Move.rowSteps)
+    }
+
+    /// 面板下面那塊小牌淡入幾成：數完才出來。減少動態一開始就在
+    func goalShown(at past: Double) -> Double {
+        guard !cue.isStill else { return 1 }
+        return SackPlan.stepped(past, from: extraEnds, ms: Move.rowMs, steps: Move.rowSteps)
     }
 
     /// 稀有的那一行：飛進來那一刻才有

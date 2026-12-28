@@ -41,9 +41,10 @@ struct TribeScreen: View {
     }
 
     private var treePill: some View {
-        SoftPill(
-            label: WordsTree.pill(ready: desk.snapshot?.tree.ready ?? 0),
-            a11yLabel: WordsTree.pillSpoken(ready: desk.snapshot?.tree.ready ?? 0)
+        let ready = desk.snapshot?.grove.ready ?? 0
+        return SoftPill(
+            label: WordsTree.pill(ready: ready),
+            a11yLabel: WordsPixelHome.treeSpoken(ready: ready)
         ) {
             desk.openTree()
         }
