@@ -7,6 +7,7 @@ final class TribeStoreGoodsTests: XCTestCase {
     private func rows(_ amounts: [String: Int]) -> [CellarStock] {
         let shot = Tribe.snapshot(
             TreeSample.state(amounts),
+            plots: [:],
             pin: GrovePin(item: "earth:1", time: TribeSample.now),
             now: TribeSample.now
         )
