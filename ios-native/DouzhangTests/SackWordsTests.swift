@@ -5,31 +5,31 @@ import XCTest
 final class SackWordsTests: XCTestCase {
     func test休息那一行照等級寫() {
         let line = { WordsTribeUI.gain($0) }
-        XCTAssertEqual(line(SackSample.gain(.c)), "C 級　石頭 +45")
-        XCTAssertEqual(line(SackSample.gain(.c, bonus: 13)), "C 級　石頭 +58（技術給 13 份）")
-        XCTAssertEqual(line(SackSample.gain(.a)), "A 級　石頭 +68（多帶 23 份）")
+        XCTAssertEqual(line(SackShowSample.gain(.c)), "C 級　石頭 +45")
+        XCTAssertEqual(line(SackShowSample.gain(.c, bonus: 13)), "C 級　石頭 +58（技術給 13 份）")
+        XCTAssertEqual(line(SackShowSample.gain(.a)), "A 級　石頭 +68（多帶 23 份）")
         XCTAssertEqual(
-            line(SackSample.gain(.a, bonus: 13)),
+            line(SackShowSample.gain(.a, bonus: 13)),
             "A 級　石頭 +81（多帶 23 份、技術給 13 份）"
         )
         XCTAssertEqual(
-            line(SackSample.gain(.s, rare: .berries)),
+            line(SackShowSample.gain(.s, rare: .berries)),
             "S 級　石頭 +90（多帶 45 份），還帶回野莓"
         )
         XCTAssertEqual(
-            line(SackSample.gain(.b, isFirst: true)),
+            line(SackShowSample.gain(.b, isFirst: true)),
             "部落點起了營火。B 級　石頭 +54（多帶 9 份）"
         )
     }
 
     func test念的那一句() {
-        XCTAssertEqual(WordsSack.spoken(SackSample.gain(.c)), "C 級，石頭 45 份。")
+        XCTAssertEqual(WordsSack.spoken(SackShowSample.gain(.c)), "C 級，石頭 45 份。")
         XCTAssertEqual(
-            WordsSack.spoken(SackSample.gain(.a, bonus: 13)),
+            WordsSack.spoken(SackShowSample.gain(.a, bonus: 13)),
             "A 級，石頭 45 份，技術給 13 份，多帶 23 份。"
         )
         XCTAssertEqual(
-            WordsSack.spoken(SackSample.gain(.s, rare: .berries)),
+            WordsSack.spoken(SackShowSample.gain(.s, rare: .berries)),
             "S 級，石頭 45 份，多帶 45 份，還帶回野莓。"
         )
         let sack = SackOpen(grade: .a, extra: 23, rare: nil)
@@ -56,7 +56,7 @@ final class SackWordsTests: XCTestCase {
     func test不催不安慰() {
         var all = SackRare.allCases.map(WordsSack.brought)
         for grade in SackGrade.allCases {
-            let gain = SackSample.gain(grade, bonus: 13, rare: grade == .s ? .dog : nil)
+            let gain = SackShowSample.gain(grade, bonus: 13, rare: grade == .s ? .dog : nil)
             all += [WordsSack.line(gain), WordsSack.spoken(gain), WordsSack.note(grade)]
             all += [WordsSack.extra(grade), WordsSack.level(grade)]
         }

@@ -27,9 +27,9 @@ final class PixelArtSackTests: XCTestCase {
     }
 
     func test光芒不超出場景中心是最亮的() throws {
-        let place = SackSample.place
+        let place = SackShowSample.place
         for grade in SackGrade.allCases {
-            let plan = SackSample.plan(grade)
+            let plan = SackShowSample.plan(grade)
             let rays = try XCTUnwrap(plan.rays(at: plan.reveal - 0.01))
             let grid = SackRayGrid(
                 rays.look, x: 65, y: place.core, wide: place.stage.cols, tall: place.stage.rows

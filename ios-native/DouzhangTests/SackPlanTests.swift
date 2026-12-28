@@ -1,7 +1,7 @@
 @testable import Douzhang
 import XCTest
 
-enum SackSample {
+enum SackShowSample {
     static func plan(
         _ grade: SackGrade,
         tech: Int = 0,
@@ -65,7 +65,7 @@ final class SackPlanTests: XCTestCase {
         let panels = [1.14, 1.44, 1.78, 2.16]
         let ends = [1.62, 2.24, 2.58, 4.629]
         for grade in SackGrade.allCases {
-            let plan = SackSample.plan(grade)
+            let plan = SackShowSample.plan(grade)
             let spot = grade.rawValue
             XCTAssertEqual(plan.hit, hits[spot], accuracy: close)
             XCTAssertEqual(plan.panel, panels[spot], accuracy: close)
@@ -73,17 +73,17 @@ final class SackPlanTests: XCTestCase {
             XCTAssertEqual(plan.tiers.count, spot + 1)
             XCTAssertEqual(plan.baseEnds, panels[spot] + 0.36, accuracy: close)
         }
-        let top = SackSample.plan(.s)
+        let top = SackShowSample.plan(.s)
         XCTAssertEqual(top.tiers, [0.36, 0.62, 0.92, 1.26])
         XCTAssertEqual(top.rare?.from ?? 0, 2.96, accuracy: close)
         XCTAssertEqual(top.rare?.shows ?? 0, 3.869, accuracy: close)
         XCTAssertEqual(top.rare?.settles ?? 0, 4.509, accuracy: close)
-        XCTAssertEqual(SackSample.plan(.s, hasRare: false).ends, 2.96, accuracy: close)
+        XCTAssertEqual(SackShowSample.plan(.s, hasRare: false).ends, 2.96, accuracy: close)
     }
 
     func test光一級一級亮到自己那一級() {
         for grade in SackGrade.allCases {
-            let plan = SackSample.plan(grade)
+            let plan = SackShowSample.plan(grade)
             XCTAssertNil(plan.tier(at: 0.3))
             for (level, from) in plan.tiers.enumerated() {
                 XCTAssertEqual(plan.tier(at: from), level)
@@ -94,17 +94,17 @@ final class SackPlanTests: XCTestCase {
 
     func test任何時刻都有答案() {
         for grade in SackGrade.allCases {
-            let plan = SackSample.plan(grade, tech: 13)
+            let plan = SackShowSample.plan(grade, tech: 13)
             for past in [-5, 0, 0.3, plan.hit, plan.last, 1e9, .infinity, -.infinity] {
                 XCTAssertGreaterThanOrEqual(plan.dim(at: past), 0)
                 XCTAssertLessThanOrEqual(plan.dim(at: past), 1)
-                _ = plan.bag(at: past, seat: SackSample.place.seat)
+                _ = plan.bag(at: past, seat: SackShowSample.place.seat)
                 _ = plan.mark(at: past)
                 _ = plan.prize(at: past)
                 _ = plan.flash(at: past)
                 _ = plan.rays(at: past)
                 _ = plan.rareRays(at: past)
-                _ = SackSparks(plan, place: SackSample.place).list(at: past)
+                _ = SackSparks(plan, place: SackShowSample.place).list(at: past)
             }
             XCTAssertEqual(plan.got(at: -5), 0)
             XCTAssertEqual(plan.got(at: 1e9), plan.cue.total)
@@ -113,7 +113,7 @@ final class SackPlanTests: XCTestCase {
 
     func test物資條先加保底與技術再加多帶的() {
         for grade in SackGrade.allCases {
-            let plan = SackSample.plan(grade, tech: 13)
+            let plan = SackShowSample.plan(grade, tech: 13)
             XCTAssertEqual(plan.got(at: plan.panel), 0)
             XCTAssertEqual(plan.got(at: plan.baseEnds), 58)
             XCTAssertEqual(plan.got(at: plan.extraEnds), plan.cue.total)
@@ -127,15 +127,15 @@ final class SackPlanTests: XCTestCase {
 
     func test演完什麼都收掉只剩面板() {
         for grade in SackGrade.allCases {
-            let plan = SackSample.plan(grade)
+            let plan = SackShowSample.plan(grade)
             let past = plan.last
             XCTAssertEqual(plan.dim(at: past), 0)
             XCTAssertEqual(plan.flash(at: past), 0)
-            XCTAssertNil(plan.bag(at: past, seat: SackSample.place.seat))
+            XCTAssertNil(plan.bag(at: past, seat: SackShowSample.place.seat))
             XCTAssertNil(plan.rays(at: past))
             XCTAssertNil(plan.rareRays(at: past))
             XCTAssertNil(plan.prize(at: past))
-            XCTAssertTrue(SackSparks(plan, place: SackSample.place).list(at: past).isEmpty)
+            XCTAssertTrue(SackSparks(plan, place: SackShowSample.place).list(at: past).isEmpty)
             XCTAssertEqual(plan.mark(at: past), SackMark(grow: 1, share: 1))
             XCTAssertEqual(plan.shown(at: past), 1)
             XCTAssertEqual(plan.rareShown(at: past), grade == .s ? 1 : 0)
@@ -144,7 +144,7 @@ final class SackPlanTests: XCTestCase {
 
     func test震完停在原地() {
         for grade in SackGrade.allCases {
-            let plan = SackSample.plan(grade)
+            let plan = SackShowSample.plan(grade)
             let last = plan.joltTimes.last ?? 0
             XCTAssertEqual(plan.jolt(at: last).x, 0)
             XCTAssertEqual(plan.jolt(at: last).y, 0)
@@ -161,7 +161,7 @@ final class SackPlanTests: XCTestCase {
     }
 
     func test輪著閃最後停在要給的那一樣() throws {
-        let plan = SackSample.plan(.s)
+        let plan = SackShowSample.plan(.s)
         let rare = try XCTUnwrap(plan.rare)
         var seen: Set<SackRare> = []
         for past in stride(from: rare.from, to: rare.shows, by: 0.01) {
@@ -180,7 +180,7 @@ final class SackPlanTests: XCTestCase {
     func test震動次數() {
         for grade in SackGrade.allCases {
             for isStill in [false, true] {
-                let plan = SackSample.plan(grade, isStill: isStill)
+                let plan = SackShowSample.plan(grade, isStill: isStill)
                 let beats = SackBeat.list(plan)
                 var cue = KneelSample.cue(folk: 3)
                 cue.opens = isStill ? nil : plan.hit
@@ -207,10 +207,10 @@ final class SackPlanTests: XCTestCase {
 final class SackPlayTests: XCTestCase {
     private func play(_ grade: SackGrade, isStill: Bool = false) throws -> SackPlay {
         try XCTUnwrap(SackPlay(
-            gain: SackSample.gain(grade, bonus: 13, rare: grade == .s ? .berries : nil),
+            gain: SackShowSample.gain(grade, bonus: 13, rare: grade == .s ? .berries : nil),
             teases: [.berries, .dog],
             start: 1000,
-            place: SackSample.place,
+            place: SackShowSample.place,
             isStill: isStill
         ))
     }
@@ -218,10 +218,10 @@ final class SackPlayTests: XCTestCase {
     func test從收下的那一趟拆出三份() throws {
         let cue = try play(.a).plan.cue
         XCTAssertEqual([cue.base, cue.tech, cue.extra], [45, 13, 23])
-        var none = SackSample.gain(.a)
+        var none = SackShowSample.gain(.a)
         none.sack = nil
         XCTAssertNil(SackPlay(
-            gain: none, teases: [], start: 0, place: SackSample.place, isStill: false
+            gain: none, teases: [], start: 0, place: SackShowSample.place, isStill: false
         ))
     }
 
@@ -266,7 +266,7 @@ final class SackPlayTests: XCTestCase {
             XCTAssertEqual(plan.downs.count, bows)
             XCTAssertNil(plan.drop.token(at: 0.1))
             XCTAssertNil(plan.firstLand)
-            XCTAssertEqual(plan.drop.split, Double(SackSample.place.core))
+            XCTAssertEqual(plan.drop.split, Double(SackShowSample.place.core))
             for parcel in plan.drop.parcels {
                 XCTAssertGreaterThan(parcel.foot, plan.drop.split)
             }
