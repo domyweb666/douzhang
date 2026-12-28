@@ -95,7 +95,7 @@ final class AppModel {
     @ObservationIgnored let achievements: VeggieAchievementBook
     /// 所有成就頁開著：設定頁成就卡最下面那列、一次拿到好幾張時點上面那一條，都打開它
     var allAchievementsOpen = false
-    @ObservationIgnored private var notifWasOff = false
+    @ObservationIgnored var notifWasOff = false
     /// 背景正在讀檔：畫面重掛時 run 會再叫一次，同一份不讀兩次
     @ObservationIgnored private var loading = false
     /// 在等讀檔讀完的：錶在背景叫醒 app 時，那一下可能比存檔先到
@@ -272,34 +272,6 @@ final class AppModel {
     private func showSaved(_ isSaved: Bool) {
         if saveFailed == isSaved {
             saveFailed = !isSaved
-        }
-    }
-
-    /// 回到前景：時鐘立刻重算（鎖屏放過到點回來不閃計時中）；權限可能剛從系統設定改回來。
-    func becameActive() {
-        tick()
-        notifier.clearDelivered()
-        refreshNotif()
-        cloud.becameActive()
-        Task { await calendar.look() }
-        // 鎖定畫面的卡片：接回殺掉前那張、收掉待機太久的。還沒讀完檔不對（空狀態會把計時中那張收掉）
-        if loaded {
-            live.sync(state, now: TimeText.nowMillis(), force: true)
-            widgets.sync(state, now: TimeText.nowMillis(), force: true)
-            syncWrist()
-        }
-    }
-
-    /// 權限從沒允許翻成允許時，要重排一次通知。
-    private func refreshNotif() {
-        Task {
-            let status = await notifier.status()
-            notif = status
-            let isOff = status != .granted
-            if !isOff, notifWasOff {
-                notifier.sync(state, now: TimeText.nowMillis(), force: true)
-            }
-            notifWasOff = isOff
         }
     }
 }
