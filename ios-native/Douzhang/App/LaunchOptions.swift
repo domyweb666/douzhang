@@ -26,6 +26,7 @@ enum LaunchOptions {
         case "pixel-sample", "widget-sample", "live-sample": .pack
         case "achievements": .diary
         case let name where name.hasPrefix(sackSample): .pack
+        case "weekly": .store
         default: .home
         }
     }

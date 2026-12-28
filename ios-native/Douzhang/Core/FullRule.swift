@@ -10,6 +10,8 @@ enum FullFeature: CaseIterable {
     case zen
     /// Apple Watch 計時
     case watch
+    /// 週報月報：觀察、部落那週、往回翻、上個月
+    case weekly
 }
 
 /// 買了沒。只活在記憶體，不存檔：存了就能改一個值免費用，退款後也收不回來。
@@ -101,7 +103,7 @@ enum FullRule {
     /// 只有確定買了才算解鎖：還不知道的那一小段先停著。
     static func allows(_ feature: FullFeature, status: FullStatus) -> Bool {
         switch feature {
-        case .cloud, .shield, .zen, .watch: status == .owned
+        case .cloud, .shield, .zen, .watch, .weekly: status == .owned
         }
     }
 }

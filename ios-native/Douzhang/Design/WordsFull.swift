@@ -89,6 +89,8 @@ extension Words {
     /// 錶上那一頁說的是同一個名字（WristWords.fullName）
     static let fullWatch = "Apple Watch 計時"
     static let fullWatchNote = "在手腕上開始、收下。iPhone 要在旁邊"
+    static let fullWeekly = "週報月報"
+    static let fullWeeklyNote = "一則觀察、部落長了什麼，以前每一週都能翻"
     static let fullThemes = "另外六套主題"
     static let fullThemesNote = "藕紫免費"
     /// 5-2：寫了就不能再向買過的人收這一樣的錢

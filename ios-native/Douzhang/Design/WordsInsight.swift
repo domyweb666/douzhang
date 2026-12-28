@@ -57,7 +57,7 @@ extension Words {
     }
 
     /// 「名字 幾」用頓號接起來；幾是 0 的不寫。
-    private static func listed(_ parts: [(String, Int)]) -> String {
+    static func listed(_ parts: [(String, Int)]) -> String {
         parts.filter { $0.1 > 0 }.map { "\($0.0) \($0.1)" }.joined(separator: "、")
     }
 

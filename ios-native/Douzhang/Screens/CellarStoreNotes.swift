@@ -1,38 +1,65 @@
 import SwiftUI
 
 /// 倉庫第三張「神諭」：上一個完整的週，不跟上面的週／月走。上週不到 5 趟只有一句（算的那邊決定）。
+/// 整張點下去是週報（WeeklyPage）：週報月報的入口只有這裡。部落關掉時叫「週報」，沒有「新的」。
 /// 還沒看過的那一週右上有「新的」：捲到整張都看得到才記成看過，牌子留到離開倉庫為止。
 struct StoreOracle: View {
     var oracle: TribeOracle
+    var seen: RackSeen
     @Environment(TribeBook.self) private var book: TribeBook?
     @State private var isNew = false
+    @State private var isOpen = false
+    /// 翻過的那幾張週報：關掉再開不重算
+    @State private var desk = WeekDesk()
+
+    private var isTribeOn: Bool {
+        book?.isOn == true
+    }
 
     var body: some View {
-        StoreCard(title: WordsTribeUI.oracleTitle, isFresh: isNew) {
-            VStack(alignment: .leading, spacing: Tokens.Store.lineGap) {
-                Text(WordsTribe.oracleWeek(oracle))
-                    .font(Tokens.Store.smallFont)
-                    .foregroundStyle(Tokens.Pixel.inkSub)
-                ForEach(WordsTribe.oracleLines(oracle), id: \.self) { line in
-                    Text(line)
-                        .font(Tokens.Store.bodyFont)
-                        .foregroundStyle(Tokens.Pixel.ink)
-                        .fixedSize(horizontal: false, vertical: true)
+        Button { isOpen = true } label: { card }
+            .buttonStyle(FadeStyle())
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(WordsWeek.openHint)
+            .sheet(isPresented: $isOpen) {
+                WeeklyPage(seen: seen, desk: desk)
+            }
+            .task { await openForShot() }
+            .onAppear { isNew = isTribeOn && book?.isOracleNew(oracle) == true }
+            // 倉庫是一整條一起排版的，這張還在螢幕外面也會 onAppear：要看它的下緣捲進來了沒
+            .onGeometryChange(for: Bool.self) { proxy in
+                let room = proxy.bounds(of: .scrollView(axis: .vertical))
+                return room.map { $0.maxY >= proxy.size.height } ?? false
+            } action: { inSight in
+                if inSight, isTribeOn, let book, book.isOracleNew(oracle) {
+                    book.markOracleSeen(oracle.weekKey)
                 }
             }
-            .padding(.top, Tokens.Store.lineGap)
-            .accessibilityElement(children: .combine)
-        }
-        .onAppear { isNew = book?.isOracleNew(oracle) == true }
-        // 倉庫是一整條一起排版的，這張還在螢幕外面也會 onAppear：要看它的下緣捲進來了沒
-        .onGeometryChange(for: Bool.self) { proxy in
-            let room = proxy.bounds(of: .scrollView(axis: .vertical))
-            return room.map { $0.maxY >= proxy.size.height } ?? false
-        } action: { inSight in
-            if inSight, let book, book.isOracleNew(oracle) {
-                book.markOracleSeen(oracle.weekKey)
+    }
+
+    private var card: some View {
+        StoreCard(title: isTribeOn ? WordsTribeUI.oracleTitle : WordsWeek.title, isFresh: isNew) {
+            HStack(spacing: Tokens.Store.rowGap) {
+                VStack(alignment: .leading, spacing: Tokens.Store.lineGap) {
+                    Text(WordsTribe.oracleWeek(oracle))
+                        .font(Tokens.Store.smallFont)
+                        .foregroundStyle(Tokens.Pixel.inkSub)
+                    WeeklyLines(lines: WordsTribe.oracleLines(oracle))
+                }
+                Spacer(minLength: .zero)
+                PixelGlyphView(kind: .forward, size: Tokens.PixelHome.glyphSmall)
+                    .foregroundStyle(Tokens.Pixel.inkSub)
             }
+            .multilineTextAlignment(.leading)
+            .padding(.top, Tokens.Store.lineGap)
         }
+    }
+
+    /// 開發版截圖走查：排版好了再開，跟點這張卡同一條路。
+    private func openForShot() async {
+        guard LaunchOptions.weekly != nil else { return }
+        try? await Task.sleep(for: .milliseconds(Params.tickMs))
+        isOpen = true
     }
 }
 
