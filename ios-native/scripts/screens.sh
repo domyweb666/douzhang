@@ -120,10 +120,10 @@ shots=(
   "58-focus-city        tribe-city-focus  home  day  light"
   # 設定 → 支援對話推進去的「我的回報」清單：還沒送過訊息時不連網，是空的那一頁
   "59-support-chat      idle  support  day  light"
-  # 地圖 12-24 退場（CC 規格）：trip-*、link-* 那五十幾張不拍了（首頁不再掛地圖，頁名也沒人接）。
-  # 留一份很滿的舊存檔看退場之後：九棟地圖建築自動拆掉、物資退回來、日記沒有地圖的紀錄
-  "60-retire-home       link-full   home         day  light"
-  "61-retire-diary      link-full   tribe-diary  day  light"
+  # 地圖 12-24 退場（CC 規格）、12-28 刪掉。
+  # 留一份很滿的舊存檔看讀不讀得進來：九棟地圖建築自動拆掉、物資退回來、日記沒有地圖的紀錄
+  "60-retire-home       old-trips   home         day  light"
+  "61-retire-diary      old-trips   tribe-diary  day  light"
   # 科技樹（12-24）。情境要 make_state.py 有 tree-first、tree-mid、tree-join、tree-all、tree-rest；沒有的那幾張會跳過
   # 首頁兩態右上有「科技樹」
   "62-home-idle-tree    tree-mid    home         day  light"
