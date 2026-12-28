@@ -22,7 +22,11 @@ final class WristDeskTests: XCTestCase {
         tagId: String? = nil
     ) -> WristWish {
         WristWish(
-            id: "one", move: move, pressedAt: time, seen: WristPlan.mark(state, now: time), tagId: tagId
+            id: "one",
+            move: move,
+            pressedAt: time,
+            seen: WristPlan.mark(state, now: time),
+            tagId: tagId
         )
     }
 
