@@ -125,10 +125,11 @@ enum WordsTribeUI {
         "送 \(built.canGive) 份\(goods(built))過去"
     }
 
-    /// 釘住了，包就會先帶它缺的。自訂標籤的舊房子不在樹上，照標籤帶。
+    /// 三十樣裡的釘得住（蓋過的那一排都開著），包就會先帶它缺的。
+    /// 自訂標籤的、蓋到一半的小東西不在樹上，釘不了：只寫還差幾份。
     static func giveNone(_ built: TribeBuilt) -> String {
-        guard TribeRule.presetGods[built.typeId] != nil else {
-            return "\(goods(built))用完了，用「\(built.tagName)」專注就有"
+        guard built.tier > 0, TribeRule.presetGods[built.typeId] != nil else {
+            return "\(goods(built))用完了，還差 \(built.cost - built.paid) 份"
         }
         return "\(goods(built))用完了，去科技樹釘這一樣"
     }

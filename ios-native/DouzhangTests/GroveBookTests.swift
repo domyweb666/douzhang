@@ -138,6 +138,32 @@ final class GroveBookTests: XCTestCase {
         check(mine, rich)
     }
 
+    /// 工地沒物資時叫人去釘：五條線每一排的都釘得住，而且包先帶的就是它收的那一種
+    func testOldSiteCanBePinnedAndLoadsItsGoods() {
+        let poor = TreeSample.state(["t1": 1])
+        for (typeId, god) in TribeRule.presetGods {
+            for tier in 1 ... TribeRule.tiers {
+                let site = TribePlot(typeId: typeId, tier: tier, paid: 50, startedAt: now)
+                let mine = book(TribeSheet(plots: [4: site], marks: [4: now]))
+                let item = GroveItem(god: god, tier: tier)
+                XCTAssertTrue(mine.pin(item.text, now: now + 1), item.text)
+                let shot = mine.shot(poor, now: now + 1)
+                XCTAssertEqual(shot.grove.next.item, item)
+                XCTAssertEqual(Grove.plan(shot).map(\.goods), [TribeRule.goods(god)], item.text)
+            }
+        }
+    }
+
+    /// 自訂標籤的、小東西的舊工地不在樹上：釘不了，樹頁也沒有它
+    func testOldSiteOffTreeCannotBePinned() {
+        for (typeId, tier) in [(TreeSample.custom, 2), ("t2", 0)] {
+            let site = TribePlot(typeId: typeId, tier: tier, paid: 20, startedAt: now)
+            let mine = book(TribeSheet(plots: [4: site], marks: [4: now]))
+            XCTAssertNil(GroveItem(plot: site))
+            XCTAssertFalse(mine.shot(rich, now: now).grove.cells.contains { $0.state == .site })
+        }
+    }
+
     // MARK: 分配
 
     func testCarryIsWrittenOnceAndKeepsTotal() throws {
