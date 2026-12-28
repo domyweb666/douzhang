@@ -98,7 +98,7 @@ final class SackGainTests: XCTestCase {
 
     /// 鐵則：同樣的分鐘不會比沒有開包時少一份。整份倉庫、每一個標籤、每一趟都看。
     func test同樣的分鐘不會比沒有開包時少() {
-        var random = SackRandom(seed: 28)
+        var random = SackTestRandom(seed: 28)
         for round in 0 ..< 200 {
             let state = randomState(&random)
             let keys = [TreeSample.key("t1", .tech, 3), TreeSample.key("t2", .tech, 2)]
@@ -117,7 +117,7 @@ final class SackGainTests: XCTestCase {
         }
     }
 
-    private func randomState(_ random: inout SackRandom) -> AppState {
+    private func randomState(_ random: inout SackTestRandom) -> AppState {
         let lengths: [Double] = [1, 9, 10, 24.5, 25, 50, 90]
         let tags = ["t1", "t2", "t5", "gone"]
         var state = Store.blank()
@@ -138,7 +138,7 @@ final class SackGainTests: XCTestCase {
     // MARK: 紀錄變了
 
     func test存的先後與同步一輪都不影響() {
-        var random = SackRandom(seed: 7)
+        var random = SackTestRandom(seed: 7)
         let state = randomState(&random)
         let hauls = Tribe.sacks(state)
         XCTAssertFalse(hauls.byBean.isEmpty)

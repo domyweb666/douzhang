@@ -101,7 +101,7 @@ enum SackSample {
 }
 
 /// 固定種子的骰子：每次跑都是同一串，壞了才重現得出來。
-struct SackRandom: RandomNumberGenerator {
+struct SackTestRandom: RandomNumberGenerator {
     var seed: UInt64
 
     mutating func next() -> UInt64 {
