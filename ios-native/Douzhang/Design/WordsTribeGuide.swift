@@ -27,7 +27,7 @@ enum WordsTribeGuide {
             return "第一樣東西收 \(offer.cost) 份，之後的\(name)也是\(later)"
         }
         // 收過不只一趟才蓋的，倉庫裡的就不只這一趟換到的
-        let isTrip = gain?.typeId == offer.typeId && gain?.amount == offer.cost
+        let isTrip = gain?.goods == offer.goods && gain?.amount == offer.cost
         let from = isTrip ? "這一趟換到" : "倉庫有"
         return "第一樣東西，\(from)幾份就收幾份。之後的\(name)\(later)"
     }

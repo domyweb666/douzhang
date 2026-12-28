@@ -122,7 +122,7 @@ enum TribeLand {
     /// 六種物資各一份，照 TribeGoods.allCases。flow 是 Grove.flow。
     static func stocks(_ state: AppState, flow: GroveFlow) -> [TribeStock] {
         TribeGoods.allCases.map { goods in
-            let god = GroveTable.gods.first { TribeRule.goods($0) == goods } ?? .nameless
+            let god = Grove.god(goods)
             let have = flow.into[goods] ?? 0
             let gone = flow.out[goods] ?? 0
             let first = state.settings.types.first { Grove.goods(typeId: $0.id) == goods }

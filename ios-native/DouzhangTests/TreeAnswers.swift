@@ -1,7 +1,7 @@
 @testable import Douzhang
 
 /// 由 .vibe/update-feel-1220/CC-科技樹/gen_answers.mjs 跑原型的 logic.js 產生，不手改。
-/// 原型的價錢表、每一顆給什麼，與幾組局面的答案。這裡紅了先看是不是規則改了：
+/// 原型的價錢表、每一顆給什麼，（幾組局面的答案跟著點亮的規則一起拿掉了）。這裡紅了先看是不是規則改了：
 /// 要改答案就改 logic.js 再跑一次工具，不准直接改這幾個檔。
 enum TreeAnswerTable {
     /// 第 1 到第 5 排：蓋房子、學蓋法、技術、祭典各幾份
@@ -63,59 +63,4 @@ enum TreeAnswerTable {
     ]
     /// 「合」要兩條線各蓋好第幾排（0 起）
     static let joinRow = 1
-}
-
-/// 一條線的答案。cells 是主幹、技術、祭典各五個字，一排一個：
-/// l 還不能、o 可以點、k 會蓋了、s 在蓋、b 蓋好、d 點過。
-struct TreeAnswerLine {
-    var cells: String
-    /// 學蓋法、蓋房子現在各幾份（已經算進折扣）
-    var learn: [Int]
-    var build: [Int]
-    var small: Int
-    /// 這條線的房子便宜百分之幾
-    var cut: Int
-    var balance: Int
-    var lit: Int
-    /// 下一棟是第幾棟（1 起）；有工地、五棟都有了是 0
-    var next: Int
-    /// 下一棟還不會蓋
-    var isGated: Bool
-}
-
-/// 地上的一樣：tier 0 是小東西；cost 是動工那一刻的價錢。
-struct TreeAnswerPlot {
-    var typeId: String
-    var tier: Int
-    var paid: Int
-    var cost: Int
-}
-
-/// 換一次物資：from 給 got 的兩倍，into 拿 got 份。
-struct TreeAnswerSwap {
-    var from: String
-    var into: String
-    var got: Int
-}
-
-/// 一組局面：怎麼排出來（earned、plots、nodes、swaps），與原型算出來的答案。
-/// 標籤 t1 到 t5 是五個預設標籤，c1 是一個自訂標籤。
-struct TreeAnswer {
-    var name: String
-    var earned: [String: Int]
-    var plots: [TreeAnswerPlot]
-    var nodes: [String: [String: Int]]
-    var swaps: [TreeAnswerSwap]
-    var lines: [String: TreeAnswerLine]
-    /// 犁、曆書、慶典各一個字：l 還沒開、o 開了、d 點過
-    var joins: String
-    /// 現在點得起幾顆（含「合」）
-    var ready: Int
-    var folk: Int
-    /// 幾份換一份；還不能換是 0
-    var swapRate: Int
-    /// 開著的畫面，照字排
-    var shows: [String]
-
-    static let all: [TreeAnswer] = [fresh, first, midway, pair, joined, full]
 }

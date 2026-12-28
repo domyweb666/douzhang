@@ -53,7 +53,8 @@ final class TribeDeskSackTests: XCTestCase {
         XCTAssertEqual(kneel.sack, play.plan)
         // +N 不往下掉，數字從收下前那一份開始
         XCTAssertNil(desk.token)
-        XCTAssertEqual(desk.owing, TribeOwing(typeId: "t1", left: 25))
+        let parts = [GroveShare(goods: .grain, amount: 25)]
+        XCTAssertEqual(desk.owing, TribeOwing(parts: parts, left: 25))
         desk.dropKneel()
     }
 

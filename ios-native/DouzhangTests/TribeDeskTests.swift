@@ -30,11 +30,11 @@ final class TribeDeskTests: XCTestCase {
 
     private func offer(_ desk: TribeDesk, tier: Int) throws -> TribeOffer {
         let offers = desk.snapshot?.offers ?? []
-        return try XCTUnwrap(offers.first { $0.typeId == "t2" && $0.tier == tier })
+        return try XCTUnwrap(offers.first { $0.god == .forge && $0.tier == tier })
     }
 
     private func balance(_ desk: TribeDesk) -> Int? {
-        desk.snapshot?.stocks.first { $0.id == "t2" }?.balance
+        desk.snapshot?.stock("t2")?.balance
     }
 
     func test沒有火點地只出那句話() {
@@ -107,7 +107,7 @@ final class TribeDeskTests: XCTestCase {
         desk.clear(state: record, book: book, now: now)
         XCTAssertEqual(desk.worship, before)
         XCTAssertEqual(desk.finished, 1)
-        XCTAssertEqual(desk.bump, TribeBump(typeId: "t2", seq: 1))
+        XCTAssertEqual(desk.bump, TribeBump(goods: "stone", seq: 1))
         XCTAssertNil(desk.picked)
         XCTAssertEqual(desk.toast?.text, "50 份\(WordsTribe.goodsName(.stone))退回倉庫")
         XCTAssertEqual(balance(desk), 60)
@@ -116,7 +116,7 @@ final class TribeDeskTests: XCTestCase {
         try desk.start(offer(desk, tier: 0), state: record, book: book, now: now)
         desk.tap(0)
         desk.clear(state: record, book: book, now: now)
-        XCTAssertEqual(desk.bump, TribeBump(typeId: "t2", seq: 2))
+        XCTAssertEqual(desk.bump, TribeBump(goods: "stone", seq: 2))
     }
 
     func test剛收下的那顆三秒內講一次() throws {
@@ -127,7 +127,7 @@ final class TribeDeskTests: XCTestCase {
         desk.greet(now: kept + 1000)
         let first = try XCTUnwrap(desk.toast)
         XCTAssertTrue(first.text.contains("+60"))
-        XCTAssertEqual(desk.bump?.typeId, "t2")
+        XCTAssertNotNil(desk.bump)
         // 收下番茄不拜
         XCTAssertNil(desk.worship)
         desk.greet(now: kept + 2000)

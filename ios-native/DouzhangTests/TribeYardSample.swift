@@ -17,7 +17,7 @@ struct TribeYardSample {
     }
 
     func balance(_ typeId: String) -> Int? {
-        shot.stocks.first { $0.id == typeId }?.balance
+        shot.stock(typeId)?.balance
     }
 
     func built(_ plot: Int) -> TribeBuilt? {

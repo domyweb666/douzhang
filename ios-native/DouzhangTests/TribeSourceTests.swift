@@ -116,19 +116,18 @@ final class TribeSourceTests: XCTestCase {
         XCTAssertEqual(back.map(\.key), keys([made[3], made[2]]))
     }
 
-    func test交集不到半份的不列剛好半份的列一份() {
+    func test半份的照整份分() {
         // 當天滿 360 分之後每分鐘半份：99.5 分是 49.75 份，99 分是 49.5 份
         let full = November.bean(3, 0, 0, len: 360)
         let half = SackSample.quiet(November.bean(3, 12, 0, len: 99.5, typeId: "t2"))
         var state = TribeSample.oneDay([full, half])
         state.days[Sample.key(4)] = November.day(November.bean(4, 9, 0, len: 25, typeId: "t2"))
         let plots = [0: plot("t2", tier: 0)]
-        // 隔天那顆只疊到 0.25 份：不列
-        XCTAssertEqual(TribeLand.sources(state, plots: plots, at: 0).map(\.amount), [49])
+        // 一趟照整份分（49.75 份進倉庫 49 份），隔天那顆補 1 份
+        XCTAssertEqual(TribeLand.sources(state, plots: plots, at: 0).map(\.amount), [1, 49])
         var shorter = half
         shorter.len = 99
         state.days[Sample.key(3)] = DayRecord(beans: [full, shorter], voids: [])
-        // 疊到剛好 0.5 份：列，至少算 1 份
         XCTAssertEqual(TribeLand.sources(state, plots: plots, at: 0).map(\.amount), [1, 49])
     }
 

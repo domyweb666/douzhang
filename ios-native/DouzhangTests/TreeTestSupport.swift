@@ -67,7 +67,7 @@ struct TreeYardSample {
     }
 
     func balance(_ typeId: String) -> Int? {
-        shot.stocks.first { $0.id == typeId }?.balance
+        shot.stock(typeId)?.balance
     }
 
     func cell(_ typeId: String, _ branch: TreeBranch, _ row: Int) -> TreeCell? {
@@ -104,7 +104,11 @@ struct TreeYardSample {
     }
 
     mutating func swap(from: String, into: String, got: Int) -> Result<TreeDone, TribeFail> {
-        let ask = TreeSwapAsk(from: from, into: into, got: got)
+        // 標籤編號換成那種物資；不認得的原樣丟進去
+        func word(_ typeId: String) -> String {
+            TribeRule.presetGods[typeId].map { TribeRule.goods($0).rawValue } ?? typeId
+        }
+        let ask = TreeSwapAsk(from: word(from), into: word(into), got: got)
         return keep(Tree.swap(ask, tree: tree, snapshot: shot, now: now))
     }
 
@@ -147,35 +151,5 @@ struct TreeYardSample {
         case let .failure(fail):
             return .failure(fail)
         }
-    }
-}
-
-extension TreeAnswer {
-    /// 照答案檔排出那一局：地塊照編號 0 起放，節點與換物資都記在比每一趟晚的時刻。
-    var yard: TreeYardSample {
-        var yard = TreeYardSample(earned)
-        for (index, item) in plots.enumerated() {
-            yard.plots[index] = TribePlot(
-                typeId: item.typeId,
-                tier: item.tier,
-                paid: item.paid,
-                startedAt: TribeSample.now,
-                doneAt: item.paid >= item.cost ? TribeSample.now : nil,
-                // 跟原價一樣的不記，跟動工時寫的一樣
-                cost: item.cost == TribeRule.cost(tier: item.tier) ? nil : item.cost
-            )
-        }
-        for (text, parts) in nodes {
-            yard.tree.nodes[text] = TreeBuy(parts: parts, time: TreeSample.late)
-        }
-        for (offset, swap) in swaps.enumerated() {
-            yard.tree.swaps[String(offset + 1)] = TreeSwap(
-                from: swap.from,
-                into: swap.into,
-                gave: swap.got * TreeRule.swapRate,
-                got: swap.got
-            )
-        }
-        return yard
     }
 }

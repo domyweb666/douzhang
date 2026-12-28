@@ -69,7 +69,7 @@ struct TribeGainCard: View {
                 PixelFire(size: Tokens.TribePage.icon)
             } else {
                 PixelIcon(
-                    god: TribeRule.god(gain.typeId),
+                    god: Grove.god(gain.goods),
                     tier: 0,
                     color: gain.color,
                     built: true,

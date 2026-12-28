@@ -137,12 +137,8 @@ final class TreeGainTests: XCTestCase {
         XCTAssertEqual(Tribe.lastGain(record)?.amount, 25)
         XCTAssertEqual(Tribe.lastGain(record)?.bonus, 0)
         XCTAssertEqual(Tribe.earned(record, tree: tree)["t2"], 38)
-        let shot = Tribe.snapshot(record, plots: [:], tree: tree, now: TribeSample.now)
-        XCTAssertEqual(shot.lastGain, gain)
-        // 倉庫的進來那一欄含加成；點那顆付的 320 份算在出去
-        let stock = try XCTUnwrap(shot.stocks.first { $0.id == "t2" })
-        XCTAssertEqual(stock.earned, 38)
-        XCTAssertEqual(stock.spent, 320)
-        XCTAssertEqual(stock.balance, 0)
+        // 倉庫的進來那一欄含加成；點那顆付的 320 份退回了，不算花掉
+        let stock = try XCTUnwrap(TribeSample.shot(record, tree: tree).stock("t2"))
+        XCTAssertEqual([stock.earned, stock.spent, stock.balance], [38, 0, 38])
     }
 }

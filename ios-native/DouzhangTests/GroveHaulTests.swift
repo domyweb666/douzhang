@@ -95,7 +95,7 @@ final class GroveHaulTests: XCTestCase {
         }
         let tree = TreeSample.log(keys + [.join(.almanac)], time: 0)
         let state = TribeSample.daily(9, len: 45, typeId: "t2")
-        let old = Tribe.bonus(state, tree: tree).byBean
+        let old = OldTribe.bonus(state, tree: tree).byBean
         let trips = Grove.trips(state, sacks: SackHauls())
         let land = GroveLand(plots: [:], tree: tree)
         XCTAssertEqual(old.count, 9)
@@ -113,10 +113,7 @@ final class GroveHaulTests: XCTestCase {
         let state = TreeSample.state(amounts, customs: customs)
         for (name, text) in GroveSaves.all {
             let sheet = try XCTUnwrap(GroveSample.phone(text), name)
-            var was: [TribeGoods: Int] = [:]
-            for stock in TribeLand.stocks(state, plots: sheet.plots, tree: sheet.tree) {
-                was[stock.goods, default: 0] += stock.balance
-            }
+            let was = OldTribe.balances(state, sheet: sheet)
             let have = raw(state, sheet)
             for goods in TribeGoods.allCases {
                 XCTAssertGreaterThanOrEqual(have[goods] ?? 0, was[goods] ?? 0, name)

@@ -36,29 +36,29 @@ final class BackupTribeTimeTests: XCTestCase {
 
     func test動工還沒蓋好的讀得回來() throws {
         var yard = yard(["t2": 60])
-        XCTAssertFalse(try yard.start("t2", tier: 1, at: 3).get().finished)
-        XCTAssertEqual(yard.plots[3]?.startedAt, yard.now)
+        // 以前的工地：新的蓋法一次付清，地上不會再多這種
+        yard.plots[3] = TribePlot(typeId: "t2", tier: 1, paid: 60, startedAt: yard.now)
         XCTAssertNotEqual(yard.now, yard.now.rounded(.down))
         try check(yard)
     }
 
     func test蓋好的讀得回來() throws {
-        var yard = yard(["t2": 120])
+        var yard = yard(["t2": 120, "t4": 40])
         XCTAssertTrue(try yard.start("t2", tier: 1, at: 3).get().finished)
         XCTAssertEqual(yard.plots[3]?.doneAt, yard.now)
         try check(yard)
     }
 
     func test點過節點的讀得回來() throws {
-        var yard = yard(["t2": 500])
+        var yard = yard(["t2": 500, "t4": 40])
         _ = try yard.start("t2", tier: 1, at: 0).get()
-        _ = try yard.light("t2", .learn, 1).get()
+        yard.light("t2", .learn, 1)
         XCTAssertEqual(yard.tree.nodes.count, 1)
         try check(yard)
     }
 
     func test換過物資的讀得回來() throws {
-        var yard = yard(["t1": 200])
+        var yard = yard(["t1": 200, "c1": 40])
         _ = try yard.start("t1", tier: 1, at: 0).get()
         let market = TreeSample.key("t1", .tech, 4)
         yard.tree.nodes[market.text] = TreeBuy(parts: [:], time: yard.now.rounded(.down))

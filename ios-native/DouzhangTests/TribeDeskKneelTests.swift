@@ -121,7 +121,8 @@ final class TribeDeskKneelTests: XCTestCase {
         let desk = makeDesk()
         desk.beginKneel(kept())
         let gain = desk.snapshot?.lastGain
-        XCTAssertEqual(desk.owing, TribeOwing(typeId: "t1", left: gain?.amount ?? 0))
+        let parts = [GroveShare(goods: .grain, amount: 9)]
+        XCTAssertEqual(desk.owing, TribeOwing(parts: parts, left: gain?.amount ?? 0))
         desk.leftHome(.focus)
         XCTAssertNil(desk.owing)
         desk.beginKneel(kept())

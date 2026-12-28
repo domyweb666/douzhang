@@ -11,6 +11,11 @@ enum Grove {
         TribeRule.goods(TribeRule.god(typeId))
     }
 
+    /// 哪位神的物資。
+    static func god(_ goods: TribeGoods) -> TribeGod {
+        GroveTable.gods.first { TribeRule.goods($0) == goods } ?? .nameless
+    }
+
     /// 每一個 S 級除了小東西再給一種還沒有的祭典畫面：照 TreeShow 的順序，跳過以前買過的，
     /// 給完就沒有。第 K 個 S 拿第 K 個；owned 是以前點過的祭典開的畫面。
     static func gifts(stars: Int, owned: Set<TreeShow>) -> [TreeShow] {
