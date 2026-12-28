@@ -4,10 +4,9 @@ import XCTest
 /// 「這趟為誰專注」那張半頁的字（GG3）：一趟換什麼、下一樣、整列與鉛筆讀屏念的（WordsPixelSheet），
 /// 與一列要寫哪幾句（TagPickLines）。份數與還差幾份是規則算好帶進來的，這裡只查句子怎麼組、哪幾句不寫。
 final class TribeGodsWordsTests: XCTestCase {
-    /// 大地之神那條線的下一樣是第二棟（水井），還差這麼多份。
+    /// 下一樣是大地之神的第二棟（水井），還差這麼多份。
     private func well(lack: Int) -> TribeGoal {
         TribeGoal(
-            typeId: "t1",
             god: .earth,
             tier: 2,
             isSite: false,

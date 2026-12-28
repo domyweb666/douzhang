@@ -5,8 +5,8 @@ import XCTest
 @MainActor
 final class TribeBookStaleTests: XCTestCase {
     private let now = TribeSample.now
-    /// 工作 60 份（夠動工第一棟）、閱讀 50 份（夠一個小東西）
-    private let state = TribeSample.have(["t2": 60, "t3": 50])
+    /// 石頭 60、木材 40（剛好蓋第一棟）、顏料 50（夠一個小東西）
+    private let state = TribeSample.have(["t2": 60, "t3": 50, "t4": 40])
     private let house = TribeSample.offer("t2", tier: 1)
 
     private var small: TribePlot {

@@ -126,7 +126,7 @@ final class TreeWireTests: XCTestCase {
         let sheet = try XCTUnwrap(read(file(nodes: nodes.joined(separator: ","))))
         XCTAssertEqual(sheet.tree.nodes.count, 3)
         XCTAssertEqual(sheet.tree.nodes["spell:3:t1"]?.parts, ["t1": 99999])
-        XCTAssertTrue(Grove.paidNothing(sheet))
+        XCTAssertTrue(Grove.paidNothing(TribeSheet(tree: sheet.tree)))
         XCTAssertTrue(TreeEffects(sheet.tree).shows.isEmpty)
         let text = try XCTUnwrap(TribeWire.text(sheet))
         XCTAssertTrue(text.contains("spell:3:t1"))

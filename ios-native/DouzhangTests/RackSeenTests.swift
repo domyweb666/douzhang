@@ -64,4 +64,29 @@ final class RackSeenTests: XCTestCase {
         addBean(shell.model, "r3")
         XCTAssertTrue(touched.hit)
     }
+
+    /// 「換到」跟倉庫對的是同一份擺法：紀錄沒變、只動了地塊或釘，也要跟著重算
+    func test紀錄沒變只動了地塊也重算換到幾份() async throws {
+        let stage = CloudStage()
+        defer { stage.clean() }
+        let shell = try await AppShell.open(stage, TribeSample.have(["t1": 120]))
+        defer { shell.close() }
+        let book = TribeBook(folder: nil, defaults: nil)
+        let seen = RackSeen().refreshed(from: shell.model, book: book, inView: true)
+        let plain = try XCTUnwrap(seen.got)
+        XCTAssertEqual(plain, PixelRackGot.find(shell.model.state, sheet: book.sheet))
+        // 收下之前就蓋好的星辰第 2 棟：每天第一趟多 10 份
+        var house = TribeSample.plot("t4", tier: 2)
+        house.startedAt = 1000
+        house.doneAt = 1000
+        book.adopt(TribeSheet(plots: [0: house]))
+        // 看不到的時候停在上一次
+        XCTAssertEqual(seen.refreshed(from: shell.model, book: book, inView: false).got, plain)
+        let next = seen.refreshed(from: shell.model, book: book, inView: true).got
+        XCTAssertEqual(next, PixelRackGot.find(shell.model.state, sheet: book.sheet))
+        XCTAssertNotEqual(next, plain)
+        // 只改釘：以前收下的一份都不變
+        XCTAssertTrue(book.pin("earth:1", now: TribeSample.now))
+        XCTAssertEqual(seen.refreshed(from: shell.model, book: book, inView: true).got, next)
+    }
 }

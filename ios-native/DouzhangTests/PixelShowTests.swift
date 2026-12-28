@@ -160,8 +160,8 @@ final class PixelShowFolkTests: XCTestCase {
     private func built(_ typeId: String, tier: Int, paid: Int = 100) -> TribeBuilt {
         TribeBuilt(
             typeId: typeId,
-            god: .forge,
-            goods: .stone,
+            god: TribeRule.god(typeId),
+            goods: TribeRule.goods(TribeRule.god(typeId)),
             tagName: "",
             color: .red,
             tier: tier,

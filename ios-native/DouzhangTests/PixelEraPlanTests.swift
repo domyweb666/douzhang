@@ -228,6 +228,22 @@ final class PixelEraPlanTests: XCTestCase {
         }
     }
 
+    /// 樹已經開出來的那幾排不是換時代開的：不能先蓋起來再翻開
+    func test樹先開的排換時代時一直是開的() throws {
+        // 農耕第三排（12 起）：樹還沒開到，先蓋著再翻開
+        var cue = EraSample.cue(.stone, .farming)
+        cue.land = 2
+        let usual = try XCTUnwrap(PixelEraPlan(cue))
+        XCTAssertEqual(usual.patch(12, at: 0), .shut)
+        XCTAssertNotNil(PixelEraPlan.opens(12, cue: cue))
+        cue.land = 3
+        let early = try XCTUnwrap(PixelEraPlan(cue))
+        for plot in 0 ..< TribeRule.plotCount {
+            XCTAssertNil(PixelEraPlan.opens(plot, cue: cue), "\(plot)")
+            XCTAssertEqual(early.patch(plot, at: 0), .usual, "\(plot)")
+        }
+    }
+
     /// 沒有布條、煙火、灰、震、多的火
     private func checkQuiet(_ plan: PixelEraPlan, at past: Double) {
         XCTAssertNil(plan.banner(at: past))

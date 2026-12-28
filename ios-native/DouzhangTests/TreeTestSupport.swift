@@ -97,9 +97,9 @@ struct TreeYardSample {
         }
     }
 
-    /// 以前點過、或別台舊版點的：app 裡已經沒有點亮這個動作，直接寫進紀錄
+    /// 以前點過、或別台舊版點的：app 裡已經沒有點亮這個動作，直接寫進紀錄（那時候記的是整毫秒）
     mutating func light(_ key: TreeKey) {
-        tree.nodes[key.text] = TreeSample.log([key], time: now).nodes[key.text]
+        tree.nodes[key.text] = TreeSample.log([key], time: now.rounded(.down)).nodes[key.text]
     }
 
     mutating func light(
