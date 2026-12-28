@@ -369,6 +369,10 @@ shots=(
   "189-data-denied-huge  idle  settings-data-denied-rows  day  light"
 )
 
+# 倉庫與日記六種物資那幾張（291、292、298）另外放一個檔
+source "$HERE/screens_store.sh"
+shots+=("${store_shots[@]}")
+
 for shot in "${shots[@]}"; do
   read -r name scenario page rack look <<<"$shot"
   # 只重拍其中幾張：SHOTS_ONLY='^(95|97)-'
@@ -381,6 +385,8 @@ for shot in "${shots[@]}"; do
     # 假使用者：順便把這一份該出現的字（標準答案）跟截圖放在一起
     python3 "$HERE/make_users.py" "${scenario#user-}" "$WORK/$name" >/dev/null
     cp "$WORK/$name/expected.json" "$OUT/$name.expected.json"
+  elif [[ "$scenario" == store-* ]]; then
+    python3 "$HERE/make_store.py" "$scenario" "$WORK/$name"
   else
     # 情境還沒寫進 make_state.py 的那一張跳過，不要讓整輪截圖停在這裡
     if ! python3 "$HERE/make_state.py" "$scenario" "$WORK/$name"; then
