@@ -59,12 +59,14 @@ struct PixelFrame: View {
     var depth: CGFloat = .zero
     var sunk = false
     var glint: Color?
+    /// 線的顏色：平常都是線色，樹頁的金框、還沒開的淡框才給
+    var edge = Tokens.Pixel.line
 
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         ZStack {
-            piece(.edge).fill(Tokens.Pixel.line)
+            piece(.edge).fill(edge)
             piece(.face).fill(fill)
             if let glint {
                 piece(.glint).fill(glint)
@@ -85,12 +87,21 @@ extension View {
         unit: CGFloat = Tokens.Pixel.unit,
         depth: CGFloat = .zero,
         sunk: Bool = false,
-        glint: Color? = nil
+        glint: Color? = nil,
+        edge: Color = Tokens.Pixel.line
     ) -> some View {
-        padding(unit)
+        let frame = PixelFrame(
+            fill: fill,
+            unit: unit,
+            depth: depth,
+            sunk: sunk,
+            glint: glint,
+            edge: edge
+        )
+        return padding(unit)
             .padding(.bottom, depth)
             .offset(y: sunk ? depth : .zero)
-            .background(PixelFrame(fill: fill, unit: unit, depth: depth, sunk: sunk, glint: glint))
+            .background(frame)
     }
 
     /// 半頁的外殼：中階羊皮紙，上緣一條線、再一條亮線；沒有圓角、沒有把手。

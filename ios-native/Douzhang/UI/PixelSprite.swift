@@ -86,6 +86,28 @@ struct PixelInks {
         return PixelInks(base: light, extra: [:], flat: tone)
     }
 
+    /// 樹頁還沒開的那一排：整張灰階再退淡，看得出是哪一棟（不用濾鏡，捲動才不會重畫）
+    static func faded(_ color: TomatoColor, dark isDark: Bool) -> PixelInks {
+        let art = Tokens.TribeArt.self
+        let body = Tokens.Tomato.body(color, dark: isDark)
+        let shade = Grow.ripeColor(art.tagShadeMix, unripe: Tokens.Tomato.ink, ripe: body)
+        return PixelInks(
+            base: isDark ? darkGray : lightGray,
+            extra: [art.tagKey: gray(body), art.tagShadeKey: gray(shade)],
+            flat: nil
+        )
+    }
+
+    private static let lightGray = palette.mapValues { gray($0.light) }
+    private static let darkGray = palette.mapValues { gray($0.dark) }
+    private static let palette = Tokens.TribeArt.palette
+
+    private static func gray(_ tone: RGB) -> Color {
+        let level = tone.luminance.squareRoot()
+        return RGB(red: level, green: level, blue: level).color
+            .opacity(Tokens.GrovePage.faded)
+    }
+
     /// 剛蓋好閃的那一下：整張同一個亮色
     static func flash(_ tone: TintPair, dark isDark: Bool) -> PixelInks {
         PixelInks(base: light, extra: [:], flat: tone.rgb(dark: isDark).color)
