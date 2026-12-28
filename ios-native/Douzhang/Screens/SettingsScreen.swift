@@ -95,7 +95,8 @@ struct SettingsScreen: View {
     private func scrollToDataForShot(_ proxy: ScrollViewProxy) async {
         guard LaunchOptions.opensData else { return }
         try? await Task.sleep(for: .milliseconds(Params.tickMs * 2))
-        proxy.scrollTo(Self.dataAnchor, anchor: .top)
+        let spot = LaunchOptions.opensDataRows ? SettingsData.paidAnchor : Self.dataAnchor
+        proxy.scrollTo(spot, anchor: .top)
     }
 
     // MARK: 番茄工作法

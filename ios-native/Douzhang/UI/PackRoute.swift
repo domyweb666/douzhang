@@ -10,6 +10,8 @@ final class PackRoute {
     var pushed = false
     /// 推進「支援對話」了：鍵盤出來時由 KeyboardRoom 自己抬，外面那一層不理鍵盤
     var supportOpen = false
+    /// 點了還沒買的那一列：購買那一區看到就開付費頁（SettingsPurchase），開了就收回
+    var fullAsked = false
 
     /// 換到別的地方了（回地面、換到倉庫或日記、開始計時被拉回地面）：行囊退回第一層，
     /// 下次進來不會還停在推進去的那頁。

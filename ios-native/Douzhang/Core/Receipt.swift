@@ -99,17 +99,23 @@ enum Receipt {
         return (beans + voids).stableSorted { $0.time }.map(\.row)
     }
 
-    /// 一天的時間軸，依開始時刻排。
-    /// 番茄的開始取 start（很舊的資料沒有，用收下時刻倒推長度）；結束＝開始＋長度＋延長，
-    /// 不用收下時刻（鈴響後可能很久才收）。作廢：開始＝作廢時刻倒推第幾分鐘。
+    /// 收下的一趟從幾點到幾點（時間格、匯出表格、寫進行事曆都用這個）。
+    /// 開始取 start（很舊的資料沒有，用收下時刻倒推長度）；結束＝開始＋長度＋延長，
+    /// 不用收下時刻（鈴響後可能很久才收）。
+    static func span(_ bean: Bean) -> (start: Millis, end: Millis) {
+        let start = bean.start ?? bean.keptAt - bean.len * Params.msPerMinute
+        return (start, start + (bean.len + bean.flow) * Params.msPerMinute)
+    }
+
+    /// 一天的時間軸，依開始時刻排。作廢：開始＝作廢時刻倒推第幾分鐘。
     static func timeline(_ day: DayRecord?) -> [TimelineItem] {
         guard let day else { return [] }
         let beans = day.beans.map { bean in
-            let start = bean.start ?? bean.keptAt - bean.len * Params.msPerMinute
+            let hours = span(bean)
             return TimelineItem(
                 kind: .bean,
-                start: start,
-                end: start + (bean.len + bean.flow) * Params.msPerMinute,
+                start: hours.start,
+                end: hours.end,
                 typeId: bean.typeId,
                 doing: bean.doing,
                 len: bean.len,

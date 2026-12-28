@@ -22,7 +22,8 @@ enum LaunchOptions {
     static var page: Page {
         switch value("DOUZHANG_PAGE") {
         case "rack": rackMode == .stats ? .store : .diary
-        case "settings", "settings-data", "full", "theme", "rhythm", "support": .pack
+        case let page where page.hasPrefix("settings") || page.hasPrefix("full"): .pack
+        case "theme", "rhythm", "support": .pack
         case "pixel-sample", "widget-sample", "live-sample": .pack
         case "achievements": .diary
         case let name where name.hasPrefix(sackSample): .pack
@@ -62,11 +63,6 @@ enum LaunchOptions {
     /// 打開就從日記開「所有成就」那張半頁（日記最上面的貼紙）。只開畫面
     static var opensAchievements: Bool {
         value("DOUZHANG_PAGE") == "achievements"
-    }
-
-    /// 打開就停在付費頁。只開畫面，不碰買了沒。
-    static var opensFull: Bool {
-        value("DOUZHANG_PAGE") == "full"
     }
 
     /// 打開就停在主題頁（設定→主題卡上面那一列）。只開畫面，不換主題
@@ -135,38 +131,6 @@ enum LaunchOptions {
         return PixelKneelMoment(rawValue: String(page.dropFirst(head.count)))
     }
 
-    /// "tribe-sack-A-end" → "A-end"：首頁真的那一趟開包定格在那一刻（字同 SackSampleShot）。
-    /// 等級從紀錄算，跟寫的不一樣就不擺（make_state.py 的 sack-*）
-    static var tribeSack: SackSampleShot? {
-        let page = value("DOUZHANG_PAGE")
-        let head = "tribe-sack-"
-        return page.hasPrefix(head) ? SackSampleShot(String(page.dropFirst(head.count))) : nil
-    }
-
-    /// "tribe-air-30.4"：雲與樹定格在第 30.4 秒的樣子（PixelBreeze）。待機在首頁，休息在整頁部落。
-    /// "tribe-sunup-fade" 的雲固定飄開幾格，看是不是從那裡淡掉
-    static var tribeAir: Double? {
-        if tribeSunup == .fade {
-            return 24
-        }
-        let page = value("DOUZHANG_PAGE")
-        let head = "tribe-air-"
-        return page.hasPrefix(head) ? Double(page.dropFirst(head.count)) : nil
-    }
-
-    /// "tribe-show-glow"、"-lamps"、"-fire"、"-sky"：點過的祭典只畫這幾種，一種一種看得清楚
-    static func shows(_ all: [TreeShow: [String]]) -> [TreeShow: [String]] {
-        let picks: [TreeShow]
-        switch value("DOUZHANG_PAGE") {
-        case "tribe-show-glow": picks = [.glow]
-        case "tribe-show-lamps": picks = [.lanterns]
-        case "tribe-show-fire": picks = [.bonfire, .sparks, .fireflies]
-        case "tribe-show-sky": picks = [.aurora, .rainbow, .kite, .stars]
-        default: return all
-        }
-        return all.filter { picks.contains($0.key) }
-    }
-
     /// "tribe-sunup-fade"、"-fall"、"-rise"：計時中那一頁定格在按開始的那一刻
     /// （雲淡到一半、太陽快沉完、從左邊升起來）
     static var tribeSunup: PixelSunupMoment? {
@@ -232,11 +196,6 @@ enum LaunchOptions {
 
     static var treePage: TreePage? {
         TreePage(rawValue: value("DOUZHANG_PAGE"))
-    }
-
-    /// 設定頁一打開就捲到「資料」那區（匯出、匯入、清除；上架截圖用）。只捲畫面，不碰資料與買了沒
-    static var opensData: Bool {
-        value("DOUZHANG_PAGE") == "settings-data"
     }
 
     /// 有指定存檔資料夾（截圖走查）或正在跑單元測試：畫面要每次都一樣，不查 App Store 有沒有新版本

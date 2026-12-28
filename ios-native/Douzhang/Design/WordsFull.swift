@@ -91,6 +91,10 @@ extension Words {
     static let fullWatchNote = "在手腕上開始、收下。iPhone 要在旁邊"
     static let fullWeekly = "週報月報"
     static let fullWeeklyNote = "一則觀察、部落長了什麼，以前每一週都能翻"
+    /// 上面那行是 calendarRow
+    static let fullCalendarNote = "收下的每一趟寫成一筆行程。要允許加入行事曆"
+    /// 上面那行是 tableRow
+    static let fullTableNote = "一趟一列，Excel、Numbers 都能開"
     static let fullThemes = "另外六套主題"
     static let fullThemesNote = "藕紫免費"
     /// 5-2：寫了就不能再向買過的人收這一樣的錢

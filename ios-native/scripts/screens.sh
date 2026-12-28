@@ -356,6 +356,17 @@ shots=(
   # 倉庫的入口那張卡，部落開著與關掉（關掉叫「週報」）
   "265-weekly-door        week-plain  rack    stats-end       light"
   "266-weekly-door-plain  week-plain  rack    stats-end       light"
+  # 匯出表格與寫進行事曆（12-28）：沒買、買了、權限被關掉（買了的只是畫成那樣）、深色、最大字級；付費頁清單的最下面
+  "180-data-free         idle  settings-data              day  light"
+  "181-data-owned        idle  settings-data-owned        day  light"
+  "182-data-owned-dark   idle  settings-data-owned        day  dark"
+  "183-data-owned-huge   idle  settings-data-owned-rows   day  light"
+  "184-data-free-huge    idle  settings-data-rows         day  light"
+  "185-data-denied       idle  settings-data-denied       day  light"
+  "186-full-end          idle  full-end                   day  light"
+  "187-full-end-dark     idle  full-end                   day  dark"
+  "188-full-end-huge     idle  full-end                   day  light"
+  "189-data-denied-huge  idle  settings-data-denied-rows  day  light"
 )
 
 for shot in "${shots[@]}"; do
@@ -392,7 +403,7 @@ for shot in "${shots[@]}"; do
   case "$page" in
     # rack、settings 也是先在地面排好再換到地窖（GG1），慢的機器 6 秒還停在首頁
     rack | settings | cellar-* | \
-      tribe-* | tree* | theme | rhythm | full | update-* | settings-data | support | pixel-sample | \
+      tribe-* | tree* | theme | rhythm | full* | update-* | settings-data* | support | pixel-sample | \
       widget-sample | live-sample | \
       home-* | sack-* | achievements | weekly)
       layered=yes

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// 完整版的整頁（付費頁）：上面的聚焦預覽與那幾樣可捲，下面決定的那一塊固定。
-/// 從設定頁「完整版」那一列、週報那一列進來，付完或關掉都回到原本那裡；關閉鍵一打開就在。
+/// 從設定頁（「完整版」那一列，或點了還沒買的那兩列）、週報那一列進來，付完或關掉都回到原本那裡；
+/// 關閉鍵一打開就在。
 /// 做到一半不出現：開著的時候下一顆自己開始了，就收起來（什麼時候收由 FullCue 決定）。
 struct FullScreen: View {
     @Binding var note: FullNote?
@@ -23,6 +24,7 @@ struct FullScreen: View {
                     offered(isShort: isShort, width: width)
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                .defaultScrollAnchor(LaunchOptions.opensFullEnd ? .bottom : nil)
                 FullOfferBlock(note: $note, onClose: onClose)
                     // 沒有 Home 指示條的矮手機，安全區到底，自己留一點
                     .padding(.bottom, isShort ? Tokens.Layout.group : .zero)
@@ -69,6 +71,8 @@ struct FullScreen: View {
                 item(Words.shieldRow, Words.fullShieldNote)
                 item(Words.fullWatch, Words.fullWatchNote)
                 item(Words.fullWeekly, Words.fullWeeklyNote)
+                item(Words.calendarRow, Words.fullCalendarNote)
+                item(Words.tableRow, Words.fullTableNote)
                 item(Words.fullThemes, Words.fullThemesNote)
                 item(Words.fullLater, Words.fullLaterNote)
             }
@@ -79,7 +83,7 @@ struct FullScreen: View {
         .padding(.horizontal, Tokens.Layout.screenMargin)
     }
 
-    /// 六樣裡的一樣：前面一個像素勾（細線的小框），名字、下面一句說明。
+    /// 清單裡的一樣：前面一個像素勾（細線的小框），名字、下面一句說明。
     private func item(_ name: String, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: Tokens.Layout.group) {
             PixelSettingsGlyphView(kind: .check)
