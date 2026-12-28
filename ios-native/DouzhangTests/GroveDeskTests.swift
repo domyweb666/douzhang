@@ -41,12 +41,12 @@ final class GroveDeskTests: XCTestCase {
         let auto = try GroveNextLook.make(shot(bench), tag: tag)
         XCTAssertEqual(auto.title, "村民挑的下一樣")
         XCTAssertEqual(auto.move?.label, "不釘")
-        bench.pin(try XCTUnwrap(auto.move).pin, now: now)
+        try bench.pin(XCTUnwrap(auto.move).pin, now: now)
         let off = try GroveNextLook.make(shot(bench), tag: tag)
         XCTAssertEqual(off.title, "沒有釘。物資照標籤帶：工作帶石頭。")
         XCTAssertNil(off.thing)
         XCTAssertNil(bench.desk.toast)
-        bench.pin(try XCTUnwrap(off.move).pin, now: now + 1)
+        try bench.pin(XCTUnwrap(off.move).pin, now: now + 1)
         XCTAssertEqual(try shot(bench).grove.next.how, .auto)
     }
 

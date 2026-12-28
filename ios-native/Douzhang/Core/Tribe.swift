@@ -53,7 +53,7 @@ enum Tribe {
             spirits: spirits(state),
             oracle: oracle(state, now: now),
             history: history(state, beans: beans, plots: plots),
-            tree: Tree.shot(state, stocks: stocks, sheet: sheet, tally: tally, ready: grove.ready),
+            tree: Tree.shot(sheet, tally: tally, ready: grove.ready),
             step: TribeGuide.step(state, sheet: known, lead: lead, offers: offers, land: land),
             grove: grove
         )

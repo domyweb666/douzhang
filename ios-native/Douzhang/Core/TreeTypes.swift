@@ -86,70 +86,8 @@ struct TreeLog: Equatable, Sendable {
     }
 }
 
-/// 主幹：locked → open（可以學）→ learned（會蓋、地上還沒有）→ site（在蓋）→ built。
-/// 技術、祭典：locked → open → done。
-enum TreeState: Equatable, Sendable {
-    case locked, open, learned, site, built, done
-}
-
-/// 樹上的一格（畫面看的）。
-struct TreeCell: Equatable, Identifiable {
-    var node: TreeNode
-    var state: TreeState
-    /// 點這一顆要幾份（主幹是學蓋法的價錢）、現在還差幾份（0＝付得起）
-    var cost: Int
-    var need: Int
-    /// 更後面：圖換成「?」
-    var isFar: Bool
-    /// 工地蓋到幾成；不是工地是 nil
-    var share: Double?
-    /// 技術給什麼、祭典開哪個畫面
-    var perk: TreePerk?
-    var show: TreeShow?
-
-    var id: TreeNode {
-        node
-    }
-}
-
-/// 一個標籤一頁。
-struct TreeLine: Equatable, Identifiable {
-    var stock: TribeStock
-    var trunk: [TreeCell]
-    var tech: [TreeCell]
-    var rite: [TreeCell]
-    /// 蓋好的房子＋點過的技術＋點過的祭典
-    var lit: Int
-    /// 有點得起的節點
-    var isHot: Bool
-    /// 五棟現在蓋要幾份（已經算進折扣）
-    var buildCosts: [Int]
-
-    var id: String {
-        stock.id
-    }
-}
-
-/// 「合」的一顆。parts 是兩邊各付幾份（點過的是當時付的；湊不齊兩邊時只有湊得到的那一邊）。
-/// need 只列還不夠的那幾邊，空的＝付得起。waits 是還沒蓋好的那幾棟；
-/// 慶典要自訂標籤而一個都沒有時，那一棟的標籤編號是空字串。
-struct TreeJoinCell: Equatable, Identifiable {
-    var kind: TreeJoinKind
-    var state: TreeState
-    var parts: [String: Int]
-    var need: [String: Int]
-    var waits: [TreeNode]
-
-    var id: TreeJoinKind {
-        kind
-    }
-}
-
-/// 舊樹頁的整棵樹，每次從地塊與 TreeLog 重新算。
+/// 入口的牌子、換物資、祭典的畫面要看的，每次重新算。
 struct TreeShot: Equatable {
-    /// 照設定裡標籤的順序；刪掉的標籤沒有那一頁
-    var lines: [TreeLine] = []
-    var joins: [TreeJoinCell] = []
     /// 現在蓋得起幾樣（GroveShot.ready）
     var ready = 0
     /// 幾份換一份；還沒學會以物易物是 nil
