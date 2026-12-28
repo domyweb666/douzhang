@@ -70,7 +70,7 @@ final class GroveVanishTests: XCTestCase {
     }
 
     /// 手機檔與雲端檔讀進來就有重複的（手改過、以前的版本存的）：也看時刻，不看蓋好那一刻。
-    func test讀檔時重複的看時刻() throws {
+    func test讀檔時重複的看時刻() {
         let text = """
         {"v":3,"plots":{"2":{"typeId":"t1","tier":1,"paid":100,"startedAt":9000,"doneAt":9000},
         "6":{"typeId":"t1","tier":1,"paid":100,"startedAt":1000,"doneAt":1000}},
