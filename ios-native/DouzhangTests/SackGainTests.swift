@@ -118,13 +118,15 @@ final class SackGainTests: XCTestCase {
     }
 
     private func randomState(_ random: inout SackRandom) -> AppState {
+        let lengths: [Double] = [1, 9, 10, 24.5, 25, 50, 90]
+        let tags = ["t1", "t2", "t5", "gone"]
         var state = Store.blank()
         for day in 1 ... 8 {
             var beans: [Bean] = []
             for hour in 0 ..< Int.random(in: 0 ... 20, using: &random) {
                 let past = Double(Int.random(in: 0 ..< 60000, using: &random))
-                let len = [1, 9, 10, 24.5, 25, 50, 90].randomElement(using: &random) ?? 25
-                let typeId = ["t1", "t2", "t5", "gone"].randomElement(using: &random) ?? "t1"
+                let len = lengths.randomElement(using: &random) ?? 25
+                let typeId = tags.randomElement(using: &random) ?? "t1"
                 let time = Moment.local(2026, 11, day, hour) + past
                 beans.append(SackSample.plain(at: time, len: len, typeId: typeId))
             }
@@ -162,7 +164,7 @@ final class SackGainTests: XCTestCase {
         let hauls = Tribe.sacks(state)
         XCTAssertEqual(hauls.byBean.count, mine.count + theirs.count)
         for bean in mine + theirs {
-            let raw = SackRule.grade(minutes: bean.len, roll: SackDice.roll(key(bean)))
+            let raw = SackSample.raw(bean)
             let grade = hauls.byBean[key(bean)]?.grade
             // 保底只會把 C 變 B，別的一律照查表
             XCTAssertTrue(grade == raw || (raw == .c && grade == .b))

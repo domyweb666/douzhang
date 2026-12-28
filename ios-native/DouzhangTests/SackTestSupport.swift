@@ -42,11 +42,27 @@ enum SackSample {
     /// 往後挪幾毫秒，讓這一趟查表是 C、不多帶：不是在測開包的測試，份數才算得準。
     static func quiet(_ bean: Bean) -> Bean {
         var made = bean
-        while SackRule.grade(minutes: Tribe.minutes(made), roll: SackDice.roll(Tribe.key(of: made)))
-            ?? .c != .c {
+        while let grade = raw(made), grade != .c {
             made.keptAt += 1
         }
         return made
+    }
+
+    /// 這一趟查表是哪一級（還沒看保底）。
+    static func raw(_ bean: Bean) -> SackGrade? {
+        SackRule.grade(minutes: Tribe.minutes(bean), roll: SackDice.roll(Tribe.key(of: bean)))
+    }
+
+    /// 拆成一顆九分鐘的幾顆，加起來一樣長：都不到十分鐘，沒有包。
+    static func crumbs(_ bean: Bean) -> [Bean] {
+        let most = SackRule.minMinutes - 1
+        return stride(from: 0, to: bean.len, by: most).map { past in
+            var part = bean
+            part.len = min(most, bean.len - past)
+            part.keptAt = bean.keptAt - (bean.len - past - part.len) * Moment.minute
+            part.start = part.keptAt - part.len * Moment.minute
+            return part
+        }
     }
 
     /// 不挑等級的一趟。

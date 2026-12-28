@@ -41,25 +41,13 @@ enum TribeSample {
             while left > 0 {
                 let len = min(left, dayLen)
                 let whole = November.bean(day, 8, 0, len: Double(len), typeId: typeId)
-                let beans = day > SackRule.pityRun ? crumbs(whole) : [SackSample.quiet(whole)]
+                let beans = day > SackRule.pityRun ? SackSample.crumbs(whole) : [SackSample.quiet(whole)]
                 state.days[Sample.key(day)] = DayRecord(beans: beans, voids: [])
                 left -= len
                 day += 1
             }
         }
         return state
-    }
-
-    /// 拆成一顆九分鐘的幾顆，加起來一樣長。
-    private static func crumbs(_ bean: Bean) -> [Bean] {
-        let most = SackRule.minMinutes - 1
-        return stride(from: 0, to: bean.len, by: most).map { past in
-            var part = bean
-            part.len = min(most, bean.len - past)
-            part.keptAt = bean.keptAt - (bean.len - past - part.len) * Moment.minute
-            part.start = part.keptAt - part.len * Moment.minute
-            return part
-        }
     }
 
     /// tree 是樹上點過的：第 2 棟起要先學會才動得了工，要蓋的測試自己帶。
