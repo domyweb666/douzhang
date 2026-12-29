@@ -8,5 +8,6 @@ git update-index --force-remove .github/workflows/ios-native-ci.yml
 blob=$(git hash-object -w "$here/linux.yml")
 git update-index --add --cacheinfo 100644,$blob,.github/workflows/linux.yml
 c=$(git commit-tree "$(git write-tree)" -p HEAD -m "暫用：Linux 先驗格式、規矩與規則層，用完刪分支")
+bash "$(git rev-parse --show-toplevel)/.vibe/batch-1228/check.sh" "$c" || exit 1  # 本機沒過就不推
 git push -q origin "$c:refs/heads/$1" ${2:-} 2>&1 | grep -v '^remote' || true
 echo "pushed $c -> $1"

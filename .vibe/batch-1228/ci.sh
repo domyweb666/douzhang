@@ -1,8 +1,10 @@
 #!/bin/bash
 # 把現在這個 worktree 的 HEAD 推到暫用分支跑雲端，不動工作樹、不動自己的分支。
-# 用法：bash .vibe/batch-1228/ci.sh linux <名字>            約兩三分鐘：格式、規矩、規則層測試
+# 兩種都先在本機跑 check.sh（約一分鐘），沒過就不推，省得 GitHub 一直寄失敗信。
+# 用法：bash .vibe/batch-1228/ci.sh linux <名字>            格式、規矩、規則層測試。本機過了就算過，不上雲端；要上加 CLOUD=1
 #       bash .vibe/batch-1228/ci.sh mac <名字> '<截圖編號正規式>'   約 40 分鐘：編譯、全部測試、截圖
 #       Intel 排不到機器時前面加 MAC=macos-26
+#       一次只准一輪 macOS：有別輪在跑或排隊就停，把幾包合起來再推。真的要同時跑加 FORCE=1
 # 印出 run 編號。等結果：gh run watch <編號> --interval 60 --exit-status
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -10,6 +12,13 @@ KIND="$1"; NAME="$2"; SHOTS="${3:-^0[2-5]-}"
 W=.github/workflows/ios-native-ci.yml
 L=.github/workflows/linux.yml
 BR="ci-$KIND-$NAME"
+bash "$(dirname "$0")/check.sh" HEAD || exit 1
+if [ "$KIND" = linux ] && [ -z "${CLOUD:-}" ] && wsl -d swift-check -u check -- true > /dev/null 2>&1; then exit 0; fi
+if [ "$KIND" = mac ] && [ -z "${FORCE:-}" ]; then
+  BUSY=$(gh run list -w ios-native-ci.yml -L 40 --json databaseId,headBranch,status \
+    -q '.[]|select(.status!="completed")|"\(.headBranch) run \(.databaseId)"')
+  [ -z "$BUSY" ] || { echo "已經有 macOS 在跑或排隊，這次沒推。等它完，或把幾包合成一輪："; echo "$BUSY"; exit 1; }
+fi
 export GIT_INDEX_FILE="$(git rev-parse --git-dir)/ci-$KIND.index"
 git read-tree HEAD
 if [ "$KIND" = linux ]; then

@@ -16,5 +16,6 @@ blob=$(git hash-object -w --path="$f" "$tmp/ci.yml")
 git update-index --add --cacheinfo 100644,$blob,$f
 c=$(git commit-tree "$(git write-tree)" -p HEAD -m "暫用：改 Intel 機器跑 CI，用完刪分支")
 git diff HEAD $c | cat
+bash "$(git rev-parse --show-toplevel)/.vibe/batch-1228/check.sh" "$c" || exit 1  # 本機沒過就不推
 git push -q origin "$c:refs/heads/$1" ${2:-}
 echo "pushed $c -> $1"

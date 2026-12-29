@@ -16,5 +16,6 @@ if [ -n "$INTEL" ]; then
   git update-index --add --cacheinfo 100644,$blob,$f
 fi
 c=$(git commit-tree "$(git write-tree)" -p HEAD -m "暫用：工作資料夾快照，Linux 與 macOS 一起驗，用完刪分支")
+bash "$(git rev-parse --show-toplevel)/.vibe/batch-1228/check.sh" "$c" || exit 1  # 本機沒過就不推
 git push -q origin "$c:refs/heads/$1" ${2:-} 2>&1 | grep -v '^remote' || true
 echo "pushed $c -> $1"
