@@ -187,3 +187,18 @@ export function makeTokens(dark = false, hc = false) {
 }
 
 export const Token = makeTokens(false, false); // 無 hook 情境（例如純函式）用；元件裡請用 useTokens()
+
+// 開包（2026-12-28）。以 ios-native/Douzhang/Design/TokensSack.swift 為準，這裡是對照。
+// 淺深色同一組：場景照時代畫，不跟系統深淺色。順序是 C、B、A、S。
+export const Sack = {
+  tones: [
+    { name: '米白', light: '#FBF4E2', deep: '#E6D6AE', core: '#FFFFFF', tile: '#E6D6AE' },
+    { name: '草綠', light: '#C9E8A0', deep: '#8CC25A', core: '#F0FADC', tile: '#D5ECB5' },
+    { name: '金', light: '#FFE28A', deep: '#FFC72E', core: '#FFF6D2', tile: '#FFF1C2' },
+    // 跟主題色的藕紫不是同一個值
+    { name: '藕紫', light: '#E2C8F6', deep: '#B086D6', core: '#FFF1C2', tile: '#E7D2F7' },
+  ],
+  night: '#1C1722', // 暗掉的天，六成六；稀有的東西亮相時五成
+  white: '#FFFFFF', // 閃白
+  ink: '#2B2329', // 壓在四個 tile 上的字
+};
