@@ -1,5 +1,35 @@
 {
   "colors": {
+    "開包墨色": {
+      "light": "#2B2329",
+      "dark": "#2B2329",
+      "hc_light": "#2B2329",
+      "hc_dark": "#2B2329"
+    },
+    "開包 C 米白": {
+      "light": "#E6D6AE",
+      "dark": "#E6D6AE",
+      "hc_light": "#E6D6AE",
+      "hc_dark": "#E6D6AE"
+    },
+    "開包 B 草綠": {
+      "light": "#D5ECB5",
+      "dark": "#D5ECB5",
+      "hc_light": "#D5ECB5",
+      "hc_dark": "#D5ECB5"
+    },
+    "開包 A 金": {
+      "light": "#FFF1C2",
+      "dark": "#FFF1C2",
+      "hc_light": "#FFF1C2",
+      "hc_dark": "#FFF1C2"
+    },
+    "開包 S 藕紫": {
+      "light": "#E7D2F7",
+      "dark": "#E7D2F7",
+      "hc_light": "#E7D2F7",
+      "hc_dark": "#E7D2F7"
+    },
     "背景": {
       "light": "#F6F2EE",
       "dark": "#17111C",
@@ -151,6 +181,30 @@
       "bg": "角色色 podSoft",
       "large": false,
       "where": "時間軸一顆番茄裡的字（U9）"
+    },
+    {
+      "fg": "開包墨色",
+      "bg": "開包 C 米白",
+      "large": false,
+      "where": "開包的字母、等級那一格的字"
+    },
+    {
+      "fg": "開包墨色",
+      "bg": "開包 B 草綠",
+      "large": false,
+      "where": "開包的字母、等級那一格的字"
+    },
+    {
+      "fg": "開包墨色",
+      "bg": "開包 A 金",
+      "large": false,
+      "where": "開包的字母、等級那一格的字"
+    },
+    {
+      "fg": "開包墨色",
+      "bg": "開包 S 藕紫",
+      "large": false,
+      "where": "開包的字母、等級那一格的字"
     }
   ]
 }
