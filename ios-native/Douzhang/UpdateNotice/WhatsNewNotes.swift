@@ -10,7 +10,7 @@ import Foundation
 ///            "有新版本時會提醒你",
 ///        ],
 /// 2. 這一版沒寫、或寫成空的，更新後就不會跳「新功能」頁。
-/// 3. 舊版本的可以留著，不會再顯示；全新安裝的人也不會看到。
+/// 3. 舊版本的留著：不會再跳出來，但設定裡的「新功能」會一版一版列出來，全新安裝的人也看得到。
 enum WhatsNewNotes {
     static let byVersion: [String: [String]] = [
         "1.1.0": [
@@ -20,6 +20,15 @@ enum WhatsNewNotes {
             "設定裡多了支援對話，哪裡怪可以直接寫給我，我會在同一頁回你",
         ],
     ]
+
+    /// 設定裡「新功能」那一頁：寫過的版本全部列出來，新的在上。版本號看不懂或沒有字的不列。
+    static func history(in notes: [String: [String]] = byVersion) -> [WhatsNewPage] {
+        notes.keys
+            .filter { VersionCompare.parts($0) != nil }
+            .sorted { VersionCompare.isNewer($0, than: $1) }
+            .map { WhatsNewPage(version: $0, lines: lines(for: $0, in: notes)) }
+            .filter { !$0.lines.isEmpty }
+    }
 
     /// 這一版要顯示的那幾條。1.1 與 1.1.0 算同一版；沒寫或都是空白就回空的。
     static func lines(for version: String, in notes: [String: [String]] = byVersion) -> [String] {

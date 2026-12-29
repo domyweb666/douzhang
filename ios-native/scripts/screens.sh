@@ -375,6 +375,14 @@ shots=(
   "280b-grove-off-huge    grove-off   tree        day  light"
   "281-grove-own          grove-own   tree        day  light"
   "297-grove-old-all      tree-all    tree        day  light"
+  # 設定改回來、補上成就、使用說明、新功能（12-28）：很多紀錄的設定頁、兩頁的淺深與最大字級、部落關掉的使用說明
+  "300-settings-city     tribe-city  settings  day  light"
+  "301-guide-page        idle        guide     day  light"
+  "302-guide-page-dark   idle        guide     day  dark"
+  "303-guide-page-huge   idle        guide     day  light"
+  "304-guide-page-plain  idle        guide     day  light"
+  "305-news-page         idle        news      day  light"
+  "306-news-page-huge    idle        news      day  light"
 )
 
 # 一棵樹丁一（LL 規格 4.2）：首頁的下一樣、兩種物資、開包面板的小牌、空地選單、選地。next-* 是 make_next.py 造的
@@ -452,7 +460,7 @@ for shot in "${shots[@]}"; do
   case "$page" in
     # rack、settings 也是先在地面排好再換到地窖（GG1），慢的機器 6 秒還停在首頁
     rack | settings | cellar-* | \
-      tribe-* | tree* | theme | rhythm | full* | update-* | settings-data* | support | pixel-sample | \
+      tribe-* | tree* | theme | rhythm | full* | update-* | settings-data* | support | guide | news | pixel-sample | \
       widget-sample | live-sample | \
       home-* | sack-* | achievements | weekly)
       layered=yes
