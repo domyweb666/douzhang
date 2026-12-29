@@ -19,6 +19,8 @@
 
 ## 1. 規則
 
+> 2026-12-28：換成一棵樹，這一節（一個標籤一條線、學蓋法、技術、祭典、合、價錢）不再照做，看 `LL-一棵樹規格.md` 第 1 節。
+
 ### 1.1 一條線是一個標籤，不是一位神
 
 現在的程式一條線就是一個標籤（`TribePlot.typeId`、`TribeLand.offers` 逐個 `TribeStock` 出）。預設五個標籤各一位神，**自訂標籤每一個都是一條無名之神的線**，各有自己的餘額。所以樹是「一個標籤一頁」，不一定剛好六頁（原型寫死六位神）。標籤沒有上限（`SettingsScreen` 只擋刪到剩一個）。
@@ -191,6 +193,8 @@ enum TreeShow: String, CaseIterable, Sendable {
 | `feast` | 慶典 | 馬廄、長屋 | 多兩個村民，蓋好房子時放煙火 | `folk(2)`＋`fireworks` |
 
 ## 2. 樹的狀態存哪裡（最危險的一節，先讀 `.vibe/安全標準.md` 第一、二、五組）
+
+> 2026-12-28：存檔升到第 4 版，看 `LL-一棵樹規格.md` 第 2 節。這裡寫的第 3 版還讀得進來。
 
 **跟擺法放同一份**：`TribeSheet` 加 `var tree = TreeLog()`。不另開檔。理由：改價之後舊版本來就不該再讀擺法，版本號反正要升；同一份就沿用 `TribeBook`、`TribeWire`、`TribeJoin`、`BackupTribe`、`CloudLink+Land` 現成的路，少一整套會出錯的接頭（`trips` 那套有六個檔）。
 
