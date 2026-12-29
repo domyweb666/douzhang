@@ -367,6 +367,14 @@ shots=(
   "187-full-end-dark     idle  full-end                   day  dark"
   "188-full-end-huge     idle  full-end                   day  light"
   "189-data-denied-huge  idle  settings-data-denied-rows  day  light"
+  # 設定改回來、補上成就、使用說明、新功能（12-28）：很多紀錄的設定頁、兩頁的淺深與最大字級、部落關掉的使用說明
+  "300-settings-city     tribe-city  settings  day  light"
+  "301-guide-page        idle        guide     day  light"
+  "302-guide-page-dark   idle        guide     day  dark"
+  "303-guide-page-huge   idle        guide     day  light"
+  "304-guide-page-plain  idle        guide     day  light"
+  "305-news-page         idle        news      day  light"
+  "306-news-page-huge    idle        news      day  light"
 )
 
 for shot in "${shots[@]}"; do
@@ -403,7 +411,7 @@ for shot in "${shots[@]}"; do
   case "$page" in
     # rack、settings 也是先在地面排好再換到地窖（GG1），慢的機器 6 秒還停在首頁
     rack | settings | cellar-* | \
-      tribe-* | tree* | theme | rhythm | full* | update-* | settings-data* | support | pixel-sample | \
+      tribe-* | tree* | theme | rhythm | full* | update-* | settings-data* | support | guide | news | pixel-sample | \
       widget-sample | live-sample | \
       home-* | sack-* | achievements | weekly)
       layered=yes

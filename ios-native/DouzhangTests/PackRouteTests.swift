@@ -8,15 +8,21 @@ final class PackRouteTests: XCTestCase {
         let route = PackRoute()
         XCTAssertFalse(route.pushed)
         XCTAssertFalse(route.supportOpen)
+        XCTAssertFalse(route.guideOpen)
+        XCTAssertFalse(route.newsOpen)
     }
 
     func test停在行囊時推進去的那頁留著() {
         let route = PackRoute()
         route.pushed = true
         route.supportOpen = true
+        route.guideOpen = true
+        route.newsOpen = true
         route.moved(to: .pack)
         XCTAssertTrue(route.pushed)
         XCTAssertTrue(route.supportOpen)
+        XCTAssertTrue(route.guideOpen)
+        XCTAssertTrue(route.newsOpen)
     }
 
     func test換到別的地方就退回第一層() {
@@ -24,9 +30,13 @@ final class PackRouteTests: XCTestCase {
             let route = PackRoute()
             route.pushed = true
             route.supportOpen = true
+            route.guideOpen = true
+            route.newsOpen = true
             route.moved(to: page)
             XCTAssertFalse(route.pushed, "\(page)")
             XCTAssertFalse(route.supportOpen, "\(page)")
+            XCTAssertFalse(route.guideOpen, "\(page)")
+            XCTAssertFalse(route.newsOpen, "\(page)")
         }
     }
 }

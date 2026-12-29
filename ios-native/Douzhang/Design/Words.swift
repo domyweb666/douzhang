@@ -139,8 +139,8 @@ enum Words {
     static let wipeExportFirst = "先匯出資料"
     static let wipeAgainTitle = "真的要清除？清了就拿不回來"
     static let wipeAgainOk = "永久清除"
-    static let wipedLine = "全部清掉了。清掉的拿不回來，有匯出過的備份可以在行囊匯入。"
-    static let wipedAction = "去行囊匯入"
+    static let wipedLine = "全部清掉了。清掉的拿不回來，有匯出過的備份可以在設定匯入。"
+    static let wipedAction = "去設定匯入"
 
     // MARK: 白噪音
 

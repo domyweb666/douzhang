@@ -1,7 +1,7 @@
 import SwiftUI
 import VeggieKit
 
-/// 設定頁的「支援」那一區：支援對話、意見回饋、評分（有 Apple ID 才出現）、分享給朋友。
+/// 設定頁的「支援」那一區：支援對話、使用說明、意見回饋、評分（有 Apple ID 才出現）、分享給朋友、新功能。
 /// 支援對話放第一列，點了推進「我的回報」清單（SettingsScreen 的 navigationDestination）；
 /// 多米回了還沒讀時，右邊灰字寫幾則新回覆。寄信的意見回饋留著，排在它下面。
 /// 意見回饋只開寫信畫面，寄不寄由使用者自己按；信末只帶版本、iOS、機型、語言，不帶任何紀錄。
@@ -30,6 +30,10 @@ struct SettingsSupport: View {
                 }
                 SettingsDivider()
             }
+            SettingsRow(icon: "questionmark.circle", label: WordsGuidePage.title) {
+                route.guideOpen = true
+            }
+            SettingsDivider()
             if let address = config.supportEmail {
                 feedbackRow(address)
                 SettingsDivider()
@@ -45,6 +49,10 @@ struct SettingsSupport: View {
                 PixelSettingsRow(label: VeggieText.share, tail: .external)
             }
             .buttonStyle(FadeStyle())
+            SettingsDivider()
+            SettingsRow(icon: "gift", label: WordsGuidePage.news) {
+                route.newsOpen = true
+            }
         }
     }
 

@@ -181,12 +181,12 @@ struct CellarBar: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    /// 行囊：只有圖示的正方形牌子，讀屏念「行囊」。
+    /// 設定：只有齒輪的正方形牌子，讀屏念「設定」。
     private var packPlate: some View {
         Button {
             onPick(.pack)
         } label: {
-            PixelGlyphView(kind: .bag, size: Tokens.Cellar.packGlyph)
+            PixelGlyphView(kind: .gear, size: Tokens.Cellar.packGlyph)
                 .foregroundStyle(Tokens.Pixel.ink)
                 .frame(width: Tokens.Cellar.barTall, height: Tokens.Cellar.barTall)
                 .pixelFrame(fill: Tokens.Pixel.parch)

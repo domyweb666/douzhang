@@ -6,8 +6,8 @@ struct PixelGlyph: Shape {
     enum Kind {
         /// 背景音、記一筆與改在做什麼、結束、科技樹、改長度的上下、往下一頁
         case note, pencil, stop, tree, upward, downward, forward
-        /// 行囊的袋子（地窖右上那塊牌子；點陣照 GG 比較稿 body.part.mjs 的 PIX.bag）
-        case bag
+        /// 設定的齒輪（地窖右上那塊牌子；12-28 從袋子換的，中間兩格的洞）
+        case gear
     }
 
     var kind: Kind
@@ -15,6 +15,10 @@ struct PixelGlyph: Shape {
     /// 科技樹那個圖筆畫多，拆兩行寫：上面的幹與橫槓、下面兩邊的枝與方塊
     private static let treeTop = [[3, 0, 2, 2], [3, 2, 1, 2], [1, 4, 6, 1], [1, 4, 1, 2]]
     private static let treeFoot = [[6, 4, 1, 2], [0, 6, 3, 2], [5, 6, 3, 2]]
+
+    /// 齒輪：上下的齒與輪、左右的齒
+    private static let gearRim = [[3, 0, 2, 1], [1, 1, 6, 2], [1, 5, 6, 2], [3, 7, 2, 1]]
+    private static let gearSides = [[0, 3, 3, 2], [5, 3, 3, 2]]
 
     /// 每一筆是 x、y、寬、高（格）
     private var bars: [[Int]] {
@@ -33,8 +37,8 @@ struct PixelGlyph: Shape {
             [[1, 3, 6, 1], [2, 4, 4, 1], [3, 5, 2, 1]]
         case .forward:
             [[3, 1, 1, 1], [3, 2, 2, 1], [3, 3, 3, 1], [3, 4, 2, 1], [3, 5, 1, 1]]
-        case .bag:
-            [[3, 0, 2, 1], [2, 1, 1, 1], [5, 1, 1, 1], [1, 2, 6, 5], [2, 7, 4, 1]]
+        case .gear:
+            PixelGlyph.gearRim + PixelGlyph.gearSides
         }
     }
 
