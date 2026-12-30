@@ -76,8 +76,8 @@ final class MapShellScroll: UIScrollView, UIScrollViewDelegate {
     }
 
     func goHome(animated: Bool) {
-        let zoom = CGFloat(MapShellZoom.usual)
-        let size = CGSize(width: bounds.width / zoom, height: bounds.height / zoom)
+        let usual = CGFloat(MapShellZoom.usual)
+        let size = CGSize(width: bounds.width / usual, height: bounds.height / usual)
         let home = MapShell.homeSpot
         let origin = CGPoint(
             x: CGFloat(home.x) - size.width / 2,
