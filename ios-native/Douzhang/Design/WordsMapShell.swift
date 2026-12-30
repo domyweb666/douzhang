@@ -9,7 +9,7 @@ enum WordsMapShell {
     static let wide = "放大成整頁"
     static let window = "回首頁的窗"
     static let clock = "25:00"
-    static let hint = "拖一下、兩指縮放，這裡會寫這一次順不順。點一棵樹，那塊地就變成你的。"
+    static let hint = "拖一下、兩指縮放，這裡會寫這一次順不順。右上切到平常的量，點樹可以開地。"
     static let mapLabel = "地圖"
 
     static func reading(_ reading: MapReading) -> String {

@@ -419,7 +419,7 @@ for shot in "${shots[@]}"; do
     rack | settings | cellar-* | \
       tribe-* | tree* | theme | rhythm | full* | update-* | settings-data* | support | guide | news | pixel-sample | \
       widget-sample | live-sample | \
-      home-* | sack-* | achievements | weekly)
+      home-* | sack-* | map-shell-* | achievements | weekly)
       layered=yes
       ;;
     *)
