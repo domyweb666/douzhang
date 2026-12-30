@@ -63,10 +63,18 @@ struct MapShellPainter {
         func isOpen(_ right: Int, _ down: Int) -> Bool {
             land.beside(tile, right: right, down: down)?.owner != tile.owner
         }
-        if isOpen(0, -1) { plate.fill(x: x, y: y, cols: wide, rows: line, tone) }
-        if isOpen(0, 1) { plate.fill(x: x, y: y + tall - line, cols: wide, rows: line, tone) }
-        if isOpen(-1, 0) { plate.fill(x: x, y: y, cols: line, rows: tall, tone) }
-        if isOpen(1, 0) { plate.fill(x: x + wide - line, y: y, cols: line, rows: tall, tone) }
+        if isOpen(0, -1) {
+            plate.fill(x: x, y: y, cols: wide, rows: line, tone)
+        }
+        if isOpen(0, 1) {
+            plate.fill(x: x, y: y + tall - line, cols: wide, rows: line, tone)
+        }
+        if isOpen(-1, 0) {
+            plate.fill(x: x, y: y, cols: line, rows: tall, tone)
+        }
+        if isOpen(1, 0) {
+            plate.fill(x: x + wide - line, y: y, cols: line, rows: tall, tone)
+        }
     }
 
     // MARK: 一排東西

@@ -107,15 +107,14 @@ struct MapShellLand: Equatable {
         let col = index % MapShell.cols
         let row = index / MapShell.cols
         let dice = roll(col, row)
-        let ground: MapGround
-        if col == 4 || col == 5 {
-            ground = row == 8 || row == 19 ? .ford : .water
+        let ground: MapGround = if col == 4 || col == 5 {
+            row == 8 || row == 19 ? .ford : .water
         } else {
             switch dice {
-            case ..<800: ground = .tree
-            case ..<880: ground = .grass
-            case ..<950: ground = .rock
-            default: ground = .berry
+            case ..<800: .tree
+            case ..<880: .grass
+            case ..<950: .rock
+            default: .berry
             }
         }
         return MapTile(col: col, row: row, ground: ground, dice: dice)

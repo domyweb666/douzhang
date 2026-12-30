@@ -20,7 +20,9 @@ final class MapShellTests: XCTestCase {
                 }
             }
             let houses = land.tiles.count { tile in
-                if case .house = tile.thing { return true }
+                if case .house = tile.thing {
+                    return true
+                }
                 return false
             }
             XCTAssertEqual(houses, 30)

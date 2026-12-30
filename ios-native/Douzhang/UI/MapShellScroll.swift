@@ -146,7 +146,7 @@ final class MapShellDesk {
     private(set) var worst: MapReading?
     /// 上一次開地重畫花了幾個 0.1 毫秒
     private(set) var paintTenths: Int?
-    @ObservationIgnored fileprivate weak var scroll: MapShellScroll?
+    @ObservationIgnored private weak var scroll: MapShellScroll?
 
     fileprivate func attach(_ scroll: MapShellScroll) {
         self.scroll = scroll
@@ -219,7 +219,9 @@ struct MapShellView: UIViewRepresentable {
     func updateUIView(_ view: MapShellScroll, context: Context) {
         let isDark = colorScheme == .dark
         view.backgroundColor = Look.outside.rgb(dark: isDark).uiColor
-        if let shown = context.coordinator.shown, shown == (load, isDark) { return }
+        if let shown = context.coordinator.shown, shown == (load, isDark) {
+            return
+        }
         let isFirst = context.coordinator.shown == nil
         context.coordinator.shown = (load, isDark)
         view.canvas.show(load, isDark: isDark)
