@@ -62,7 +62,10 @@ final class MapShellScroll: UIScrollView, UIScrollViewDelegate {
         maximumZoomScale = stops.last ?? 1
         let wide = CGFloat(MapShell.wide) * zoomScale
         let tall = CGFloat(MapShell.tall) * zoomScale
-        let side = max(Look.slack, (bounds.width - wide) / 2)
+        // 橫的：整張放得下就剛好置中，放大才慢慢讓它拖得出邊
+        let side = wide <= bounds.width
+            ? (bounds.width - wide) / 2
+            : min(Look.slack, wide - bounds.width)
         let edge = max(Look.slack, (bounds.height - tall) / 2)
         contentInset = UIEdgeInsets(top: edge, left: side, bottom: edge, right: side)
     }
