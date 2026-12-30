@@ -375,6 +375,12 @@ shots=(
   "304-guide-page-plain  idle        guide     day  light"
   "305-news-page         idle        news      day  light"
   "306-news-page-huge    idle        news      day  light"
+  # 地圖空殼（12-31，開放地圖動工前量拖動用）：首頁的窗、整頁、縮到看得到整張、平常的量、深色
+  "310-map-window        idle        map-shell-window  day  light"
+  "311-map-wide          idle        map-shell-wide    day  light"
+  "312-map-far           idle        map-shell-far     day  light"
+  "313-map-usual         idle        map-shell-usual   day  light"
+  "314-map-wide-dark     idle        map-shell-wide    day  dark"
 )
 
 for shot in "${shots[@]}"; do

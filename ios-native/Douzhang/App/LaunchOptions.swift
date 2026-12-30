@@ -25,6 +25,7 @@ enum LaunchOptions {
         case let page where page.hasPrefix("settings") || page.hasPrefix("full"): .pack
         case "theme", "rhythm", "support", "guide", "news": .pack
         case "pixel-sample", "widget-sample", "live-sample": .pack
+        case let name where name.hasPrefix("map-shell"): .pack
         case "achievements": .diary
         case let name where name.hasPrefix(sackSample): .pack
         case "weekly": .store

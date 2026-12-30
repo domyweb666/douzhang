@@ -5,6 +5,7 @@ import SwiftUI
 struct PixelSampleEntry: View {
     @State private var open = false
     @State private var opensSack = false
+    @State private var opensMap = false
 
     var body: some View {
         if UpdateNoticeConfig.showsTestTools {
@@ -15,6 +16,12 @@ struct PixelSampleEntry: View {
                 SettingsRow(icon: "shippingbox", label: WordsPixelSample.sack) {
                     opensSack = true
                 }
+                SettingsRow(icon: "map", label: WordsMapShell.title) {
+                    opensMap = true
+                }
+            }
+            .fullScreenCover(isPresented: $opensMap) {
+                MapShellPage { opensMap = false }
             }
             .fullScreenCover(isPresented: $opensSack) {
                 SackSamplePage { opensSack = false }
@@ -28,6 +35,11 @@ struct PixelSampleEntry: View {
 
     /// 開發版截圖走查：排版好了再開，跟點那一列同一條路。
     private func openForShot() async {
+        if LaunchOptions.mapShell != nil {
+            try? await Task.sleep(for: .milliseconds(Params.tickMs))
+            opensMap = true
+            return
+        }
         let isSack = SackSampleShot.now != nil
         guard isSack || LaunchOptions.opensPixelSample || PixelSamplePage.opensAtEnd else {
             return
